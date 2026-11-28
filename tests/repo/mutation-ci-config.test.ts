@@ -15,9 +15,9 @@ describe("CI mutation contract", () => {
     const broad = read("stryker.config.mjs");
     const ci = read("stryker.ci.config.mjs");
 
-    expect(packageJson.scripts["test:mutation"]).toBe("stryker run");
-    // Delivery runs the mutation pass and then the ratchet. Stryker reports
+    // Both run the mutation pass and then the ratchet, as in every member. Stryker reports
     // the score; `check-mutation-ratchet.mjs` decides whether it is a failure.
+    expect(packageJson.scripts["test:mutation"]).toBe("stryker run && node scripts/check-mutation-ratchet.mjs");
     expect(packageJson.scripts["test:mutation:ci"]).toBe(
       "stryker run stryker.ci.config.mjs && node scripts/check-mutation-ratchet.mjs",
     );

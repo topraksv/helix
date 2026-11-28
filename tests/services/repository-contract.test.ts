@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { required } from "../helpers";
 import { addDaysISO, todayISO } from "../../src/domain/dates";
 
@@ -2159,6 +2159,10 @@ describe("installment plan lifecycle", () => {
 
   it("refuses a corrected total that leaves an unpaid month less than a kuruş", async () => {
     // Six of twelve paid at 1.000,00. A plan with more unpaid months than kuruş left has the wrong count.
+    // The plan runs from July 2026, its unpaid months from January 2027: once the clock passes one, it is
+    // in the past and written otherwise, so the clock stays in November 2026.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 10, 15, 12) });
+    onTestFinished(() => void vi.useRealTimers());
     const realized = Array.from({ length: 6 }, (_unused, index) => ({
       id: `id:installmentTx|plan-1|${index + 1}`, user_id: "user-1", installment_plan_id: "plan-1",
       installment_no: index + 1, status: "realized", type: "expense", amount_minor: 1000_00,

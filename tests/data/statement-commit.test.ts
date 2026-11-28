@@ -194,7 +194,7 @@ describe("committing accepted statement rows", () => {
     // would move money in the ledger on a day it has not moved, which is the
     // same defect an early-dated transaction would cause. The date that
     // decides this is the PERIOD's, not the day printed beside the line.
-    const nextYear = String(Number(PERIOD.slice(0, 4)) + 1);
+    const nextYear = String(new Date().getFullYear() + 1);
     const result = await commitStatementRows(USER, {
       personId: "person-self",
       period: `${nextYear}-08`,
