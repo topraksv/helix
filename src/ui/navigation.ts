@@ -9,11 +9,7 @@ type DirtyExitFallback = (action: () => void) => boolean;
 
 let dirtyExitFallback: DirtyExitFallback | null = null;
 
-/**
- * A direct link has no stack action for `usePreventRemove` to intercept. The
- * focused dirty form registers the same confirmation for that one fallback
- * path, so a header back and a native gesture cannot disagree about drafts.
- */
+/** A direct link has no stack action for `usePreventRemove` to catch, so the focused dirty form registers the same question for the back control. */
 export function registerDirtyExitFallback(handler: DirtyExitFallback): () => void {
   dirtyExitFallback = handler;
   return () => {
