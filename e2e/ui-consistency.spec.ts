@@ -1916,9 +1916,9 @@ test("compact financial-table pins stay beside headers and month labels keep bre
   const billsHeader = await page.getByTestId("table-column-label").filter({ hasText: "Market" }).first().boundingBox();
   expect(billsHeader).not.toBeNull();
   expect(billsHeader!.height).toBeLessThanOrEqual(30);
-  // A fresh workspace starts in the current month and draws no earlier rows, so use the current and next month.
+  // A fresh workspace draws no month before the current one, nor (in December) the next year's: current and next, within the year.
   const monthKey = (offset: number) => addMonthsToKey(currentMonthKey(), offset);
-  for (const key of [monthKey(0), monthKey(1)]) {
+  for (const key of [monthKey(0), monthKey(1)].filter((key) => key.startsWith(currentMonthKey().slice(0, 4)))) {
     const month = monthName(key);
     const metrics = await page.getByRole("link", { name: monthLabel(key), exact: true }).evaluate((row) => {
       const text = row.querySelector<HTMLElement>('[data-testid="table-row-label"]')!;
