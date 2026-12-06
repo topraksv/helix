@@ -1,10 +1,11 @@
-/** The app's one hover and pressed fill; a leaf module so the controls that need it do not pull in primitives. */
+/** The app's one hover and pressed fill; a leaf module so the controls that need it do not pull in the component library. */
 
 import { Platform, type PressableStateCallbackType, type ViewStyle } from "react-native";
 import { isReducedMotion } from "./motion";
 import { composite, density, INTERACTION_ALPHA, motion, spacing, type Palette } from "./theme";
 
-// RNW's Pressable already tracks hover and hands it to the style callback; RN's types declare only `pressed`.
+// react-native-web's Pressable tracks hover and hands it to the style callback;
+// React Native's types only declare `pressed`, so the read is cast once here.
 function isHovered(state: PressableStateCallbackType): boolean {
   return (state as { hovered?: boolean }).hovered === true;
 }
@@ -13,7 +14,10 @@ function alphaHex(alpha: number): string {
   return Math.round(Math.min(1, Math.max(0, alpha)) * 255).toString(16).padStart(2, "0");
 }
 
-/** A translucent fill gets denser: one backgroundColor cannot hold two layers, and the colour behind is unknown. */
+/**
+ * A fill that is already translucent gets denser: one backgroundColor cannot
+ * hold two layers, and the colour behind it is unknown here.
+ */
 function denser(base: string, alpha: number): string {
   const current = parseInt(base.slice(7, 9), 16) / 255;
   return `${base.slice(0, 7)}${alphaHex(current + alpha)}`;
@@ -21,7 +25,10 @@ function denser(base: string, alpha: number): string {
 
 type Level = keyof typeof INTERACTION_ALPHA;
 
-// No base: declare no background, so a fill set elsewhere survives. A given base is returned at rest.
+/**
+ * With no `base` it declares no background at all, so a fill the caller paints
+ * elsewhere survives; a `base` that was given is returned at rest.
+ */
 function interactionFill(palette: Palette, base: string | undefined, level: Level | null): ViewStyle {
   const opaque = base != null && /^#[0-9a-f]{6}$/i.test(base);
   const translucent = base != null && /^#[0-9a-f]{8}$/i.test(base);
@@ -32,21 +39,11 @@ function interactionFill(palette: Palette, base: string | undefined, level: Leve
   return { backgroundColor: `${palette.textStrong}${alphaHex(alpha)}` };
 }
 
-interface InteractionOptions {
-  /** The control's own resting background, if it paints one. */
-  base?: string;
-  /** False for a disabled control: it keeps its resting fill and never reacts. */
-  enabled?: boolean;
-  /** For a compound cell only: RNW's hover `contain` ends the outer hover when the pointer enters the inner control, so the inner reports here and paints nothing. */
-  hovered?: boolean;
-}
-
-/** Return this on the Pressable itself; on a narrower child the lit band stops short of the control. */
-export function interactionSurface(
-  palette: Palette,
-  state: PressableStateCallbackType,
-  { base, enabled = true, hovered = false }: InteractionOptions = {},
-): ViewStyle {
+/**
+ * Return this from a Pressable's style callback, on the Pressable itself: on a
+ * narrower child the lit band stops short of the control.
+ */
+export function interactionSurface(palette: Palette, state: PressableStateCallbackType, { base, enabled = true, hovered = false }: { base?: string; enabled?: boolean; /** A compound cell's inner control, whose hover ends the outer's. */ hovered?: boolean } = {}): ViewStyle {
   const level: Level | null = !enabled ? null : state.pressed ? "pressed" : isHovered(state) || hovered ? "hover" : null;
   const fill = interactionFill(palette, base, level);
   // Native has no pointer: the fill appears only under a finger, where a fade reads as lag.
