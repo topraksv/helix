@@ -1,8 +1,8 @@
 {
-  "src": 2236989,
-  "srcLines": 60704,
-  "tests": 2016625,
-  "testsLines": 47000,
+  "src": 2236921,
+  "srcLines": 60696,
+  "tests": 2016730,
+  "testsLines": 47001,
   "raised": [
     {
       "on": "2026-12-05",
@@ -19,6 +19,14 @@
       "tests": 2016625,
       "testsLines": 47000,
       "reason": "The kit takes the write layer, the data reset, the photo field, motion, the PDF reader and the file picker; each app keeps its own parts in write-parts.ts and reset-parts.ts"
+    },
+    {
+      "on": "2026-12-06",
+      "src": 2236921,
+      "srcLines": 60696,
+      "tests": 2016730,
+      "testsLines": 47001,
+      "reason": "The kit takes the tour shell and the selection; each app keeps its drawings and its selection actions; tests for the new seams"
     }
   ]
 }
