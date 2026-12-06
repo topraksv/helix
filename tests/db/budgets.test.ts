@@ -8,7 +8,7 @@ const dependencies = vi.hoisted(() => ({
   restoreRows: vi.fn(),
   writeRowsValidated: vi.fn(),
 }));
-vi.mock("../../src/db/client", () => ({ getSqliteAsync: dependencies.getSqliteAsync }));
+vi.mock("../../src/kit/db/client", () => ({ getSqliteAsync: dependencies.getSqliteAsync }));
 vi.mock("../../src/db/ids", () => ({
   deterministicId: vi.fn(async (key: string) => `id:${key}`),
   naturalKeys: {
@@ -16,7 +16,7 @@ vi.mock("../../src/db/ids", () => ({
     cellNote: (...parts: unknown[]) => parts.join("|"),
   },
 }));
-vi.mock("../../src/db/mutations", () => ({
+vi.mock("../../src/kit/db/mutations", () => ({
   assertLiveRow: dependencies.assertLiveRow,
   fromDbShape: (_table: string, row: Record<string, unknown>) => row,
   nowIso: () => "2026-07-18T00:00:00.000Z",

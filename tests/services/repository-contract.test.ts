@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { required } from "../helpers";
-import { addDaysISO, todayISO } from "../../src/domain/dates";
+import { addDaysISO, todayISO } from "../../src/kit/domain/dates";
 
 const dependencies = vi.hoisted(() => ({
   getSqliteAsync: vi.fn(),
@@ -22,7 +22,7 @@ const dependencies = vi.hoisted(() => ({
 // `reset.ts` records a tidy-up it could not finish, and the recorder reaches
 // the device store. Stubbed like the rate services beside it.
 vi.mock("../../src/services/logger", () => ({ devWarning: vi.fn(), devError: vi.fn() }));
-vi.mock("../../src/db/client", () => ({ getSqliteAsync: dependencies.getSqliteAsync }));
+vi.mock("../../src/kit/db/client", () => ({ getSqliteAsync: dependencies.getSqliteAsync }));
 vi.mock("../../src/db/ids", () => ({
   deterministicId: dependencies.deterministicId,
   naturalKeys: new Proxy({}, {
@@ -30,7 +30,7 @@ vi.mock("../../src/db/ids", () => ({
   }),
   newId: () => "new-id",
 }));
-vi.mock("../../src/db/mutations", () => ({
+vi.mock("../../src/kit/db/mutations", () => ({
   fromDbShape: vi.fn((_table: string, row: Record<string, unknown>) => row),
   nowIso: () => "2026-07-16T00:00:00.000Z",
   readSetting: dependencies.readSetting,

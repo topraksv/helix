@@ -9,7 +9,7 @@ const dependencies = vi.hoisted(() => ({
   committedIds: [] as string[],
 }));
 
-vi.mock("../../src/db/client", () => ({
+vi.mock("../../src/kit/db/client", () => ({
   getSqliteAsync: async () => ({
     getAllAsync: dependencies.getAllAsync,
     getFirstAsync: dependencies.getFirstAsync,
@@ -25,8 +25,8 @@ vi.mock("../../src/db/ids", () => ({
   },
 }));
 
-vi.mock("../../src/db/mutations", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../src/db/mutations")>();
+vi.mock("../../src/kit/db/mutations", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../src/kit/db/mutations")>();
   return {
     ...actual,
     writeRows: dependencies.writeRows,

@@ -11,7 +11,7 @@ import Landmark from "lucide-react-native/icons/landmark";
 import Plus from "lucide-react-native/icons/plus";
 import Undo2 from "lucide-react-native/icons/undo-2";
 import { installmentDisplayTitle, planProgress, planRowsByMonth } from "../../../domain/installments";
-import { monthKeyOf, todayISO, type MonthKey } from "../../../domain/dates";
+import { monthKeyOf, todayISO, type MonthKey } from "../../../kit/domain/dates";
 import { formatMinorCompact } from "../../../domain/money";
 import { monthLabel, tr } from "../../../i18n/tr";
 import {
@@ -27,7 +27,7 @@ import { Amount, Badge, Body, Button, Card, CardList, CardListSkeleton, DataGate
 import { Bars, ChartFrame, Donut, distributionDonutData, useSeriesColors } from "../../../ui/charts";
 import { font, radius, segmentedMaxWidth, spacing, type, useTheme } from "../../../ui/theme";
 import { WorkspaceSplit } from "../../../ui/workspace-layout";
-import { shouldUseCompactInstallmentCard, shouldUseWideWorkspace } from "../../../ui/responsive";
+import { shouldUseCompactInstallmentCard, shouldUseWideWorkspace } from "../../../kit/ui/responsive";
 
 /** The Select's own icon column, so a source mark fits it exactly. */
 const SOURCE_MARK = 22;

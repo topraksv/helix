@@ -1,9 +1,9 @@
 import { pruneAttentionState, type AttentionState } from "../../domain/attention";
 import { parseMatrixColorLabels, type MatrixColorLabels } from "../../domain/matrix-colors";
 import { parseBalanceColumns, type StoredBalanceColumns } from "../../domain/matrix-preferences";
-import { nowIso, readSetting, writeSetting } from "../../db/mutations";
+import { nowIso, readSetting, writeSetting } from "../../kit/db/mutations";
 import { parseWalletBalances } from "../../domain/balance-declaration";
-import type { ISODate } from "../../domain/dates";
+import type { ISODate } from "../../kit/domain/dates";
 import type { YearLayouts } from "../../domain/year-columns";
 
 export {
@@ -11,7 +11,7 @@ export {
   requeueSyncDeadLetter as retrySyncDeadLetter,
   // Forgets one quarantine clue; the row it points at is not touched.
   discardSyncDeadLetter as dismissSyncDeadLetter,
-} from "../../db/mutations";
+} from "../../kit/db/mutations";
 
 export function setAccountFrozen(userId: string, frozen: boolean): Promise<void> {
   return writeSetting(userId, "account_frozen", frozen);

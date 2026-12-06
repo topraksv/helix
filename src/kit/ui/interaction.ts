@@ -2,7 +2,7 @@
 
 import { Platform, type PressableStateCallbackType, type ViewStyle } from "react-native";
 import { isReducedMotion } from "./motion";
-import { composite, density, INTERACTION_ALPHA, motion, spacing, type Palette } from "./theme";
+import { composite, density, INTERACTION_ALPHA, motion, spacing, type Palette } from "../../ui/theme";
 
 // react-native-web's Pressable tracks hover and hands it to the style callback;
 // React Native's types only declare `pressed`, so the read is cast once here.

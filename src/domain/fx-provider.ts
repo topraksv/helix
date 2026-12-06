@@ -1,6 +1,6 @@
 /** Pure validation/parsing for the external FX providers. */
 
-import { isISODate, yearOf, type ISODate } from "./dates";
+import { isISODate, yearOf, type ISODate } from "../kit/domain/dates";
 
 /**
  * What the app offers. Web can only read the fallback provider (TCMB sends no

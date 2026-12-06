@@ -6,15 +6,15 @@ import ShieldCheck from "lucide-react-native/icons/shield-check";
 import { Redirect, Stack, useRouter } from "expo-router";
 import { setupInvestments } from "../../../data/repo";
 import { useInvestmentProfilesState, useUserId } from "../../../data/hooks";
-import { todayISO } from "../../../domain/dates";
-import { userMessage } from "../../../domain/user-error";
+import { todayISO } from "../../../kit/domain/dates";
+import { userMessage } from "../../../kit/domain/user-error";
 import { tr } from "../../../i18n/tr";
 import { scheduleSync } from "../../../sync/engine";
 import { DateField } from "../../../ui/calendar";
 import { Body, Button, Card, DataStateNotice, FieldNote, MoneyField, PanelHeader, Screen } from "../../../ui/components";
-import { appAlert } from "../../../ui/dialog";
-import { navigateBack } from "../../../ui/navigation";
-import { useDirtyExitGuard, useDraftDirty } from "../../../ui/dirty-exit";
+import { appAlert } from "../../../kit/ui/dialog";
+import { navigateBack } from "../../../kit/ui/navigation";
+import { useDirtyExitGuard, useDraftDirty } from "../../../kit/ui/dirty-exit";
 import { radius, spacing, useTheme } from "../../../ui/theme";
 
 export default function InvestmentSetupScreen() {

@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({ db: null as DatabaseSync | null, nextId: 0 }));
 
-vi.mock("../../src/db/client", async () => {
+vi.mock("../../src/kit/db/client", async () => {
   const { sqliteClientMock } = await import("../helpers");
   return sqliteClientMock(() => harness.db!);
 });
@@ -25,7 +25,7 @@ vi.mock("../../src/sync/engine", () => ({ scheduleSync: vi.fn() }));
 import { upsertSubscription } from "../../src/data/repo/rules";
 import { runMaintenance } from "../../src/data/repo/maintenance";
 import { confirmExpected, revertExpected, setExpectedAmount } from "../../src/data/repo/expected";
-import { todayISO } from "../../src/domain/dates";
+import { todayISO } from "../../src/kit/domain/dates";
 import type { TxLike } from "../../src/domain/types";
 import { migrationStatements, directBalance } from "../helpers";
 

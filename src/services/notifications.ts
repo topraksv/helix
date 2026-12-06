@@ -8,9 +8,9 @@ import { Platform } from "react-native";
 import * as Notifications from "expo-notifications";
 // Named, not through the namespace: eslint-plugin-import cannot follow expo-notifications 58's re-exported enums.
 import { AndroidImportance, IosAuthorizationStatus } from "expo-notifications";
-import { getSqliteAsync } from "../db/client";
-import { readSetting } from "../db/mutations";
-import { addDaysISO, todayISO } from "../domain/dates";
+import { getSqliteAsync } from "../kit/db/client";
+import { readSetting } from "../kit/db/mutations";
+import { addDaysISO, todayISO } from "../kit/domain/dates";
 import { formatMinorCompact } from "../domain/money";
 import { dateLabel, tr } from "../i18n/tr";
 import { loadDevicePreferences, notificationsEnabled, setNotificationDetailsEnabled, setNotificationsEnabled } from "./device-preferences";

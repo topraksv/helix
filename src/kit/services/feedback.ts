@@ -34,8 +34,8 @@ import {
   toBase64,
   type FeedbackCategory,
 } from "../domain/feedback";
-import { isEmail } from "../domain/input";
-import { devError } from "./logger";
+import { isEmail } from "../../domain/input";
+import { devError } from "../../services/logger";
 
 type FeedbackResult = "sent" | "unconfigured" | "unauthenticated" | "rateLimited" | "failed";
 

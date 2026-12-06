@@ -11,12 +11,12 @@
  * name is re-validated because it is about to become a path.
  */
 
-import { getSqliteAsync } from "../db/client";
+import { getSqliteAsync } from "../kit/db/client";
 import { isAttachmentMimeType, isStoredAttachmentName, MAX_ATTACHMENT_BYTES } from "../domain/attachments";
-import { isUuidShaped } from "./merge-policy";
+import { isUuidShaped } from "../kit/sync/merge-policy";
 import { presentAttachments, pruneOrphanAttachmentFiles, readAttachmentBytes, writeAttachmentBytes } from "../services/attachment-store";
 import { devWarning } from "../services/logger";
-import { getSupabase } from "./supabase";
+import { getSupabase } from "../kit/sync/supabase";
 
 const BUCKET = "attachments";
 /** Storage pages its listing; this bounds the walk rather than trusting it. */

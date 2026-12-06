@@ -11,13 +11,13 @@
 import { getTableColumns } from "drizzle-orm";
 import type { SQLiteBindValue, SQLiteDatabase } from "expo-sqlite";
 import { getSqliteAsync, withTransaction } from "./client";
-import { SYNCED_TABLES, type SyncedTableName } from "./schema";
-import type { AnySettingKey } from "../domain/settings";
-import { deterministicId, naturalKeys } from "./ids";
-import { clampToInputLimit, isInputWithinLimit } from "../domain/input";
-import { commentBeyondInstalments } from "../services/spreadsheet-import";
-import { convertOutboundRow, outboundPolicy } from "../sync/outbound-validation";
-import { resolveTombstoneVersion } from "../sync/tombstone-policy";
+import { SYNCED_TABLES, type SyncedTableName } from "../../parts/schema";
+import type { AnySettingKey } from "../../domain/settings";
+import { deterministicId, naturalKeys } from "../../db/ids";
+import { clampToInputLimit, isInputWithinLimit } from "../../domain/input";
+import { commentBeyondInstalments } from "../../services/spreadsheet-import";
+import { convertOutboundRow, outboundPolicy } from "../../sync/outbound-validation";
+import { resolveTombstoneVersion } from "../../sync/tombstone-policy";
 import { UNSYNCED_COUNT_SQL } from "../sync/status";
 
 export interface RowWrite {

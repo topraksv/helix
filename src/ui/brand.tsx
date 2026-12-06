@@ -8,8 +8,8 @@ import { useId } from "react";
 import { View } from "react-native";
 import Svg, { Defs, G, Mask, Path, Rect } from "react-native-svg";
 
-import { DrawStroke, type Intro, Unfold, useIntro, WrittenName } from "./mark-intro";
-import { CONCEAL, lazyArt, MARK_HIDDEN, type Span, type Stroke } from "./mark-parts";
+import { DrawStroke, type Intro, Unfold, useIntro, WrittenName } from "../kit/ui/mark-intro";
+import { CONCEAL, lazyArt, MARK_HIDDEN, type Span, type Stroke } from "../kit/ui/mark-parts";
 import { PALETTES, useTheme } from "./theme";
 
 /** The drawing's width over its height, known before its chunk arrives. */

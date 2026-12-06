@@ -11,10 +11,10 @@ import { resolveBarAxis } from "./chart-axis";
 import { Amount } from "./primitives";
 import { useDrawIn } from "./motion-primitives";
 import { chart, chartSeriesColors, font, motion, radius, spacing, type, useTheme } from "./theme";
-import { selectionTap } from "./haptics";
-import { interactionBleed, interactionSurface } from "./interaction";
+import { selectionTap } from "../kit/ui/haptics";
+import { interactionBleed, interactionSurface } from "../kit/ui/interaction";
 import { useMeasuredWidth } from "./viewport";
-import { shouldUseLargeAxisType } from "./responsive";
+import { shouldUseLargeAxisType } from "../kit/ui/responsive";
 
 /**
  * A chart draws itself in once.

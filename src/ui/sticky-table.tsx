@@ -27,10 +27,10 @@ import {
 } from "react-native";
 import Pin from "lucide-react-native/icons/pin";
 import type { LucideIcon } from "lucide-react-native";
-import { selectionTap } from "./haptics";
-import { interactionSurface } from "./interaction";
+import { selectionTap } from "../kit/ui/haptics";
+import { interactionSurface } from "../kit/ui/interaction";
 import { tr } from "../i18n/tr";
-import { fittedCellWidth, isCompactTableCell, tableLabelCharBudget, usesCoarsePointerTable } from "./responsive";
+import { fittedCellWidth, isCompactTableCell, tableLabelCharBudget, usesCoarsePointerTable } from "../kit/ui/responsive";
 import { nextGridPosition } from "./grid-navigation";
 import { font, maxFontScale, spacing, stateOpacity, type, useTheme, type Palette } from "./theme";
 

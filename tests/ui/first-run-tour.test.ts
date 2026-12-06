@@ -20,7 +20,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const tour = readFileSync(join(process.cwd(), "src/ui/tour.tsx"), "utf8");
+const tour = readFileSync(join(process.cwd(), "src/kit/ui/tour.tsx"), "utf8");
 const gate = tour.slice(tour.indexOf("export function FirstRunTour("), tour.indexOf("export function TourModal("));
 
 describe("the welcome tour opens once, for a new account", () => {

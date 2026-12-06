@@ -27,7 +27,7 @@ import {
 import { categoryRangeMatrix, distributionForRange, fixedVsVariable } from "../../src/domain/analytics";
 import { buildCashFlowMatrixModel } from "../../src/domain/cash-flow-matrix";
 import { buildDashboardModel } from "../../src/domain/dashboard";
-import { firstDayOf, lastDayOf, monthKeyOf } from "../../src/domain/dates";
+import { firstDayOf, lastDayOf, monthKeyOf } from "../../src/kit/domain/dates";
 import { plannedExpectations } from "../../src/domain/expected";
 import type { ExpectedPaymentLike, TxLike } from "../../src/domain/types";
 import { required, tl, tx, directBalance } from "../helpers";

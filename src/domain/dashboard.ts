@@ -1,7 +1,7 @@
 /** Pure dashboard projection/analytics model. UI supplies labels and colors. */
 
 import { countsTowardBalance, projectedBalance, type MonthLedger, type UpcomingFlow } from "./balance";
-import { addMonthsToKey, firstDayOf, monthKeyOf, yearOf, type ISODate } from "./dates";
+import { addMonthsToKey, firstDayOf, monthKeyOf, yearOf, type ISODate } from "../kit/domain/dates";
 import type { Distribution } from "./analytics";
 import type { PlannedExpectation } from "./expected";
 import type { ExpectedPaymentLike, TxLike } from "./types";

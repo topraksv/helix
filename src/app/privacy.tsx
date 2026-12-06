@@ -2,7 +2,7 @@
 
 import { View } from "react-native";
 import { Screen } from "../ui/components";
-import { LegalNoticeBody } from "../ui/legal-notice";
+import { LegalNoticeBody } from "../kit/ui/legal-notice";
 import { spacing } from "../ui/theme";
 
 export default function PrivacyScreen() {

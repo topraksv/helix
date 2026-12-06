@@ -16,12 +16,12 @@ import type { LucideIcon } from "lucide-react-native";
 import { kv } from "../services/kv";
 import { useSession } from "../auth/session";
 import { isSupabaseConfigured } from "../sync/supabase";
-import { tr } from "../i18n/tr";
-import { Button, FadeIn, Row } from "./components";
-import { circle, font, radius, spacing, type, useTheme } from "./theme";
+import { tr } from "../../i18n/tr";
+import { Button, FadeIn, Row } from "../../ui/components";
+import { circle, font, radius, spacing, type, useTheme } from "../../ui/theme";
 import { useModalAccessibility } from "./accessibility";
 import { useReducedMotion } from "./motion";
-import { modalAnimationType } from "./modal-motion";
+import { modalAnimationType } from "../../ui/modal-motion";
 
 const TOUR_KEY = "helix.tour.done";
 

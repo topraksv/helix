@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const store = new Map<string, string>();
 
-vi.mock("../../src/services/kv", () => ({
+vi.mock("../../src/kit/services/kv", () => ({
   kv: {
     get: vi.fn(async (key: string) => store.get(key) ?? null),
     set: vi.fn(async (key: string, value: string) => void store.set(key, value)),

@@ -6,7 +6,7 @@ const harness = vi.hoisted(() => ({
   beforeTransaction: null as (() => void) | null,
 }));
 
-vi.mock("../../src/db/client", async () => {
+vi.mock("../../src/kit/db/client", async () => {
   const { sqliteClientMock } = await import("../helpers");
   const base = sqliteClientMock(() => harness.db!);
   return {
@@ -35,7 +35,7 @@ import {
   restoreCategoryWithBudgets,
   upsertCategoryBudget,
 } from "../../src/data/repo/budgets";
-import { fromDbShape } from "../../src/db/mutations";
+import { fromDbShape } from "../../src/kit/db/mutations";
 import { migrationStatements } from "../helpers";
 
 const USER = "budget-user";

@@ -75,14 +75,15 @@ describe("CI mutation contract", () => {
 
       // A raised floor is a claim about a file's tests, so the file is mutated
       // to prove it; a floor that only moved its provenance is not.
-      writeFileSync(join(repository, "src/domain/dates.ts"), "export const day = 1;\n");
-      writeFileSync(join(repository, "mutation-baseline.json"), JSON.stringify({ files: { "src/domain/dates.ts": { score: 80 }, "src/domain/money.ts": { score: 90 } } }));
+      mkdirSync(join(repository, "src/kit/domain"), { recursive: true });
+      writeFileSync(join(repository, "src/kit/domain/dates.ts"), "export const day = 1;\n");
+      writeFileSync(join(repository, "mutation-baseline.json"), JSON.stringify({ files: { "src/kit/domain/dates.ts": { score: 80 }, "src/domain/money.ts": { score: 90 } } }));
       commit("floors");
       const floors = git("rev-parse", "HEAD");
-      writeFileSync(join(repository, "mutation-baseline.json"), JSON.stringify({ files: { "src/domain/dates.ts": { score: 85 }, "src/domain/money.ts": { score: 90, measuredOn: "later" } } }));
+      writeFileSync(join(repository, "mutation-baseline.json"), JSON.stringify({ files: { "src/kit/domain/dates.ts": { score: 85 }, "src/domain/money.ts": { score: 90, measuredOn: "later" } } }));
       commit("raise");
       const raised = git("rev-parse", "HEAD");
-      expect(selectMutationScope({ base: floors, head: raised, cwd: repository })).toEqual(["src/domain/dates.ts"]);
+      expect(selectMutationScope({ base: floors, head: raised, cwd: repository })).toEqual(["src/kit/domain/dates.ts"]);
     } finally {
       rmSync(repository, { recursive: true, force: true });
     }
@@ -111,7 +112,7 @@ describe("CI mutation contract", () => {
     // domains take the DuckDuckGo route, and the two URL shapes — so it is
     // mutated like any other domain file.
     expect(isMutationScoped("src/domain/brand-marks.ts")).toBe(true);
-    expect(isMutationScoped("src/db/schema.ts")).toBe(false);
+    expect(isMutationScoped("src/parts/schema.ts")).toBe(false);
     // Generated from the LINKED database and rewritten wholesale, so a mutant
     // here tests a description of somebody else's Postgres rather than
     // anything this repository decides. Its sibling in the same directory,

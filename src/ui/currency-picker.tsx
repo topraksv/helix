@@ -13,7 +13,7 @@ import { Select } from "./components";
 import { SUPPORTED_CURRENCIES, type Currency } from "../services/fx-fetch";
 import { CURRENCY_INFO, currencyLabel } from "../domain/fx-provider";
 import { tr } from "../i18n/tr";
-import { interactionSurface } from "./interaction";
+import { interactionSurface } from "../kit/ui/interaction";
 import { borderWidth, controlSize, font, iconSize, radius, spacing, type, useTheme, type Palette } from "./theme";
 
 /** A chip that states one choice of a form, lit while it differs from the default. */

@@ -1,5 +1,5 @@
 // Best-effort on web by contract: a resolved write is not proof of a stored value,
-// and `src/auth/session.ts` relies on both halves.
+// and `src/kit/auth/session.ts` relies on both halves.
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -15,7 +15,7 @@ async function loadKv(os: "web" | "ios") {
   vi.resetModules();
   vi.doMock("react-native", () => ({ Platform: { OS: os } }));
   vi.doMock("expo-secure-store", () => secure);
-  return (await import("../../src/services/kv")).kv;
+  return (await import("../../src/kit/services/kv")).kv;
 }
 
 // A blocked browser throws on reading `localStorage` itself, which `?.` does not guard.

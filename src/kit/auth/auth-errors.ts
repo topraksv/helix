@@ -1,6 +1,6 @@
 /** Supabase auth errors arrive in English; map them to the Turkish UI. */
 
-import { tr } from "../i18n/tr";
+import { tr } from "../../i18n/tr";
 
 export function friendlyAuthError(raw: string): string {
   if (/invalid login credentials|invalid_credentials/i.test(raw)) return tr.auth.errInvalidCredentials;

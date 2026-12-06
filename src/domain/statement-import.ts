@@ -9,7 +9,7 @@
  */
 
 import { groupBy, sameCard } from "./card-statements";
-import { addMonthsToKey, daysBetweenISO, isISODate, type ISODate, type MonthKey } from "./dates";
+import { addMonthsToKey, daysBetweenISO, isISODate, type ISODate, type MonthKey } from "../kit/domain/dates";
 import { conceptOf } from "./category-icons";
 import { planForSighting, type PlanSighting } from "./installments";
 import { foldForMatch, nameMentions } from "./logo-domain";

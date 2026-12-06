@@ -61,7 +61,7 @@ describe("KVKK notice", () => {
 
   /** One body, two frames. A second copy is a second thing to keep true. */
   it("shows the same text on the route and in the sheet", () => {
-    const shared = read("src/ui/legal-notice.tsx");
+    const shared = read("src/kit/ui/legal-notice.tsx");
     expect(shared).toContain("export function LegalNoticeBody");
     expect(shared).toContain("export function LegalNoticeSheet");
     expect(read("src/app/privacy.tsx")).toContain("LegalNoticeBody");

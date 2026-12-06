@@ -15,17 +15,17 @@ import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import * as SystemUI from "expo-system-ui";
 import { useFonts } from "expo-font";
-import { migrateDb } from "../db/migrate";
+import { migrateDb } from "../kit/db/migrate";
 import {
   acknowledgeDatabaseRecoveryNotice,
   readDatabaseRecoveryNotice,
   type DatabaseRecoveryNotice,
-} from "../db/client";
-import { useSession } from "../auth/session";
-import { useSyncStatus } from "../sync/status";
+} from "../kit/db/client";
+import { useSession } from "../kit/auth/session";
+import { useSyncStatus } from "../kit/sync/status";
 import { useAccountFrozenState, useOnboardedState } from "../data/hooks";
 import { classifyBootFailure, classifyRootRoute, resolveRootGuard, type BootFailure } from "../domain/app-guard";
-import { kv } from "../services/kv";
+import { kv } from "../kit/services/kv";
 import {
   font,
   radius,
@@ -46,21 +46,21 @@ import { Button, Card, EmptyState, Screen, Title, WaitingNotice } from "../ui/co
 import { useLifecycleIntent, type LifecycleIntent } from "../ui/lifecycle-intent";
 import type { OperationFlowKind } from "../ui/operation-flow";
 
-import { DialogHost, PromptHost } from "../ui/dialog";
-import { ErrorBoundary } from "../ui/error-boundary";
+import { DialogHost, PromptHost } from "../kit/ui/dialog";
+import { ErrorBoundary } from "../kit/ui/error-boundary";
 import { FrozenGate } from "../ui/frozen-gate";
 import { ThemeDissolve } from "../ui/motion-primitives";
-import { applyThemeChange } from "../ui/theme-transition";
-import { UndoSnackbar, useUndo } from "../ui/undo";
+import { applyThemeChange } from "../kit/ui/theme-transition";
+import { UndoSnackbar, useUndo } from "../kit/ui/undo";
 import { tr } from "../i18n/tr";
 import { loadDevicePreferences } from "../services/device-preferences";
 import { DelayedLoadingIndicator, LoadingIndicator } from "../ui/loading-indicator";
-import { Launch, useMarkDrawn } from "../ui/launch";
+import { Launch, useMarkDrawn } from "../kit/ui/launch";
 import { HeaderBackButton, TransactionBackButton } from "../ui/header-back";
 import { pageScreenOptions } from "../ui/header-bar";
 
 import { devError, installCrashHandlers } from "../services/logger";
-import { KeyboardSafeRoot } from "../ui/keyboard-safe";
+import { KeyboardSafeRoot } from "../kit/ui/keyboard-safe";
 import { PrivacyCover } from "../ui/privacy-cover";
 import {
   useBiometricLock,

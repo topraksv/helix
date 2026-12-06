@@ -18,7 +18,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /** The device whose database the repository layer writes to, for the reset case. */
 const device = vi.hoisted(() => ({ db: null as DatabaseSync | null }));
-vi.mock("../../src/db/client", async () => {
+vi.mock("../../src/kit/db/client", async () => {
   const { sqliteClientMock } = await import("../helpers");
   return sqliteClientMock(() => device.db!);
 });
@@ -33,7 +33,7 @@ vi.mock("../../src/sync/engine", () => ({ scheduleSync: () => undefined, syncNow
 
 import { performDataReset } from "../../src/data/repo/reset";
 import { prepareOutboundBatch } from "../../src/sync/outbound-validation";
-import { remoteSupersededLocal, remoteWinsLww, shouldApplyServerAck } from "../../src/sync/merge-policy";
+import { remoteSupersededLocal, remoteWinsLww, shouldApplyServerAck } from "../../src/kit/sync/merge-policy";
 import { migrationStatements, required } from "../helpers";
 
 const USER = "11111111-1111-4111-8111-111111111111";

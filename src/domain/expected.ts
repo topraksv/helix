@@ -6,7 +6,7 @@
  * Confirmation is the source of truth; automation only assists.
  */
 
-import { addDaysISO, addMonthsToKey, isMonthDay, lastDayOf, monthKeyOf, type ISODate } from "./dates";
+import { addDaysISO, addMonthsToKey, isMonthDay, lastDayOf, monthKeyOf, type ISODate } from "../kit/domain/dates";
 import { dayIntervalDatesInRange, dueDateInMonth, dueDatesInRange, nextDueAfter } from "./recurrence";
 import type { Minor } from "./money";
 import { signedBalanceEffectOf } from "./transactions";

@@ -420,7 +420,7 @@ Notlar kısa tutulur: ne değişti, tek cümle. Sebebi ve ölçümü commit'te.
 ### Internal
 
 - Yönlendirme ve hedef-boyut e2e denetimleri artık gerçekten ölçüyor.
-- `src/services/kv.ts` mutation taban kaydı eklendi; `release.yml` `gh release create`'in kendi hatasına bakıyor.
+- `src/kit/services/kv.ts` mutation taban kaydı eklendi; `release.yml` `gh release create`'in kendi hatasına bakıyor.
 
 ## 1.4.2
 

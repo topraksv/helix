@@ -13,7 +13,7 @@ vi.mock("react-native", () => ({ Platform: { OS: "web" } }));
 vi.mock("expo-constants", () => ({ default: { expoConfig: { version: "1.1.0" } } }));
 // The engine reaches the write layer for its retry after an update; ids are minted only for new rows.
 vi.mock("../../src/db/ids", () => ({ deterministicId: async (key: string) => key, naturalKeys: {} }));
-vi.mock("../../src/db/client", () => sqliteClientMock(() => db!));
+vi.mock("../../src/kit/db/client", () => sqliteClientMock(() => db!));
 const logger = vi.hoisted(() => ({ devWarning: vi.fn(), devError: vi.fn() }));
 vi.mock("../../src/services/logger", () => logger);
 vi.mock("../../src/services/diagnostics", () => ({ uploadDiagnostics: vi.fn(async () => {}) }));
@@ -102,7 +102,7 @@ const client = {
     getSession: async () => ({ data: { session: { user: { id: "11111111-1111-4111-8111-111111111111" } } }, error: null }),
   },
 };
-vi.mock("../../src/sync/supabase", () => ({ getSupabase: () => client }));
+vi.mock("../../src/kit/sync/supabase", () => ({ getSupabase: () => client }));
 
 
 /** A fresh engine per test, with its session started: it holds the epoch and the probe flag in module state. */
@@ -111,7 +111,7 @@ async function engine() {
   const module = await import("../../src/sync/engine");
   module.startSyncSession(USER);
   // The status store the fresh engine reports to, not a copy from before the reset.
-  const { useSyncStatus } = await import("../../src/sync/status");
+  const { useSyncStatus } = await import("../../src/kit/sync/status");
   return { ...module, useSyncStatus };
 }
 

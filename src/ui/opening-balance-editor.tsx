@@ -14,18 +14,18 @@ import { declareMonthOpeningBalance, deleteBalanceAdjustment, restoreBalanceAdju
 import { settingValue, useAdjustmentsState, useBalanceColumns, useLedgerState, useSettingsMapState, useTxLike, useUserId } from "../data/hooks";
 import { combineLiveStates } from "../data/live-state";
 import { scheduleSync } from "../sync/engine";
-import { addMonthsToKey, isCurrentOrFutureMonth, monthKeyOf, todayISO, yearOf, type MonthKey } from "../domain/dates";
+import { addMonthsToKey, isCurrentOrFutureMonth, monthKeyOf, todayISO, yearOf, type MonthKey } from "../kit/domain/dates";
 import { balanceDeclarationDrift, declarationAdjustmentMinor, declaredMonthOf, driftCandidates, parseBalanceDeclaration } from "../domain/balance-declaration";
 import { formatMinorCompact, formatMinorInput } from "../domain/money";
 import { dateLabel, monthLabel, tr } from "../i18n/tr";
 import { Amount, Badge, Body, Button, Card, CardList, DataStateNotice, EmptyState, FadeIn, IconButton, ListRow, MoneyField, MonthStepper, PanelHeader, Row, Screen, SectionHeader, Spread } from "./components";
-import { appAlert } from "./dialog";
-import { userMessage } from "../domain/user-error";
+import { appAlert } from "../kit/ui/dialog";
+import { userMessage } from "../kit/domain/user-error";
 import { devError } from "../services/logger";
 import { circle, radius, spacing, type, useTheme } from "./theme";
-import { useUndo } from "./undo";
-import { navigateBack } from "./navigation";
-import { useDirtyExitGuard } from "./dirty-exit";
+import { useUndo } from "../kit/ui/undo";
+import { navigateBack } from "../kit/ui/navigation";
+import { useDirtyExitGuard } from "../kit/ui/dirty-exit";
 import { WorkspaceSplit } from "./workspace-layout";
 
 function BalanceBridge({

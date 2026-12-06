@@ -18,7 +18,7 @@ import {
   emptyRequestQueue,
   enqueueRequest,
   type RequestQueue,
-} from "../../src/ui/request-queue";
+} from "../../src/kit/ui/request-queue";
 
 interface Request<T> {
   id: string;
@@ -149,7 +149,7 @@ describe("request-queue reducer", () => {
 });
 
 describe("dialog.tsx wiring", () => {
-  const text = readFileSync(join(process.cwd(), "src/ui/dialog.tsx"), "utf8");
+  const text = readFileSync(join(process.cwd(), "src/kit/ui/dialog.tsx"), "utf8");
 
   it("routes BOTH stores through the shared reducer", () => {
     expect(text).toContain('from "./request-queue"');

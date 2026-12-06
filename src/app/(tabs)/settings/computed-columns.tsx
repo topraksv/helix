@@ -25,21 +25,21 @@ import { combineLiveStates } from "../../../data/live-state";
 import { deleteComputedColumn, reorderComputedColumns, restoreComputedColumn, saveComputedColumn, setComputedColumnsHidden } from "../../../data/repo";
 import { creditCardSplit } from "../../../domain/analytics";
 import { evaluateMonthColumn, parseDefinition, type ComputedColumnDefinition } from "../../../domain/computed-columns";
-import { monthKeyOf, todayISO, yearOf } from "../../../domain/dates";
+import { monthKeyOf, todayISO, yearOf } from "../../../kit/domain/dates";
 import { formatMinorCompact } from "../../../domain/money";
 import { scheduleSync } from "../../../sync/engine";
 import { tr } from "../../../i18n/tr";
 import { categoryIconComponent } from "../../../ui/category-icon";
 import { Amount, Body, Button, Card, ChipPicker, CardListSkeleton, DataGateScreen, DataStateNotice, Divider, EmptyState, FadeIn, Field, FieldError, IconButton, Label, PanelHeader, Row, Screen, SelectionGrid, Spread, ToggleRow, useScrollToForm } from "../../../ui/components";
 import { DraggableList, ReorderGrip } from "../../../ui/draggable-list";
-import { useUndo } from "../../../ui/undo";
-import { interactionSurface } from "../../../ui/interaction";
+import { useUndo } from "../../../kit/ui/undo";
+import { interactionSurface } from "../../../kit/ui/interaction";
 import { font, radius, spacing, type, useTheme } from "../../../ui/theme";
 import { useOperationGuard } from "../../../ui/operation-guard";
-import { useDirtyExitGuard } from "../../../ui/dirty-exit";
+import { useDirtyExitGuard } from "../../../kit/ui/dirty-exit";
 import { WorkspaceSplit } from "../../../ui/workspace-layout";
-import { selectionTapIfChanged } from "../../../ui/haptics";
-import { appAlert } from "../../../ui/dialog";
+import { selectionTapIfChanged } from "../../../kit/ui/haptics";
+import { appAlert } from "../../../kit/ui/dialog";
 
 const HIDDEN_KEY = "computed_columns_hidden";
 

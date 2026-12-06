@@ -7,18 +7,18 @@ import { useAllTransactionsState, useCategoryBudgetsState, useCategoriesState, u
 import { combineLiveStates } from "../../../data/live-state";
 import { deleteCategoryBudget, restoreCategoryBudget, upsertCategoryBudget } from "../../../data/repo";
 import { budgetProgress } from "../../../domain/budgets";
-import { monthKeyOf, todayISO } from "../../../domain/dates";
+import { monthKeyOf, todayISO } from "../../../kit/domain/dates";
 import { formatMinorCompact, formatMinorInput } from "../../../domain/money";
 import { tr } from "../../../i18n/tr";
 import { scheduleSync } from "../../../sync/engine";
 import { categoryIconComponent } from "../../../ui/category-icon";
 import { Body, Button, Card, CardList, CardListSkeleton, DataGateScreen, DataStateNotice, EmptyState, IconButton, MoneyField, MonthStepper, PanelHeader, Row, Screen, SectionHeader, SegmentBar, Select, Spread, useScrollToForm } from "../../../ui/components";
-import { useDirtyExitGuard } from "../../../ui/dirty-exit";
+import { useDirtyExitGuard } from "../../../kit/ui/dirty-exit";
 import { useOperationGuard } from "../../../ui/operation-guard";
 import { WorkspaceSplit } from "../../../ui/workspace-layout";
 import { spacing, type, useTheme } from "../../../ui/theme";
-import { useUndo } from "../../../ui/undo";
-import { appAlert } from "../../../ui/dialog";
+import { useUndo } from "../../../kit/ui/undo";
+import { appAlert } from "../../../kit/ui/dialog";
 
 function BudgetMeter({ spentMinor, limitMinor }: { spentMinor: number; limitMinor: number }) {
   const { palette } = useTheme();

@@ -1,6 +1,6 @@
-import type * as schema from "../../db/schema";
+import type * as schema from "../../parts/schema";
 import { newId } from "../../db/ids";
-import { assertLiveRow, restoreRow, softDelete, writeRowsValidated, writeSetting } from "../../db/mutations";
+import { assertLiveRow, restoreRow, softDelete, writeRowsValidated, writeSetting } from "../../kit/db/mutations";
 import { parseDefinition, type ComputedColumnDefinition } from "../../domain/computed-columns";
 import { assertInputWithinLimit } from "../../domain/input";
 import { reorderRows } from "./categories";

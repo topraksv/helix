@@ -51,7 +51,7 @@ vi.mock("react-native", () => ({ Platform: harness.platform }));
 vi.mock("expo-constants", () => ({ default: { expoConfig: { extra: {} } } }));
 // The engine reaches the write layer for its retry after an update; ids are minted only for new rows.
 vi.mock("../../src/db/ids", () => ({ deterministicId: async (key: string) => key, naturalKeys: {} }));
-vi.mock("../../src/db/client", async () => {
+vi.mock("../../src/kit/db/client", async () => {
   const { sqliteClientMock } = await import("../helpers");
   return sqliteClientMock(() => harness.db!);
 });
@@ -62,7 +62,7 @@ vi.mock("../../src/sync/attachment-mirror", () => ({
 }));
 vi.mock("../../src/services/diagnostics", () => ({ uploadDiagnostics: harness.uploadDiagnostics }));
 // Not mocked: the screen counter's port lives in the engine and rides the success path.
-vi.mock("../../src/services/kv", () => ({
+vi.mock("../../src/kit/services/kv", () => ({
   kv: {
     get: async (key: string) => harness.kv.get(key) ?? null,
     set: async (key: string, value: string) => void harness.kv.set(key, value),
@@ -131,7 +131,7 @@ const diagnosticEvents = {
   },
 };
 
-vi.mock("../../src/sync/supabase", () => ({
+vi.mock("../../src/kit/sync/supabase", () => ({
   getSupabase: () => harness.configured
     ? {
         from: (table: string) => (table === "diagnostic_events" ? diagnosticEvents : query(table)),
@@ -160,7 +160,7 @@ import {
   stopSyncSession,
   syncNow,
 } from "../../src/sync/engine";
-import { useSyncStatus } from "../../src/sync/status";
+import { useSyncStatus } from "../../src/kit/sync/status";
 
 const USER = "11111111-1111-4111-8111-111111111111";
 const OTHER = "22222222-2222-4222-8222-222222222222";

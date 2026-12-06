@@ -10,7 +10,7 @@ import {
   VERIFY_COOLDOWN_MS,
   VERIFY_MAX_FAILURES,
   type VerificationBrake,
-} from "../../src/auth/verification-brake";
+} from "../../src/kit/auth/verification-brake";
 
 const A = "user-a";
 const B = "user-b";

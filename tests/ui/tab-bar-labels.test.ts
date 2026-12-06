@@ -16,7 +16,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { tabLabelsFit, tooWide } from "../../src/ui/responsive";
+import { tabLabelsFit, tooWide } from "../../src/kit/ui/responsive";
 
 describe("tab bar labels", () => {
   it("draws them before anything has been measured", () => {

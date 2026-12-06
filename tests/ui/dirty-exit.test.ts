@@ -80,7 +80,7 @@ describe("dirty form navigation contract", () => {
    * and then asks". A gesture that is going to be refused should not be there.
    */
   it("refuses a dirty exit before the screen moves", () => {
-    const source = readFileSync(join(process.cwd(), "src/ui/dirty-exit.ts"), "utf8");
+    const source = readFileSync(join(process.cwd(), "src/kit/ui/dirty-exit.ts"), "utf8");
     expect(source).toContain("usePreventRemove");
     expect(source).toContain("navigation.setOptions({ gestureEnabled: !dirty || exitAllowed })");
     // Web has no dismissal gesture, and setting the option there would fight

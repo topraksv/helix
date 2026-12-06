@@ -17,19 +17,19 @@ import Undo2 from "lucide-react-native/icons/undo-2";
 import { addInstallmentRefund, FxRateUnavailableError, InstallmentRefundNothingLeftError, InstallmentRefundTooLargeError } from "../data/repo";
 import { useAllTransactionsState, usePlansState, useSourcesState, useUserId } from "../data/hooks";
 import { combineLiveStates } from "../data/live-state";
-import { monthKeyOf, todayISO, type MonthKey } from "../domain/dates";
+import { monthKeyOf, todayISO, type MonthKey } from "../kit/domain/dates";
 import { summarizeInstallmentPlans, type InstallmentPlanSummary } from "../domain/installments";
 import { formatMinorCompact, splitIntoInstallments } from "../domain/money";
 import { tr } from "../i18n/tr";
 import { Body, Button, Card, CardList, CardListSkeleton, ChoiceTile, DataGateScreen, DataStateNotice, EmptyState, Field, ListRow, MoneyField, MonthStepper, PanelHeader, Screen } from "../ui/components";
-import { appAlert } from "../ui/dialog";
+import { appAlert } from "../kit/ui/dialog";
 import { withCurrency } from "../ui/installment-text";
 import { scheduleSync } from "../sync/engine";
 import { spacing } from "../ui/theme";
-import { navigateBack } from "../ui/navigation";
+import { navigateBack } from "../kit/ui/navigation";
 import { devError } from "../services/logger";
 import { useOperationGuard } from "../ui/operation-guard";
-import { useDirtyExitGuard, useDraftDirty } from "../ui/dirty-exit";
+import { useDirtyExitGuard, useDraftDirty } from "../kit/ui/dirty-exit";
 
 type Plan = ReturnType<typeof usePlansState>["data"][number];
 

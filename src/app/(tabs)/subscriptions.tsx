@@ -17,7 +17,7 @@ import Wallet from "lucide-react-native/icons/wallet";
 import Zap from "lucide-react-native/icons/zap";
 import { normalizedMonthlyLoadMinor } from "../../domain/analytics";
 import { lastRealizedCharges, subscriptionCostSummary, variableAmountBand } from "../../domain/subscriptions";
-import { addDaysISO, daysBetweenISO, todayISO, type ISODate } from "../../domain/dates";
+import { addDaysISO, daysBetweenISO, todayISO, type ISODate } from "../../kit/domain/dates";
 import { groupBy } from "../../domain/card-statements";
 import { formatMinorCompact } from "../../domain/money";
 import { shortDateLabel, tr } from "../../i18n/tr";
@@ -28,10 +28,10 @@ import { scheduleSync } from "../../sync/engine";
 import { Amount, Button, Card, CardList, CardListSkeleton, DataGateScreen, DataStateNotice, EmptyState, FadeIn, PanelHeader, Screen, SectionHeader, Spread } from "../../ui/components";
 import { RuleRow, type RuleBadge } from "../../ui/rule-row";
 import { Logo } from "../../ui/logo";
-import { useUndo } from "../../ui/undo";
+import { useUndo } from "../../kit/ui/undo";
 import { useScreenVisit } from "../../ui/motion-primitives";
 import { circle, font, radius, spacing, type, useTheme } from "../../ui/theme";
-import { appAlert } from "../../ui/dialog";
+import { appAlert } from "../../kit/ui/dialog";
 import { WorkspaceGrid } from "../../ui/workspace-layout";
 
 function SubscriptionScheduleOverview({

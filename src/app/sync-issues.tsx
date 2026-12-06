@@ -9,14 +9,14 @@ import CloudOff from "lucide-react-native/icons/cloud-off";
 import FileDown from "lucide-react-native/icons/file-down";
 import RefreshCw from "lucide-react-native/icons/refresh-cw";
 import X from "lucide-react-native/icons/x";
-import { isSupabaseConfigured } from "../sync/supabase";
+import { isSupabaseConfigured } from "../kit/sync/supabase";
 import * as Sharing from "expo-sharing";
 import { useSyncDeadLettersState, useUserId } from "../data/hooks";
 import { dismissSyncDeadLetter, retrySyncDeadLetter } from "../data/repo";
 import { buildExportText, saveFile } from "../services/export-import";
 import { devError } from "../services/logger";
 import { syncNow } from "../sync/engine";
-import { isMonthKey, todayISO } from "../domain/dates";
+import { isMonthKey, todayISO } from "../kit/domain/dates";
 import { dateTimeLabel, monthLabel, tr } from "../i18n/tr";
 import {
   Body,
@@ -30,8 +30,8 @@ import {
   Screen,
   Spread,
 } from "../ui/components";
-import { appConfirm } from "../ui/dialog";
-import { useUndo } from "../ui/undo";
+import { appConfirm } from "../kit/ui/dialog";
+import { useUndo } from "../kit/ui/undo";
 import { spacing, type, useTheme } from "../ui/theme";
 
 /** What the last retry learned about one row, keyed by dead-letter id. */

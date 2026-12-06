@@ -4,7 +4,7 @@ const mocks = vi.hoisted(() => ({
   storage: new Map<string, string>(),
   get: vi.fn<(key: string) => Promise<string | null>>(),
 }));
-vi.mock("../../src/services/kv", () => ({
+vi.mock("../../src/kit/services/kv", () => ({
   kv: {
     get: mocks.get,
     set: vi.fn(async (key: string, value: string) => void mocks.storage.set(key, value)),

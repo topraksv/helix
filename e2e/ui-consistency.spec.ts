@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { addMonthsToKey } from "../src/domain/dates";
+import { addMonthsToKey } from "../src/kit/domain/dates";
 import { monthLabel, monthName } from "../src/i18n/tr";
 import { addMarketExpense, collectRuntimeErrors, currentMonthKey, isolateExternalData, onboard, onFocusedScreen, openCashFlow, pickOption, scrollsSideways } from "./helpers";
 

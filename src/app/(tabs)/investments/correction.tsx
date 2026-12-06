@@ -6,15 +6,15 @@ import TriangleAlert from "lucide-react-native/icons/triangle-alert";
 import { Redirect, Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { removeInvestmentProductHistory } from "../../../data/repo";
 import { useInvestmentWorkspaceState, useUserId } from "../../../data/hooks";
-import { todayISO } from "../../../domain/dates";
+import { todayISO } from "../../../kit/domain/dates";
 import { InvestmentDomainError } from "../../../domain/investments";
 import { formatMinorCompact } from "../../../domain/money";
 import { singleParam } from "../../../domain/route-params";
-import { userMessage } from "../../../domain/user-error";
+import { userMessage } from "../../../kit/domain/user-error";
 import { tr } from "../../../i18n/tr";
 import { scheduleSync } from "../../../sync/engine";
 import { Button, Card, ChoiceTile, DataStateNotice, EmptyState, PanelHeader, Screen, SectionHeader } from "../../../ui/components";
-import { appAlert, appConfirm } from "../../../ui/dialog";
+import { appAlert, appConfirm } from "../../../kit/ui/dialog";
 import { useOperationGuard } from "../../../ui/operation-guard";
 import { radius, spacing, type, useTheme } from "../../../ui/theme";
 

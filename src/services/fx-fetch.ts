@@ -7,10 +7,10 @@
 import { Platform } from "react-native";
 import { create } from "zustand";
 import { deterministicId, naturalKeys } from "../db/ids";
-import { writeRows } from "../db/mutations";
-import { getSqliteAsync } from "../db/client";
+import { writeRows } from "../kit/db/mutations";
+import { getSqliteAsync } from "../kit/db/client";
 import { runSyncSessionTask } from "../sync/engine";
-import { todayISO, type ISODate } from "../domain/dates";
+import { todayISO, type ISODate } from "../kit/domain/dates";
 import { pickRate, type FxRate, type RateLookup } from "../domain/fx";
 import {
   FETCHED_FX_CURRENCIES,

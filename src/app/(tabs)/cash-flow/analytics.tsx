@@ -12,7 +12,7 @@ import Inbox from "lucide-react-native/icons/inbox";
 import SlidersHorizontal from "lucide-react-native/icons/sliders-horizontal";
 import Target from "lucide-react-native/icons/target";
 import { categoryRangeMatrix, distributionForRange, monthlySeries } from "../../../domain/analytics";
-import { addMonthsToKey, firstDayOf, lastDayOf, makeMonthKey, monthKeyOf, monthRange, todayISO, yearOf, type MonthKey } from "../../../domain/dates";
+import { addMonthsToKey, firstDayOf, lastDayOf, makeMonthKey, monthKeyOf, monthRange, todayISO, yearOf, type MonthKey } from "../../../kit/domain/dates";
 import { formatMinorCompact } from "../../../domain/money";
 import { signedBalanceEffectOf } from "../../../domain/transactions";
 import { filterTransactions, sortTransactions, type TransactionSortMode } from "../../../domain/transaction-search";
@@ -36,11 +36,11 @@ import { Amount, Badge, Body, Button, Card, CardList, DataGateScreen, DataStateN
 import { Bars, ChartFrame, Donut, Lines, distributionDonutData, useSeriesColors } from "../../../ui/charts";
 import { Collapse } from "../../../ui/motion-primitives";
 import { StickyTable } from "../../../ui/sticky-table";
-import { shouldOfferTrendChart, shouldPairFilterCards, shouldUseNarrowAnalytics, shouldUseWideWorkspace } from "../../../ui/responsive";
+import { shouldOfferTrendChart, shouldPairFilterCards, shouldUseNarrowAnalytics, shouldUseWideWorkspace } from "../../../kit/ui/responsive";
 import { useContentWidth } from "../../../ui/viewport";
-import { interactionBleed, interactionSurface } from "../../../ui/interaction";
+import { interactionBleed, interactionSurface } from "../../../kit/ui/interaction";
 import { radius, segmentedMaxWidth, spacing, type, useTheme } from "../../../ui/theme";
-import { renderKeyboardSafeListScroll } from "../../../ui/keyboard-safe";
+import { renderKeyboardSafeListScroll } from "../../../kit/ui/keyboard-safe";
 
 /** The Select's own icon column, so a source mark fits it exactly. */
 const SOURCE_MARK = 22;

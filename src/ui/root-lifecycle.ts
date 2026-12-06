@@ -5,7 +5,7 @@ import { AppState, Platform } from "react-native";
 import { useNavigationContainerRef } from "expo-router";
 import * as Notifications from "expo-notifications";
 import * as LocalAuthentication from "expo-local-authentication";
-import { kv } from "../services/kv";
+import { kv } from "../kit/services/kv";
 import { liveAttachmentNames, runMaintenance } from "../data/repo";
 import { loadRateCache, refreshRates } from "../services/fx-fetch";
 import { connectMarkets, disconnectMarkets, suspendMarkets } from "../services/markets";
@@ -14,7 +14,7 @@ import { pruneOrphanAttachmentFiles } from "../services/attachment-store";
 import { notificationTapRoute } from "../domain/notifications";
 import { devWarning } from "../services/logger";
 import { runSyncSessionTask, syncNow } from "../sync/engine";
-import { useSyncStatus } from "../sync/status";
+import { useSyncStatus } from "../kit/sync/status";
 import { tr } from "../i18n/tr";
 import { BIOMETRIC_KEY } from "./biometric-name";
 

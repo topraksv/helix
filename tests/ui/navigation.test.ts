@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { sourceFiles } from "../source-corpus";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { navigateBack, registerDirtyExitFallback } from "../../src/ui/navigation";
+import { navigateBack, registerDirtyExitFallback } from "../../src/kit/ui/navigation";
 
 const root = process.cwd();
 const mockRouter = (canGoBack: boolean) => ({

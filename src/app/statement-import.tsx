@@ -29,8 +29,8 @@ import TriangleAlert from "lucide-react-native/icons/triangle-alert";
 import { useAllTransactionsState, useCategoriesState, usePendingExpectedState, usePersonsState, usePlansState, useSourcesState, useSubscriptionsState, useUserId } from "../data/hooks";
 import { combineLiveStates } from "../data/live-state";
 import { commitStatementRows, type AcceptedStatementRow } from "../data/repo";
-import type { PdfFailure } from "../services/pdf-text";
-import { readPickedBytes } from "../services/picked-file";
+import type { PdfFailure } from "../kit/services/pdf-text";
+import { readPickedBytes } from "../kit/services/picked-file";
 import {
   billedMonthFromDates,
   cardFromPlans,
@@ -47,9 +47,9 @@ import {
   statementDifferenceMinor,
 } from "../domain/statement-import";
 import { isValidCardCycle, statementPeriod } from "../domain/card-statements";
-import { lastDayOf, monthDiff, monthKeyOf, todayISO, type MonthKey } from "../domain/dates";
+import { lastDayOf, monthDiff, monthKeyOf, todayISO, type MonthKey } from "../kit/domain/dates";
 import { formatMinorCompact, formatMinorInput } from "../domain/money";
-import { userMessage } from "../domain/user-error";
+import { userMessage } from "../kit/domain/user-error";
 import { dateLabel, monthLabel, tr } from "../i18n/tr";
 import { scheduleSync } from "../sync/engine";
 import { devError } from "../services/logger";
@@ -68,14 +68,14 @@ import {
   Screen,
   SectionHeader,
 } from "../ui/components";
-import { useDirtyExitGuard } from "../ui/dirty-exit";
+import { useDirtyExitGuard } from "../kit/ui/dirty-exit";
 import { GuideBullets, ImportArtwork, ImportHero, ImportJourney } from "../ui/import-journey";
 import { Select } from "../ui/selection-controls";
-import { interactionBleed, interactionSurface } from "../ui/interaction";
-import { appConfirm, appAlert } from "../ui/dialog";
-import { useUndo } from "../ui/undo";
+import { interactionBleed, interactionSurface } from "../kit/ui/interaction";
+import { appConfirm, appAlert } from "../kit/ui/dialog";
+import { useUndo } from "../kit/ui/undo";
 import { useOperationGuard } from "../ui/operation-guard";
-import { shouldUseWideImportGuide } from "../ui/responsive";
+import { shouldUseWideImportGuide } from "../kit/ui/responsive";
 import { useContentWidth } from "../ui/viewport";
 import { borderWidth, radius, spacing, type, useTheme } from "../ui/theme";
 
@@ -528,7 +528,7 @@ export default function StatementImportScreen() {
       const picked = await DocumentPicker.getDocumentAsync({ type: "application/pdf", copyToCacheDirectory: true });
       if (picked.canceled || !picked.assets[0]) return;
       // Loaded with the first statement, as `xlsx` is with the first workbook: most sessions never read one.
-      const { extractPdfText, MAX_PDF_BYTES } = await import("../services/pdf-text");
+      const { extractPdfText, MAX_PDF_BYTES } = await import("../kit/services/pdf-text");
       const bytes = await readPickedBytes(picked.assets[0], MAX_PDF_BYTES, tr.statement.failures.too_large);
       const text = await extractPdfText(bytes);
       if (!text.ok) {

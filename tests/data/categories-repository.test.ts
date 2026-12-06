@@ -6,7 +6,7 @@ const harness = vi.hoisted(() => ({
   nextId: 0,
 }));
 
-vi.mock("../../src/db/client", async () => {
+vi.mock("../../src/kit/db/client", async () => {
   const { sqliteClientMock } = await import("../helpers");
   return sqliteClientMock(() => harness.db!);
 });
@@ -50,7 +50,7 @@ import {
 } from "../../src/data/repo/investments";
 import { addTransaction } from "../../src/data/repo/transactions";
 import { setYearColumnOrder, setYearColumnShown } from "../../src/data/repo/settings";
-import { fromDbShape, writeSetting } from "../../src/db/mutations";
+import { fromDbShape, writeSetting } from "../../src/kit/db/mutations";
 import { migrationStatements } from "../helpers";
 
 const USER = "category-user";

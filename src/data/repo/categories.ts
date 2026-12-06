@@ -1,6 +1,6 @@
-import type * as schema from "../../db/schema";
+import type * as schema from "../../parts/schema";
 import { deterministicId, naturalKeys, newId } from "../../db/ids";
-import { assertLiveRow, writeRows, writeRowsValidated, type RowWrite } from "../../db/mutations";
+import { assertLiveRow, writeRows, writeRowsValidated, type RowWrite } from "../../kit/db/mutations";
 import { assertInputWithinLimit } from "../../domain/input";
 import { suggestCategoryIcon } from "../../domain/category-icons";
 import { assertInvestmentWrites } from "./investment-validation";

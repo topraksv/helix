@@ -29,7 +29,7 @@ vi.mock("react-native", () => ({ Platform: { OS: "web" } }));
 vi.mock("expo-constants", () => ({
   default: { expoConfig: { version: "1.0.0", runtimeVersion: "54" } },
 }));
-vi.mock("../../src/sync/supabase", () => ({
+vi.mock("../../src/kit/sync/supabase", () => ({
   get isSupabaseConfigured() {
     return harness.configured;
   },
@@ -38,8 +38,8 @@ vi.mock("../../src/sync/supabase", () => ({
 vi.mock("../../src/services/logger", () => ({ devError: vi.fn() }));
 
 const { devError } = await import("../../src/services/logger");
-const { MAX_FEEDBACK_IMAGES, MAX_FEEDBACK_TOTAL_IMAGE_BYTES } = await import("../../src/domain/feedback");
-const { sendFeedback } = await import("../../src/services/feedback");
+const { MAX_FEEDBACK_IMAGES, MAX_FEEDBACK_TOTAL_IMAGE_BYTES } = await import("../../src/kit/domain/feedback");
+const { sendFeedback } = await import("../../src/kit/services/feedback");
 
 function client() {
   return {
@@ -233,7 +233,7 @@ describe("the build a report came from", () => {
   ])("%s", async (_name, manifest, expected) => {
     vi.doMock("expo-constants", () => ({ default: manifest }));
     vi.resetModules();
-    const fresh = await import("../../src/services/feedback");
+    const fresh = await import("../../src/kit/services/feedback");
     await fresh.sendFeedback({ ...valid });
     expect(harness.invoke.mock.calls[0]![1].body.appVersion).toBe(expected);
     vi.doUnmock("expo-constants");

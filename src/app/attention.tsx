@@ -32,7 +32,7 @@ import {
 import { combineLiveStates } from "../data/live-state";
 import { setAttentionState, skipExpected, unskipExpected } from "../data/repo";
 import { confirmExpectedPayment } from "../ui/save-result";
-import { addDaysISO, todayISO, yearOf } from "../domain/dates";
+import { addDaysISO, todayISO, yearOf } from "../kit/domain/dates";
 import { formatMinorCompact } from "../domain/money";
 import { balanceDeclarationDrift, parseBalanceDeclaration } from "../domain/balance-declaration";
 import {
@@ -51,10 +51,10 @@ import { dateLabel, tr } from "../i18n/tr";
 import { scheduleSync } from "../sync/engine";
 import { devError } from "../services/logger";
 import { Badge, Body, Button, Card, DataStateNotice, EmptyState, MoneyField, Row, Screen, SectionHeader, Spread } from "../ui/components";
-import { appAlert } from "../ui/dialog";
-import { useDirtyExitGuard } from "../ui/dirty-exit";
+import { appAlert } from "../kit/ui/dialog";
+import { useDirtyExitGuard } from "../kit/ui/dirty-exit";
 import { useOperationGuard } from "../ui/operation-guard";
-import { useUndo } from "../ui/undo";
+import { useUndo } from "../kit/ui/undo";
 import { spacing, type, useTheme } from "../ui/theme";
 import { WorkspaceGrid } from "../ui/workspace-layout";
 

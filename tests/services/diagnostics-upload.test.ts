@@ -18,7 +18,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const store = new Map<string, string>();
 let nextSetObserver: ((write: { key: string; value: string }) => void) | null = null;
-vi.mock("../../src/services/kv", () => ({
+vi.mock("../../src/kit/services/kv", () => ({
   kv: {
     get: async (key: string) => store.get(key) ?? null,
     set: async (key: string, value: string) => {

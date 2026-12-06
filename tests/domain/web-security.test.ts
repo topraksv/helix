@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { trustedSupabaseOrigin } from "../../src/domain/web-security";
+import { trustedSupabaseOrigin } from "../../src/kit/domain/web-security";
 
 describe("web network trust boundary", () => {
   it("pins CSP to the configured HTTPS Supabase project origin", () => {

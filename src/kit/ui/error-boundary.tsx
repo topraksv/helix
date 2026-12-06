@@ -2,10 +2,10 @@
 
 import React from "react";
 import { View } from "react-native";
-import { Button, Screen, Title, Body } from "./components";
-import { spacing } from "./theme";
-import { tr } from "../i18n/tr";
-import { devError } from "../services/logger";
+import { Button, Screen, Title, Body } from "../../ui/components";
+import { spacing } from "../../ui/theme";
+import { tr } from "../../i18n/tr";
+import { devError } from "../../services/logger";
 
 function ErrorFallback({ onReset }: { onReset: () => void }) {
   return (

@@ -43,11 +43,11 @@ import {
   feedbackMessageRejection,
   type FeedbackCategory,
   type FeedbackImageRejection,
-} from "../domain/feedback";
-import { sendFeedback, type FeedbackImage } from "../services/feedback";
-import { useSession } from "../auth/session";
+} from "../kit/domain/feedback";
+import { sendFeedback, type FeedbackImage } from "../kit/services/feedback";
+import { useSession } from "../kit/auth/session";
 import { isEmail } from "../domain/input";
-import { readPickedBytes } from "../services/picked-file";
+import { readPickedBytes } from "../kit/services/picked-file";
 import { devError } from "../services/logger";
 import { tr } from "../i18n/tr";
 import {
@@ -62,10 +62,10 @@ import {
   Screen,
   SectionHeader,
 } from "../ui/components";
-import { useRotatingPlaceholder } from "../ui/placeholders";
-import { useUndo } from "../ui/undo";
-import { useDirtyExitGuard } from "../ui/dirty-exit";
-import { shouldUseTripleTileGrid } from "../ui/responsive";
+import { useRotatingPlaceholder } from "../kit/ui/placeholders";
+import { useUndo } from "../kit/ui/undo";
+import { useDirtyExitGuard } from "../kit/ui/dirty-exit";
+import { shouldUseTripleTileGrid } from "../kit/ui/responsive";
 import { useContentWidth } from "../ui/viewport";
 import { font, radius, spacing, type, useTheme } from "../ui/theme";
 

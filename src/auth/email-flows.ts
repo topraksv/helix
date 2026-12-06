@@ -1,4 +1,4 @@
-import { friendlyAuthError } from "./auth-errors";
+import { friendlyAuthError } from "../kit/auth/auth-errors";
 
 interface PasswordRecoveryEmailClient {
   resetPasswordForEmail: (email: string) => Promise<{ error: { message: string } | null }>;

@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { convertOutboundRow, prepareOutboundBatch } from "../../src/sync/outbound-validation";
-import { SYNCED_TABLES, type SyncedTableName } from "../../src/db/schema";
+import { SYNCED_TABLES, type SyncedTableName } from "../../src/parts/schema";
 
 const common = {
   id: "0198b3f5-0e39-7b76-8f95-f7679d6b72b1",

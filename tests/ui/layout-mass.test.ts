@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { fittedCellWidth, ledgerCellWidth, shouldPairByMass } from "../../src/ui/responsive";
+import { fittedCellWidth, ledgerCellWidth, shouldPairByMass } from "../../src/kit/ui/responsive";
 
 const root = process.cwd();
 

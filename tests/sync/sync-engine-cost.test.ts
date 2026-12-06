@@ -33,7 +33,7 @@ vi.mock("../../src/sync/attachment-mirror", () => ({
 }));
 
 /** The client mock from `helpers`, plus a record of the SQL it was given. */
-vi.mock("../../src/db/client", () => ({
+vi.mock("../../src/kit/db/client", () => ({
   getSqliteAsync: async () => ({
     getFirstAsync: async (sql: string, args: unknown[] = []) => {
       statements.push(sql);
@@ -109,7 +109,7 @@ const client = {
     getSession: async () => ({ data: { session: { user: { id: "11111111-1111-4111-8111-111111111111" } } }, error: null }),
   },
 };
-vi.mock("../../src/sync/supabase", () => ({ getSupabase: () => client }));
+vi.mock("../../src/kit/sync/supabase", () => ({ getSupabase: () => client }));
 
 async function engine() {
   vi.resetModules();

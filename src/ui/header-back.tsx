@@ -2,8 +2,8 @@ import { Pressable } from "react-native";
 import { useLocalSearchParams, useRouter, type Href } from "expo-router";
 import ChevronLeft from "lucide-react-native/icons/chevron-left";
 import { tr } from "../i18n/tr";
-import { navigateBack } from "./navigation";
-import { interactionSurface } from "./interaction";
+import { navigateBack } from "../kit/ui/navigation";
+import { interactionSurface } from "../kit/ui/interaction";
 import { controlSize, iconSize, radius, useTheme } from "./theme";
 
 /**

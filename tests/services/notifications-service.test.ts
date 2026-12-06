@@ -50,7 +50,7 @@ vi.mock("expo-notifications", () => ({
     return String(os.scheduled.length);
   },
 }));
-vi.mock("../../src/services/kv", () => ({
+vi.mock("../../src/kit/services/kv", () => ({
   kv: {
     get: async (key: string) => os.store.get(key) ?? null,
     set: async (key: string, value: string) => {
@@ -59,14 +59,14 @@ vi.mock("../../src/services/kv", () => ({
     },
   },
 }));
-vi.mock("../../src/db/client", async () => {
+vi.mock("../../src/kit/db/client", async () => {
   const { sqliteClientMock } = await import("../helpers");
   return sqliteClientMock(() => os.db!);
 });
 vi.mock("../../src/db/ids", () => ({ newId: () => "id", deterministicId: async (key: string) => key, naturalKeys: {} }));
 vi.mock("../../src/sync/engine", () => ({ scheduleSync: () => undefined }));
 
-import { todayISO } from "../../src/domain/dates";
+import { todayISO } from "../../src/kit/domain/dates";
 import { formatMinorCompact } from "../../src/domain/money";
 import { dateLabel, tr } from "../../src/i18n/tr";
 import { migrationStatements } from "../helpers";

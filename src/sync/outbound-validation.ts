@@ -1,13 +1,13 @@
 import { getTableColumns } from "drizzle-orm";
 import { parseDefinition } from "../domain/computed-columns";
-import { SYNCED_TABLES, type SyncedTableName } from "../db/schema";
+import { SYNCED_TABLES, type SyncedTableName } from "../parts/schema";
 import { isValidImportRow } from "../services/backup-validation";
 import {
   classifyOutboxBatch,
   type OutboxEvent,
   type ParsedOutboxEvent,
   type RejectedOutboxEvent,
-} from "./merge-policy";
+} from "../kit/sync/merge-policy";
 
 type OutboundConversion =
   | { ok: true; row: Record<string, unknown> }
@@ -20,7 +20,7 @@ interface OutboundPolicy {
    * The columns an update added before the pull after it finished, each with
    * the value the migration gave every row. A row holding that value may hold
    * it only because it was pulled before the column existed, so the column is
-   * left out and the server keeps its own (`src/db/schema.ts` `UNPULLED`).
+   * left out and the server keeps its own (`src/parts/schema.ts` `UNPULLED`).
    */
   unpulled?: ReadonlyMap<string, unknown>;
 }

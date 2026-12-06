@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { CALC_START, feedbackOf, keyFrom, press, previewOf, resultOf, shownOf, type CalcKey } from "../../src/domain/calculator";
+import { CALC_START, feedbackOf, keyFrom, press, previewOf, resultOf, shownOf, type CalcKey } from "../../src/kit/domain/calculator";
 
 const typed = (keys: string) => [...keys].reduce((state, key) => press(state, key as CalcKey), CALC_START);
 

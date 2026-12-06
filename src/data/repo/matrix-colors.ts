@@ -5,7 +5,7 @@
  */
 
 import { deterministicId, naturalKeys } from "../../db/ids";
-import { assertLiveRow, nowIso, writeRowsValidated } from "../../db/mutations";
+import { assertLiveRow, nowIso, writeRowsValidated } from "../../kit/db/mutations";
 import { isValidColorTarget, isMatrixColorToken, type MatrixColorScope, type MatrixColorToken } from "../../domain/matrix-colors";
 
 export interface ColorTarget {

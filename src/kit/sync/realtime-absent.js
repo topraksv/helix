@@ -10,7 +10,7 @@
 
 const UNAVAILABLE =
   "supabase.channel() is not bundled: metro.config.js substitutes " +
-  "src/sync/realtime-absent.js for @supabase/realtime-js because nothing here " +
+  "src/kit/sync/realtime-absent.js for @supabase/realtime-js because nothing here " +
   "opens a socket. To use channels, remove that substitution.";
 
 export class RealtimeClient {

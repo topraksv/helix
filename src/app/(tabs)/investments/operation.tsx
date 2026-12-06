@@ -16,7 +16,7 @@ import {
   usePersonsState,
   useUserId,
 } from "../../../data/hooks";
-import { todayISO } from "../../../domain/dates";
+import { todayISO } from "../../../kit/domain/dates";
 import {
   formatInvestmentQuantityAtoms,
   InvestmentDomainError,
@@ -25,20 +25,20 @@ import {
   type InvestmentOperationKind,
 } from "../../../domain/investments";
 import { formatMinorCompact, formatMinorInput } from "../../../domain/money";
-import { userMessage } from "../../../domain/user-error";
+import { userMessage } from "../../../kit/domain/user-error";
 import { dateLabel, tr } from "../../../i18n/tr";
 import { scheduleSync } from "../../../sync/engine";
 import { DateField } from "../../../ui/calendar";
 import { Amount, Body, Button, Card, DataStateNotice, Eyebrow, FadeIn, Field, FieldNote, IconButton, Label, MoneyField, PanelHeader, Screen, Segmented, Select, Toggle } from "../../../ui/components";
-import { appAlert, appConfirm } from "../../../ui/dialog";
-import { navigateBack } from "../../../ui/navigation";
-import { useDirtyExitGuard, useDraftDirty } from "../../../ui/dirty-exit";
-import { useRotatingPlaceholder } from "../../../ui/placeholders";
+import { appAlert, appConfirm } from "../../../kit/ui/dialog";
+import { navigateBack } from "../../../kit/ui/navigation";
+import { useDirtyExitGuard, useDraftDirty } from "../../../kit/ui/dirty-exit";
+import { useRotatingPlaceholder } from "../../../kit/ui/placeholders";
 import { controlSize, font, radius, spacing, type, useTheme } from "../../../ui/theme";
-import { shouldPairOperationSummary } from "../../../ui/responsive";
+import { shouldPairOperationSummary } from "../../../kit/ui/responsive";
 import { useContentWidth } from "../../../ui/viewport";
 import { balanceLine, showSaveResult } from "../../../ui/save-result";
-import { useUndo } from "../../../ui/undo";
+import { useUndo } from "../../../kit/ui/undo";
 import { useOperationGuard } from "../../../ui/operation-guard";
 
 const VALID_KINDS = new Set<InvestmentOperationKind>(["existing", "buy", "sell", "contribution"]);

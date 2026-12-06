@@ -8,8 +8,8 @@ const store = vi.hoisted(() => ({ values: new Map<string, string>(), setFails: f
 vi.mock("expo-router", () => ({ useRouter: () => ({ push: () => {} }) }));
 vi.mock("../../src/data/hooks", () => ({}));
 vi.mock("../../src/data/live-state", () => ({}));
-vi.mock("../../src/ui/dialog", () => ({ appConfirm: async () => false }));
-vi.mock("../../src/services/kv", () => ({
+vi.mock("../../src/kit/ui/dialog", () => ({ appConfirm: async () => false }));
+vi.mock("../../src/kit/services/kv", () => ({
   kv: {
     get: async (key: string) => store.values.get(key) ?? null,
     set: async (key: string, value: string) => {

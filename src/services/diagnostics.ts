@@ -1,6 +1,6 @@
 // A bounded ring of scrubbed events, uploaded only when the user sends it.
 
-import { kv } from "./kv";
+import { kv } from "../kit/services/kv";
 import { createDiagnosticEvent, type SafeDiagnosticEvent as DiagnosticEvent } from "../domain/diagnostics";
 
 const EVENTS_KEY = "helix.diagnostic_events.v1";

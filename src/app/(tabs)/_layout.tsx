@@ -6,10 +6,10 @@ import RefreshCw from "lucide-react-native/icons/refresh-cw";
 import Settings from "lucide-react-native/icons/settings";
 import WalletCards from "lucide-react-native/icons/wallet-cards";
 import { tr } from "../../i18n/tr";
-import { useReducedMotion } from "../../ui/motion";
-import { selectionTapIfChanged } from "../../ui/haptics";
+import { useReducedMotion } from "../../kit/ui/motion";
+import { selectionTapIfChanged } from "../../kit/ui/haptics";
 import { NegativeBalanceHint } from "../../ui/negative-balance-hint";
-import { TabBar } from "../../ui/tab-bar";
+import { TabBar } from "../../kit/ui/tab-bar";
 import { useTheme } from "../../ui/theme";
 
 // On the web, popping a blurred stack is a `history.go(-1)` that expo-router 58

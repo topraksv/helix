@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Text, View } from "react-native";
 import { Amount, Body, Button, MoneyField, Row } from "./components";
-import { ModalCard } from "./dialog";
+import { ModalCard } from "../kit/ui/dialog";
 import { formatMinorCompact } from "../domain/money";
 import { tr } from "../i18n/tr";
 import { spacing, type, useTheme } from "./theme";

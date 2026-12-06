@@ -2,12 +2,12 @@
 
 import { Platform } from "react-native";
 import { File, Paths } from "expo-file-system";
-import { getSqliteAsync } from "../db/client";
-import { SYNCED_TABLES, type SyncedTableName } from "../db/schema";
-import { fromDbShape, writeRowBatchesAtomically } from "../db/mutations";
+import { getSqliteAsync } from "../kit/db/client";
+import { SYNCED_TABLES, type SyncedTableName } from "../parts/schema";
+import { fromDbShape, writeRowBatchesAtomically } from "../kit/db/mutations";
 import { assertInvestmentWrites } from "../data/repo/investment-validation";
 import { InvestmentDomainError } from "../domain/investments";
-import { UserFacingError } from "../domain/user-error";
+import { UserFacingError } from "../kit/domain/user-error";
 import { tr } from "../i18n/tr";
 import {
   bundleSourceUserId,

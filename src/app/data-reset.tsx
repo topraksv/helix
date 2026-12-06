@@ -26,7 +26,7 @@ import RefreshCw from "lucide-react-native/icons/refresh-cw";
 import Target from "lucide-react-native/icons/target";
 import TriangleAlert from "lucide-react-native/icons/triangle-alert";
 import WalletCards from "lucide-react-native/icons/wallet-cards";
-import { useSession } from "../auth/session";
+import { useSession } from "../kit/auth/session";
 import { useUserId } from "../data/hooks";
 import {
   performDataReset,
@@ -40,14 +40,14 @@ import {
 import { tr } from "../i18n/tr";
 import { Body, Button, Card, Divider, Label, ListRow, PanelHeader, Screen, Spread, Toggle } from "../ui/components";
 import { DateField } from "../ui/calendar";
-import { appAlert, appConfirm, confirmWithPassword } from "../ui/dialog";
+import { appAlert, appConfirm, confirmWithPassword } from "../kit/ui/dialog";
 import { spacing, type, useTheme } from "../ui/theme";
-import { navigateBack } from "../ui/navigation";
+import { navigateBack } from "../kit/ui/navigation";
 import { useOperationGuard } from "../ui/operation-guard";
 import { WorkspaceGrid } from "../ui/workspace-layout";
 import { OperationFlow } from "../ui/operation-flow";
 import { DelayedLoadingIndicator } from "../ui/loading-indicator";
-import { isSupabaseConfigured } from "../sync/supabase";
+import { isSupabaseConfigured } from "../kit/sync/supabase";
 import { scheduleSync } from "../sync/engine";
 import { devWarning } from "../services/logger";
 import { rescheduleAll } from "../services/notifications";

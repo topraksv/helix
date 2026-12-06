@@ -1,4 +1,4 @@
-import { getSqliteAsync } from "../../db/client";
+import { getSqliteAsync } from "../../kit/db/client";
 
 export async function assertRecurringIncomeCategory(userId: string, categoryId: string | null): Promise<void> {
   if (!categoryId) throw new Error("Recurring income category is required");

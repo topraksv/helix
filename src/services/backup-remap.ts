@@ -31,8 +31,8 @@
 
 import { deterministicId, naturalKeys } from "../db/ids";
 import { declaredMonthOf } from "../domain/balance-declaration";
-import { isISODate } from "../domain/dates";
-import type { SyncedTableName } from "../db/schema";
+import { isISODate } from "../kit/domain/dates";
+import type { SyncedTableName } from "../parts/schema";
 import type { ExportBundle } from "./backup-validation";
 
 /** `deterministicId` forces the UUID version nibble (index 14) to "8"; `uuidv7` always writes "7" there. */

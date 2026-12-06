@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { sourceFiles } from "../source-corpus";
 
 const read = (path: string): string => readFileSync(join(process.cwd(), path), "utf8");
-const session = read("src/auth/session.ts");
+const session = read("src/kit/auth/session.ts");
 
 describe("account-scoped state and redaction wiring", () => {
   // On web the device-local store is `localStorage`, readable by any script on
@@ -96,7 +96,7 @@ describe("account-scoped state and redaction wiring", () => {
     // has to be named in the reset. Pinning the exact string made this break on
     // an unrelated but correct change, and — worse — it would have stayed green
     // if a new account-scoped field had been added and left behind.
-    const status = read("src/sync/status.ts");
+    const status = read("src/kit/sync/status.ts");
     const storeFields = [
       ...(status.match(/create<SyncStatusStore>\(\(set\) => \(\{([\s\S]*?)\}\)\)/)?.[1] ?? "")
         .matchAll(/^\s{2}(\w+):/gm),

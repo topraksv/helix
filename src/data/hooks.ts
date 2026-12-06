@@ -7,14 +7,14 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { addDatabaseChangeListener } from "expo-sqlite";
 import { and, asc, desc, eq, getTableColumns, isNull, type SQL } from "drizzle-orm";
 import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
-import { getDb } from "../db/client";
-import * as s from "../db/schema";
-import { useSession } from "../auth/session";
+import { getDb } from "../kit/db/client";
+import * as s from "../parts/schema";
+import { useSession } from "../kit/auth/session";
 import { buildLedgerChain, ledgerChainEndYear, sliceLedgerYear, type LedgerBundle, type LedgerChain } from "../domain/balance";
 import type { classifyRecordId } from "../domain/route-params";
 import { projectInvestmentState } from "../domain/investment-projection";
 import type { InvestmentState } from "../domain/investments";
-import { lastDayOf, monthKeyOf, todayISO, yearOf, type ISODate, type MonthKey } from "../domain/dates";
+import { lastDayOf, monthKeyOf, todayISO, yearOf, type ISODate, type MonthKey } from "../kit/domain/dates";
 import { categoriesForYear, type YearLayouts } from "../domain/year-columns";
 import { autoConfirmedTransactionIds, plannedExpectations, type PlannedExpectation } from "../domain/expected";
 import { convertToTryMinor } from "../domain/fx";

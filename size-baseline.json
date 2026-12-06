@@ -1,8 +1,8 @@
 {
-  "src": 2237074,
+  "src": 2239655,
   "srcLines": 60700,
-  "tests": 2016744,
-  "testsLines": 47001,
+  "tests": 2017540,
+  "testsLines": 47003,
   "raised": [
     {
       "on": "2026-12-05",
@@ -43,6 +43,14 @@
       "tests": 2016744,
       "testsLines": 47001,
       "reason": "Kit: the calculator is shared with Gital; its limits and grouping are this app's, in money.ts"
+    },
+    {
+      "on": "2026-12-06",
+      "src": 2239655,
+      "srcLines": 60700,
+      "tests": 2017540,
+      "testsLines": 47003,
+      "reason": "the family layout: kit files under src/kit, the app's answers to the kit under src/parts"
     }
   ]
 }

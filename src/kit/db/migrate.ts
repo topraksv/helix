@@ -5,8 +5,8 @@
  * compatibility and is left empty. */
 
 import { getSqliteAsync, withTransaction } from "./client";
-import migrations from "./migrations/migrations";
-import { SYNCED_TABLES, UNPULLED } from "./schema";
+import migrations from "../../db/migrations/migrations";
+import { SYNCED_TABLES, UNPULLED } from "../../parts/schema";
 
 export async function migrateDb(): Promise<void> {
   const db = await getSqliteAsync();

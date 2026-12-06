@@ -70,7 +70,7 @@ function fakeDatabase() {
 /** A fresh copy of the module: its handle, notice and transaction queue start empty. */
 async function load() {
   vi.resetModules();
-  return import("../../src/db/client");
+  return import("../../src/kit/db/client");
 }
 
 describe("database corruption recovery", () => {

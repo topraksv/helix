@@ -9,7 +9,7 @@
  *
  * Drift is not an error: it is the ordinary result of entering more records.
  */
-import { addMonthsToKey, isISODate, monthKeyOf, type ISODate, type MonthKey } from "./dates";
+import { addMonthsToKey, isISODate, monthKeyOf, type ISODate, type MonthKey } from "../kit/domain/dates";
 import { signedBalanceEffect } from "./transactions";
 import type { TxLike } from "./types";
 interface BalanceDeclaration {

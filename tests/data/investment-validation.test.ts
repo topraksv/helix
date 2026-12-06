@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SQLiteDatabase } from "expo-sqlite";
 import { assertInvestmentWrites, projectInvestmentWrites } from "../../src/data/repo/investment-validation";
-import type { RowWrite } from "../../src/db/mutations";
+import type { RowWrite } from "../../src/kit/db/mutations";
 import { MAX_ABS_AMOUNT_MINOR } from "../../src/domain/money";
 
 const USER = "11111111-1111-4111-8111-111111111111";

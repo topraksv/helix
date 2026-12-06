@@ -18,7 +18,7 @@ const held = vi.fn(async (_names: readonly string[]) => new Set<string>());
 
 /** `sync_state`, which outlives the module the way the database outlives a launch. */
 const state = new Map<string, string>();
-vi.mock("../../src/db/client", () => ({
+vi.mock("../../src/kit/db/client", () => ({
   getSqliteAsync: async () => ({
     getAllAsync: (_sql: string, _params: unknown[]) => rows(),
     getFirstAsync: async (_sql: string, [key]: [string]) => (state.has(key) ? { last_pulled_at: state.get(key) } : null),
@@ -44,7 +44,7 @@ const storage = {
 };
 const client = { storage: { from: vi.fn(() => storage) } };
 let configured = true;
-vi.mock("../../src/sync/supabase", () => ({ getSupabase: () => (configured ? client : null) }));
+vi.mock("../../src/kit/sync/supabase", () => ({ getSupabase: () => (configured ? client : null) }));
 
 const USER = "11111111-1111-4111-8111-111111111111";
 const OTHER = "22222222-2222-4222-8222-222222222222";

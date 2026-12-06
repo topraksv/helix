@@ -11,7 +11,7 @@
 
 import React, { useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, Easing, View } from "react-native";
-import { useReducedMotion } from "./motion";
+import { useReducedMotion } from "../kit/ui/motion";
 import { tr } from "../i18n/tr";
 import { circle, loadingSize, motion, radius, useTheme } from "./theme";
 

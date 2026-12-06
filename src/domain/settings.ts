@@ -2,7 +2,7 @@
 
 import { isAttentionState } from "./attention";
 import { parseBalanceDeclaration, parseWalletBalances } from "./balance-declaration";
-import { isISODate, isMonthKey } from "./dates";
+import { isISODate, isMonthKey } from "../kit/domain/dates";
 import { parseMatrixColorLabels } from "./matrix-colors";
 import { parseBalanceColumns } from "./matrix-preferences";
 import { isSupportedMinorAmount } from "./money";

@@ -6,7 +6,7 @@ import { createCategory, upsertPaymentSource } from "../data/repo";
 import type { PaymentSourceType } from "../domain/types";
 import { scheduleSync } from "../sync/engine";
 import { tr } from "../i18n/tr";
-import { appAlert, appPrompt } from "./dialog";
+import { appAlert, appPrompt } from "../kit/ui/dialog";
 import { devError } from "../services/logger";
 import type { CreateAction } from "./selection-controls";
 

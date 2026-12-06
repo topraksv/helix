@@ -1,4 +1,4 @@
-import { monthKeyOf } from "../domain/dates";
+import { monthKeyOf } from "../kit/domain/dates";
 import { dateLabel, monthLabel, tr } from "../i18n/tr";
 
 interface TransactionDateDisplay {

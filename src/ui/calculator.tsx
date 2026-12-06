@@ -17,17 +17,17 @@ import {
   type ViewInstance,
 } from "react-native";
 import Delete from "lucide-react-native/icons/delete";
-import { CALC_START, feedbackOf, formatNumber, keyFrom, press as pressKey, previewOf, resultOf, shownOf, type CalcKey } from "../domain/calculator";
+import { CALC_START, feedbackOf, formatNumber, keyFrom, press as pressKey, previewOf, resultOf, shownOf, type CalcKey } from "../kit/domain/calculator";
 import { formatMinorCompact, majorToMinor } from "../domain/money";
 import { tr } from "../i18n/tr";
 import { radius, spacing, themeShadow, type, useTheme } from "./theme";
 import { Button, FadeIn } from "./primitives";
-import { haptic } from "./haptics";
-import { useModalAccessibility } from "./accessibility";
-import { useReducedMotion } from "./motion";
-import { interactionSurface } from "./interaction";
+import { haptic } from "../kit/ui/haptics";
+import { useModalAccessibility } from "../kit/ui/accessibility";
+import { useReducedMotion } from "../kit/ui/motion";
+import { interactionSurface } from "../kit/ui/interaction";
 import { modalAnimationType } from "./modal-motion";
-import { isShortLandscape } from "./responsive";
+import { isShortLandscape } from "../kit/ui/responsive";
 
 const KEYS: CalcKey[][] = [
   ["C", "⌫", "÷", "×"],

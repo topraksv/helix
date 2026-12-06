@@ -24,7 +24,7 @@ import {
   isFeedbackCategory,
   isFeedbackImageMimeType,
   toBase64,
-} from "../../src/domain/feedback";
+} from "../../src/kit/domain/feedback";
 
 describe("feedback categories", () => {
   it("offers the shared repair vocabulary and nothing else", () => {

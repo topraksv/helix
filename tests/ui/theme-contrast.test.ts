@@ -445,7 +445,7 @@ describe("semantic theme contrast", () => {
   // accentText…) is invisible here. Read the roles the component actually uses
   // instead of asserting one expected name, so the contract survives a redesign.
   it("keeps every undo-snackbar foreground readable on its inverted surface", () => {
-    const source = readFileSync("src/ui/undo.tsx", "utf8");
+    const source = readFileSync("src/kit/ui/undo.tsx", "utf8");
     const roles = [...source.matchAll(/color: palette\.([A-Za-z]+)/g)].map((match) => match[1]!);
     expect(roles.length, "undo snackbar must declare its text colours").toBeGreaterThan(0);
     for (const palette of shippedPalettes) {

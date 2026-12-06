@@ -5,7 +5,7 @@
  * earlier rate and flags staleness (TCMB publishes business days only).
  */
 
-import { todayISO, type ISODate } from "./dates";
+import { todayISO, type ISODate } from "../kit/domain/dates";
 import { roundHalfAwayFromZero, type Minor } from "./money";
 
 export interface FxRate {

@@ -26,12 +26,12 @@ const harness = vi.hoisted(() => {
 });
 
 vi.mock("react-native", () => ({ Platform: { OS: "web" } }));
-vi.mock("../../src/sync/supabase", () => ({
+vi.mock("../../src/kit/sync/supabase", () => ({
   getSupabase: () => harness.supabase,
   isSupabaseConfigured: true,
   subscribeSupabaseAuthEvents: vi.fn(),
 }));
-vi.mock("../../src/db/mutations", () => ({
+vi.mock("../../src/kit/db/mutations", () => ({
   pendingOutboxCount: vi.fn(async () => 0),
   resetLocalWorkspace: (...args: unknown[]) => harness.resetLocalWorkspace(...args),
   writeSetting: vi.fn(async () => {}),
@@ -60,7 +60,7 @@ vi.mock("../../src/services/notifications", () => ({
   clearAccountNotifications: vi.fn(async () => {}),
   rescheduleAll: vi.fn(async () => {}),
 }));
-vi.mock("../../src/services/kv", () => ({
+vi.mock("../../src/kit/services/kv", () => ({
   kv: {
     get: vi.fn(async (key: string) => harness.values.get(key) ?? null),
     set: vi.fn(async (key: string, value: string) => void harness.values.set(key, value)),
@@ -68,7 +68,7 @@ vi.mock("../../src/services/kv", () => ({
   },
 }));
 
-const { useSession } = await import("../../src/auth/session");
+const { useSession } = await import("../../src/kit/auth/session");
 
 describe("account deletion after a local wipe failure", () => {
   beforeEach(() => {
@@ -130,7 +130,7 @@ describe("signing out", () => {
   });
 
   async function pendingRowsRemain(count: number): Promise<void> {
-    const { pendingOutboxCount } = await import("../../src/db/mutations");
+    const { pendingOutboxCount } = await import("../../src/kit/db/mutations");
     vi.mocked(pendingOutboxCount).mockResolvedValue(count);
   }
 

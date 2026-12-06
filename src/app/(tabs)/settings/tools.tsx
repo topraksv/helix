@@ -1,7 +1,7 @@
 /** Settings tools: calculator and live currency converter. Inner headings are section headings. */
 
 import { View } from "react-native";
-import { shouldUseWideWorkspace } from "../../../ui/responsive";
+import { shouldUseWideWorkspace } from "../../../kit/ui/responsive";
 import { useContentWidth } from "../../../ui/viewport";
 import { Card, Screen, SectionHeader } from "../../../ui/components";
 import { CalculatorPad } from "../../../ui/calculator";

@@ -18,7 +18,7 @@ vi.mock("../../src/db/ids", () => ({
   deterministicId: dependencies.deterministicId,
   naturalKeys: { matrixColor: (...parts: string[]) => parts.join("|") },
 }));
-vi.mock("../../src/db/mutations", () => ({
+vi.mock("../../src/kit/db/mutations", () => ({
   pendingOutboxCount: dependencies.pendingOutboxCount,
   requeueSyncDeadLetter: dependencies.requeueSyncDeadLetter,
   discardSyncDeadLetter: dependencies.discardSyncDeadLetter,

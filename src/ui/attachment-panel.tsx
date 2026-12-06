@@ -17,13 +17,13 @@ import { ATTACHMENT_MIME_TYPES } from "../domain/attachments";
 import { attachmentThumbnail, attachmentsSupported, openAttachment, presentAttachments, storeAttachmentBytes } from "../services/attachment-store";
 import { devError } from "../services/logger";
 import { fetchAttachment } from "../sync/attachment-mirror";
-import { isSupabaseConfigured } from "../sync/supabase";
+import { isSupabaseConfigured } from "../kit/sync/supabase";
 import { tr } from "../i18n/tr";
 import { scheduleSync } from "../sync/engine";
 import { Badge, Body, Button, Card, IconButton, Row, SectionHeader } from "./components";
-import { interactionSurface } from "./interaction";
-import { appAlert } from "./dialog";
-import { useUndo } from "./undo";
+import { interactionSurface } from "../kit/ui/interaction";
+import { appAlert } from "../kit/ui/dialog";
+import { useUndo } from "../kit/ui/undo";
 import { radius, spacing, type, useTheme } from "./theme";
 
 const kib = (bytes: number) => Math.max(1, Math.round(bytes / 1024));

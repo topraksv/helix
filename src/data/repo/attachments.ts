@@ -6,9 +6,9 @@
  * `domain/attachments.ts` owns what may be stored; this module owns where it goes.
  */
 
-import { getSqliteAsync } from "../../db/client";
+import { getSqliteAsync } from "../../kit/db/client";
 import { newId } from "../../db/ids";
-import { assertLiveRow, fromDbShape, nowIso, restoreRows, writeRows, writeRowsValidated, type RowWrite } from "../../db/mutations";
+import { assertLiveRow, fromDbShape, nowIso, restoreRows, writeRows, writeRowsValidated, type RowWrite } from "../../kit/db/mutations";
 import {
   classifyAttachment,
   isAttachmentKind,

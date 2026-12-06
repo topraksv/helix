@@ -8,19 +8,19 @@
 import { create } from "zustand";
 import { createRecoveryClient, getSupabase, isSupabaseConfigured, subscribeSupabaseAuthEvents } from "../sync/supabase";
 import { pendingOutboxCount, resetLocalWorkspace, writeSetting } from "../db/mutations";
-import { eraseDeviceAttachments, flushOutbox, purgeRemoteAttachments, reconcileAttachments, runSyncSessionTask, startSyncSession, stopSyncSession, unsentAttachments } from "../sync/engine";
+import { eraseDeviceAttachments, flushOutbox, purgeRemoteAttachments, reconcileAttachments, runSyncSessionTask, startSyncSession, stopSyncSession, unsentAttachments } from "../../sync/engine";
 import { useSyncStatus } from "../sync/status";
-import { connectMarkets, disconnectMarkets } from "../services/markets";
-import { clearRateCache, loadRateCache } from "../services/fx-fetch";
-import { clearAccountNotifications, rescheduleAll } from "../services/notifications";
+import { connectMarkets, disconnectMarkets } from "../../services/markets";
+import { clearRateCache, loadRateCache } from "../../services/fx-fetch";
+import { clearAccountNotifications, rescheduleAll } from "../../services/notifications";
 import { kv } from "../services/kv";
-import { tr } from "../i18n/tr";
+import { tr } from "../../i18n/tr";
 import { friendlyAuthError } from "./auth-errors";
-import { requestPasswordRecoveryEmail, resendSignUpConfirmation } from "./email-flows";
-import { pendingChangesWouldBeLost, signOutWithLocalFallback } from "./sign-out";
+import { requestPasswordRecoveryEmail, resendSignUpConfirmation } from "../../auth/email-flows";
+import { pendingChangesWouldBeLost, signOutWithLocalFallback } from "../../auth/sign-out";
 import { loadPreviousLogin, recordSuccessfulLogin, startLoginHistory } from "./login-history";
-import { LOCAL_ONLY_USER_ID } from "../domain/user-id";
-import { resetDiagnosticUploads } from "../services/diagnostics";
+import { LOCAL_ONLY_USER_ID } from "../../domain/user-id";
+import { resetDiagnosticUploads } from "../../services/diagnostics";
 import {
   IDLE_BRAKE,
   isVerificationBlocked,
@@ -28,7 +28,7 @@ import {
   recordVerificationSuccess,
   type VerificationBrake,
 } from "./verification-brake";
-import { isValidNewPassword } from "../domain/input";
+import { isValidNewPassword } from "../../domain/input";
 
 /** Owner-keyed brake on password verification — see verification-brake.ts. */
 let verificationBrake: VerificationBrake = IDLE_BRAKE;

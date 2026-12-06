@@ -10,7 +10,7 @@ const harness = vi.hoisted(() => ({ db: null as DatabaseSync | null, nextId: 0 }
 vi.mock("../../src/services/logger", () => ({ devWarning: vi.fn(), devError: vi.fn() }));
 vi.mock("react-native", () => ({ Platform: { OS: "ios" } }));
 vi.mock("expo-file-system", () => ({ File: class {}, Paths: { cache: "/tmp" } }));
-vi.mock("../../src/db/client", async () => {
+vi.mock("../../src/kit/db/client", async () => {
   const { sqliteClientMock } = await import("../helpers");
   return sqliteClientMock(() => harness.db!);
 });
@@ -50,7 +50,7 @@ import {
 import { saveCellNote } from "../../src/data/repo/cell-notes";
 import { setMatrixColor } from "../../src/data/repo/matrix-colors";
 import { deterministicId, naturalKeys } from "../../src/db/ids";
-import { resetLocalWorkspace, writeSetting } from "../../src/db/mutations";
+import { resetLocalWorkspace, writeSetting } from "../../src/kit/db/mutations";
 import { buildIdRemap, isDeterministicId } from "../../src/services/backup-remap";
 import { buildExportText, buildWorkbookBytes, importBundle } from "../../src/services/export-import";
 import { parseExportBundleText } from "../../src/services/backup-validation";

@@ -48,7 +48,7 @@ import { boundedScheduledNotifications, createNotificationReplacementQueue, norm
  */
 const proxyCalls: { name: string; body: unknown }[] = [];
 let proxyAnswer: { data: unknown; error: unknown } = { data: null, error: new Error("not deployed") };
-vi.mock("../../src/sync/supabase", () => ({
+vi.mock("../../src/kit/sync/supabase", () => ({
   getSupabase: () => ({
     functions: {
       invoke: async (name: string, options: { body: unknown }) => {
@@ -60,7 +60,7 @@ vi.mock("../../src/sync/supabase", () => ({
 }));
 
 const kvStore = new Map<string, string>();
-vi.mock("../../src/services/kv", () => ({
+vi.mock("../../src/kit/services/kv", () => ({
   kv: {
     get: async (key: string) => kvStore.get(key) ?? null,
     set: async (key: string, value: string) => void kvStore.set(key, value),

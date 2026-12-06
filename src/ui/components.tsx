@@ -31,7 +31,7 @@ import { DelayedLoading, LoadingIndicator } from "./loading-indicator";
 import type { TrackedOperationState } from "./operation-guard";
 import { tr } from "../i18n/tr";
 import type { LiveQueryStatus } from "../data/live-state";
-import { interactionBleed, interactionSurface } from "./interaction";
+import { interactionBleed, interactionSurface } from "../kit/ui/interaction";
 import {
   Amount,
   Body,
@@ -42,13 +42,13 @@ import {
   Skeleton,
   useLedeAlignment,
 } from "./primitives";
-import { RowMotion } from "./layout-motion";
+import { RowMotion } from "../kit/ui/layout-motion";
 import { circle, contentWidth, density, font, heroSurface, iconSize, radius, spacing, staggerDelay, type, type ContentWidth, useTheme } from "./theme";
-import { shouldStackListActions, shouldStackPanelAction, shouldUseWideGutter } from "./responsive";
+import { shouldStackListActions, shouldStackPanelAction, shouldUseWideGutter } from "../kit/ui/responsive";
 import { useContentWidth, useNavigationSpace } from "./viewport";
 import { OperationFlow, type OperationFlowKind } from "./operation-flow";
-import { KeyboardSafeScrollView } from "./keyboard-safe";
-import { useKeyboardReachableScroller } from "./accessibility";
+import { KeyboardSafeScrollView } from "../kit/ui/keyboard-safe";
+import { useKeyboardReachableScroller } from "../kit/ui/accessibility";
 import { ScreenVisitContext, useEntranceProgress, useScreenVisitController } from "./motion-primitives";
 
 export {

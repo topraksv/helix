@@ -14,7 +14,7 @@
  * inside a well-formed query instead of rejecting it.
  */
 
-import { isMonthKey } from "./dates";
+import { isMonthKey } from "../kit/domain/dates";
 
 /** A param that is genuinely a single string, not absent and not repeated. */
 export function singleParam(value: unknown): string | null {

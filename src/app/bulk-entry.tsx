@@ -7,7 +7,7 @@ import { useRouter } from "expo-router";
 import { bulkMonthEntry } from "../data/repo";
 import { useCategoriesState, usePersonsState, useUserId } from "../data/hooks";
 import { combineLiveStates } from "../data/live-state";
-import { addMonthsToKey, isCurrentOrFutureMonth, monthKeyOf, todayISO } from "../domain/dates";
+import { addMonthsToKey, isCurrentOrFutureMonth, monthKeyOf, todayISO } from "../kit/domain/dates";
 import { categoryTableEntryType } from "../domain/transactions";
 import { monthLabel, tr } from "../i18n/tr";
 import CalendarRange from "lucide-react-native/icons/calendar-range";
@@ -15,13 +15,13 @@ import ChevronLeft from "lucide-react-native/icons/chevron-left";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import ListPlus from "lucide-react-native/icons/list-plus";
 import { Badge, Body, Button, Card, DataGateScreen, DataStateNotice, EmptyState, Heading, IconButton, MoneyField, OperationStatusNotice, PanelHeader, Screen, Spread } from "../ui/components";
-import { appAlert } from "../ui/dialog";
+import { appAlert } from "../kit/ui/dialog";
 import { scheduleSync } from "../sync/engine";
-import { userMessage } from "../domain/user-error";
+import { userMessage } from "../kit/domain/user-error";
 import { devError } from "../services/logger";
 import { spacing } from "../ui/theme";
 import { OperationCancelledError, useTrackedOperation } from "../ui/operation-guard";
-import { useDirtyExitGuard } from "../ui/dirty-exit";
+import { useDirtyExitGuard } from "../kit/ui/dirty-exit";
 import { WorkspaceGrid } from "../ui/workspace-layout";
 
 export default function BulkEntryModal() {

@@ -142,10 +142,10 @@ describe("release contract", () => {
    * like from the outside is data that simply never arrives.
    */
   it("keeps the realtime socket out of the bundle, and the app off it", () => {
-    const stub = read("src/sync/realtime-absent.js");
+    const stub = read("src/kit/sync/realtime-absent.js");
 
     expect(metro).toContain('moduleName === "@supabase/realtime-js"');
-    expect(metro).toContain("src/sync/realtime-absent.js");
+    expect(metro).toContain("src/kit/sync/realtime-absent.js");
     // Every method supabase-js calls on the client it built for itself.
     for (const name of ["setAuth", "getChannels", "channel", "removeChannel", "removeAllChannels"]) {
       expect(stub, `${name} must be answered`).toContain(name);
@@ -208,11 +208,11 @@ describe("release contract", () => {
    * from the other two puts the driver back.
    */
   it("keeps the database out of server rendering", () => {
-    const stub = read("src/db/expo-sqlite.server.js");
+    const stub = read("src/kit/db/expo-sqlite.server.js");
 
     expect(app.expo.web.output).toBe("static");
     expect(metro).toContain('moduleName === "expo-sqlite"');
-    expect(metro).toContain("src/db/expo-sqlite.server.js");
+    expect(metro).toContain("src/kit/db/expo-sqlite.server.js");
     // Both server environments Expo names, and no client one.
     expect(metro).toContain('"node"');
     expect(metro).toContain('"react-server"');

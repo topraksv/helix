@@ -9,7 +9,7 @@
  * fills were too close to tell apart across a table of numbers.
  */
 
-import type { MonthKey } from "./dates";
+import type { MonthKey } from "../kit/domain/dates";
 
 export const MATRIX_COLOR_TOKENS = ["red", "orange", "yellow", "green"] as const;
 export type MatrixColorToken = (typeof MATRIX_COLOR_TOKENS)[number];

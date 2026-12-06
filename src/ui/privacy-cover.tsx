@@ -6,7 +6,7 @@ import { allowScreenCaptureAsync, preventScreenCaptureAsync } from "expo-screen-
 import ShieldCheck from "lucide-react-native/icons/shield-check";
 import { tr } from "../i18n/tr";
 import { Button } from "./components";
-import { useModalAccessibility } from "./accessibility";
+import { useModalAccessibility } from "../kit/ui/accessibility";
 import { radius, spacing, type, useTheme } from "./theme";
 import { shouldCoverSensitiveUi } from "../domain/privacy";
 

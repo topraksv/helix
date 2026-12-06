@@ -17,7 +17,7 @@ import {
   yearOf,
   type ISODate,
   type MonthKey,
-} from "./dates";
+} from "../kit/domain/dates";
 import { firstInstallmentMonth, groupBy, isValidCardCycle, sameCard } from "./card-statements";
 import { splitIntoInstallments, type Minor } from "./money";
 import type { InstallmentPlanLike, TransactionStatus } from "./types";

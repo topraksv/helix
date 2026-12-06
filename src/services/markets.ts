@@ -17,8 +17,8 @@ import {
   type MarketHistoryPoint,
   type MarketRange,
 } from "../domain/market";
-import { kv } from "./kv";
-import { getSupabase } from "../sync/supabase";
+import { kv } from "../kit/services/kv";
+import { getSupabase } from "../kit/sync/supabase";
 import { MARKET_SYMBOLS } from "../domain/investment-catalog";
 
 // Polled every 10 s; well inside the staleness deadline, so one dropped response never ages a quote out.

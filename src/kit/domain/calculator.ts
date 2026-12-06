@@ -5,7 +5,7 @@
  */
 
 // The largest result and the most whole digits are the app's (`money.ts`).
-import { CALCULATOR, groupThousands } from "./money";
+import { CALCULATOR, groupThousands } from "../../domain/money";
 
 type CalcOp = "+" | "-" | "×" | "÷";
 export type CalcKey = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "," | CalcOp | "=" | "C" | "⌫";

@@ -16,7 +16,7 @@ vi.mock("expo-haptics", () => ({
   notificationAsync: mocks.notificationAsync,
 }));
 
-import { haptic, selectionTapIfChanged } from "../../src/ui/haptics";
+import { haptic, selectionTapIfChanged } from "../../src/kit/ui/haptics";
 
 describe("haptic feedback", () => {
   beforeEach(() => {

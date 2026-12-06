@@ -3,7 +3,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { DEAD_LETTER_COUNT_SQL, UNSYNCED_COUNT_SQL } from "../../src/sync/status";
+import { DEAD_LETTER_COUNT_SQL, UNSYNCED_COUNT_SQL } from "../../src/kit/sync/status";
 import { migrationStatements, required } from "../helpers";
 
 function freshDatabase(): DatabaseSync {

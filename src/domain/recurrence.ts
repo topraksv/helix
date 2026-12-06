@@ -15,7 +15,7 @@ import {
   yearOf,
   type ISODate,
   type MonthKey,
-} from "./dates";
+} from "../kit/domain/dates";
 
 /**
  * Hard upper bound on how many steps a recurrence walk may take before it is

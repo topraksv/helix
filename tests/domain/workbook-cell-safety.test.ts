@@ -9,7 +9,7 @@ import {
   type SubscriptionRow,
 } from "../../src/domain/workbook-format";
 import { composeWorkbook } from "../../src/services/workbook-export";
-import { UserFacingError } from "../../src/domain/user-error";
+import { UserFacingError } from "../../src/kit/domain/user-error";
 
 /** Formula injection survives the move to .xlsx (synced text reaches the cell); structure forgery does not, so no RFC 4180 quoting. */
 describe("workbook cell safety", () => {

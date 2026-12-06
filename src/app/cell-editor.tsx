@@ -25,7 +25,7 @@ import {
   useWalletDrawStarts,
 } from "../data/hooks";
 import { combineLiveStates } from "../data/live-state";
-import { dateForMonthEntry, firstDayOf, lastDayOf, monthKeyOf, todayISO, yearOf } from "../domain/dates";
+import { dateForMonthEntry, firstDayOf, lastDayOf, monthKeyOf, todayISO, yearOf } from "../kit/domain/dates";
 import { selfCellEffect, type PlannedExpectation } from "../domain/expected";
 import { isValidCellParams } from "../domain/route-params";
 import { installmentDisplayTitle } from "../domain/installments";
@@ -36,13 +36,13 @@ import { monthLabel, tr } from "../i18n/tr";
 import { scheduleSync } from "../sync/engine";
 import { Amount, Body, Button, Card, DataGateScreen, DataStateNotice, Divider, EmptyState, Field, MoneyField, PanelHeader, Row, Screen, SectionHeader } from "../ui/components";
 import { ExpectationRow, TransactionRow, transactionBadge } from "../ui/transaction-row";
-import { useRotatingPlaceholder } from "../ui/placeholders";
-import { useUndo } from "../ui/undo";
+import { useRotatingPlaceholder } from "../kit/ui/placeholders";
+import { useUndo } from "../kit/ui/undo";
 import { spacing, type, useTheme } from "../ui/theme";
 import { useOperationGuard } from "../ui/operation-guard";
-import { useDirtyExitGuard } from "../ui/dirty-exit";
-import { appAlert } from "../ui/dialog";
-import { renderKeyboardSafeListScroll } from "../ui/keyboard-safe";
+import { useDirtyExitGuard } from "../kit/ui/dirty-exit";
+import { appAlert } from "../kit/ui/dialog";
+import { renderKeyboardSafeListScroll } from "../kit/ui/keyboard-safe";
 import { WorkspaceGrid } from "../ui/workspace-layout";
 
 /**

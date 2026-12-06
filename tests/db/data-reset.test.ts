@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const harness = vi.hoisted(() => ({ db: null as DatabaseSync | null, failMaintenance: false }));
 
 // Injected here, not by mocking ./maintenance: the assertions run the real pass, and mocking it costs Stryker its per-test coverage.
-vi.mock("../../src/db/client", async () => {
+vi.mock("../../src/kit/db/client", async () => {
   const { sqliteClientMock } = await import("../helpers");
   const base = sqliteClientMock(() => harness.db!);
   return {

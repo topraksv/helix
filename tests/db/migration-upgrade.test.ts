@@ -29,7 +29,7 @@ let visibleEntries = journal.entries.length;
 /** Fail after this many migration statements; the journal-table setup is excluded. */
 let failAfterStatements: number | null = null;
 
-vi.mock("../../src/db/client", () => ({
+vi.mock("../../src/kit/db/client", () => ({
   getSqliteAsync: async () => ({
     execAsync: async (sql: string) => {
       if (failAfterStatements != null && !sql.includes("__drizzle_migrations")) {
@@ -69,7 +69,7 @@ vi.mock("../../src/db/migrations/migrations", () => ({
   },
 }));
 
-const { migrateDb } = await import("../../src/db/migrate");
+const { migrateDb } = await import("../../src/kit/db/migrate");
 
 /** Everything SQLite itself says the database is, order-independent. */
 function schemaOf(db: DatabaseSync): string[] {

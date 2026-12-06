@@ -1,6 +1,6 @@
 {
   "files": {
-    "src/auth/auth-errors.ts": {
+    "src/kit/auth/auth-errors.ts": {
       "score": 81.25,
       "killed": 26,
       "timeout": 0,
@@ -30,7 +30,7 @@
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
-    "src/auth/login-history.ts": {
+    "src/kit/auth/login-history.ts": {
       "score": 70,
       "killed": 7,
       "timeout": 0,
@@ -40,7 +40,7 @@
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
-    "src/auth/session.ts": {
+    "src/kit/auth/session.ts": {
       "score": 96.54,
       "killed": 447,
       "timeout": 0,
@@ -60,7 +60,7 @@
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
-    "src/auth/verification-brake.ts": {
+    "src/kit/auth/verification-brake.ts": {
       "score": 100,
       "killed": 23,
       "timeout": 0,
@@ -290,7 +290,7 @@
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
-    "src/db/client.ts": {
+    "src/kit/db/client.ts": {
       "score": 97.78,
       "killed": 176,
       "timeout": 0,
@@ -310,7 +310,7 @@
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
-    "src/db/migrate.ts": {
+    "src/kit/db/migrate.ts": {
       "score": 88.89,
       "killed": 48,
       "timeout": 0,
@@ -320,7 +320,7 @@
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
-    "src/db/mutations.ts": {
+    "src/kit/db/mutations.ts": {
       "score": 82.45,
       "killed": 201,
       "timeout": 1,
@@ -410,7 +410,7 @@
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
-    "src/domain/calculator.ts": {
+    "src/kit/domain/calculator.ts": {
       "score": 91.39,
       "killed": 276,
       "timeout": 0,
@@ -469,7 +469,7 @@
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
-    "src/domain/dates.ts": {
+    "src/kit/domain/dates.ts": {
       "score": 99.43,
       "killed": 175,
       "timeout": 0,
@@ -499,7 +499,7 @@
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
-    "src/domain/feedback.ts": {
+    "src/kit/domain/feedback.ts": {
       "score": 98.13,
       "killed": 103,
       "timeout": 2,
@@ -819,7 +819,7 @@
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
-    "src/domain/user-error.ts": {
+    "src/kit/domain/user-error.ts": {
       "score": 100,
       "killed": 15,
       "timeout": 0,
@@ -839,7 +839,7 @@
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
-    "src/domain/web-security.ts": {
+    "src/kit/domain/web-security.ts": {
       "score": 97.3,
       "killed": 36,
       "timeout": 0,
@@ -949,7 +949,7 @@
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
-    "src/services/feedback.ts": {
+    "src/kit/services/feedback.ts": {
       "score": 100,
       "killed": 92,
       "timeout": 0,
@@ -969,7 +969,7 @@
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
-    "src/services/kv.ts": {
+    "src/kit/services/kv.ts": {
       "score": 88.89,
       "killed": 24,
       "timeout": 0,
@@ -1009,7 +1009,7 @@
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
-    "src/services/pdf-text.ts": {
+    "src/kit/services/pdf-text.ts": {
       "score": 65.68,
       "killed": 825,
       "timeout": 36,
@@ -1019,7 +1019,7 @@
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
-    "src/services/picked-file.ts": {
+    "src/kit/services/picked-file.ts": {
       "score": 58.22,
       "killed": 82,
       "timeout": 3,
@@ -1079,7 +1079,7 @@
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
-    "src/sync/merge-policy.ts": {
+    "src/kit/sync/merge-policy.ts": {
       "score": 80.13,
       "killed": 125,
       "timeout": 0,
@@ -1099,7 +1099,7 @@
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
-    "src/sync/secure-chunked-storage.ts": {
+    "src/kit/sync/secure-chunked-storage.ts": {
       "score": 77.27,
       "killed": 65,
       "timeout": 3,
@@ -1109,7 +1109,7 @@
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
-    "src/sync/session-epoch.ts": {
+    "src/kit/sync/session-epoch.ts": {
       "score": 70,
       "killed": 49,
       "timeout": 0,
@@ -1119,7 +1119,7 @@
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
-    "src/sync/status.ts": {
+    "src/kit/sync/status.ts": {
       "score": 93.75,
       "killed": 15,
       "timeout": 0,
@@ -1129,7 +1129,7 @@
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
-    "src/sync/supabase.ts": {
+    "src/kit/sync/supabase.ts": {
       "score": 100,
       "killed": 37,
       "timeout": 0,

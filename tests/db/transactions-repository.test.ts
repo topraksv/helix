@@ -7,7 +7,7 @@ const harness = vi.hoisted(() => ({
   dbAcquisitions: 0,
 }));
 
-vi.mock("../../src/db/client", async () => {
+vi.mock("../../src/kit/db/client", async () => {
   const { sqliteClientMock } = await import("../helpers");
   return sqliteClientMock(() => harness.db!, () => { harness.dbAcquisitions += 1; });
 });
@@ -42,7 +42,7 @@ import {
   type TransactionPatch,
 } from "../../src/data/repo/transactions";
 import { CreditCardCycleRequiredError, RefundExceedsExpenseError, StatementPaymentTooLargeError } from "../../src/data/repo/errors";
-import { fromDbShape } from "../../src/db/mutations";
+import { fromDbShape } from "../../src/kit/db/mutations";
 import { MAX_ABS_AMOUNT_MINOR } from "../../src/domain/money";
 import { migrationStatements } from "../helpers";
 

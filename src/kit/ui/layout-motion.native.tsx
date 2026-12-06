@@ -11,7 +11,7 @@
 import type { ReactNode } from "react";
 import Animated, { FadeIn, FadeOut, LayoutAnimationConfig, LinearTransition, ReduceMotion } from "react-native-reanimated";
 
-import { motion } from "./theme";
+import { motion } from "../../ui/theme";
 
 const slide = () => LinearTransition.duration(motion.standard).reduceMotion(ReduceMotion.System);
 

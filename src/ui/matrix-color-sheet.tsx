@@ -3,10 +3,10 @@ import { Modal, Pressable, Text, View } from "react-native";
 import Check from "lucide-react-native/icons/check";
 import Pencil from "lucide-react-native/icons/pencil";
 import { Body, Button, FadeIn, Field, FieldNote, IconButton } from "./components";
-import { useModalAccessibility } from "./accessibility";
+import { useModalAccessibility } from "../kit/ui/accessibility";
 import { modalAnimationType } from "./modal-motion";
-import { useReducedMotion } from "./motion";
-import { interactionSurface } from "./interaction";
+import { useReducedMotion } from "../kit/ui/motion";
+import { interactionSurface } from "../kit/ui/interaction";
 import { tr } from "../i18n/tr";
 import {
   MATRIX_COLOR_LABEL_MAX,

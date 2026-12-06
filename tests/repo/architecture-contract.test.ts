@@ -56,7 +56,8 @@ const graph = new Map<string, string[]>(
       }),
   ]),
 );
-const layerOf = (file: string): string => relative(SRC, file).split("/")[0] ?? "";
+// A kit file belongs to the layer it mirrors: `src/kit/domain` is domain.
+const layerOf = (file: string): string => relative(SRC, file).replace(/^kit\//, "").split("/")[0] ?? "";
 const show = (file: string): string => relative(ROOT, file);
 
 /**
@@ -239,7 +240,7 @@ describe("undo callbacks are owned everywhere", () => {
       .map((file) => join(ROOT, file))
       .filter((file) => readFileSync(file, "utf8").includes("undo.show("));
     expect(callers.length).toBeGreaterThanOrEqual(10);
-    const primitive = readFileSync(join(ROOT, "src/ui/undo.tsx"), "utf8");
+    const primitive = readFileSync(join(ROOT, "src/kit/ui/undo.tsx"), "utf8");
     expect(primitive).toContain("await runUndo");
     expect(primitive).toContain("tr.errors.undoFailed");
     for (const caller of callers) {

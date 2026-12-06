@@ -6,7 +6,7 @@
 
 import { useEffect, useState } from "react";
 
-import { maskInk } from "./theme";
+import { maskInk } from "../../ui/theme";
 
 /** A path traced under a mask: its width covers the ink it reveals, `length` is its own. */
 export type Stroke = { d: string; width: number; length: number };

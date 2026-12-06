@@ -13,14 +13,14 @@ config.resolver.assetExts.push("wasm");
  */
 const SERVER_ENVIRONMENTS = new Set(["node", "react-server"]);
 
-const SERVER_SQLITE_STUB = path.resolve(__dirname, "src/db/expo-sqlite.server.js");
+const SERVER_SQLITE_STUB = path.resolve(__dirname, "src/kit/db/expo-sqlite.server.js");
 
 /**
  * No realtime in an offline-first app: `createClient` builds a socket client
  * whether or not anything subscribes, and Metro does not tree-shake. Unscoped
  * by platform; the stub says what happens if that changes.
  */
-const REALTIME_STUB = path.resolve(__dirname, "src/sync/realtime-absent.js");
+const REALTIME_STUB = path.resolve(__dirname, "src/kit/sync/realtime-absent.js");
 
 /** Local reminders do not exist on the web; the phone uses the real module. */
 const NOTIFICATIONS_STUB = path.resolve(__dirname, "src/services/notifications-absent.js");

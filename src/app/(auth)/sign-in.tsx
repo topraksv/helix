@@ -6,22 +6,22 @@ import Table2 from "lucide-react-native/icons/table-2";
 import WalletCards from "lucide-react-native/icons/wallet-cards";
 import type { LucideIcon } from "lucide-react-native";
 import { useRouter } from "expo-router";
-import { useSession } from "../../auth/session";
-import { LegalConsentControl, LegalNoticeSheet } from "../../ui/legal-notice";
-import { isSupabaseConfigured } from "../../sync/supabase";
+import { useSession } from "../../kit/auth/session";
+import { LegalConsentControl, LegalNoticeSheet } from "../../kit/ui/legal-notice";
+import { isSupabaseConfigured } from "../../kit/sync/supabase";
 import { AuthNotice } from "../../ui/auth-notice";
-import { appConfirm } from "../../ui/dialog";
+import { appConfirm } from "../../kit/ui/dialog";
 import { Body, Button, Card, Field, Screen } from "../../ui/components";
 import { useSubmitOnEnter } from "../../ui/keyboard";
 import { clearLifecycleIntent } from "../../ui/lifecycle-intent";
 import { BrandMark } from "../../ui/brand";
-import { interactionSurface } from "../../ui/interaction";
+import { interactionSurface } from "../../kit/ui/interaction";
 import { controlSize, font, maxFontScale, radius, spacing, stateOpacity, type, useTheme } from "../../ui/theme";
 import { tr } from "../../i18n/tr";
 import { useOperationGuard } from "../../ui/operation-guard";
 import { OperationFlow } from "../../ui/operation-flow";
 import { isEmail, isValidNewPassword } from "../../domain/input";
-import { shouldSplitAuthHero } from "../../ui/responsive";
+import { shouldSplitAuthHero } from "../../kit/ui/responsive";
 import { useContentWidth } from "../../ui/viewport";
 
 function JourneyNode({

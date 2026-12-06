@@ -9,10 +9,10 @@
 import React, { useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Animated, Easing, Platform, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { NavigationContext } from "expo-router/react-navigation";
-import { useReducedMotion } from "./motion";
+import { useReducedMotion } from "../kit/ui/motion";
 import { createScreenVisitStore, type ScreenVisitStore } from "./screen-visit";
 import { motion, spacing, useTheme } from "./theme";
-import { crossFadesNatively } from "./theme-transition";
+import { crossFadesNatively } from "../kit/ui/theme-transition";
 
 /**
  * A value that runs 0 → 1 when `active` becomes true, and again whenever

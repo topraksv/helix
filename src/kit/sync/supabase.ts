@@ -7,7 +7,7 @@
 import { createClient, type AuthChangeEvent, type Session, type SupabaseClient } from "@supabase/supabase-js";
 import { Platform } from "react-native";
 import * as SecureStore from "expo-secure-store";
-import type { Database } from "./database.types";
+import type { Database } from "../../sync/database.types";
 import { createSecureChunkedStorage } from "./secure-chunked-storage";
 
 const secureChunkedStorage = createSecureChunkedStorage(SecureStore);

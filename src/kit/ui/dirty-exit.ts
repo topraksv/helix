@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
 import { useIsFocused, useNavigation, unstable_useIsNavigating as useIsNavigating } from "expo-router";
 import { usePreventRemove } from "expo-router/react-navigation";
-import { tr } from "../i18n/tr";
+import { tr } from "../../i18n/tr";
 import { appConfirm } from "./dialog";
-import { shouldBlockDirtyExit } from "../domain/form-state";
+import { shouldBlockDirtyExit } from "../../domain/form-state";
 import { registerDirtyExitFallback } from "./navigation";
 
 interface DirtyExitGuard {

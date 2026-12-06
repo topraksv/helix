@@ -12,7 +12,7 @@
  * it: the module is large, and a person who never exports must not pay for it
  * in startup JS.
  */
-import { UserFacingError } from "../domain/user-error";
+import { UserFacingError } from "../kit/domain/user-error";
 import { tr } from "../i18n/tr";
 import {
   writeMoney,

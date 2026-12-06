@@ -5,13 +5,13 @@
  * looked at; the bar itself stays up long enough to reach the button.
  */
 import { confirmExpected, FxRateUnavailableError, revertExpected } from "../data/repo";
-import type { ISODate } from "../domain/dates";
+import type { ISODate } from "../kit/domain/dates";
 import { formatMinorCompact, type Minor } from "../domain/money";
 import { tr } from "../i18n/tr";
 import { devError } from "../services/logger";
 import { scheduleSync } from "../sync/engine";
-import { appAlert } from "./dialog";
-import { useUndo } from "./undo";
+import { appAlert } from "../kit/ui/dialog";
+import { useUndo } from "../kit/ui/undo";
 
 export function showSaveResult(input: {
   name: string;

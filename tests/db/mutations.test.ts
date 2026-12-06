@@ -3,7 +3,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../../src/db/client", () => ({
+vi.mock("../../src/kit/db/client", () => ({
   getSqliteAsync: async () => ({ runAsync: vi.fn(), getAllAsync: vi.fn(), getFirstAsync: vi.fn() }),
   withTransaction: async (fn: () => Promise<unknown>) => fn(),
 }));
@@ -14,7 +14,7 @@ vi.mock("../../src/db/ids", () => ({
   newId: () => "new-id",
 }));
 
-import { assertLiveRow, fromDbShape, upsertSql } from "../../src/db/mutations";
+import { assertLiveRow, fromDbShape, upsertSql } from "../../src/kit/db/mutations";
 
 const CREATE = `CREATE TABLE categories (
   id text PRIMARY KEY NOT NULL,

@@ -1,7 +1,7 @@
 // Local counters only; nothing here leaves the device.
 
-import { kv } from "./kv";
-import { todayISO } from "../domain/dates";
+import { kv } from "../kit/services/kv";
+import { todayISO } from "../kit/domain/dates";
 import { isUsageDelta, type UsageDelta } from "../domain/usage";
 
 const PENDING_KEY = "helix.usage_counters.v1";

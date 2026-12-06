@@ -1,7 +1,7 @@
 /** Rotating examples on one shared beat, ticking only while a sample is visible, and held still under reduced motion. */
 
 import { useState, useSyncExternalStore } from "react";
-import { tr } from "../i18n/tr";
+import { tr } from "../../i18n/tr";
 import { useReducedMotion } from "./motion";
 
 const ROTATE_MS = 4000;

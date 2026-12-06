@@ -25,12 +25,12 @@ vi.mock("expo-file-system", () => ({
   },
   Paths: { cache: "cache" },
 }));
-vi.mock("../../src/db/client", () => ({
+vi.mock("../../src/kit/db/client", () => ({
   getSqliteAsync: async () => ({ getAllAsync: dependencies.getAllAsync }),
 }));
 // The catch-up pull a restore makes first; the network is not this file's subject.
 vi.mock("../../src/sync/engine", () => ({ syncNow: () => dependencies.syncNow() }));
-vi.mock("../../src/db/mutations", () => ({
+vi.mock("../../src/kit/db/mutations", () => ({
   fromDbShape: (_table: string, row: Record<string, unknown>) => row,
   writeRowBatchesAtomically: dependencies.writeRowBatchesAtomically,
 }));
@@ -49,7 +49,7 @@ vi.mock("../../src/db/ids", () => ({
   }),
 }));
 
-import { SYNCED_TABLES } from "../../src/db/schema";
+import { SYNCED_TABLES } from "../../src/parts/schema";
 import { buildExportText, buildWorkbookBytes, importBundle, saveFile } from "../../src/services/export-import";
 
 // A backup restores into the account that wrote it — a bundle from another

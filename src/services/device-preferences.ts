@@ -1,7 +1,7 @@
 /** Device-local privacy/permission choices. Never sync consent to another device. */
 
 import { create } from "zustand";
-import { kv } from "./kv";
+import { kv } from "../kit/services/kv";
 
 const NOTIFICATIONS_KEY = "helix.notifications";
 const NOTIFICATION_DETAILS_KEY = "helix.notification-details";

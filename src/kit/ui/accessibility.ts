@@ -8,8 +8,8 @@ import {
   type ScrollViewInstance,
   type ViewInstance,
 } from "react-native";
-import { devWarning } from "../services/logger";
-import { pushOverlay } from "./keyboard";
+import { devWarning } from "../../services/logger";
+import { pushOverlay } from "../../ui/keyboard";
 
 type FocusTarget = ViewInstance;
 

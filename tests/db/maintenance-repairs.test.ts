@@ -5,7 +5,7 @@ import { migrationStatements } from "../helpers";
 
 const harness = vi.hoisted(() => ({ db: null as DatabaseSync | null }));
 
-vi.mock("../../src/db/client", async () => {
+vi.mock("../../src/kit/db/client", async () => {
   const { sqliteClientMock: make } = await import("../helpers");
   return make(() => harness.db!);
 });

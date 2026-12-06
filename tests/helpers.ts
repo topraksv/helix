@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 
 import { countsTowardBalance } from "../src/domain/balance";
-import type { ISODate } from "../src/domain/dates";
+import type { ISODate } from "../src/kit/domain/dates";
 import { signedBalanceEffect } from "../src/domain/transactions";
 import type { AdjustmentLike, TxLike } from "../src/domain/types";
 
@@ -63,7 +63,7 @@ export function required<T>(value: T | undefined | null, context = "required tes
 }
 
 /**
- * The `src/db/client` surface, backed by a real `node:sqlite` database.
+ * The `src/kit/db/client` surface, backed by a real `node:sqlite` database.
  *
  * Suites that intercept SQL, count acquisitions or simulate a migration failure keep their own adapter.
  *

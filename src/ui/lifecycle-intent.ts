@@ -9,9 +9,9 @@
  */
 
 import { useState, useSyncExternalStore } from "react";
-import { DELETE_DOCUMENTS_REMAIN, useSession } from "../auth/session";
+import { DELETE_DOCUMENTS_REMAIN, useSession } from "../kit/auth/session";
 import { tr } from "../i18n/tr";
-import { appAlert, appConfirm } from "./dialog";
+import { appAlert, appConfirm } from "../kit/ui/dialog";
 import type { OperationFlowKind } from "./operation-flow";
 
 export type LifecycleIntent = Extract<

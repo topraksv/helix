@@ -3,7 +3,7 @@ import type { PropsWithChildren } from "react";
 import { tr } from "../i18n/tr";
 import { darkPalette, lightPalette } from "../ui/theme";
 import { MARKET_DATA_HOST } from "../domain/market";
-import { trustedSupabaseOrigin } from "../domain/web-security";
+import { trustedSupabaseOrigin } from "../kit/domain/web-security";
 
 const supabaseOrigin = trustedSupabaseOrigin(process.env.EXPO_PUBLIC_SUPABASE_URL);
 

@@ -16,7 +16,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({ db: null as DatabaseSync | null, nextId: 0 }));
 
-vi.mock("../../src/db/client", async () => {
+vi.mock("../../src/kit/db/client", async () => {
   const { sqliteClientMock } = await import("../helpers");
   return sqliteClientMock(() => harness.db!);
 });
@@ -37,7 +37,7 @@ import { closeInstallmentPlan, createInstallmentPlan, reopenInstallmentPlan } fr
 import { seedWorkspace, setOpeningBalance } from "../../src/data/repo/onboarding";
 import type { CellData, ParsedSheet } from "../../src/services/spreadsheet-import";
 import type { TxLike } from "../../src/domain/types";
-import type { ISODate, MonthKey } from "../../src/domain/dates";
+import type { ISODate, MonthKey } from "../../src/kit/domain/dates";
 import { tr } from "../../src/i18n/tr";
 import { migrationStatements, required, directBalance } from "../helpers";
 

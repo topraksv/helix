@@ -23,7 +23,7 @@ import {
 import { modalAnimationType } from "../../src/ui/modal-motion";
 import { BRAND } from "../../src/ui/brand-colors";
 import { foldForMatch, nameMentions } from "../../src/domain/logo-domain";
-import { fittedQuickDays, shouldPairDashboardPanels, shouldPairFilterCards } from "../../src/ui/responsive";
+import { fittedQuickDays, shouldPairDashboardPanels, shouldPairFilterCards } from "../../src/kit/ui/responsive";
 import { suggestCategoryIcon } from "../../src/domain/category-icons";
 import { PAYMENT_SOURCE_TYPES } from "../../src/domain/types";
 
@@ -35,7 +35,7 @@ const canonicalPresentationFiles = [
   "src/ui/components.tsx",
   "src/ui/charts.tsx",
   "src/ui/header-bar.tsx",
-  "src/ui/tab-bar.tsx",
+  "src/kit/ui/tab-bar.tsx",
 ] as const;
 
 // Small measured micro-insets (for example a chart marker offset) are allowed;
@@ -379,7 +379,7 @@ describe("interaction feedback contracts", () => {
     + primitives + fields + selectionControls;
   const calendar = read("src/ui/calendar.tsx");
   const stickyTable = read("src/ui/sticky-table.tsx");
-  const tabBar = read("src/ui/tab-bar.tsx");
+  const tabBar = read("src/kit/ui/tab-bar.tsx");
   const button = primitives.slice(
     primitives.indexOf("export function Button("),
     primitives.indexOf("/** Circular icon-only button"),
@@ -446,9 +446,9 @@ describe("interaction feedback contracts", () => {
       // Rule 3's delegating inner control: the outer header owns the fill.
       "src/ui/sticky-table.tsx",
       // Inverted surface — its background IS `palette.text`.
-      "src/ui/undo.tsx",
+      "src/kit/ui/undo.tsx",
       // The fill under a tab is the travelling selection, not the tab.
-      "src/ui/tab-bar.tsx",
+      "src/kit/ui/tab-bar.tsx",
     ];
     const offenders = sourceFiles("src", { atLeast: 150 })
       .filter((path) => /opacity:\s*pressed \? stateOpacity\./.test(readFileSync(path, "utf8")))
@@ -691,7 +691,7 @@ describe("a press lights the control it is on", () => {
    * state through that label; this proves what the state looks like.
    */
   it("marks a given consent as done rather than as still to do", () => {
-    const legal = read("src/ui/legal-notice.tsx");
+    const legal = read("src/kit/ui/legal-notice.tsx");
     const control = legal.slice(legal.indexOf("export function LegalConsentControl("));
     expect(control).toContain("palette.success");
     expect(control).toContain("tr.legal.consentView");
@@ -757,14 +757,14 @@ describe("a press lights the control it is on", () => {
    * straight back. The value was hand-written at six call sites before this,
    * as 4, 8 or 12 depending on which screen it was typed on — identical rows in
    * identical cards lighting three different shapes. `interactionBleed()` in
-   * `src/ui/interaction.ts` is the rule; a literal beside `interactionSurface`
+   * `src/kit/ui/interaction.ts` is the rule; a literal beside `interactionSurface`
    * is someone re-deciding it.
    */
   it("bleeds every row's fill by the shared inset, not a local number", () => {
     const offenders: string[] = [];
     for (const path of sourceFiles("src", { atLeast: 150 })) {
       // Where the rule is defined.
-      if (path === "src/ui/interaction.ts") continue;
+      if (path === "src/kit/ui/interaction.ts") continue;
       const source = read(path);
       if (!source.includes("interactionSurface(")) continue;
       for (const match of source.matchAll(/margin(?:Horizontal|Left|Right): -/g)) {
@@ -785,7 +785,7 @@ describe("a press lights the control it is on", () => {
    * so the fill still clears the last glyph by most of the padding.
    */
   it("derives that inset from the card padding rather than a constant", () => {
-    const interaction = read("src/ui/interaction.ts");
+    const interaction = read("src/kit/ui/interaction.ts");
     expect(interaction).toContain("export function interactionBleed");
     expect(interaction).toContain("inset: number = density.list.cardPadding - HOVER_GUTTER");
     expect(interaction, "the gutter is a scale step, not a typed number").toContain("const HOVER_GUTTER = spacing.");
@@ -1271,7 +1271,7 @@ describe("investment screen", () => {
 
 describe("theme transition fallback stays active on partial browser APIs", () => {
   it("only suppresses the veil when View Transitions is actually callable", () => {
-    const transition = read("src/ui/theme-transition.ts");
+    const transition = read("src/kit/ui/theme-transition.ts");
     expect(transition).toContain('typeof doc.startViewTransition === "function"');
   });
 
@@ -1399,9 +1399,9 @@ describe("screen motion replays consistently", () => {
 
 describe("native forms can uncover actions below the keyboard", () => {
   const components = read("src/ui/components.tsx");
-  const keyboardSafe = read("src/ui/keyboard-safe.tsx");
-  const keyboardSafeNative = read("src/ui/keyboard-safe.native.tsx");
-  const dialog = read("src/ui/dialog.tsx");
+  const keyboardSafe = read("src/kit/ui/keyboard-safe.tsx");
+  const keyboardSafeNative = read("src/kit/ui/keyboard-safe.native.tsx");
+  const dialog = read("src/kit/ui/dialog.tsx");
   const rootLayout = read("src/app/_layout.tsx");
   const screen = components.slice(components.indexOf("export function Screen("), components.indexOf("export function Card("));
   const scrollViewStart = screen.lastIndexOf("<KeyboardSafeScrollView");
@@ -1442,7 +1442,7 @@ describe("native forms can uncover actions below the keyboard", () => {
 describe("nothing changes state by cutting to it", () => {
   const primitives = read("src/ui/primitives.tsx");
   const motionPrimitives = read("src/ui/motion-primitives.tsx");
-  const tabBar = read("src/ui/tab-bar.tsx");
+  const tabBar = read("src/kit/ui/tab-bar.tsx");
   const charts = read("src/ui/charts.tsx");
   const selectionControls = read("src/ui/selection-controls.tsx");
 
@@ -1479,7 +1479,7 @@ describe("nothing changes state by cutting to it", () => {
    * action, so the cost is the app ignoring the user, and the gain is a fade.
    */
   it("does not buy a modal exit with the focus of the screen underneath", () => {
-    for (const path of ["src/ui/selection-controls.tsx", "src/ui/calendar.tsx", "src/ui/calculator.tsx", "src/ui/dialog.tsx"]) {
+    for (const path of ["src/ui/selection-controls.tsx", "src/ui/calendar.tsx", "src/ui/calculator.tsx", "src/kit/ui/dialog.tsx"]) {
       const source = read(path);
       expect(source, `${path} unmounts its modal rather than animating it out`).not.toMatch(/<Modal[^>]*visible=\{/);
     }
@@ -1651,7 +1651,7 @@ describe("placement contract", () => {
     // literal. Single digits are counts and indices, never viewports.
     const threshold = /\b\w*(?:[Ww]idth|[Hh]eight)\w*\s*(?:<=?|>=?)\s*\d{2,}/g;
     const offenders = placementSources
-      .filter((path) => path !== "src/ui/responsive.ts")
+      .filter((path) => path !== "src/kit/ui/responsive.ts")
       .flatMap((path) => {
         const source = read(path);
         return [...source.matchAll(threshold)].map(
@@ -1662,7 +1662,7 @@ describe("placement contract", () => {
   });
 
   it("gives each named threshold one definition, so two rails cannot disagree", () => {
-    const responsive = read("src/ui/responsive.ts");
+    const responsive = read("src/kit/ui/responsive.ts");
     // The table's density is read by both header renderers and the pinned one.
     const table = read("src/ui/sticky-table.tsx");
     expect(responsive).toContain("export function isCompactTableCell");
@@ -1746,7 +1746,7 @@ describe("loading and motion boundaries", () => {
   });
 
   it("keeps Reanimated out of the web bundle", () => {
-    // `src/ui/layout-motion.native.tsx` is the whole surface. Reanimated on web
+    // `src/kit/ui/layout-motion.native.tsx` is the whole surface. Reanimated on web
     // runs the same animations in JavaScript and would be downloaded by every
     // visitor for a cosmetic gain; the `.native` split is what prevents it.
     const offenders = [...appFiles, ...uiFiles].filter(
@@ -1756,10 +1756,10 @@ describe("loading and motion boundaries", () => {
   });
 
   it("fires the error haptic from one place", () => {
-    // `src/ui/dialog.tsx` plays it for every dialog that REPORTS a failure.
+    // `src/kit/ui/dialog.tsx` plays it for every dialog that REPORTS a failure.
     // `draggable-list.tsx` is the documented exception: a refused reorder
     // reverts silently and shows no dialog, so the haptic is the only signal.
-    const allowed = new Set(["src/ui/dialog.tsx", "src/ui/haptics.ts", "src/ui/draggable-list.tsx"]);
+    const allowed = new Set(["src/kit/ui/dialog.tsx", "src/kit/ui/haptics.ts", "src/ui/draggable-list.tsx"]);
     const offenders = [...appFiles, ...uiFiles].filter(
       (file) => !allowed.has(file) && /\berrorNotice\(/.test(read(file)),
     );

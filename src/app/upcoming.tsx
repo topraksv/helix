@@ -17,7 +17,7 @@ import {
   useUserId,
 } from "../data/hooks";
 import { combineLiveStates } from "../data/live-state";
-import { monthKeyOf, todayISO } from "../domain/dates";
+import { monthKeyOf, todayISO } from "../kit/domain/dates";
 import { buildUpcomingTimeline, type UpcomingTimelineItem } from "../domain/upcoming";
 import { formatMinorCompact } from "../domain/money";
 import { hasUnknownAmount, isVariableSubscriptionOccurrence } from "../domain/subscriptions";
@@ -25,10 +25,10 @@ import { setExpectedAmount } from "../data/repo";
 import { dateLabel, monthLabel, shortMonthLabel, tr } from "../i18n/tr";
 import { scheduleSync } from "../sync/engine";
 import { devError } from "../services/logger";
-import { useSyncStatus } from "../sync/status";
-import { appAlert } from "../ui/dialog";
+import { useSyncStatus } from "../kit/sync/status";
+import { appAlert } from "../kit/ui/dialog";
 import { ExpectedAmountSheet } from "../ui/expected-amount-sheet";
-import { useUndo } from "../ui/undo";
+import { useUndo } from "../kit/ui/undo";
 import { Amount, Badge, Body, Card, DataStateNotice, EmptyState, Eyebrow, ListRow, Row, Screen, SectionHeader } from "../ui/components";
 import { font, iconSize, radius, spacing, type, useTheme } from "../ui/theme";
 

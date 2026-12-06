@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { runSessionEpochTask, SessionEpoch, SessionEpochCancelledError } from "../../src/sync/session-epoch";
+import { runSessionEpochTask, SessionEpoch, SessionEpochCancelledError } from "../../src/kit/sync/session-epoch";
 
 describe("session epoch", () => {
   it("keeps the same user's active epoch stable", () => {

@@ -17,7 +17,7 @@ import {
   makeMonthKey,
   monthKeyOf,
   monthRange,
-} from "../../src/domain/dates";
+} from "../../src/kit/domain/dates";
 import { categoriesForYear, orderLedgerCategories, resolveYearColumns } from "../../src/domain/year-columns";
 
 describe("addDaysISO", () => {

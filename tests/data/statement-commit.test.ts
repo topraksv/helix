@@ -11,7 +11,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({ db: null as DatabaseSync | null, failWrites: false }));
 
-vi.mock("../../src/db/client", () => ({
+vi.mock("../../src/kit/db/client", () => ({
   getSqliteAsync: async () => ({
     getFirstAsync: async (sql: string, args: unknown[] = []) =>
       harness.db!.prepare(sql).get(...(args as never[])) ?? null,
@@ -52,7 +52,7 @@ vi.mock("../../src/services/markets", () => ({ marketSellRateTry: vi.fn(() => nu
 import { commitStatementRows, type AcceptedStatementRow } from "../../src/data/repo/statement-import";
 import { addInstallmentRefund, createInstallmentPlan, updateInstallmentPlan } from "../../src/data/repo/installments";
 import { revertExpected } from "../../src/data/repo/expected";
-import type { MonthKey } from "../../src/domain/dates";
+import type { MonthKey } from "../../src/kit/domain/dates";
 import { statementPlanSpec } from "../../src/domain/statement-import";
 import { migrationStatements } from "../helpers";
 

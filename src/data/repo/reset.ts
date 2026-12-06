@@ -8,10 +8,10 @@
  * path so the reset reaches other devices; emptying only THIS device would be undone by the next pull.
  */
 
-import { getSqliteAsync } from "../../db/client";
-import { fromDbShape, nowIso, writeRowBatchesAtomically, type RowWrite } from "../../db/mutations";
-import type { SyncedTableName } from "../../db/schema";
-import { addMonthsToKey, firstDayOf, lastDayOf, monthKeyOf, type ISODate, type MonthKey } from "../../domain/dates";
+import { getSqliteAsync } from "../../kit/db/client";
+import { fromDbShape, nowIso, writeRowBatchesAtomically, type RowWrite } from "../../kit/db/mutations";
+import type { SyncedTableName } from "../../parts/schema";
+import { addMonthsToKey, firstDayOf, lastDayOf, monthKeyOf, type ISODate, type MonthKey } from "../../kit/domain/dates";
 import { assertInvestmentWrites } from "./investment-validation";
 import { runMaintenance } from "./maintenance";
 import { InvestmentDomainError } from "../../domain/investments";

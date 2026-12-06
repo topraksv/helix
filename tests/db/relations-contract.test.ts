@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { RELATIONS } from "../../src/db/relations";
-import { SYNCED_TABLES } from "../../src/db/schema";
+import { SYNCED_TABLES } from "../../src/parts/schema";
 
 const migrationsDir = join(process.cwd(), "supabase/migrations");
 

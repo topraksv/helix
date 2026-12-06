@@ -8,15 +8,15 @@ import { Modal, Pressable, StyleSheet, Text, View, type ViewInstance } from "rea
 import CalendarDays from "lucide-react-native/icons/calendar-days";
 import ChevronLeft from "lucide-react-native/icons/chevron-left";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
-import { addMonthsToKey, daysInMonth, monthKeyOf, monthOf, todayISO, yearOf, type ISODate, type MonthKey } from "../domain/dates";
+import { addMonthsToKey, daysInMonth, monthKeyOf, monthOf, todayISO, yearOf, type ISODate, type MonthKey } from "../kit/domain/dates";
 import { dateLabel, monthLabel, tr } from "../i18n/tr";
-import { interactionSurface } from "./interaction";
+import { interactionSurface } from "../kit/ui/interaction";
 import { circle, controlSize, radius, spacing, themeShadow, type, useTheme } from "./theme";
 import { Button, FadeIn, IconButton, Label, controlStateStyle } from "./components";
-import { useModalAccessibility } from "./accessibility";
-import { useReducedMotion } from "./motion";
+import { useModalAccessibility } from "../kit/ui/accessibility";
+import { useReducedMotion } from "../kit/ui/motion";
 import { modalAnimationType } from "./modal-motion";
-import { selectionTapIfChanged } from "./haptics";
+import { selectionTapIfChanged } from "../kit/ui/haptics";
 
 /** Monday-based weekday index of the month's first day. */
 function firstWeekday(month: MonthKey): number {

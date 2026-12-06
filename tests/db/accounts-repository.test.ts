@@ -9,7 +9,7 @@ const harness = vi.hoisted(() => ({
   runMaintenance: vi.fn(async () => {}),
 }));
 
-vi.mock("../../src/db/client", async () => {
+vi.mock("../../src/kit/db/client", async () => {
   const { sqliteClientMock } = await import("../helpers");
   return sqliteClientMock(() => harness.db!, () => { harness.dbAcquisitions += 1; });
 });
@@ -43,7 +43,7 @@ import {
   upsertPaymentSource,
   type PaymentSourceInput,
 } from "../../src/data/repo/accounts";
-import { fromDbShape } from "../../src/db/mutations";
+import { fromDbShape } from "../../src/kit/db/mutations";
 import { PAYMENT_SOURCE_TYPES, type PaymentSourceType } from "../../src/domain/types";
 import { migrationStatements } from "../helpers";
 

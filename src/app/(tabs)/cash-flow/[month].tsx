@@ -10,7 +10,7 @@ import TrendingUp from "lucide-react-native/icons/trending-up";
 import { deleteTransaction, restoreTransaction, saveCellNote } from "../../../data/repo";
 import { monthFlowTotals } from "../../../domain/balance";
 import { groupBy } from "../../../domain/card-statements";
-import { firstDayOf, isMonthKey, lastDayOf, monthKeyOf, todayISO, yearOf } from "../../../domain/dates";
+import { firstDayOf, isMonthKey, lastDayOf, monthKeyOf, todayISO, yearOf } from "../../../kit/domain/dates";
 import { selfCellEffect, type PlannedExpectation } from "../../../domain/expected";
 import {
   useAttachmentsState,
@@ -36,14 +36,14 @@ import { monthLabel, tr } from "../../../i18n/tr";
 import { Amount, Body, Button, Card, DataGateScreen, DataStateNotice, DisclosureChevron, EmptyState, Field, Heading, Row, Screen, Spread } from "../../../ui/components";
 import { useDrawIn } from "../../../ui/motion-primitives";
 import { ExpectationRow, TransactionRow, transactionBadge } from "../../../ui/transaction-row";
-import { useUndo } from "../../../ui/undo";
-import { selectionTapIfChanged } from "../../../ui/haptics";
-import { interactionBleed, interactionSurface } from "../../../ui/interaction";
+import { useUndo } from "../../../kit/ui/undo";
+import { selectionTapIfChanged } from "../../../kit/ui/haptics";
+import { interactionBleed, interactionSurface } from "../../../kit/ui/interaction";
 import { controlSize, iconSize, motion, radius, spacing, type, useTheme } from "../../../ui/theme";
-import { navigateBack } from "../../../ui/navigation";
-import { useDirtyExitGuard } from "../../../ui/dirty-exit";
-import { appAlert } from "../../../ui/dialog";
-import { renderKeyboardSafeListScroll } from "../../../ui/keyboard-safe";
+import { navigateBack } from "../../../kit/ui/navigation";
+import { useDirtyExitGuard } from "../../../kit/ui/dirty-exit";
+import { appAlert } from "../../../kit/ui/dialog";
+import { renderKeyboardSafeListScroll } from "../../../kit/ui/keyboard-safe";
 
 type Categories = ReturnType<typeof useCategoriesState>["data"];
 type MonthTransactions = ReturnType<typeof useSettledTransactionsBetweenState>["data"];

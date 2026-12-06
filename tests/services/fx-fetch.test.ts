@@ -17,7 +17,7 @@ vi.mock("../../src/db/ids", () => ({
   deterministicId: async (key: string) => `id:${key}`,
   naturalKeys: { fxRate: (userId: string, currency: string, date: string) => `fx:${userId}:${currency}:${date}` },
 }));
-vi.mock("../../src/db/client", () => ({
+vi.mock("../../src/kit/db/client", () => ({
   getSqliteAsync: async () => ({
     getAllAsync: async (sql: string, args: unknown[]) => {
       harness.reads += 1;
@@ -26,7 +26,7 @@ vi.mock("../../src/db/client", () => ({
     },
   }),
 }));
-vi.mock("../../src/db/mutations", () => ({
+vi.mock("../../src/kit/db/mutations", () => ({
   writeRows: vi.fn(async (userId: string, writes: { table: string; row: Record<string, unknown> }[], isUserEntry: boolean) => {
     if (isUserEntry || writes.some((write) => write.table !== "fx_rates")) throw new Error("not a background rate write");
     harness.duringWrite?.();

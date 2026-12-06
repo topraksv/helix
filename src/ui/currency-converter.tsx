@@ -18,7 +18,7 @@ import { marketLastKnownRateTry, useMarkets } from "../services/markets";
 import { useUserId } from "../data/hooks";
 import { clockOrDateTimeLabel, dateLabel, tr } from "../i18n/tr";
 import { Amount, Badge, Body, Label, MoneyField } from "./components";
-import { interactionSurface } from "./interaction";
+import { interactionSurface } from "../kit/ui/interaction";
 import { controlSize, iconSize, radius, spacing, useTheme } from "./theme";
 
 export function CurrencyConverter() {

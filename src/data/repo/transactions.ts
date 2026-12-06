@@ -1,5 +1,5 @@
-import { getSqliteAsync } from "../../db/client";
-import { transactions } from "../../db/schema";
+import { getSqliteAsync } from "../../kit/db/client";
+import { transactions } from "../../parts/schema";
 import { deterministicId, naturalKeys, newId } from "../../db/ids";
 import {
   assertLiveRow,
@@ -11,8 +11,8 @@ import {
   writeRows,
   writeRowsValidated,
   type RowWrite,
-} from "../../db/mutations";
-import { addMonthsToKey, firstDayOf, isCurrentOrFutureMonth, isISODate, isMonthKey, lastDayOf, monthKeyOf, todayISO, type ISODate, type MonthKey } from "../../domain/dates";
+} from "../../kit/db/mutations";
+import { addMonthsToKey, firstDayOf, isCurrentOrFutureMonth, isISODate, isMonthKey, lastDayOf, monthKeyOf, todayISO, type ISODate, type MonthKey } from "../../kit/domain/dates";
 import { assertSupportedMinorAmount, isSupportedMinorAmount, type Minor } from "../../domain/money";
 import { assertInputWithinLimit } from "../../domain/input";
 import type { TransactionOrigin, PaymentSourceType, TransactionType } from "../../domain/types";

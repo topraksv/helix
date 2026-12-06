@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { buildLedger, resolveLedgerAnchor } from "../../src/domain/balance";
 import { MAX_ABS_AMOUNT_MINOR, formatMinorInput, parseAmountExpression } from "../../src/domain/money";
 import { sortTransactions, type TransactionSortMode } from "../../src/domain/transaction-search";
-import { addMonthsToKey, monthKeyOf, monthRange, type ISODate, type MonthKey } from "../../src/domain/dates";
+import { addMonthsToKey, monthKeyOf, monthRange, type ISODate, type MonthKey } from "../../src/kit/domain/dates";
 import type { TxLike } from "../../src/domain/types";
 import { directBalance } from "../helpers";
 

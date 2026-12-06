@@ -3,8 +3,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Animated, PanResponder, View, type GestureResponderHandlers, type LayoutChangeEvent } from "react-native";
 import GripVertical from "lucide-react-native/icons/grip-vertical";
-import { mediumTap, selectionTap } from "./haptics";
-import { appAlert } from "./dialog";
+import { mediumTap, selectionTap } from "../kit/ui/haptics";
+import { appAlert } from "../kit/ui/dialog";
 import { controlSize, elevation, layer, spacing, stateOpacity, useTheme } from "./theme";
 import { tr } from "../i18n/tr";
 

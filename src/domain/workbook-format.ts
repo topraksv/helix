@@ -9,7 +9,7 @@
 import { deneutralizeFormula, neutralizeFormula } from "./workbook-format-guard";
 import { normalizedMonthlyLoadMinor } from "./analytics";
 import { groupBy } from "./card-statements";
-import { addMonthsToKey, isISODate, type ISODate, type MonthKey } from "./dates";
+import { addMonthsToKey, isISODate, type ISODate, type MonthKey } from "../kit/domain/dates";
 import type { InvestmentAssetType, InvestmentOperationKind } from "./investments";
 import { installmentShareRange, isSupportedMinorAmount, readTRAmount, type Minor } from "./money";
 import { tr } from "../i18n/tr";

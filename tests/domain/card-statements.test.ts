@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MONTH_END_DAY, addDaysISO } from "../../src/domain/dates";
+import { MONTH_END_DAY, addDaysISO } from "../../src/kit/domain/dates";
 import { tx } from "../helpers";
 import {
   CARD_CYCLE_GRACE,

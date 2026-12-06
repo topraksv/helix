@@ -4,10 +4,10 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { Animated, Easing, Platform, StyleSheet, type ViewStyle } from "react-native";
 import * as SplashScreen from "expo-splash-screen";
 
-import { tr } from "../i18n/tr";
-import { BrandMark, LAUNCH_HEIGHT, preloadBrandMark } from "./brand";
+import { tr } from "../../i18n/tr";
+import { BrandMark, LAUNCH_HEIGHT, preloadBrandMark } from "../../ui/brand";
 import { useReducedMotion } from "./motion";
-import { motion, useTheme } from "./theme";
+import { motion, useTheme } from "../../ui/theme";
 
 /*
  * The native splash is the bare ground

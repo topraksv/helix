@@ -8,14 +8,14 @@ import { useInvestmentProfilesState, useUserId } from "../../../data/hooks";
 import { INVESTMENT_MARKET_TITLES } from "../../../domain/investment-catalog";
 import { INVESTMENT_ASSET_TYPES, type InvestmentAssetType, type InvestmentOperationKind } from "../../../domain/investments";
 import { ASSET_TYPE_ICONS } from "../../../ui/category-icon";
-import { userMessage } from "../../../domain/user-error";
+import { userMessage } from "../../../kit/domain/user-error";
 import { tr } from "../../../i18n/tr";
 import { scheduleSync } from "../../../sync/engine";
 import { Body, Button, Card, ChoiceTile, DataStateNotice, Field, PanelHeader, Screen, Select } from "../../../ui/components";
-import { appAlert } from "../../../ui/dialog";
-import { navigateBack } from "../../../ui/navigation";
-import { useDirtyExitGuard, useDraftDirty } from "../../../ui/dirty-exit";
-import { useRotatingPlaceholder } from "../../../ui/placeholders";
+import { appAlert } from "../../../kit/ui/dialog";
+import { navigateBack } from "../../../kit/ui/navigation";
+import { useDirtyExitGuard, useDraftDirty } from "../../../kit/ui/dirty-exit";
+import { useRotatingPlaceholder } from "../../../kit/ui/placeholders";
 import { font, radius, spacing, type, useTheme, type Palette } from "../../../ui/theme";
 
 function metalMark(

@@ -7,13 +7,13 @@ import RotateCcw from "lucide-react-native/icons/rotate-ccw";
 import TriangleAlert from "lucide-react-native/icons/triangle-alert";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { create } from "zustand";
-import { SlideUp, SuccessPop } from "./motion-primitives";
-import { controlSize, font, motion, navigationInset, radius, spacing, stateOpacity, themeShadow, type, useTheme } from "./theme";
+import { SlideUp, SuccessPop } from "../../ui/motion-primitives";
+import { controlSize, font, motion, navigationInset, radius, spacing, stateOpacity, themeShadow, type, useTheme } from "../../ui/theme";
 import { useReducedMotion } from "./motion";
-import { tr } from "../i18n/tr";
+import { tr } from "../../i18n/tr";
 import { haptic, selectionTap, type HapticKind } from "./haptics";
-import { runUndo } from "../domain/undo-outcome";
-import { devError } from "../services/logger";
+import { runUndo } from "../../domain/undo-outcome";
+import { devError } from "../../services/logger";
 import { appAlert } from "./dialog";
 
 type UndoTone = Extract<HapticKind, "success" | "warning">;

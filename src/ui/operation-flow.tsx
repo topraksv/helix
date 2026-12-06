@@ -14,7 +14,7 @@ import type { LucideIcon } from "lucide-react-native";
 import { circle, radius, spacing, type, useTheme } from "./theme";
 import { Eyebrow } from "./primitives";
 import { tr } from "../i18n/tr";
-import { useReducedMotion } from "./motion";
+import { useReducedMotion } from "../kit/ui/motion";
 
 export type OperationFlowKind =
   | "sign-in"

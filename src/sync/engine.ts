@@ -8,13 +8,13 @@ import { Platform } from "react-native";
 import Constants from "expo-constants";
 import { getTableColumns } from "drizzle-orm";
 import type { SQLiteBindValue } from "expo-sqlite";
-import { getSqliteAsync, withTransaction } from "../db/client";
-import { requeueSyncDeadLetter } from "../db/mutations";
-import { SYNCED_TABLES, UNPULLED, type SyncedTableName } from "../db/schema";
-import { getSupabase } from "./supabase";
-import { classifyRefreshFailure, completedSyncState, DEAD_LETTER_COUNT_SQL, useSyncStatus, type RefreshOutcome } from "./status";
+import { getSqliteAsync, withTransaction } from "../kit/db/client";
+import { requeueSyncDeadLetter } from "../kit/db/mutations";
+import { SYNCED_TABLES, UNPULLED, type SyncedTableName } from "../parts/schema";
+import { getSupabase } from "../kit/sync/supabase";
+import { classifyRefreshFailure, completedSyncState, DEAD_LETTER_COUNT_SQL, useSyncStatus, type RefreshOutcome } from "../kit/sync/status";
 import { tr } from "../i18n/tr";
-import { SessionEpoch, SessionEpochCancelledError, runSessionEpochTask, type SessionEpochToken } from "./session-epoch";
+import { SessionEpoch, SessionEpochCancelledError, runSessionEpochTask, type SessionEpochToken } from "../kit/sync/session-epoch";
 import {
   cursorIsAtServerHead,
   cursorInstant,
@@ -27,7 +27,7 @@ import {
   shouldApplyServerAck,
   type ParsedOutboxEvent,
   type PullCursor,
-} from "./merge-policy";
+} from "../kit/sync/merge-policy";
 import { devError, devWarning } from "../services/logger";
 import { uploadDiagnostics, type DiagnosticUpload, type DiagnosticUploadPort } from "../services/diagnostics";
 import { reportUsage, type UsageUploadPort } from "../services/usage";

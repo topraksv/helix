@@ -6,7 +6,7 @@
  * neither. Pure, so the sentence can be asserted without a renderer.
  */
 
-import { monthKeyOf, type ISODate } from "./dates";
+import { monthKeyOf, type ISODate } from "../kit/domain/dates";
 import type { Minor } from "./money";
 import { signedBalanceEffectOf } from "./transactions";
 import type { TransactionOrigin, TransactionStatus, TransactionType } from "./types";

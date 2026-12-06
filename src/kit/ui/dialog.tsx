@@ -24,19 +24,19 @@ import {
   type ViewInstance,
 } from "react-native";
 import { create } from "zustand";
-import { Button, FadeIn } from "./components";
-import { circle, font, radius, spacing, themeShadow, type, useTheme } from "./theme";
-import { tr } from "../i18n/tr";
+import { Button, FadeIn } from "../../ui/components";
+import { circle, font, radius, spacing, themeShadow, type, useTheme } from "../../ui/theme";
+import { tr } from "../../i18n/tr";
 import { errorNotice } from "./haptics";
-import { INPUT_LIMITS } from "../domain/input";
+import { INPUT_LIMITS } from "../../domain/input";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { shouldPresentOptionsAsSheet } from "./responsive";
 import { useModalAccessibility } from "./accessibility";
 import { advanceRequestQueue, emptyRequestQueue, enqueueRequest, type RequestQueue } from "./request-queue";
 import { useReducedMotion } from "./motion";
-import { modalAnimationType } from "./modal-motion";
-import { examplePlaceholder } from "./input-placeholder";
-import { OperationDialogHeader, type DialogOperation } from "./operation-flow";
+import { modalAnimationType } from "../../ui/modal-motion";
+import { examplePlaceholder } from "../../ui/input-placeholder";
+import { OperationDialogHeader, type DialogOperation } from "../../ui/operation-flow";
 import { KeyboardSafeScrollView } from "./keyboard-safe";
 
 /** A centred modal card with a focusable heading, shared by the sheets that edit one record. */

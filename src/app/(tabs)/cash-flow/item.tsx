@@ -5,7 +5,7 @@ import { Pressable, Text, View } from "react-native";
 import { Redirect, Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { creditCardSplitsByMonth } from "../../../domain/analytics";
 import { evaluateMonthColumn, parseDefinition } from "../../../domain/computed-columns";
-import { makeMonthKey, monthKeyOf, todayISO } from "../../../domain/dates";
+import { makeMonthKey, monthKeyOf, todayISO } from "../../../kit/domain/dates";
 import { isValidItemParams, singleParam, type ItemKind } from "../../../domain/route-params";
 import { formatMinorCompact } from "../../../domain/money";
 import {
@@ -18,7 +18,7 @@ import {
 import { combineLiveStates } from "../../../data/live-state";
 import { monthLabel, tr } from "../../../i18n/tr";
 import { Amount, Card, DataGateScreen, DataStateNotice, Screen } from "../../../ui/components";
-import { interactionSurface } from "../../../ui/interaction";
+import { interactionSurface } from "../../../kit/ui/interaction";
 import { controlSize, font, spacing, type, useTheme } from "../../../ui/theme";
 
 function MonthValueBar({

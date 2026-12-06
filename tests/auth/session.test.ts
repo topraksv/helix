@@ -71,7 +71,7 @@ const harness = vi.hoisted(() => {
 });
 
 vi.mock("react-native", () => ({ Platform: harness.platform }));
-vi.mock("../../src/sync/supabase", () => ({
+vi.mock("../../src/kit/sync/supabase", () => ({
   createRecoveryClient: () => (harness.configured.value ? harness.recoveryClient : null),
   getSupabase: () => (harness.configured.value ? harness.supabase : null),
   get isSupabaseConfigured() {
@@ -82,7 +82,7 @@ vi.mock("../../src/sync/supabase", () => ({
     return () => true;
   },
 }));
-vi.mock("../../src/db/mutations", () => ({
+vi.mock("../../src/kit/db/mutations", () => ({
   pendingOutboxCount: harness.pendingOutbox,
   resetLocalWorkspace: async () => {
     harness.log.push("wipe");
@@ -107,7 +107,7 @@ vi.mock("../../src/sync/engine", () => ({
   startSyncSession: harness.startSyncSession,
   stopSyncSession: harness.stopSyncSession,
 }));
-vi.mock("../../src/sync/status", () => ({
+vi.mock("../../src/kit/sync/status", () => ({
   useSyncStatus: { getState: () => ({ set: (state: unknown) => harness.log.push(`status:${JSON.stringify(state)}`) }) },
 }));
 vi.mock("../../src/services/markets", () => ({
@@ -136,7 +136,7 @@ vi.mock("../../src/services/diagnostics", () => ({
 // A real map, not a stub returning null: the login history this store keeps is
 // read back by the same call that wrote it, and a kv that forgets would make
 // `previousLoginAt` vacuously null in every case below.
-vi.mock("../../src/services/kv", () => ({
+vi.mock("../../src/kit/services/kv", () => ({
   kv: {
     get: vi.fn(async (key: string) => {
       if (harness.kvReadFails.pattern?.test(key)) throw new Error("keychain unavailable");
@@ -155,7 +155,7 @@ vi.mock("../../src/services/kv", () => ({
   },
 }));
 
-const { useSession } = await import("../../src/auth/session");
+const { useSession } = await import("../../src/kit/auth/session");
 const { LOCAL_ONLY_USER_ID } = await import("../../src/domain/user-id");
 
 const OWNER_KEY = "helix.local_owner";
@@ -508,7 +508,7 @@ const LEAVE_ACCOUNT = ["markets:off", "fx:clear", "notifications:clear:true", ..
 async function freshSession() {
   vi.resetModules();
   harness.authListeners.length = 0;
-  return (await import("../../src/auth/session")).useSession;
+  return (await import("../../src/kit/auth/session")).useSession;
 }
 
 function openAccount(session: typeof useSession, user: { id: string; email: string } = USER_A): void {

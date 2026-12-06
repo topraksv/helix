@@ -39,12 +39,12 @@ const SENTINEL_SCOPE = [
 
 // Where a record's meaning, storage, sync or sign-in lives. `src/data`'s
 // hooks and live state are React glue over the repository and stay out.
-const MUTATION_RELEVANT = /^src\/(?:domain|data\/repo|db|sync|auth|services)\/.*\.(?:[cm]?js|tsx?)$/;
+const MUTATION_RELEVANT = /^src\/(?:(?:kit\/)?(?:domain|db|sync|auth|services)|data\/repo)\/.*\.(?:[cm]?js|tsx?)$/;
 
 // Files in that scope with no logic to mutate: generated migrations; the schema,
 // whose mutants are all static and test a mirror of what Postgres enforces;
 // generated Supabase types; server and web stand-ins that only throw.
-const MUTATION_EXCLUDED = /^src\/(?:db\/(?:migrations\/|schema\.ts$|expo-sqlite\.server\.js$|devtools-absent\.js$)|services\/notifications-absent\.js$|sync\/(?:database\.types\.ts|realtime-absent\.js)$)/;
+const MUTATION_EXCLUDED = /^src\/(?:db\/(?:migrations\/|devtools-absent\.js$)|kit\/db\/expo-sqlite\.server\.js$|services\/notifications-absent\.js$|sync\/database\.types\.ts$|kit\/sync\/realtime-absent\.js$)/;
 
 // Everything below is the same file in both repositories.
 

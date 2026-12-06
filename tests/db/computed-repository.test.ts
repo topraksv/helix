@@ -7,7 +7,7 @@ const harness = vi.hoisted(() => ({
   nextId: 0,
 }));
 
-vi.mock("../../src/db/client", async () => {
+vi.mock("../../src/kit/db/client", async () => {
   const { sqliteClientMock } = await import("../helpers");
   return sqliteClientMock(() => harness.db!, () => { harness.dbAcquisitions += 1; });
 });
@@ -25,7 +25,7 @@ import {
   saveComputedColumn,
   setComputedColumnsHidden,
 } from "../../src/data/repo/computed";
-import { fromDbShape } from "../../src/db/mutations";
+import { fromDbShape } from "../../src/kit/db/mutations";
 import { migrationStatements } from "../helpers";
 
 const USER = "computed-user";

@@ -17,20 +17,20 @@ import {
 import { useInvestmentWalletSnapshot, useInvestmentWorkspaceState, useUserId } from "../../../data/hooks";
 import { INVESTMENT_ASSET_TYPES, type InvestmentAssetType } from "../../../domain/investments";
 import { formatMinorCompact } from "../../../domain/money";
-import { todayISO } from "../../../domain/dates";
+import { todayISO } from "../../../kit/domain/dates";
 import { dateLabel, tr } from "../../../i18n/tr";
 import { Amount, Body, Button, Card, ChipPicker, DataStateNotice, EmptyState, Eyebrow, Heading, HeroCard, IconButton, MetricStrip, Row, Screen, SectionHeader, Spread } from "../../../ui/components";
 import { Donut, useSeriesColors, walletDonutSlices } from "../../../ui/charts";
-import { interactionSurface } from "../../../ui/interaction";
+import { interactionSurface } from "../../../kit/ui/interaction";
 import { actionTileMetrics, circle, density, font, iconSize, radius, spacing, type, useTheme } from "../../../ui/theme";
 import { useContentWidth, useMeasuredWidth } from "../../../ui/viewport";
 import { ASSET_TYPE_ICONS } from "../../../ui/category-icon";
 import { WorkspaceGrid } from "../../../ui/workspace-layout";
-import { appAlert, appConfirm } from "../../../ui/dialog";
+import { appAlert, appConfirm } from "../../../kit/ui/dialog";
 import { scheduleSync } from "../../../sync/engine";
-import { userMessage } from "../../../domain/user-error";
-import { useUndo } from "../../../ui/undo";
-import { shouldUseCompactInvestmentHero, shouldUseDesktopInvestmentHero, shouldUseTallInvestmentHero } from "../../../ui/responsive";
+import { userMessage } from "../../../kit/domain/user-error";
+import { useUndo } from "../../../kit/ui/undo";
+import { shouldUseCompactInvestmentHero, shouldUseDesktopInvestmentHero, shouldUseTallInvestmentHero } from "../../../kit/ui/responsive";
 
 // Every peer section inside the wallet uses one 16pt boundary; internal label/value gaps stay smaller.
 const INVESTMENT_SECTION_GAP = spacing.lg;

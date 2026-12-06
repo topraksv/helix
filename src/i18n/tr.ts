@@ -1,6 +1,6 @@
 /** All user-facing strings live here (UI is Turkish; code is English). */
 
-import type { SyncedTableName } from "../db/schema";
+import type { SyncedTableName } from "../parts/schema";
 
 /** One entry per synced table, typed so a table added to SYNCED_TABLES
  *  without a label here is a compile error rather than a silent "kayıt". */

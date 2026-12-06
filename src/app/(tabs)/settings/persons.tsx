@@ -23,12 +23,12 @@ import Trash from "lucide-react-native/icons/trash";
 import UserRound from "lucide-react-native/icons/user-round";
 import { Badge, Body, Button, Card, CardList, CardListSkeleton, DataGateScreen, DataStateNotice, FadeIn, Field, IconButton, InlineEditRow, PanelHeader, Row, Screen, Spread } from "../../../ui/components";
 import { ReferenceInUseCard } from "../../../ui/category-delete-sheet";
-import { appAlert, appConfirm } from "../../../ui/dialog";
-import { useRotatingPlaceholder } from "../../../ui/placeholders";
-import { useUndo } from "../../../ui/undo";
+import { appAlert, appConfirm } from "../../../kit/ui/dialog";
+import { useRotatingPlaceholder } from "../../../kit/ui/placeholders";
+import { useUndo } from "../../../kit/ui/undo";
 import { circle, font, radius, spacing, type, useTheme } from "../../../ui/theme";
 import { useOperationGuard } from "../../../ui/operation-guard";
-import { useDirtyExitGuard } from "../../../ui/dirty-exit";
+import { useDirtyExitGuard } from "../../../kit/ui/dirty-exit";
 import { WorkspaceSplit } from "../../../ui/workspace-layout";
 
 function initialOf(name: string): string {

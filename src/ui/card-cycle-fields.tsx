@@ -12,7 +12,7 @@ import {
   daysUntilStatementClose,
   isValidCardCycle,
 } from "../domain/card-statements";
-import { MONTH_END_DAY, todayISO } from "../domain/dates";
+import { MONTH_END_DAY, todayISO } from "../kit/domain/dates";
 import { tr } from "../i18n/tr";
 import { Body, Row, Select } from "./components";
 import { font, radius as badgeRadius, spacing, type, useTheme } from "./theme";

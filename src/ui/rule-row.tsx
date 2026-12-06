@@ -12,9 +12,9 @@ import Trash from "lucide-react-native/icons/trash";
 import type { LucideIcon } from "lucide-react-native";
 import { tr } from "../i18n/tr";
 import { Amount, Badge, Body, IconButton, Row } from "./components";
-import { interactionBleed, interactionSurface } from "./interaction";
+import { interactionBleed, interactionSurface } from "../kit/ui/interaction";
 import { controlSize, font, radius, spacing, type, useTheme } from "./theme";
-import { shouldStackListActions } from "./responsive";
+import { shouldStackListActions } from "../kit/ui/responsive";
 import { useContentWidth } from "./viewport";
 
 export interface RuleBadge {

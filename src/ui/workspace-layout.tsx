@@ -2,7 +2,7 @@ import React, { type ReactNode } from "react";
 import { View } from "react-native";
 import { spacing } from "./theme";
 import { useContentWidth } from "./viewport";
-import { shouldPairByMass } from "./responsive";
+import { shouldPairByMass } from "../kit/ui/responsive";
 
 /**
  * The geometry of a wide task page, shared with anything that has to line up

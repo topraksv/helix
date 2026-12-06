@@ -1,5 +1,5 @@
 import { distributionForRange } from "./analytics";
-import { firstDayOf, lastDayOf, type ISODate, type MonthKey } from "./dates";
+import { firstDayOf, lastDayOf, type ISODate, type MonthKey } from "../kit/domain/dates";
 import type { TxLike } from "./types";
 
 interface CategoryBudgetLike {

@@ -1,4 +1,4 @@
-import type { SyncedTableName } from "./schema";
+import type { SyncedTableName } from "../parts/schema";
 
 /**
  * Row-level foreign keys enforced by Supabase. Owner columns are deliberately

@@ -5,15 +5,15 @@ import Check from "lucide-react-native/icons/check";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import ShieldCheck from "lucide-react-native/icons/shield-check";
 import X from "lucide-react-native/icons/x";
-import { Body, Button, Card, PanelHeader, SectionHeader } from "./components";
+import { Body, Button, Card, PanelHeader, SectionHeader } from "../../ui/components";
 import { useModalAccessibility } from "./accessibility";
-import { modalAnimationType } from "./modal-motion";
+import { modalAnimationType } from "../../ui/modal-motion";
 import { useReducedMotion } from "./motion";
 import { interactionSurface } from "./interaction";
 import { shouldPresentOptionsAsSheet } from "./responsive";
-import { borderWidth, controlSize, font, radius, spacing, themeShadow, type, useTheme } from "./theme";
+import { borderWidth, controlSize, font, radius, spacing, themeShadow, type, useTheme } from "../../ui/theme";
 import { selectionTap } from "./haptics";
-import { tr } from "../i18n/tr";
+import { tr } from "../../i18n/tr";
 
 /** Article 11's own lettering. Eight rights, eight letters, in the alphabet the
  *  statute uses — so a reader comparing this against the law lines them up. */

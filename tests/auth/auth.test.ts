@@ -1,14 +1,14 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { friendlyAuthError } from "../../src/auth/auth-errors";
+import { friendlyAuthError } from "../../src/kit/auth/auth-errors";
 import { requestPasswordRecoveryEmail, resendSignUpConfirmation } from "../../src/auth/email-flows";
 import {
   loadPreviousLogin,
   recordSuccessfulLogin,
   startLoginHistory,
   type LoginHistoryStorage,
-} from "../../src/auth/login-history";
+} from "../../src/kit/auth/login-history";
 import { pendingChangesWouldBeLost, signOutWithLocalFallback } from "../../src/auth/sign-out";
 import { tr } from "../../src/i18n/tr";
 
