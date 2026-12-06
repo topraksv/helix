@@ -1,7 +1,7 @@
 {
   "src": 2236921,
   "srcLines": 60696,
-  "tests": 2016730,
+  "tests": 2016744,
   "testsLines": 47001,
   "raised": [
     {
@@ -27,6 +27,14 @@
       "tests": 2016730,
       "testsLines": 47001,
       "reason": "The kit takes the tour shell and the selection; each app keeps its drawings and its selection actions; tests for the new seams"
+    },
+    {
+      "on": "2026-12-06",
+      "src": 2236921,
+      "srcLines": 60696,
+      "tests": 2016744,
+      "testsLines": 47001,
+      "reason": "Kit: the PDF stream-budget tests get room to run under coverage on a busy machine"
     }
   ]
 }
