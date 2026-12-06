@@ -3,5 +3,8 @@
   "entry": ["public/sw.js", "plugins/*.js", "scripts/audit-brand-marks.mjs", "babel.config.js", "vitest.mutation.config.mts"],
   "ignore": ["src/kit/db/expo-sqlite.server.js", "src/db/devtools-absent.js", "src/services/notifications-absent.js", "src/sync/database.types.ts", "src/kit/sync/realtime-absent.js", "supabase/functions/**"],
   "ignoreDependencies": ["@expo-google-fonts/ibm-plex-serif", "@expo-google-fonts/inter", "@stryker-mutator/vitest-files-runner", "babel-plugin-inline-import", "babel-preset-expo"],
-  "ignoreBinaries": ["maestro", "pyftsubset"]
+  "ignoreBinaries": ["maestro", "pyftsubset"],
+  "ignoreIssues": {
+    "src/kit/**": ["exports", "types"]
+  }
 }

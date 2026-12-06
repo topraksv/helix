@@ -12,7 +12,7 @@ export type Minor = number;
  * billions — is accepted; the table falls back to compact "Mn/Mr/Tr" display
  * (see `formatMinorCompact`) so a large value never overflows a fixed cell. */
 export const MAX_ABS_AMOUNT_MINOR = 99_999_999_999_999;
-export const MAX_AMOUNT_MAJOR_DIGITS = 12;
+const MAX_AMOUNT_MAJOR_DIGITS = 12;
 /** What the calculator takes: any amount this app holds. */
 export const CALCULATOR = { limitMinor: MAX_ABS_AMOUNT_MINOR, wholeDigits: MAX_AMOUNT_MAJOR_DIGITS } as const;
 
