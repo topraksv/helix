@@ -13,6 +13,14 @@ export type Minor = number;
  * (see `formatMinorCompact`) so a large value never overflows a fixed cell. */
 export const MAX_ABS_AMOUNT_MINOR = 99_999_999_999_999;
 export const MAX_AMOUNT_MAJOR_DIGITS = 12;
+/** What the calculator takes: any amount this app holds. */
+export const CALC_LIMIT_MINOR = MAX_ABS_AMOUNT_MINOR;
+export const CALC_WHOLE_DIGITS = MAX_AMOUNT_MAJOR_DIGITS;
+
+/** Whole digits grouped the Turkish way: `15000` → `15.000`. */
+export function groupThousands(digits: string): string {
+  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
 
 export function isSupportedMinorAmount(value: number, allowZero = true): value is Minor {
   return (

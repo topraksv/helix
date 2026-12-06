@@ -1,10 +1,11 @@
 /**
- * A pure calculator state machine (`docs/SPEC.md` 11.5): four operations chained
- * left to right, the Turkish decimal comma, no eval. A digit after = starts a
- * new number, and a field takes the previewed result.
+ * A pure calculator state machine: four operations chained left to right,
+ * the Turkish decimal comma, no eval. A digit after = starts a new number,
+ * and a field takes the previewed result.
  */
 
-import { MAX_ABS_AMOUNT_MINOR, MAX_AMOUNT_MAJOR_DIGITS } from "./money";
+// The largest result and the most whole digits are the app's (`money.ts`).
+import { CALC_LIMIT_MINOR, CALC_WHOLE_DIGITS, groupThousands } from "./money";
 
 type CalcOp = "+" | "-" | "×" | "÷";
 export type CalcKey = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "," | CalcOp | "=" | "C" | "⌫";
@@ -23,7 +24,7 @@ export interface Calc {
 export const CALC_START: Calc = { current: "0", accumulator: null, op: null, done: false, error: false };
 
 const DECIMALS = 6;
-const LIMIT = MAX_ABS_AMOUNT_MINOR / 100;
+const LIMIT = CALC_LIMIT_MINOR / 100;
 
 const isOp = (key: CalcKey): key is CalcOp => key === "+" || key === "-" || key === "×" || key === "÷";
 const numberOf = (typed: string) => Number(typed.replace(",", ".")) || 0;
@@ -42,7 +43,7 @@ const failed: Calc = { ...CALC_START, error: true };
 function typeDigit(state: Calc, key: CalcKey): Calc {
   const typed = state.done || state.current === "0" ? "" : state.current;
   const [whole = "", decimals] = typed.split(",");
-  if (decimals == null ? whole.replace("-", "").length >= MAX_AMOUNT_MAJOR_DIGITS : decimals.length >= DECIMALS) return state;
+  if (decimals == null ? whole.replace("-", "").length >= CALC_WHOLE_DIGITS : decimals.length >= DECIMALS) return state;
   return { ...state, current: typed + key, done: false };
 }
 
@@ -93,11 +94,9 @@ export function resultOf(state: Calc): number {
 }
 
 /** The display's number; NaN after an error, which nothing can use. */
-function valueOf(state: Calc): number {
+export function valueOf(state: Calc): number {
   return state.error ? Number.NaN : operandOf(state);
 }
-
-const groupThousands = (digits: string) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 
 const GROUPED = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: DECIMALS });
 

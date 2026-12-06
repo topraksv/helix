@@ -1,6 +1,6 @@
 {
-  "src": 2236921,
-  "srcLines": 60696,
+  "src": 2237192,
+  "srcLines": 60703,
   "tests": 2016744,
   "testsLines": 47001,
   "raised": [
@@ -35,6 +35,14 @@
       "tests": 2016744,
       "testsLines": 47001,
       "reason": "Kit: the PDF stream-budget tests get room to run under coverage on a busy machine"
+    },
+    {
+      "on": "2026-12-06",
+      "src": 2237192,
+      "srcLines": 60703,
+      "tests": 2016744,
+      "testsLines": 47001,
+      "reason": "Kit: the calculator is shared with Gital; its limits and grouping are this app's, in money.ts"
     }
   ]
 }
