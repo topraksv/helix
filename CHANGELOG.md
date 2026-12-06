@@ -12,6 +12,7 @@ Notlar kısa tutulur: ne değişti, tek cümle. Sebebi ve ölçümü commit'te.
 
 - Açılışta logo çizilirken görülen kısa takılma giderildi; ilk ekran artık çizim bittikten sonra hazırlanıyor.
 - Expo SDK 58'in son düzeltme sürümleri kuruldu; web'de arkada kalan ekran artık dokunuş ve klavye odağı almıyor.
+- Açılıştaki logo çizimi daha akıcı; basamakların uçlarında görünen ince çizgiler giderildi.
 
 ## 2.0.5
 
