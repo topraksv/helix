@@ -14,15 +14,11 @@ import { extname, join, relative } from "node:path";
 
 const root = process.argv[2] ?? "dist";
 
+// The ceilings are this app's own, in `web-budget.json`: `entryJavaScript`, `totalJavaScript`, `totalExport`
+// (everything but pictures), `pictureBytes` (a picture set can grow for a product reason and would otherwise hide a
+// code regression in the total), and `fontFiles`, exact, so adding a weight has to be a decision, with `fontBytes`.
 const limits = {
-  entryJavaScript: 3_454_500,
-  totalJavaScript: 4_164_600,
-  // Everything but pictures, which are weighed apart; one HTML file per route makes it grow in coarse steps.
-  totalExport: 7_394_300,
-  pictureBytes: 166_300,
-  // Exact, so adding a weight has to be a decision.
-  fontFiles: 5,
-  fontBytes: 800_000,
+  ...JSON.parse(await readFile(new URL("../web-budget.json", import.meta.url), "utf8")),
   // Pages is public: no source maps, no references to them.
   sourceMapFiles: 0,
   sourceMapReferences: 0,

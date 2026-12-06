@@ -42,7 +42,7 @@ import {
   Skeleton,
   useLedeAlignment,
 } from "./primitives";
-import { RowMotion } from "./list-motion";
+import { RowMotion } from "./layout-motion";
 import { circle, contentWidth, density, font, heroSurface, iconSize, radius, spacing, staggerDelay, type, type ContentWidth, useTheme } from "./theme";
 import { shouldStackListActions, shouldStackPanelAction, shouldUseWideGutter } from "./responsive";
 import { useContentWidth, useNavigationSpace } from "./viewport";

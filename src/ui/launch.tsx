@@ -5,18 +5,18 @@ import { Animated, Easing, Platform, StyleSheet, type ViewStyle } from "react-na
 import * as SplashScreen from "expo-splash-screen";
 
 import { tr } from "../i18n/tr";
-import { BrandMark, preloadBrandMark } from "./brand";
+import { BrandMark, LAUNCH_HEIGHT, preloadBrandMark } from "./brand";
 import { useReducedMotion } from "./motion";
 import { motion, useTheme } from "./theme";
 
-/**
- * The drawn mark's height. The native splash is the bare ground
+/*
+ * The native splash is the bare ground
  * (`assets/brand/splash-blank.png`, transparent: the plugin's Android 12 theme
  * names an icon drawable whether or not an image is given). A splash showing
  * the finished symbol handed over to this mark starting from nothing, so the
  * owner saw the logo twice. Expo Go draws it too: it shows no icon there.
+ * The mark's size is `LAUNCH_HEIGHT` in `brand.tsx`.
  */
-const MARK_HEIGHT = 130;
 
 /** Draw, rest and dissolve; slower than `motion.draw` so the launch is seen. */
 const LAUNCH = { draw: 2000, rest: 300, fade: 400 } as const;
@@ -36,10 +36,12 @@ function markDrawn() {
 }
 
 /**
- * Whether the mark has finished drawing. The first screen mounts only then:
- * mounted mid-draw, its render held the JavaScript thread for a frame of
- * 80–120 ms (web export, CPU slowed 4×), and the drawing jumped. Mounted in
- * the rest after it, the same work lands while nothing moves.
+ * Whether the first screen may mount. On the web, only once the mark has
+ * finished drawing: mounted mid-draw, its render held the main thread for a
+ * frame of 80–120 ms (CPU slowed 4×), and the drawing jumped; mounted in the
+ * rest after it, the same work lands while nothing moves. On a phone the mark
+ * draws on the UI thread (`mark-intro.native.tsx`), so the first screen mounts
+ * under it while it draws and is ready when it ends.
  */
 export function useMarkDrawn(): boolean {
   return useSyncExternalStore(subscribe, () => drawn, () => false);
@@ -57,9 +59,10 @@ export function Launch({ settled, onGone }: { settled: boolean; onGone: () => vo
   const [opacity] = useState(() => new Animated.Value(1));
   const leaving = settled && (held || reducedMotion);
 
-  // Reduced motion draws the mark at rest: there is nothing to wait for.
+  // Reduced motion draws the mark at rest: there is nothing to wait for. A
+  // phone's mark draws off the JavaScript thread, so nothing waits there either.
   useEffect(() => {
-    if (reducedMotion) markDrawn();
+    if (reducedMotion || Platform.OS !== "web") markDrawn();
   }, [reducedMotion]);
 
   useEffect(() => {
@@ -144,7 +147,7 @@ export function Launch({ settled, onGone }: { settled: boolean; onGone: () => vo
           : { opacity },
       ]}
     >
-      {drawable && <BrandMark height={MARK_HEIGHT} duration={LAUNCH.draw} named onDrawn={markDrawn} />}
+      {drawable && <BrandMark height={LAUNCH_HEIGHT} duration={LAUNCH.draw} named onDrawn={markDrawn} />}
     </Animated.View>
   );
 }

@@ -1,7 +1,16 @@
 {
-  "src": 2224825,
-  "srcLines": 60407,
-  "tests": 2011663,
+  "src": 2235580,
+  "srcLines": 60673,
+  "tests": 2011665,
   "testsLines": 46904,
-  "raised": []
+  "raised": [
+    {
+      "on": "2026-12-05",
+      "src": 2235580,
+      "srcLines": 60673,
+      "tests": 2011665,
+      "testsLines": 46904,
+      "reason": "The family's brand intro on the UI thread (mark-intro, web and native), from the kit"
+    }
+  ]
 }

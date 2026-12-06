@@ -1746,7 +1746,7 @@ describe("loading and motion boundaries", () => {
   });
 
   it("keeps Reanimated out of the web bundle", () => {
-    // `src/ui/list-motion.native.tsx` is the whole surface. Reanimated on web
+    // `src/ui/layout-motion.native.tsx` is the whole surface. Reanimated on web
     // runs the same animations in JavaScript and would be downloaded by every
     // visitor for a cosmetic gain; the `.native` split is what prevents it.
     const offenders = [...appFiles, ...uiFiles].filter(

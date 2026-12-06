@@ -1,44 +1,27 @@
-/** The mark drawing itself, and the name writing itself under it. The art is a lazy chunk, so the first screen does not wait for it. */
+/**
+ * The mark drawing itself, and the name writing itself under it. The art is a
+ * lazy chunk, so the first screen does not wait for it; the moving parts are
+ * the kit's (`mark-intro`), off the JavaScript thread on a phone.
+ */
 
-import { useEffect, useId, useState } from "react";
-import { Easing, View } from "react-native";
-import Svg, { Defs, G, LinearGradient, Mask, Path, Rect, Stop } from "react-native-svg";
+import { useId } from "react";
+import { View } from "react-native";
+import Svg, { Defs, G, Mask, Path, Rect } from "react-native-svg";
 
-import type { Stroke } from "./brand-art";
-import { useReducedMotion } from "./motion";
+import { DrawStroke, type Intro, Unfold, useIntro, WrittenName } from "./mark-intro";
+import { CONCEAL, lazyArt, MARK_HIDDEN, type Span, type Stroke } from "./mark-parts";
 import { PALETTES, useTheme } from "./theme";
 
 /** The drawing's width over its height, known before its chunk arrives. */
 const MARK_ASPECT = 468.6 / 611.38;
 
-type Art = typeof import("./brand-art");
-let art: Art | undefined;
-let pending: Promise<Art> | undefined;
+/** A cold start's mark. */
+export const LAUNCH_HEIGHT = 130;
 
-/** Settles once the drawing can be drawn. The launch screen waits on it, so
- *  its first frame after the native splash is the mark and never a blank box. */
-export function preloadBrandMark(): Promise<Art> {
-  return (pending ??= import("./brand-art").then((module) => (art = module)));
-}
+const { preload, useArt } = lazyArt(() => import("./brand-art"));
+export const preloadBrandMark = preload;
 
-function useArt(): Art | undefined {
-  const [, setArrived] = useState(art !== undefined);
-  useEffect(() => {
-    if (art) return;
-    let live = true;
-    void preloadBrandMark().then(() => live && setArrived(true));
-    return () => {
-      live = false;
-    };
-  }, []);
-  return art;
-}
-
-const easeOut = Easing.bezier(0, 0, 0.58, 1);
 const SAGE = "#8B9583";
-/** What a mask shows through, and what it hides. */
-const REVEAL = "#FFFFFF";
-const HIDE = "#000000";
 
 /** Milliseconds from the first frame, as the kit's timing table gives them. */
 const TIMELINE = {
@@ -55,77 +38,17 @@ const TIMELINE = {
  * under it with the lockup's gap: half the mark's width at the name's size.
  * Its cap height is those files' own, not the lockup's 1.6 scaled to the
  * splash mark, which would make the name nearly three times the mark's width.
- * It writes itself under a mask whose soft edge, half a cap high, travels
- * with the pen; at rest there is no mask.
+ * Its pen's soft edge is half a cap.
  */
 const NAME_CAP = 44;
 const NAME_GAP = (1.6 * NAME_CAP * MARK_ASPECT) / 2;
 
-function Name({ id, art, ink, written }: { id: string; art: Art; ink: string; written: number | null }) {
-  const [x, y, inkWidth, inkHeight] = art.WORDMARK_BOX;
-  const scale = NAME_CAP / art.WORDMARK_CAP;
-  const edge = art.WORDMARK_CAP / 2;
-  const pen = x + (inkWidth + edge) * (written ?? 1);
-  return (
-    <Svg width={inkWidth * scale} height={inkHeight * scale} viewBox={`${x} ${y} ${inkWidth} ${inkHeight}`}>
-      {written !== null && (
-        <Defs>
-          <LinearGradient id={`${id}p`} gradientUnits="userSpaceOnUse" x1={pen - edge} y1={0} x2={pen} y2={0}>
-            <Stop offset={0} stopColor={REVEAL} />
-            <Stop offset={1} stopColor={HIDE} />
-          </LinearGradient>
-          <Mask id={`${id}w`}>
-            <Rect x={x} y={y} width={pen - x} height={inkHeight} fill={`url(#${id}p)`} />
-          </Mask>
-        </Defs>
-      )}
-      <Path d={art.WORDMARK} fill={ink} mask={written === null ? undefined : `url(#${id}w)`} />
-    </Svg>
-  );
-}
-
-/**
- * Milliseconds into the intro, or null once it is over. React state rather
- * than an animated value: a mask's stroke is not a prop the native driver can
- * reach, and under two seconds of re-renders on one small tree costs nothing.
- */
-function useIntro(duration: number | undefined, ready: boolean, onDrawn?: () => void): number | null {
-  const reducedMotion = useReducedMotion();
-  const [elapsed, setElapsed] = useState<number | null>(0);
-  useEffect(() => {
-    if (reducedMotion || !ready || duration === undefined) return;
-    const start = Date.now();
-    let frame = 0;
-    const tick = () => {
-      const now = Date.now() - start;
-      if (now >= duration) {
-        setElapsed(null);
-        // A frame later, so the mark at rest is on screen before what waits on it.
-        if (onDrawn) frame = requestAnimationFrame(onDrawn);
-        return;
-      }
-      setElapsed(now);
-      frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [reducedMotion, duration, ready, onDrawn]);
-  return reducedMotion || duration === undefined ? null : elapsed;
-}
-
-function DrawMask({ id, stroke, drawn, gaps }: { id: string; stroke: Stroke; drawn: number; gaps?: Art["RUNG_GAPS"] }) {
+/** One stroke's mask, with the rungs' gaps cut out of it where given. */
+function DrawMask({ id, intro, stroke, span, gaps }: { id: string; intro: Intro; stroke: Stroke; span: Span; gaps?: readonly (readonly [number, number, number, number])[] }) {
   return (
     <Mask id={id}>
-      <Path
-        d={stroke.d}
-        fill="none"
-        stroke={REVEAL}
-        strokeWidth={stroke.width}
-        strokeLinejoin="round"
-        strokeDasharray={[stroke.length, stroke.length]}
-        strokeDashoffset={stroke.length * (1 - drawn)}
-      />
-      {gaps?.map(([x, y, width, height]) => <Rect key={y} x={x} y={y} width={width} height={height} fill={HIDE} />)}
+      <DrawStroke intro={intro} stroke={stroke} span={span} cap="butt" />
+      {gaps?.map(([x, y, width, height]) => <Rect key={y} x={x} y={y} width={width} height={height} fill={CONCEAL} />)}
     </Mask>
   );
 }
@@ -138,7 +61,7 @@ export function BrandMark({
 }: {
   height: number;
   named?: boolean;
-  /** Called on the intro's last frame, by the clock that draws it. */
+  /** Called a frame after the intro's last, by the clock that draws it. */
   onDrawn?: () => void;
   /** The whole intro in milliseconds, the kit's timeline scaled evenly to fit.
    *  Omitted, the mark is drawn at rest: it draws itself on
@@ -147,43 +70,39 @@ export function BrandMark({
 }) {
   const { palette, paletteId } = useTheme();
   const drawing = useArt();
-  const { leaves } = TIMELINE;
+  const { strands, rungs, vines, leaves, name } = TIMELINE;
   const natural = leaves.at + leaves.every * ((drawing?.LEAVES.length ?? 1) - 1) + leaves.for;
-  const pace = (duration ?? natural) / natural;
-  const elapsed = useIntro(duration, drawing !== undefined, onDrawn);
+  const intro = useIntro({ duration, natural, ready: drawing !== undefined, onDrawn });
   // `useId` answers with colons, which a `url(#…)` reference cannot hold.
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
-  const progress = (start: number, length: number) => (elapsed === null ? 1 : easeOut(Math.min(1, Math.max(0, (elapsed - start * pace) / (length * pace)))));
   const ink = palette.textStrong;
   const clay = PALETTES[paletteId].light.primary;
   const width = Math.round(height * MARK_ASPECT);
   const box = { width, height };
-  const hidden = { "aria-hidden": true, accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", pointerEvents: "none" } as const;
-  if (!drawing) return <View {...hidden} style={box} />;
-  const { LEAVES, RUNG_DRAW, RUNG_GAPS, RUNGS_SOLO, STRAND_A, STRAND_B, STRAND_DRAW, VIEW_BOX, VINE_DRAW } = drawing;
-  const { strands, rungs, vines, name } = TIMELINE;
-  const tracing = elapsed !== null;
+  if (!drawing) return <View {...MARK_HIDDEN} style={box} />;
+  const { LEAVES, RUNG_DRAW, RUNG_GAPS, RUNGS_SOLO, STRAND_A, STRAND_B, STRAND_DRAW, VIEW_BOX, VINE_DRAW, WORDMARK, WORDMARK_BOX, WORDMARK_CAP } = drawing;
   return (
-    <View {...hidden} style={box}>
+    <View {...MARK_HIDDEN} style={box}>
       <Svg width={width} height={height} viewBox={VIEW_BOX}>
-        {tracing && (
-          <Defs>
-            {STRAND_DRAW.map((stroke, i) => <DrawMask key={i} id={`${id}s${i}`} stroke={stroke} drawn={progress(strands.at, strands.for)} gaps={RUNG_GAPS} />)}
-            {RUNG_DRAW.map((stroke, i) => <DrawMask key={i} id={`${id}r${i}`} stroke={stroke} drawn={progress(rungs.at + rungs.every * i, rungs.for)} />)}
-            {VINE_DRAW.map((stroke, i) => <DrawMask key={i} id={`${id}v${i}`} stroke={stroke} drawn={progress(vines.at, vines.for)} />)}
-          </Defs>
-        )}
-        {tracing ? (
+        {intro ? (
           <>
+            <Defs>
+              {STRAND_DRAW.map((stroke, i) => <DrawMask key={i} id={`${id}s${i}`} intro={intro} stroke={stroke} span={strands} gaps={RUNG_GAPS} />)}
+              {/* Every rung in one mask, each stroke on its own beat: the three paths under it are painted once, and no seam shows where two rungs' masks met. */}
+              <Mask id={`${id}r`}>
+                {RUNG_DRAW.map((stroke, i) => (
+                  <DrawStroke key={i} intro={intro} stroke={stroke} span={{ at: rungs.at + rungs.every * i, for: rungs.for }} cap="butt" />
+                ))}
+              </Mask>
+              {VINE_DRAW.map((stroke, i) => <DrawMask key={i} id={`${id}v${i}`} intro={intro} stroke={stroke} span={vines} />)}
+            </Defs>
             <Path d={STRAND_A} fill={ink} mask={`url(#${id}s0)`} />
             <Path d={STRAND_B} fill={ink} mask={`url(#${id}s1)`} />
-            {RUNG_DRAW.map((_, i) => (
-              <G key={i} mask={`url(#${id}r${i})`}>
-                <Path d={STRAND_A} fill={ink} />
-                <Path d={STRAND_B} fill={ink} />
-                <Path d={RUNGS_SOLO} fill={ink} />
-              </G>
-            ))}
+            <G mask={`url(#${id}r)`}>
+              <Path d={STRAND_A} fill={ink} />
+              <Path d={STRAND_B} fill={ink} />
+              <Path d={RUNGS_SOLO} fill={ink} />
+            </G>
             <Path d={STRAND_B} fill={ink} mask={`url(#${id}v0)`} />
             <Path d={STRAND_A} fill={ink} mask={`url(#${id}v1)`} />
           </>
@@ -195,24 +114,28 @@ export function BrandMark({
           </>
         )}
         {LEAVES.map((leaf, i) => {
-          const open = progress(leaves.at + leaves.every * i, leaves.for);
-          if (open === 0) return null;
-          const [x, y] = leaf.pivot;
-          return (
-            <Path
-              key={i}
-              d={leaf.d}
-              fill={leaf.fill === "clay" ? clay : SAGE}
-              fillRule="evenodd"
-              transform={open === 1 ? undefined : `translate(${x} ${y}) rotate(${leaf.turn * leaves.turn * (1 - open)}) scale(${open}) translate(${-x} ${-y})`}
-            />
+          const drawn = <Path key={i} d={leaf.d} fill={leaf.fill === "clay" ? clay : SAGE} fillRule="evenodd" />;
+          return intro ? (
+            <Unfold key={i} intro={intro} pivot={leaf.pivot} turn={leaf.turn * leaves.turn} span={{ at: leaves.at + leaves.every * i, for: leaves.for }}>
+              {drawn}
+            </Unfold>
+          ) : (
+            drawn
           );
         })}
       </Svg>
       {/* Hung below the mark's box, so the mark keeps the place the native splash gave it. */}
       {named && (
-        <View style={{ position: "absolute", top: height + NAME_GAP, left: (width - (drawing.WORDMARK_BOX[2] * NAME_CAP) / drawing.WORDMARK_CAP) / 2 }}>
-          <Name id={id} art={drawing} ink={ink} written={tracing ? progress(name.at, natural - name.at) : null} />
+        <View style={{ position: "absolute", top: height + NAME_GAP, left: (width - (WORDMARK_BOX[2] * NAME_CAP) / WORDMARK_CAP) / 2 }}>
+          <WrittenName
+            id={id}
+            intro={intro}
+            span={{ at: name.at, for: natural - name.at }}
+            art={{ d: WORDMARK, box: WORDMARK_BOX, cap: WORDMARK_CAP }}
+            cap={NAME_CAP}
+            edge={0.5}
+            ink={ink}
+          />
         </View>
       )}
     </View>

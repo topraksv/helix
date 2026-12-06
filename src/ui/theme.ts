@@ -741,3 +741,6 @@ export function matrixColorStyle(
   const role = MARK_ROLE[token];
   return { fill: palette[role] + MATRIX_MARK_FILL_ALPHA, edge: palette[role], ink: palette[`${role}Text`] };
 }
+
+/** What a brand mark's mask shows through, and what it hides: luminance, never opacity, which a native mask may not read. */
+export const maskInk = { reveal: "#FFFFFF", conceal: "#000000" } as const;

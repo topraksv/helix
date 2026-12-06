@@ -36,6 +36,10 @@ export function selectionTapIfChanged(previous: string | null | undefined, next:
   if (previous !== next) selectionTap();
 }
 
+export function successNotice(): void {
+  haptic("success");
+}
+
 export function errorNotice(): void {
   haptic("error");
 }
