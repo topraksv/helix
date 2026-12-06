@@ -5,7 +5,7 @@
  */
 
 // The largest result and the most whole digits are the app's (`money.ts`).
-import { CALC_LIMIT_MINOR, CALC_WHOLE_DIGITS, groupThousands } from "./money";
+import { CALCULATOR, groupThousands } from "./money";
 
 type CalcOp = "+" | "-" | "×" | "÷";
 export type CalcKey = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "," | CalcOp | "=" | "C" | "⌫";
@@ -24,7 +24,7 @@ export interface Calc {
 export const CALC_START: Calc = { current: "0", accumulator: null, op: null, done: false, error: false };
 
 const DECIMALS = 6;
-const LIMIT = CALC_LIMIT_MINOR / 100;
+const LIMIT = CALCULATOR.limitMinor / 100;
 
 const isOp = (key: CalcKey): key is CalcOp => key === "+" || key === "-" || key === "×" || key === "÷";
 const numberOf = (typed: string) => Number(typed.replace(",", ".")) || 0;
@@ -43,7 +43,7 @@ const failed: Calc = { ...CALC_START, error: true };
 function typeDigit(state: Calc, key: CalcKey): Calc {
   const typed = state.done || state.current === "0" ? "" : state.current;
   const [whole = "", decimals] = typed.split(",");
-  if (decimals == null ? whole.replace("-", "").length >= CALC_WHOLE_DIGITS : decimals.length >= DECIMALS) return state;
+  if (decimals == null ? whole.replace("-", "").length >= CALCULATOR.wholeDigits : decimals.length >= DECIMALS) return state;
   return { ...state, current: typed + key, done: false };
 }
 

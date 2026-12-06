@@ -14,8 +14,7 @@ export type Minor = number;
 export const MAX_ABS_AMOUNT_MINOR = 99_999_999_999_999;
 export const MAX_AMOUNT_MAJOR_DIGITS = 12;
 /** What the calculator takes: any amount this app holds. */
-export const CALC_LIMIT_MINOR = MAX_ABS_AMOUNT_MINOR;
-export const CALC_WHOLE_DIGITS = MAX_AMOUNT_MAJOR_DIGITS;
+export const CALCULATOR = { limitMinor: MAX_ABS_AMOUNT_MINOR, wholeDigits: MAX_AMOUNT_MAJOR_DIGITS } as const;
 
 /** Whole digits grouped the Turkish way: `15000` → `15.000`. */
 export function groupThousands(digits: string): string {
