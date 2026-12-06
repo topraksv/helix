@@ -820,14 +820,14 @@
       "measuredDate": "2026-10-19"
     },
     "src/domain/user-error.ts": {
-      "score": 94.44,
-      "killed": 17,
+      "score": 100,
+      "killed": 15,
       "timeout": 0,
-      "survived": 1,
+      "survived": 0,
       "noCoverage": 0,
-      "cost": 420,
-      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
-      "measuredDate": "2026-10-19"
+      "cost": 361,
+      "measuredOn": "b3bb3cc43649aa40b55ebc73da26271091a67045",
+      "measuredDate": "2026-12-06"
     },
     "src/domain/user-id.ts": {
       "score": 100,
