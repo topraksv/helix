@@ -222,8 +222,11 @@ describe("spec citations", () => {
   });
 
   it.skipIf(!present)("has every cited file carry its own section marker", () => {
+    // A file the kit writes is every member's, so it carries no one app's section; the citation still names it.
+    const lockPath = join(ROOT, ".claude/kit.lock");
+    const kitWritten = new Set(existsSync(lockPath) ? Object.keys((JSON.parse(readFileSync(lockPath, "utf8")) as { files: object }).files) : []);
     const offenders = sections.flatMap((section) => section.cites
-      .filter((file) => !readFileSync(join(ROOT, file), "utf8").includes(section.id))
+      .filter((file) => !kitWritten.has(file) && !readFileSync(join(ROOT, file), "utf8").includes(section.id))
       .map((file) => `${file} is missing ${section.id}`));
     expect(offenders).toEqual([]);
   });

@@ -1,4 +1,4 @@
-// Spec §3.9. Hermes has no TextDecoder; PDF text is decoded by hand from Latin-1 and hex strings.
+// A statement or prescription PDF's text, read on the device. Hermes has no TextDecoder; PDF text is decoded by hand from Latin-1 and hex strings.
 
 // fflate is loaded on demand: a static import added 34 KB to every session's entry chunk.
 import type { Unzlib as UnzlibClass } from "fflate";

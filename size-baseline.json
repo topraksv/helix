@@ -1,8 +1,8 @@
 {
-  "src": 2235580,
-  "srcLines": 60673,
-  "tests": 2011665,
-  "testsLines": 46904,
+  "src": 2236989,
+  "srcLines": 60704,
+  "tests": 2016625,
+  "testsLines": 47000,
   "raised": [
     {
       "on": "2026-12-05",
@@ -11,6 +11,14 @@
       "tests": 2011665,
       "testsLines": 46904,
       "reason": "The family's brand intro on the UI thread (mark-intro, web and native), from the kit"
+    },
+    {
+      "on": "2026-12-06",
+      "src": 2236989,
+      "srcLines": 60704,
+      "tests": 2016625,
+      "testsLines": 47000,
+      "reason": "The kit takes the write layer, the data reset, the photo field, motion, the PDF reader and the file picker; each app keeps its own parts in write-parts.ts and reset-parts.ts"
     }
   ]
 }
