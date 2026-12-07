@@ -1,5 +1,4 @@
 import { getTableColumns } from "drizzle-orm";
-import { parseDefinition } from "../domain/computed-columns";
 import { SYNCED_TABLES, type SyncedTableName } from "../parts/schema";
 import { isValidImportRow } from "../services/backup-validation";
 import {
@@ -41,13 +40,6 @@ export function outboundPolicy(table: SyncedTableName): OutboundPolicy {
   return policy;
 }
 
-function finiteNumeric(value: unknown): number | null {
-  if (value == null) return null;
-  if (typeof value === "string" && value.trim() === "") return null;
-  const number = typeof value === "number" ? value : Number(value);
-  return Number.isFinite(number) ? number : null;
-}
-
 function leaveOutUnpulled(row: Record<string, unknown>, unpulled: ReadonlyMap<string, unknown> = new Map()): void {
   for (const [column, empty] of unpulled) {
     if (column in row && (row[column] ?? null) === empty) delete row[column];
@@ -72,34 +64,17 @@ export function convertOutboundRow(
   if (!isValidImportRow(table, out, { enforceInputLimits: true })) {
     return { ok: false, reason: "invalid_row" };
   }
-  // PostgREST wants real booleans. No re-check: `isValidImportRow` above already
-  // refuses a boolean column that is not 0, 1 or a boolean.
+  // What follows only converts to what PostgREST wants: `isValidImportRow` above
+  // already refuses a boolean that is not 0, 1 or a boolean, a definition that
+  // does not parse, and a rate that is not a positive decimal string. An absent
+  // boolean stays absent, so the server keeps its own value.
   for (const column of policy.booleanColumns) {
     if (column in out && out[column] !== null) out[column] = Boolean(out[column]);
   }
   leaveOutUnpulled(out, policy.unpulled);
-
-  try {
-    if (table === "computed_columns") {
-      const raw = out.definition;
-      const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
-      parseDefinition(parsed);
-      out.definition = parsed;
-    }
-  } catch {
-    return { ok: false, reason: "invalid_row" };
-  }
-
-  if (table === "transactions" && out.fx_rate != null) {
-    const rate = finiteNumeric(out.fx_rate);
-    if (rate == null || rate <= 0) return { ok: false, reason: "invalid_row" };
-    out.fx_rate = rate;
-  }
-  if (table === "fx_rates") {
-    const rate = finiteNumeric(out.rate_try);
-    if (rate == null || rate <= 0) return { ok: false, reason: "invalid_row" };
-    out.rate_try = rate;
-  }
+  if (table === "computed_columns") out.definition = JSON.parse(String(out.definition));
+  if (table === "transactions" && out.fx_rate != null) out.fx_rate = Number(out.fx_rate);
+  if (table === "fx_rates") out.rate_try = Number(out.rate_try);
   return { ok: true, row: out };
 }
 

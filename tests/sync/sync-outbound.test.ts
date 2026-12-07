@@ -92,12 +92,18 @@ describe("outbound row conversion", () => {
     });
   });
 
-  it("rejects non-finite numeric payloads before PostgREST", () => {
-    expect(convertOutboundRow("transactions", { ...transaction, fx_rate: "NaN" }, transactionPolicy)).toEqual({ ok: false, reason: "invalid_row" });
+  it("sends a rate as a positive number", () => {
+    const rate = { ...common, currency: "USD", rate_date: "2026-07-03", rate_try: "32.5" };
+    const ratePolicy = { allowedColumns: new Set(Object.keys(rate)), booleanColumns: new Set<string>() };
+    for (const bad of ["NaN", "0", "-1", " ", "", 32.5]) {
+      expect(convertOutboundRow("transactions", { ...transaction, fx_rate: bad }, transactionPolicy)).toEqual({ ok: false, reason: "invalid_row" });
+      expect(convertOutboundRow("fx_rates", { ...rate, rate_try: bad }, ratePolicy)).toEqual({ ok: false, reason: "invalid_row" });
+    }
     expect(convertOutboundRow("transactions", { ...transaction, fx_rate: "32.5" }, transactionPolicy)).toEqual({
       ok: true,
       row: { ...transaction, fx_rate: 32.5 },
     });
+    expect(convertOutboundRow("fx_rates", rate, ratePolicy)).toEqual({ ok: true, row: { ...rate, rate_try: 32.5 } });
   });
 
   // Boolean columns are coerced, not re-rejected: `isValidImportRow` already refuses anything but 0, 1 or a boolean upstream.
@@ -108,6 +114,12 @@ describe("outbound row conversion", () => {
         `is_aggregate=${JSON.stringify(bad)}`,
       ).toEqual({ ok: false, reason: "invalid_row" });
     }
+  });
+
+  it("leaves out a boolean the row does not carry", () => {
+    const category = { ...common, name: "Market", kind: "expense", icon: null, color: null, sort_order: 0, is_column: 1 };
+    const categoryPolicy = { allowedColumns: new Set([...Object.keys(category), "is_transfer"]), booleanColumns: new Set(["is_column", "is_transfer"]) };
+    expect(convertOutboundRow("categories", category, categoryPolicy)).toEqual({ ok: true, row: { ...category, is_column: true } });
   });
 
   it("coerces SQLite's 0 and 1 into the booleans PostgREST expects", () => {
@@ -184,9 +196,11 @@ describe("outbound row conversion", () => {
   });
 
   it("pushes an offline investment journal in deterministic replay order", () => {
-    const existingId = "0198b3f5-0e39-7b76-8f95-f7679d6b7201";
+    // Ids run against the replay order.
+    const existingId = "0198b3f5-0e39-7b76-8f95-f7679d6b7203";
     const buyId = "0198b3f5-0e39-7b76-8f95-f7679d6b7202";
-    const saleId = "0198b3f5-0e39-7b76-8f95-f7679d6b7203";
+    const saleId = "0198b3f5-0e39-7b76-8f95-f7679d6b7201";
+    const earlierId = "0198b3f5-0e39-7b76-8f95-f7679d6b7209";
     const row = (id: string, kind: string, date: string) => ({
       ...common,
       id,
@@ -205,6 +219,7 @@ describe("outbound row conversion", () => {
       row(saleId, "sell", "2026-07-03"),
       row(buyId, "buy", "2026-07-03"),
       row(existingId, "existing", "2026-07-03"),
+      row(earlierId, "buy", "2026-07-01"),
     ].map((payload, index) => ({
       id: index + 1,
       row_id: payload.id,
@@ -215,7 +230,7 @@ describe("outbound row conversion", () => {
       booleanColumns: new Set<string>(),
     });
 
-    expect(batch.rows.map((candidate) => candidate.id)).toEqual([existingId, buyId, saleId]);
+    expect(batch.rows.map((candidate) => candidate.id)).toEqual([earlierId, existingId, buyId, saleId]);
   });
 
   it("keeps a healthy row pushable when another row is quarantined", () => {
