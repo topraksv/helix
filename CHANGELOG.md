@@ -6,6 +6,12 @@ defterinde yazılıdır ve bu depoya dahil değildir.
 
 Notlar kısa tutulur: ne değişti, tek cümle. Sebebi ve ölçümü commit'te.
 
+## 2.0.7
+
+### Patch Changes
+
+- Uygulamanın iç düzeni ailedeki diğer uygulamalarla aynı yapıya getirildi; eşitleme, güvenlik ve veri testleri güçlendirildi. Kullanırken fark edilen bir değişiklik yok.
+
 ## 2.0.6
 
 ### Patch Changes
