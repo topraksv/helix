@@ -1,5 +1,5 @@
 // An uncaught failure must reach the ring, the previous handler must still run, and installing twice must not chain.
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const recordDiagnostic = vi.fn();
 vi.mock("../../src/services/diagnostics", () => ({ recordDiagnostic }));
@@ -104,5 +104,44 @@ describe("installCrashHandlers", () => {
   it("works on a host with neither ErrorUtils nor addEventListener", async () => {
     const { installCrashHandlers } = await freshLogger();
     expect(() => installCrashHandlers({})).not.toThrow();
+  });
+
+  it("records a crash with no handler before it, and a web event that arrives as null", async () => {
+    const { installCrashHandlers } = await freshLogger();
+    let handler: ((error: unknown, isFatal?: boolean) => void) | undefined;
+    const world = fakeHost();
+    installCrashHandlers({ ...world.host, ErrorUtils: { getGlobalHandler: () => undefined, setGlobalHandler: (next) => { handler = next; } } });
+
+    handler!("first", true);
+    world.emit("error", null);
+    world.emit("unhandledrejection", null);
+    expect(recordDiagnostic.mock.calls).toEqual([
+      ["crash.fatal", "error", "first"],
+      ["crash.uncaught", "error", null],
+      ["crash.rejection", "error", null],
+    ]);
+  });
+});
+
+// Production keeps raw errors off the console; only a development build prints them.
+describe.each([undefined, false, true])("devError and devWarning with __DEV__ %s", (flag) => {
+  const dev = globalThis as { __DEV__?: boolean };
+  afterEach(() => {
+    delete dev.__DEV__;
+    vi.restoreAllMocks();
+  });
+
+  it("record the incident and print it only in development", async () => {
+    if (flag !== undefined) dev.__DEV__ = flag;
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { devError, devWarning } = await freshLogger();
+    devError("a", "raw", { row: 1 });
+    devError("b", "raw");
+    devWarning("c", "slow");
+    expect(recordDiagnostic.mock.calls).toEqual([["a", "error", "raw"], ["b", "error", "raw"], ["c", "warning", "slow"]]);
+    const printed = (scope: string, detail: unknown) => ["Helix development error", { scope, error: "raw", detail }];
+    expect(error.mock.calls).toEqual(flag ? [printed("a", { row: 1 }), printed("b", "")] : []);
+    expect(warn.mock.calls).toEqual(flag ? [["Helix development warning", { scope: "c", message: "slow" }]] : []);
   });
 });

@@ -134,6 +134,27 @@ describe("uploadDiagnostics", () => {
     expect(store.get(EVENTS_KEY), "an upload failure must not become an incident").toBe(before);
   });
 
+  it("sends the valid incidents of a ring holding entries no build could have written", async () => {
+    const ok = event("2026-08-03T00:00:00.000Z");
+    const edge = { ...event("2026-08-01T00:00:00.000Z"), severity: "warning", code: "auth", name: "N".repeat(40), fingerprint: "f".repeat(120), frames: "x".repeat(600) };
+    const bad = [{ at: 1 }, { scope: null }, { severity: "info" }, { code: "boom" }, { code: undefined }, { name: 4 }, { name: "N".repeat(41) }, { fingerprint: "f".repeat(121) }, { frames: "x".repeat(601) }];
+    store.set(EVENTS_KEY, JSON.stringify([null, 7, ...bad.map((field) => ({ ...ok, ...field })), edge, ok]));
+    const batches: DiagnosticUpload[][] = [];
+
+    expect(await uploadDiagnostics(port(batches), "user-1", "ios", "1.0.0")).toBe(2);
+    expect(batches[0]!.map((row) => [row.occurred_at, row.code])).toEqual([[edge.at, "auth"], [ok.at, "network"]]);
+  });
+
+  it("starts a new ring over a corrupt one and keeps the twelve newest", async () => {
+    store.set(EVENTS_KEY, "{not json");
+    for (let i = 0; i < 13; i += 1) {
+      const recorded = observeNextSet();
+      recordDiagnostic(`s${i}`, "warning", "x");
+      await recorded;
+    }
+    expect(JSON.parse(store.get(EVENTS_KEY)!).map((entry: { scope: string }) => entry.scope)).toEqual(Array.from({ length: 12 }, (_, i) => `s${i + 1}`));
+  });
+
   it("survives a corrupt ring without throwing into the sync that called it", async () => {
     store.set(EVENTS_KEY, "{not json");
     await expect(uploadDiagnostics(port([]), "user-1", "web", "1.0.0")).resolves.toBe(0);
