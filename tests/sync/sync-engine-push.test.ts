@@ -332,8 +332,8 @@ describe("what leaves the outbox", () => {
 
   /**
    * A restored backup of another account keeps that account's uuidv7 ids, and
-   * the server answers its row with 42501. Before, that one row stopped every
-   * later push before the pull; now only it waits aside.
+   * the server answers its row with 42501. Only that row waits aside; the rest
+   * of the run is sent.
    */
   it("sets aside a row another account holds and sends the rest of its run", async () => {
     const theirs = "01a06b2c-0000-7000-8000-000000000001";

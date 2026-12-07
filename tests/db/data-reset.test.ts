@@ -1318,9 +1318,8 @@ describe("data reset", () => {
 
   /**
    * The delete is committed by the time the sweep runs, so a sweep that fails
-   * must not turn a finished reset into a failure. It did: the owner was told
-   * "hiçbir şey silinmedi; tekrar dene" with every row already gone, and
-   * pressing again found nothing left to delete.
+   * must not turn a finished reset into a failure: "hiçbir şey silinmedi;
+   * tekrar dene" with every row already gone sends the owner to delete nothing.
    */
   describe("when the tidy-up after the delete fails", () => {
     it("still reports the rows as deleted, and says the sweep did not finish", async () => {

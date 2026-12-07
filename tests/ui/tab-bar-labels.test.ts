@@ -4,10 +4,8 @@
  * Five equal columns in a bounded bar give each label roughly 60pt. React
  * Native scales every label by the OS text setting, and capping the multiplier
  * at 200% — exactly what WCAG 1.4.4 asks for — stops the glyphs clipping while
- * doing nothing at all about the words. Measured on an iOS simulator at
- * `content_size accessibility-large`, which is that same 200%: the bar drew
- * "Durum | Mali Ta | Abone | Yatırım | Ayarlar" with the five labels running
- * into each other. Five names, none of them readable, is worse than none.
+ * doing nothing at all about the words: at 200% the five labels run into each
+ * other. Five names, none of them readable, is worse than none.
  *
  * The trigger is the MEASURED label rather than a font scale, because
  * `useWindowDimensions().fontScale` is 1 on iOS whatever the text-size setting

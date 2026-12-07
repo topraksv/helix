@@ -600,10 +600,9 @@ describe("primary, secondary and disabled are three different weights", () => {
 /**
  * A press has to light the control, not a patch inside it.
  *
- * The ledger's tool row painted its pressed fill on a 30x28 box behind the
- * icon while the pressable was the whole column, so holding a tool lit a small
- * rectangle sitting above its own caption — the owner read that, correctly, as
- * uneven padding. The fill belongs to the pressable's own style callback, which
+ * A pressed fill on a box behind the icon, while the pressable is the whole
+ * column, lights a small rectangle above its own caption, which reads as uneven
+ * padding. The fill belongs to the pressable's own style callback, which
  * is the only box guaranteed to be the thing being pressed.
  */
 describe("a press lights the control it is on", () => {
@@ -906,12 +905,9 @@ describe("product copy keeps one casing rule per role", () => {
     const offenders: string[] = [];
     for (const path of sourceFiles("src", { atLeast: 150 }).filter((file) => file.endsWith(".tsx"))) {
       const file = read(path);
-      // The LAST segment, which is the message. A lazy `[a-zA-Z0-9_.]*?` used
-      // to stop at the first one, so `tr.incomes.dayError` was looked up as
-      // `incomes` — a namespace, which almost never has a string of its own.
-      // Measured when a new `incomes:` string finally collided with it: four of
-      // the five error props reaching this check resolved to nothing at all,
-      // and the fifth matched a hint that never goes near a field.
+      // The LAST segment, which is the message. A lazy `[a-zA-Z0-9_.]*?` stops
+      // at the first one and looks `tr.incomes.dayError` up as `incomes` — a
+      // namespace, which almost never has a string of its own.
       for (const match of file.matchAll(/\berror=\{[^}]*?tr\.(?:[a-zA-Z0-9_]+\.)*([a-zA-Z0-9_]+)[^}]*?\}/g)) {
         const message = strings.get(match[1]!);
         if (message && message.length > 90) offenders.push(`${match[1]} (${message.length})`);
@@ -1114,10 +1110,9 @@ describe("only a hero figure counts", () => {
   });
 
   /**
-   * The list is enumerated rather than counted so that adding a screen to it
-   * is a decision someone made, not a habit that spread. One figure per
+   * Enumerated rather than counted, so adding a screen is a decision, not a habit. One figure per
    * surface: Durum's balance, Yatırımlar' free cash, and Taksitler's monthly
-   * obligation, which the owner asked for by name after the first two.
+   * obligation.
    *
    * A second counted figure on the SAME screen is what this really guards —
    * Taksitler' watched-balance card is deliberately not one — and a file with
@@ -1305,9 +1300,8 @@ describe("screen motion replays consistently", () => {
    *
    * `react-native-screens` freezes an inactive screen, so a blurred tab never
    * renders the `focused: false` in between — it wakes up already true, a "did
-   * it change?" comparison sees no change, and nothing replays. Measured: the
-   * chart and the figure animated on every return in a browser and never on a
-   * phone. A count cannot be coalesced away.
+   * it change?" comparison sees no change, and nothing replays on a phone. A
+   * count cannot be coalesced away.
    */
   it("counts every return to a screen's own navigator, not only tab switches, and shares one listener with hero children", () => {
     const visit = motionPrimitives.slice(

@@ -238,8 +238,7 @@ describe("release contract", () => {
       .toBeLessThan(serviceWorker.indexOf("cache.put(SHELL, res.clone())"));
   });
 
-  // A file whose name never changes, served cache-first, is the first copy
-  // forever: the old mark's favicon outlived the new one's deploy.
+  // A file whose name never changes, served cache-first, is the first copy forever.
   it("serves from the offline cache first only what a build names by its content", () => {
     const context: Record<string, unknown> = { self: { addEventListener: () => {} } };
     runInNewContext(read("public/sw.js"), context);
@@ -294,8 +293,7 @@ describe("release contract", () => {
     expect(mobile).not.toMatch(/workflow:run|fingerprint|get-build|eas\s+build|eas\s+submit|type:\s*(build|submit)/);
     expect(mobile).not.toMatch(/APPLE_|ASC_|provision/i);
 
-    // It uploads what `mobile-build` exported beside the gate, and exports
-    // nothing itself: eas-cli's own export is the minutes this moved out.
+    // It uploads what `mobile-build` exported beside the gate, and exports nothing itself.
     expect(deploy).toContain('--skip-bundler --input-dir "$RUNNER_TEMP/dist-mobile"');
     expect(mobile).toContain("dist-mobile-${{ github.run_id }}");
     const build = job("mobile-build");
@@ -312,9 +310,7 @@ describe("release contract", () => {
   it("runs each release check once in its owning job", () => {
     for (const command of [
       "npm run typecheck",
-      // The lint step is the ratchet, which runs ESLint itself and gates on
-      // `lint-baseline.json`. A bare `npx expo lint` beside it would be a
-      // second full lint that no longer decides anything.
+      // The ratchet runs ESLint itself; a bare `npx expo lint` beside it would decide nothing.
       "npm run lint:ratchet",
       "run: npm test",
       "npm run test:coverage",

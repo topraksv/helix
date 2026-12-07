@@ -87,7 +87,7 @@ describe("every money screen reports the same dataset the same way", () => {
   it("back-anchors history without moving the balance at the configured start", () => {
     const { anchor, ledger } = anchoredLedger();
     expect(anchor.startMonth).toBe("2026-01");
-    // The 2026-01 expense is now inside the chain, so the anchor month's opening
+    // The 2026-01 expense is inside the chain, so the anchor month's opening
     // is rolled back by exactly that flow — the balance AT the configured start
     // (and therefore every later month) is unchanged.
     expect(anchor.openingBalanceMinor).toBe(CONFIGURED_OPENING + tl("2.500,00"));

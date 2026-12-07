@@ -567,8 +567,8 @@ test("modal actions stay reachable in a short landscape viewport @cross-browser"
   expect(errors).toEqual([]);
 });
 
-// RuleRow is only reachable once a rule exists, so sweeps of the empty state missed a nested
-// `role="button"` (axe nested-interactive, SC 4.1.2). The press target is now the label column only.
+// RuleRow is only reachable once a rule exists, so the empty-state sweeps never see it; the press
+// target is the label column only, or axe finds a nested `role="button"` (SC 4.1.2).
 test("RuleRow exposes three sibling controls, not nested interactives", async ({ page }) => {
   const errors = collectRuntimeErrors(page);
   await onboard(page);

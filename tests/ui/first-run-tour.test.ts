@@ -4,10 +4,8 @@
  * It was gated on a device-local flag alone, and a flag on the device cannot
  * answer a question about the account. A workspace with years of records in it
  * still looks brand new to a browser profile that has never held that key — a
- * second browser, a private window, cleared site data, a new phone — so
- * someone who had been using Helix for months was introduced to it again on
- * every one of those. The flag is still how "already seen" is remembered; what
- * it no longer does is decide on its own.
+ * second browser, a private window, cleared site data, a new phone. The flag
+ * remembers "already seen"; it does not decide on its own.
  *
  * A source check rather than a render one, deliberately: the component is a
  * `Modal` over a mounted dashboard, and the rule is which SIGNAL it reads.

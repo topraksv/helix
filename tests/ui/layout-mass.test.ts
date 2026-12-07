@@ -121,8 +121,7 @@ describe("the ledger never rests between columns", () => {
    * half: react-native-web's `ScrollView` maps `pagingEnabled` onto
    * `scroll-snap-type` and nothing else, so the prop does nothing at all in a
    * browser (`node_modules/react-native-web/dist/exports/ScrollView/index.js`).
-   * Measured before the web half existed: a dragged scroll rested at 722px on
-   * an 87px grid. Asserting the prop's presence therefore proves the phone
+   * Asserting the prop's presence therefore proves the phone
    * behaviour and NOTHING about the web — the browser half is a settle timer
    * that rounds to the same grid, and `e2e/ui-consistency.spec.ts` drives it
    * against a real render.
