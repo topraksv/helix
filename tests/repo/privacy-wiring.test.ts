@@ -72,11 +72,10 @@ describe("account-scoped state and redaction wiring", () => {
    *
    * The entry form remembers the last used category and payment source so the
    * next transaction starts where the last one ended. Those are ROW IDS from one
-   * account's workspace, kept in `localStorage` on web, and nothing used to
-   * remove them — so a shared browser carried the previous account's ids past
-   * sign-out. The reader validates them against the live categories, so they
-   * were never displayed to the next account; they were still that account's
-   * data sitting in a store the session no longer owned.
+   * account's workspace, kept in `localStorage` on web. The reader validates
+   * them against the live categories, so the next account never sees them, but
+   * left behind they are the previous account's data in a store the session
+   * no longer owns.
    */
   it("clears the entry form's account-scoped defaults with the account", () => {
     const form = read("src/app/transaction.tsx");

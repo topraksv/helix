@@ -109,12 +109,11 @@ export function buildCashFlowMatrixModel(input: {
       };
     }),
     // The balance columns read `monthFlowTotals`, exactly like the month card
-    // and the computed columns beside them. They used to read the
-    // realized-only chain (`openingMinor`/`closingMinor`) while the category
-    // cells in the SAME ROW already carried the planned rows, so a future
-    // month showed +30.000 of income beside a balance that never moved — the
-    // row did not add up on its own face, and tapping it opened a card that
-    // disagreed by the whole planned amount. One accessor, one dataset.
+    // and the computed columns beside them. The realized-only chain
+    // (`openingMinor`/`closingMinor`) would leave out the planned rows the
+    // category cells in the SAME ROW carry, so a future month would show
+    // +30.000 of income beside a balance that never moved, and the card it
+    // opens would disagree by the whole planned amount. One accessor, one dataset.
     ...(input.showOpening === false ? [] : [{
       key: "opening",
       label: input.openingLabel,

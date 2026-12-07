@@ -309,8 +309,8 @@ export function MoneyField({
   const display = formatMoneyInputLive(value);
   // One read, so the number shown and the reason given cannot disagree. An
   // unfinished expression and an amount too large to store are different
-  // refusals; both used to arrive as `null` and were both reported as the
-  // limit, which is a sentence about a figure the input had not reached.
+  // refusals; reading both as `null` would report both as the limit, which
+  // is a sentence about a figure the input had not reached.
   const read = readAmountExpression(display);
   const rejection = value.trim() === "" || read.ok ? null : read.reason;
   const resolvedError = rejection === "over-limit"
@@ -457,9 +457,9 @@ export function Toggle({
     animation.start();
     return () => animation.stop();
   }, [value, progress, reducedMotion]);
-  // On is the filled state. It used to be the pale one while off was the
-  // darker `surfaceStrong`, so a settings list read back inverted: the switches
-  // that were OFF looked heavier than the ones that were ON. The brand fill is
+  // On is the filled state. A pale on beside a darker `surfaceStrong` off reads
+  // a settings list back inverted: the switches that are OFF look heavier than
+  // the ones that are ON. The brand fill is
   // 5.3–7.2:1 against every surface it sits on, so the on state carries itself;
   // the off state stays a quiet neutral and keeps the hairline that gives it a
   // shape at all.

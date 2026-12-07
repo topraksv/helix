@@ -1,4 +1,4 @@
-/** Route only; the text is `LegalNoticeBody` (src/ui/legal-notice.tsx). Public in app-guard so signed-out readers reach it; `readable` because the screen has no focusable control. */
+/** Route only; the text is `LegalNoticeBody` (src/kit/ui/legal-notice.tsx). Public in app-guard so signed-out readers reach it; `readable` because the screen has no focusable control. */
 
 import { View } from "react-native";
 import { Screen } from "../ui/components";

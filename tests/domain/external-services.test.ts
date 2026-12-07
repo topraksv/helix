@@ -993,8 +993,7 @@ describe("live market store", () => {
   });
 
   // A poll reports the same interruption every ten seconds for as long as the
-  // network is away, where the socket it replaced reported one per
-  // disconnection. Both states have to settle, or the markets card re-renders
+  // network is away. Both states have to settle, or the markets card re-renders
   // six times a minute to say exactly what it already said.
   it("stops notifying once an empty-feed interruption has been reported", () => {
     vi.useFakeTimers();

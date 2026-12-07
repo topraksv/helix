@@ -1,15 +1,11 @@
 /**
  * STATIC accessibility invariants — absence checks only.
  *
- * This file used to also assert that `src/ui/components.tsx` CONTAINED prop
- * names (`toContain("accessibilityLabelledBy")`, …). That was false confidence:
- * the string passes when it sits in a comment, fails when a prop is renamed, and
- * never proves the attribute reached an element. Those assertions moved to
- * `e2e/a11y-semantics.spec.ts`, which drives the DOM React Native Web actually
- * renders. See that file for the aria-labelledby / aria-live / aria-modal /
- * decorative-art / autocomplete contracts.
+ * A presence check over source text is false confidence: it passes when the
+ * prop sits in a comment and never proves the attribute reached an element.
+ * `e2e/a11y-semantics.spec.ts` holds those contracts against the rendered DOM.
  *
- * What remains here is the class of invariant a rendered test CANNOT prove: that
+ * What stays here is the class of invariant a rendered test CANNOT prove: that
  * a prop appears NOWHERE in the source. An absence check over text is sound in
  * the direction that matters — any occurrence, even in a comment, fails the test
  * and a human looks. The opposite error (a prop smuggled in via a computed key)
@@ -30,11 +26,10 @@ const source = (path: string) => readFileSync(join(root, path), "utf8");
 
 describe("text wraps before it is ever shortened", () => {
   /**
-   * Ordinary data must never be shortened: the ledger used to clamp an item
-   * label to two lines, so the owner's own "Kredi Kartı Tek Çekim tek çekim"
-   * rendered as "Kredi Kartı Tek Çekim tek çe…" on both phones — the shortened
-   * part being exactly what separates it from the next item. Screen and header
-   * titles clamped to one line for the same reason and no longer do.
+   * Ordinary data must never be shortened: an item label clamped to two lines
+   * renders the owner's "Kredi Kartı Tek Çekim tek çekim" as "Kredi Kartı Tek
+   * Çekim tek çe…" — the shortened part being exactly what separates it from
+   * the next item. Screen and header titles are not clamped for the same reason.
    *
    * The ledger keeps one bound, and only the ledger: a name is user-authored,
    * and unbounded wrapping hands the table's geometry to whatever someone
@@ -73,8 +68,8 @@ describe("Dynamic Type is never opted out of", () => {
    * TextInput already follows the OS font-size setting. Opting OUT is the
    * tradeoff WCAG 1.4.4 forbids and stays banned outright.
    *
-   * A CEILING is a different thing, and this test used to ban it too. That was
-   * wrong in one direction and unenforced in the other: iOS accessibility sizes
+   * A CEILING is a different thing, and banning it outright is wrong in one
+   * direction and unenforceable in the other: iOS accessibility sizes
    * reach roughly 3.1x, and three of this app's surfaces have geometry measured
    * in points — the ledger's 116pt label column and its fitted cell widths, the
    * 56pt floating tab bar. At 3.1x those labels do not become large, they
@@ -114,11 +109,9 @@ describe("Dynamic Type is never opted out of", () => {
    * cut. The shared type scale therefore sets `fontSize` only and lets the
    * platform derive the line box.
    *
-   * The rule is now stated against the SCALE ITSELF rather than against the
-   * text of the file after it. The old form sliced the source from
-   * `export const type` to the end and rejected the word anywhere in it, which
-   * also rejected the paragraph EXPLAINING why the scale has no leading — a
-   * test that fails when you document it is a test that discourages the
+   * The rule is stated against the SCALE ITSELF rather than against the text
+   * of the file: a text check rejects the paragraph EXPLAINING why the scale has
+   * no leading, and a test that fails when you document it discourages the
    * documentation.
    *
    * The one place a line box is allowed is `proseLeading`, and it is allowed

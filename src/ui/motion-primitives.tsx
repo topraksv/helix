@@ -381,10 +381,10 @@ export function useEntranceProgress(): Animated.Value {
 /**
  * Native collapse deliberately animates only compositor properties.
  *
- * Driving height on the JS thread made a fast open/close sequence compete
- * with the forecast's chart and scroll layout. The content now mounts at its
- * natural height and uses a native opacity/translation transition; the stale
- * callback that used to leave the measured panel stuck cannot win a reversal.
+ * Driving height on the JS thread makes a fast open/close sequence compete
+ * with the forecast's chart and scroll layout, and a stale measure callback
+ * can leave the panel stuck. The content mounts at its natural height and uses
+ * a native opacity/translation transition, so no callback can win a reversal.
  */
 function NativeCollapse({
   open,
@@ -473,9 +473,9 @@ export function SuccessPop({ children }: { children: React.ReactNode }) {
 /**
  * Enters from below the edge it is anchored to.
  *
- * The undo bar is the only confirmation some deletes get, and it used to fade
- * in where it stood — which reads as "this was always here" rather than "this
- * just happened". Coming up off the bottom edge says where it came from and
+ * The undo bar is the only confirmation some deletes get, and fading it in
+ * where it stands reads as "this was always here" rather than "this just
+ * happened". Coming up off the bottom edge says where it came from and
  * that it is temporary.
  *
  * `distance` is how far below its resting place it starts. A snackbar is a

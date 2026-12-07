@@ -122,7 +122,7 @@ async function setAsideCorruptDb(): Promise<void> {
     }
   } catch {
     preservedFileName = null;
-    await deleteDatabaseAsync(DB_NAME); // fall back to the old behavior
+    await deleteDatabaseAsync(DB_NAME); // nothing could be set aside: delete, as the web does
   }
   recordDatabaseRecovery({ recoveredAt, preservedFileName, platform: "native" });
 }

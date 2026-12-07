@@ -371,9 +371,8 @@ describe("KVKK notice against Article 10", () => {
   });
 
   it("states the consequence of the transfer instead of a way around it", () => {
-    // This used to require the notice to offer account-less use as the way out
-    // of the transfer. The app has no such mode — see the guard assertion in
-    // the suite above — so what the notice owes a reader is the honest version:
+    // The app has no account-less mode (the guard assertion in the suite
+    // above), so what the notice owes a reader is the honest version:
     // the account is the condition of use, and declining the transfer means
     // declining the account.
     expect(tr.legal.transferNote).toMatch(/m\. 9/);

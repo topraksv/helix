@@ -502,9 +502,9 @@ describe("the reference statement layout", () => {
    * Settling the card is not a transaction this ledger takes.
    *
    * The reference statement's first entry is last period's payment, printed
-   * exactly like a refund: a dated line with a credit amount. It used to become
-   * a candidate — the whole previous balance offered back as income — so no
-   * total the importer produced could reconcile against the paper. The
+   * exactly like a refund: a dated line with a credit amount. As a candidate it
+   * would offer the whole previous balance back as income, and no total the
+   * importer produced could reconcile against the paper. The
    * purchases it settles are already in the ledger, and the money left an
    * account the ledger also tracks.
    */
@@ -819,9 +819,8 @@ describe("the instalment plan a statement line implies", () => {
 /**
  * Which of the owner's own columns a statement line belongs in.
  *
- * Every row used to default to whichever expense column sorted first, so a
- * statement filed a month of spending under one arbitrary heading and nothing
- * on screen admitted the guess.
+ * A default to whichever expense column sorts first would file a month of
+ * spending under one arbitrary heading, and nothing on screen would admit it.
  */
 describe("fitting a statement line to a column the owner already has", () => {
   const columns = (...names: string[]) => names.map((name, index) => ({ id: `c${index}`, name }));

@@ -102,8 +102,8 @@ describe("the month-end forecast carries one colour meaning", () => {
  *
  * Every offset the table CHOOSES is therefore a whole number of cells. The one
  * it does not choose is the far end a person drags to themselves: reaching it
- * used to need a spacer after the last column, and a strip of bare background
- * at the end of every row was the worse of the two readings.
+ * on a whole cell would need a spacer after the last column, and a strip of
+ * bare background at the end of every row is the worse of the two readings.
  */
 describe("the ledger never rests between columns", () => {
   const table = readFileSync(join(root, "src/ui/sticky-table.tsx"), "utf8");
@@ -140,11 +140,10 @@ describe("the ledger never rests between columns", () => {
    * Pinning a month must not resize the months beside it.
    *
    * The pinned column is drawn in the fixed left rail, so the scrolling body
-   * loses exactly one cell the moment one is pinned. While the cell width was
-   * fitted to that body, the width fed the rail, the rail fed the body and the
-   * body fed the width again — a loop with no fixed point at most widths. The
-   * columns alternated between two sizes for ever, which is what the owner saw
-   * as a shake. The fit reads the whole grid now, so pinning cannot move it.
+   * loses exactly one cell the moment one is pinned. A cell width fitted to
+   * that body feeds the rail, the rail the body and the body the width again —
+   * a loop with no fixed point, and the columns shake between two sizes. The
+   * fit reads the whole grid, so pinning cannot move it.
    */
   it("is fed the grid the columns share, never the scrolling body", () => {
     // The body measurement may only reach scroll geometry.
@@ -165,9 +164,9 @@ describe("the ledger never rests between columns", () => {
 /**
  * The rule that decides whether an amount can be read in a ledger cell.
  *
- * It used to be sixty-five lines inside the ledger screen's render, so the one
- * thing standing between `₺868.952,23` and a wrapped or clipped figure could
- * only be checked by opening the app at the right width with the right data.
+ * A pure function, so what stands between `₺868.952,23` and a wrapped or
+ * clipped figure is checked here rather than by opening the app at the right
+ * width with the right data.
  */
 describe("a ledger cell is sized by the widest figure it must hold", () => {
   const base = { gridWidth: 900, valueChars: 8, headerChars: 6, columnCount: 12, compact: false };

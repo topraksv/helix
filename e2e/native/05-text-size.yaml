@@ -5,7 +5,7 @@
 #   npm run test:native
 #   xcrun simctl ui booted content_size large
 # Deliberately NOT asserted: the welcome screen's three-step strip, one merged accessibility node whose
-# words are not queryable; `tests/accessibility-contract.test.ts` holds its `maxFontSizeMultiplier`.
+# words are not queryable; `tests/ui/accessibility-contract.test.ts` holds its `maxFontSizeMultiplier`.
 appId: com.toprak.helix
 ---
 - launchApp:

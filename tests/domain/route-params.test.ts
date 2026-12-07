@@ -3,7 +3,7 @@
  * input. Validation is a pure gate in the OUTER component: the editor — and
  * therefore every database query it opens — only mounts once both params pass.
  *
- * Two earlier shapes were rejected and are pinned against here:
+ * Two rejected shapes are pinned against here:
  *  - `categoryId!` (a non-null ASSERTION) with the redirect in an effect. The
  *    effect runs AFTER the query is built and executed, so a missing category
  *    bound `undefined` into drizzle's `eq` and the read failed first.
@@ -101,8 +101,8 @@ describe("modal record id", () => {
   });
 
   it("rejects input that can never identify a row", () => {
-    // These used to render a permanently blank screen with a header, because
-    // `id && !existing` could not tell "still loading" from "no such row".
+    // `id && !existing` cannot tell "still loading" from "no such row", and
+    // would render a permanently blank screen with a header.
     expect(classifyRecordId(["tx-1", "tx-2"])).toBeNull();
     expect(classifyRecordId("   ")).toBeNull();
     expect(classifyRecordId(7)).toBeNull();

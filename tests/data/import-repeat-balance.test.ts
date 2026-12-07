@@ -1,9 +1,8 @@
 /**
  * Importing the same workbook twice.
  *
- * The reported failure is the one this file exists to disprove: a second
- * import of the SAME source silently doubling the ledger, most visibly through
- * the opening balance. It runs the real importer against a real database with
+ * A second import of the SAME source must not double the ledger, most visibly
+ * through the opening balance. It runs the real importer against a real database with
  * the real migrations, because every guard involved — the per-year batch
  * index, the opening-balance anchor and the replace-mode cleanup — is a
  * property of the write path, not of a mock.
@@ -148,10 +147,8 @@ describe("importing the same workbook twice", () => {
   });
 
   /**
-   * The reported failure. The anchor is an ABSOLUTE assignment behind a
-   * "only if this workbook starts earlier" guard, so a second import can
-   * neither add to it nor move it — but that is a property worth proving
-   * rather than reading.
+   * The anchor is an ABSOLUTE assignment behind an "only if this workbook
+   * starts earlier" guard, so a second import can neither add to it nor move it.
    */
   it("does not double the opening balance on a repeated replace import", async () => {
     await importSheets(USER, request("replace"));

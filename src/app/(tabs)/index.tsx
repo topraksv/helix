@@ -463,8 +463,8 @@ type DashboardData = ReturnType<typeof useDashboardData>;
 /**
  * Marking an expected payment paid in one tap, or entering a variable bill's
  * amount first. The tap records the due day (today, for one not yet due) and
- * offers Geri Al; a different day is an edit of the record it wrote. The
- * calendar it used to open first made the commonest answer cost two taps.
+ * offers Geri Al; a different day is an edit of the record it wrote. Opening
+ * a calendar first would make the commonest answer cost two taps.
  */
 function useExpectedActions(data: DashboardData) {
   const { userId, today, selfPersonId, subscriptionById, incomeById } = data;
@@ -707,8 +707,8 @@ function MonthInsightCard({ data }: { data: DashboardData }) {
   const { palette } = useTheme();
   const contentWidth = useContentWidth();
   const chartColors = useSeriesColors();
-  // Remembered, like the ledger's own view mode and pins: coming back from
-  // another tab used to put the pie chart back.
+  // Remembered, like the ledger's own view mode and pins, so coming back from
+  // another tab keeps the chart the owner chose.
   const [chartType, setChartType] = React.useState<"pie" | "bars">("pie");
   React.useEffect(() => {
     void kv.get(CHART_TYPE_KEY).then((value) => {

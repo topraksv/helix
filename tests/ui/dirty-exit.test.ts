@@ -70,14 +70,10 @@ describe("dirty form navigation contract", () => {
   /**
    * `usePreventRemove` stays — it is what actually refuses the exit, and it is
    * the only thing the back control and the browser's own Back both go
-   * through. What changed is that a dirty form no longer OFFERS the native
-   * dismissal gesture.
-   *
-   * The original note here said `preventNativeDismiss` cancels a dirty
-   * dismissal natively, so the gesture could stay available. On a device it
-   * does not cancel it invisibly: the screen slides away, snaps back, and only
-   * then does the confirmation appear — reported as "it leaves, comes back,
-   * and then asks". A gesture that is going to be refused should not be there.
+   * through. A dirty form does not OFFER the native dismissal gesture:
+   * `preventNativeDismiss` does not cancel it invisibly on a device — the
+   * screen slides away, snaps back, and only then asks. A gesture that is going
+   * to be refused should not be there.
    */
   it("refuses a dirty exit before the screen moves", () => {
     const source = readFileSync(join(process.cwd(), "src/kit/ui/dirty-exit.ts"), "utf8");

@@ -478,11 +478,10 @@ describe("data reset", () => {
     });
 
     /**
-     * The hole a full reset used to leave behind, and the reason a workspace
-     * the owner had just cleared still showed a balance: a row pointing at a
-     * plan that is already tombstoned belonged to NEITHER scope. The ledger
-     * refused it because the column was not null; the instalment scope refused
-     * it because there was no live plan to claim it.
+     * A row pointing at a plan that is already tombstoned belongs to NEITHER
+     * scope unless one claims it: the ledger refuses it because the column is
+     * not null, the instalment scope because no live plan claims it, and a
+     * cleared workspace would still show a balance.
      */
     it("takes an instalment row whose plan no longer exists", async () => {
       seedPlan("gone");
@@ -901,13 +900,9 @@ describe("data reset", () => {
     });
 
     /**
-     * The half of the anchor rule that was missing.
-     *
      * A ledger reset over every date clears the opening balance; the wallet's
-     * opening cash is the same kind of claim and used to survive, so clearing
-     * every operation handed the free balance the money those operations had
-     * spent. The owner reported it as the products going and the cash that
-     * bought them coming back.
+     * opening cash is the same kind of claim, and keeping it would hand the free
+     * balance the money the cleared operations had spent.
      */
     it("clears the wallet's opening cash when every operation goes", async () => {
       seedProfile("2026-01-01", 100_000);
@@ -962,7 +957,7 @@ describe("data reset", () => {
     });
 
     /**
-     * The reported case end to end. Clearing both scopes takes the transfers
+     * Clearing both scopes takes the transfers
      * with the ledger and the opening figure with the wallet, so the free
      * balance the replay produces afterwards is zero rather than the money the
      * deleted purchases had spent.

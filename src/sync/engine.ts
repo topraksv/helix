@@ -633,7 +633,7 @@ async function pullAndMerge(userId: string, token: SessionEpochToken): Promise<n
       next = fetchPage(table, { ts: curTs, id: curId });
     }
   }
-  // Every row is now the server's, except one edited since, which the merge
+  // Every row is the server's here, except one edited since, which the merge
   // kept, or refused and held to retry: its table stays unpulled until that
   // edit is sent or let go.
   await sqlite.runAsync(

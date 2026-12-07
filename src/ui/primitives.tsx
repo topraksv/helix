@@ -176,9 +176,8 @@ export function Spread({ children, style, ...props }: {
 /**
  * How many lines of text a leading mark still centres itself against.
  *
- * A mark beside a title-and-description block used to pin itself to the top of
- * that block, which put it level with the first line's cap height and left it
- * looking dropped in from above. Centring against the whole block is wrong the
+ * A mark pinned to the top of a title-and-description block sits level with
+ * the first line's cap height and looks dropped in from above. Centring against the whole block is wrong the
  * other way: a five-line description drags the mark to the middle of a
  * paragraph it does not belong to.
  *
@@ -660,10 +659,9 @@ export function IconButton({
         onPress();
       }}
       // The pressable box is the platform minimum; the painted chip inside it
-      // is the compact one. `hitSlop` alone used to carry this, and it is a
-      // no-op in react-native-web — only the legacy `Touchable` implements it —
-      // so on the web every row's edit and delete control really was 32x32,
-      // measured, while the code claimed 44.
+      // is the compact one. `hitSlop` alone cannot carry this: it is a no-op in
+      // react-native-web — only the legacy `Touchable` implements it — so on the
+      // web every row's edit and delete control would measure 32x32.
       style={{
         minWidth: controlSize.minimumTarget,
         minHeight: controlSize.minimumTarget,

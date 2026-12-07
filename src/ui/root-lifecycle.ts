@@ -349,10 +349,9 @@ export function useMarketLifecycle(ready: boolean, userId: string | null, unlock
 /**
  * Open what a tapped reminder was about.
  *
- * A local notification used to carry only words: tapping one resumed the app
- * wherever it had been left, so the payment it named still had to be hunted
- * for. Each scheduled notification now carries an identity payload and this
- * routes it (`domain/notifications.ts` decides where; the pathname never comes
+ * A notification carrying only words would resume the app wherever it had been
+ * left, and the payment it named would still have to be hunted for. Each
+ * scheduled notification carries an identity payload and this routes it (`domain/notifications.ts` decides where; the pathname never comes
  * from the payload itself).
  *
  * Both entry points are covered because they are genuinely different events:

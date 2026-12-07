@@ -66,10 +66,9 @@ let lastEnsureAt = 0;
 /** Fetch and cache the provider's latest dated rates; cache covers failures. */
 export async function refreshRates(userId: string, signal?: AbortSignal): Promise<boolean> {
   // The throttle belongs to the FETCH, not to one wrapper. `root-lifecycle.ts`
-  // calls this directly on boot (it needs to await it inside the session task),
-  // which used to leave `lastEnsureAt` at 0 — so a converter mounting within the
-  // next minute fired a SECOND request for the same rates. Measured: every route
-  // issued one rate request, the calculator issued two.
+  // calls this directly on boot (it needs to await it inside the session task);
+  // a throttle set only by the wrapper would stay at 0 there, and a converter
+  // mounting within the next minute would fire a SECOND request for the same rates.
   lastEnsureAt = Date.now();
   // TCMB is unreachable from the browser (CORS), so web uses the open-rates source only.
   const providers = Platform.OS === "web" ? [fetchFromOpenRates] : [fetchFromTcmb, fetchFromOpenRates];

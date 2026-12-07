@@ -252,11 +252,9 @@ describe("design-system typography contracts", () => {
 });
 
 /**
- * Content width used to be a number each route picked for itself, and they
- * drifted: settings stopped at 920 while the dashboard beside it ran to 1120
- * and the ledger to 1200, so moving between two tabs on one desktop shifted the
- * whole page. A route now declares the STRUCTURE of its information and the
- * scale decides the pixels.
+ * A width each route picks for itself drifts, and moving between two tabs on
+ * one desktop shifts the whole page. A route declares the STRUCTURE of its
+ * information and the scale decides the pixels.
  */
 describe("content width is a shared scale, not a per-route number", () => {
   it("orders the scale from a single decision up to dense financial data", () => {
@@ -320,10 +318,9 @@ describe("content width is a shared scale, not a per-route number", () => {
 
   /**
    * A chart is the one thing that cannot be laid out in percentages: `Bars` and
-   * `Lines` need a pixel number. Every caller used to derive that number from
-   * the window minus a guess at the chrome in between — `width - spacing.lg * 4`
-   * — and the guess broke twice over once a 220px rail and a second column
-   * appeared: at a 1024px window it asked for 928px inside a card that had 740.
+   * `Lines` need a pixel number. Deriving it from the window minus a guess at
+   * the chrome (`width - spacing.lg * 4`) breaks beside a 220px rail and a
+   * second column: at a 1024px window it asks for 928px inside a card of 740.
    * `ChartFrame` measures the box instead, so the arithmetic has no way back in.
    */
   it("sizes pixel-width charts from their own container, never from the window", () => {
@@ -405,12 +402,9 @@ describe("interaction feedback contracts", () => {
   /**
    * One fill answers the pointer, everywhere.
    *
-   * Before `interactionSurface` there were twenty-eight hand-written hover and
-   * press fills across eighteen files, most of them reacting to `pressed` only
-   * — so on a desktop pointer the majority of this app's controls said nothing
-   * at all until they were clicked. The ones that did answer moved by different
-   * amounts: 1.253:1 in Petrol Dark against 1.556:1 in Amber Light for the same
-   * gesture, when a hover should be the quietest state a control has.
+   * Hand-written fills react to `pressed` only, so on a desktop pointer a
+   * control says nothing until it is clicked, and the ones that answer move by
+   * different amounts per theme for the same gesture.
    *
    * The rule is not "use the helper" for its own sake: it is that a control's
    * response has to be the same size as every other control's, which cannot be
@@ -595,9 +589,8 @@ describe("primary, secondary and disabled are three different weights", () => {
   const primitives = read("src/ui/primitives.tsx");
 
   it("outlines the secondary button and leaves the disabled one flat", () => {
-    // Both used to paint `surfaceAlt` with only the label colour between them,
-    // so a disabled "Kaydet" and an enabled "Kaydet ve Yeni Ekle" were the same
-    // beige block and the form's primary action could not be found.
+    // Painted alike, a disabled "Kaydet" and an enabled "Kaydet ve Yeni Ekle"
+    // are the same beige block and the form's primary action cannot be found.
     expect(primitives).toContain(
       'borderWidth: visuallyDisabled ? 0 : variant === "secondary" ? borderWidth.control : 0',
     );
@@ -645,12 +638,8 @@ describe("a press lights the control it is on", () => {
    * between two blocks and wrong between two rows: a `ListRow` already carries
    * its vertical padding INSIDE its pressable, so eight more pixels outside it
    * push the rule away from the row — and the hovered row then lights a band
-   * that stops short of the line. That is the "fill does not reach the edge"
-   * defect seen from one side and the gap between Freeze and Delete Account
-   * seen from the other: one cause, reported twice.
-   *
-   * Measured after the fix: the hovered row's fill ends at exactly the rule,
-   * zero pixels short.
+   * that stops short of the line: a fill that does not reach the edge, and a
+   * gap between two rows, from one cause.
    */
   it("keeps a divider inside a rows card flush against them", () => {
     const offenders: string[] = [];
@@ -708,8 +697,7 @@ describe("a press lights the control it is on", () => {
    * the card gives up its own vertical padding and the rows carry it inside
    * their pressables instead. A card that forgets it lights a band that stops
    * short of its own top and bottom, so a single-row card reads as a control
-   * smaller than the box it lives in — which is precisely how it was reported,
-   * on "Bu ay net değişim", and it was true of six more cards.
+   * smaller than the box it lives in.
    *
    * The scan is deliberately about a PRESSABLE row: an inert row has no fill
    * to misplace, which is why `data-reset`'s toggle rows are not offenders.
@@ -779,9 +767,8 @@ describe("a press lights the control it is on", () => {
    * padding rather than typed as a number.
    *
    * It is the padding less one gutter, not the padding: taking the whole thing
-   * put the lit edge exactly on the card's inner edge, which was reported on
-   * Abonelikler as the band looking welded to the card — air above and below
-   * it, none beside it. The gutter is the smallest step on the spacing scale,
+   * puts the lit edge exactly on the card's inner edge: the band looks welded
+   * to the card, air above and below it, none beside it. The gutter is the smallest step on the spacing scale,
    * so the fill still clears the last glyph by most of the padding.
    */
   it("derives that inset from the card padding rather than a constant", () => {
@@ -850,9 +837,8 @@ describe("a press lights the control it is on", () => {
 });
 
 /**
- * Turkish product copy has one casing rule per role, and it used to have two
- * per role: "Varsayılan Tutar" sat beside "Aktarılacak tutar" and "İşlem Ekle"
- * beside "Yeni kalem ekle", in the same forms.
+ * Turkish product copy has one casing rule per role, so "Varsayılan Tutar"
+ * never sits beside "Aktarılacak tutar" in one form.
  *
  * A button is a thing you do, so it is Title Case. A field label is a thing you
  * fill in, so it is sentence case. Turkish keeps conjunctions lowercase inside
@@ -1176,10 +1162,8 @@ describe("investment screen", () => {
   });
 
   it("redraws the distribution on arrival and data changes, at every width", () => {
-    // The rule is unchanged and its owner moved. A phone used to draw ranked
-    // bars with their own animation while the wider branches drew the ring
-    // with its own; one shape, one motion path, so the rule now lives where
-    // the ring does and applies to every breakpoint at once.
+    // One shape, one motion path: the rule lives where the ring does and
+    // applies to every breakpoint at once.
     const charts = read("src/ui/charts.tsx");
     const donut = charts.slice(charts.indexOf("export function Donut("), charts.indexOf("export function Lines("));
     expect(donut).toContain("useDrawIn(true, motion.draw");
@@ -1216,8 +1200,8 @@ describe("investment screen", () => {
   });
 
   it("draws the same ring at every breakpoint, phone included", () => {
-    // A breakpoint without a pointer used to get ranked bars, so a holding
-    // could not be selected there; `Donut` carries selection, lock and readout.
+    // Ranked bars on a breakpoint without a pointer would leave a holding
+    // unselectable there; `Donut` carries selection, lock and readout.
     // Three branches (compact, desktop, middle band) reach the ring through the
     // same testID the E2E suite looks for.
     expect(heroCard.split('testID="investment-distribution-chart"').length - 1).toBe(3);
@@ -1307,9 +1291,8 @@ describe("screen motion replays consistently", () => {
      * The page must never animate its own opacity.
      *
      * A whole screen fading up from zero is the shape of a reload — blank
-     * window, then everything paints at once — and it was reported as "the
-     * page refreshes" three times running. Softening it to 0.92 instead made
-     * the replay invisible. Movement is the only axis that can be both seen
+     * window, then everything paints at once. Softening it to 0.92 makes the
+     * replay invisible. Movement is the only axis that can be both seen
      * and not mistaken for a refresh, so the entrance is a transform and this
      * keeps it one.
      */
@@ -1343,12 +1326,10 @@ describe("screen motion replays consistently", () => {
     //
     // `useDrawIn` reveals a shape that is already correct, so it replays whole.
     // `useCountUp` replaces the number on screen, so a full replay from zero
-    // meant a returning reader saw ₺18.971,07 climb to ₺81.580,95 over 1.6s —
-    // a briefly wrong balance, the single strongest cue that the app reloaded,
-    // reported as "girip çıkınca yenileniyor". Removing the arrival motion
-    // fixed that and cost the owner the climb they wanted kept, so an arrival
-    // now starts at ARRIVAL_APPROACH of the settled figure: the number is the
-    // right order of magnitude in every frame, and it still moves.
+    // shows a returning reader a briefly wrong balance climbing to the real one,
+    // the strongest cue that the app reloaded. No arrival motion would lose the
+    // climb the owner wants kept, so an arrival starts at ARRIVAL_APPROACH of
+    // the settled figure: the right order of magnitude in every frame, still moving.
     //
     // A real change is the case this must not swallow — it still counts from
     // the value the reader last saw, not from the approach.
@@ -1486,7 +1467,7 @@ describe("nothing changes state by cutting to it", () => {
   });
 
   it("redraws a chart when its own data changes, not only on first render", () => {
-    // A token, not a mount: switching period or filter used to replace one
+    // A token, not a mount: otherwise switching period or filter replaces one
     // finished picture with another in a single frame.
     expect(motionPrimitives).toContain("token?: string | number");
     expect([...charts.matchAll(/useDrawIn\(true, motion\.draw, /g)]).toHaveLength(3);

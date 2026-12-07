@@ -58,8 +58,6 @@ describe("a label that wrapped", () => {
 
   /**
    * The two widths the shipped app actually renders, measured on the export.
-   * The rule could not fire at all until the measurement behind it was fixed,
-   * so these are the first real numbers it has ever been checked against.
    */
   it("matches the measured phone widths", () => {
     // 320px: slot 58, widest label "Abonelikler" 60 — 1px between words.

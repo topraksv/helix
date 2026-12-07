@@ -102,9 +102,9 @@ export function Select<T extends string>({
   /**
    * A create action pinned under the options.
    *
-   * An empty list used to be handled by standing a "manage payment sources"
-   * button beside the field, which said the right thing in the wrong place —
-   * you learn you have nothing to pick only after opening the picker. Living
+   * A "manage payment sources" button beside the field would say the right
+   * thing in the wrong place — you learn you have nothing to pick only after
+   * opening the picker. Living
    * here it is also there when the list is NOT empty, which is when "none of
    * these" actually happens.
    */
@@ -390,9 +390,9 @@ export function Segmented<T extends string>({
    * A companion toggle that belongs to the same strip — the ledger's reading
    * guide beside its pivot.
    *
-   * It used to be an `IconButton` parked next to the control: a bordered 52pt
-   * square beside a 44pt underlined strip, which is two control languages and
-   * two heights on one row. Rendered as part of the strip it cannot drift from
+   * An `IconButton` parked next to the control would be a bordered 52pt square
+   * beside a 44pt underlined strip: two control languages and two heights on
+   * one row. Rendered as part of the strip it cannot drift from
    * it, and it keeps its own button role rather than pretending to be a fourth
    * choice.
    */
@@ -853,10 +853,10 @@ export function ChipPicker<T extends string>({
             accessibilityHint={unavailable ? option.hint : undefined}
             aria-checked={selected}
             accessibilityState={{ checked: selected, selected, disabled: unavailable }}
-            // One selection language. This row used to be fully rounded pills
-            // while the same question asked as a grid — pick your columns, pick
-            // your categories — was answered with bordered tiles, so two
-            // controls doing the same job on adjacent screens looked unrelated.
+            // One selection language. The same question asked as a grid — pick
+            // your columns, pick your categories — is answered with bordered
+            // tiles, so pills here would make two controls doing the same job on
+            // adjacent screens look unrelated.
             // The tile's shape, border and selected treatment win because they
             // survive a long label and read as chosen without relying on fill
             // alone; the pill's geometry and touch target are unchanged.

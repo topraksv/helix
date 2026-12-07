@@ -74,16 +74,11 @@ describe("safe back navigation", () => {
 });
 
 /**
- * The structural rule that replaced the recorded-origin subsystem.
+ * A screen that lives in one tab but is reachable from another, pushed with
+ * `{ withAnchor: true }`, mounts that tab's index underneath, and the iOS edge
+ * swipe pops to a screen the user never visited, whatever the back button does.
  *
- * A screen that lives in one tab but is reachable from another used to be
- * pushed with `{ withAnchor: true }`, which mounts that tab's index underneath.
- * Plain history then popped to a screen the user had never visited, so the back
- * button was taught to navigate to a recorded origin instead — and the iOS edge
- * swipe, which pops the stack without consulting any of that, kept landing on
- * the anchor.
- *
- * Those screens now have a root-level route, and a cross-tab push goes there.
+ * Those screens have a root-level route, and a cross-tab push goes there.
  * What sits underneath is the screen the user came from, so history is right
  * for the button and the gesture alike. These assertions guard the structure,
  * because the structure is what makes the two agree.

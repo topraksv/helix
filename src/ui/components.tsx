@@ -387,9 +387,8 @@ export function MetricStrip({
               type.small,
               {
                 color: palette.textSecondary,
-                // A short label such as "Aktif ürünler" used to leave its
-                // value one line higher than the two-line money labels beside
-                // it. Reserve the shared two-line label slot so every metric
+                // A short label such as "Aktif ürünler" would leave its value
+                // one line higher than the two-line money labels beside it. Reserve the shared two-line label slot so every metric
                 // reaches the same value floor at phone widths.
                 minHeight: Math.round(type.small.fontSize * 2.2),
                 lineHeight: type.small.fontSize * 1.1,

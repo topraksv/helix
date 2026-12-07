@@ -68,8 +68,8 @@ function deltaE2000(hexA: string, hexB: string): number {
 /**
  * Brettel/Viénot deuteranopia, the common red-green deficiency (~6% of men).
  *
- * This is the case the old ramp failed hardest: two pairs measured ΔE 1.1,
- * which is one colour wearing two names in the legend.
+ * The hardest case for a ramp: a pair at ΔE 1.1 is one colour wearing two
+ * names in the legend.
  */
 function simulateDeuteranopia(hex: string): string {
   const [r, g, b] = linear(hex);

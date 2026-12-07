@@ -10,9 +10,9 @@ const QUANTITY_LIMIT_ATOMS = 999_999_999_999n * QUANTITY_FACTOR;
  * The ORDER is part of the contract, not presentation: the wallet ring binds a
  * categorical colour to a type's position here, so a type keeps its colour when
  * another one empties out and reordering this list recolours holdings someone
- * has already learned to read. The investments screen used to keep its own copy
- * of the list, which is that contract one careless edit away from meaning
- * something different on two screens.
+ * has already learned to read. A screen keeping its own copy of the list would
+ * be that contract one careless edit away from meaning something different on
+ * two screens.
  *
  * The union is derived from the list rather than declared beside it, so a
  * seventh asset type cannot exist in the type system while being missing from
