@@ -1130,14 +1130,14 @@
       "measuredDate": "2026-10-19"
     },
     "src/sync/outbound-validation.ts": {
-      "score": 65.38,
-      "killed": 102,
+      "score": 95.15,
+      "killed": 98,
       "timeout": 0,
-      "survived": 35,
-      "noCoverage": 19,
-      "cost": 2370,
-      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
-      "measuredDate": "2026-10-19"
+      "survived": 5,
+      "noCoverage": 0,
+      "cost": 3333,
+      "measuredOn": "69700d74c3cc660519548aaa19062860e54ecd84",
+      "measuredDate": "2026-12-07"
     },
     "src/sync/tombstone-policy.ts": {
       "score": 91.67,

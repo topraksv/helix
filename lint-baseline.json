@@ -1,7 +1,7 @@
 {
-  "total": 163,
+  "total": 162,
   "rules": {
-    "complexity": 70,
+    "complexity": 69,
     "react-hooks/refs": 71,
     "react-hooks/set-state-in-effect": 17,
     "react-hooks/preserve-manual-memoization": 3,
