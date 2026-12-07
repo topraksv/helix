@@ -1,15 +1,5 @@
 {
   "files": {
-    "src/kit/auth/auth-errors.ts": {
-      "score": 81.25,
-      "killed": 26,
-      "timeout": 0,
-      "survived": 6,
-      "noCoverage": 0,
-      "cost": 1355,
-      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
-      "measuredDate": "2026-10-19"
-    },
     "src/auth/email-flows.ts": {
       "score": 100,
       "killed": 13,
@@ -30,26 +20,6 @@
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
-    "src/kit/auth/login-history.ts": {
-      "score": 70,
-      "killed": 7,
-      "timeout": 0,
-      "survived": 3,
-      "noCoverage": 0,
-      "cost": 2077,
-      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
-      "measuredDate": "2026-10-19"
-    },
-    "src/kit/auth/session.ts": {
-      "score": 96.54,
-      "killed": 447,
-      "timeout": 0,
-      "survived": 16,
-      "noCoverage": 0,
-      "cost": 22279,
-      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
-      "measuredDate": "2026-10-19"
-    },
     "src/auth/sign-out.ts": {
       "score": 100,
       "killed": 20,
@@ -57,16 +27,6 @@
       "survived": 0,
       "noCoverage": 0,
       "cost": 772,
-      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
-      "measuredDate": "2026-10-19"
-    },
-    "src/kit/auth/verification-brake.ts": {
-      "score": 100,
-      "killed": 23,
-      "timeout": 0,
-      "survived": 0,
-      "noCoverage": 0,
-      "cost": 3239,
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
@@ -290,16 +250,6 @@
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
-    "src/kit/db/client.ts": {
-      "score": 97.78,
-      "killed": 176,
-      "timeout": 0,
-      "survived": 3,
-      "noCoverage": 1,
-      "cost": 1039,
-      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
-      "measuredDate": "2026-10-19"
-    },
     "src/db/ids.ts": {
       "score": 90.32,
       "killed": 56,
@@ -307,26 +257,6 @@
       "survived": 5,
       "noCoverage": 1,
       "cost": 7471,
-      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
-      "measuredDate": "2026-10-19"
-    },
-    "src/kit/db/migrate.ts": {
-      "score": 88.89,
-      "killed": 48,
-      "timeout": 0,
-      "survived": 5,
-      "noCoverage": 1,
-      "cost": 238,
-      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
-      "measuredDate": "2026-10-19"
-    },
-    "src/kit/db/mutations.ts": {
-      "score": 82.45,
-      "killed": 201,
-      "timeout": 1,
-      "survived": 31,
-      "noCoverage": 12,
-      "cost": 22947,
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
@@ -410,16 +340,6 @@
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
-    "src/kit/domain/calculator.ts": {
-      "score": 91.39,
-      "killed": 276,
-      "timeout": 0,
-      "survived": 24,
-      "noCoverage": 2,
-      "cost": 16852,
-      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
-      "measuredDate": "2026-10-19"
-    },
     "src/domain/card-statements.ts": {
       "score": 92.98,
       "killed": 225,
@@ -469,16 +389,6 @@
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
-    "src/kit/domain/dates.ts": {
-      "score": 99.43,
-      "killed": 175,
-      "timeout": 0,
-      "survived": 1,
-      "noCoverage": 0,
-      "cost": 6152,
-      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
-      "measuredDate": "2026-10-19"
-    },
     "src/domain/diagnostics.ts": {
       "score": 88.19,
       "killed": 127,
@@ -496,16 +406,6 @@
       "survived": 3,
       "noCoverage": 0,
       "cost": 8172,
-      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
-      "measuredDate": "2026-10-19"
-    },
-    "src/kit/domain/feedback.ts": {
-      "score": 98.13,
-      "killed": 103,
-      "timeout": 2,
-      "survived": 2,
-      "noCoverage": 0,
-      "cost": 1663,
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
@@ -819,16 +719,6 @@
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
-    "src/kit/domain/user-error.ts": {
-      "score": 100,
-      "killed": 15,
-      "timeout": 0,
-      "survived": 0,
-      "noCoverage": 0,
-      "cost": 361,
-      "measuredOn": "b3bb3cc43649aa40b55ebc73da26271091a67045",
-      "measuredDate": "2026-12-06"
-    },
     "src/domain/user-id.ts": {
       "score": 100,
       "killed": 1,
@@ -836,16 +726,6 @@
       "survived": 0,
       "noCoverage": 0,
       "cost": 2239,
-      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
-      "measuredDate": "2026-10-19"
-    },
-    "src/kit/domain/web-security.ts": {
-      "score": 97.3,
-      "killed": 36,
-      "timeout": 0,
-      "survived": 1,
-      "noCoverage": 0,
-      "cost": 44,
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
@@ -876,6 +756,216 @@
       "survived": 2,
       "noCoverage": 0,
       "cost": 912,
+      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
+      "measuredDate": "2026-10-19"
+    },
+    "src/kit/auth/auth-errors.ts": {
+      "score": 81.25,
+      "killed": 26,
+      "timeout": 0,
+      "survived": 6,
+      "noCoverage": 0,
+      "cost": 1355,
+      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
+      "measuredDate": "2026-10-19"
+    },
+    "src/kit/auth/login-history.ts": {
+      "score": 70,
+      "killed": 7,
+      "timeout": 0,
+      "survived": 3,
+      "noCoverage": 0,
+      "cost": 2077,
+      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
+      "measuredDate": "2026-10-19"
+    },
+    "src/kit/auth/session.ts": {
+      "score": 96.54,
+      "killed": 447,
+      "timeout": 0,
+      "survived": 16,
+      "noCoverage": 0,
+      "cost": 22279,
+      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
+      "measuredDate": "2026-10-19"
+    },
+    "src/kit/auth/verification-brake.ts": {
+      "score": 100,
+      "killed": 23,
+      "timeout": 0,
+      "survived": 0,
+      "noCoverage": 0,
+      "cost": 3239,
+      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
+      "measuredDate": "2026-10-19"
+    },
+    "src/kit/db/client.ts": {
+      "score": 97.78,
+      "killed": 176,
+      "timeout": 0,
+      "survived": 3,
+      "noCoverage": 1,
+      "cost": 1039,
+      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
+      "measuredDate": "2026-10-19"
+    },
+    "src/kit/db/migrate.ts": {
+      "score": 88.89,
+      "killed": 48,
+      "timeout": 0,
+      "survived": 5,
+      "noCoverage": 1,
+      "cost": 238,
+      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
+      "measuredDate": "2026-10-19"
+    },
+    "src/kit/db/mutations.ts": {
+      "score": 82.45,
+      "killed": 201,
+      "timeout": 1,
+      "survived": 31,
+      "noCoverage": 12,
+      "cost": 22947,
+      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
+      "measuredDate": "2026-10-19"
+    },
+    "src/kit/domain/calculator.ts": {
+      "score": 91.39,
+      "killed": 276,
+      "timeout": 0,
+      "survived": 24,
+      "noCoverage": 2,
+      "cost": 16852,
+      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
+      "measuredDate": "2026-10-19"
+    },
+    "src/kit/domain/dates.ts": {
+      "score": 99.43,
+      "killed": 175,
+      "timeout": 0,
+      "survived": 1,
+      "noCoverage": 0,
+      "cost": 6152,
+      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
+      "measuredDate": "2026-10-19"
+    },
+    "src/kit/domain/feedback.ts": {
+      "score": 98.13,
+      "killed": 103,
+      "timeout": 2,
+      "survived": 2,
+      "noCoverage": 0,
+      "cost": 1663,
+      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
+      "measuredDate": "2026-10-19"
+    },
+    "src/kit/domain/user-error.ts": {
+      "score": 100,
+      "killed": 15,
+      "timeout": 0,
+      "survived": 0,
+      "noCoverage": 0,
+      "cost": 361,
+      "measuredOn": "b3bb3cc43649aa40b55ebc73da26271091a67045",
+      "measuredDate": "2026-12-06"
+    },
+    "src/kit/domain/web-security.ts": {
+      "score": 97.3,
+      "killed": 36,
+      "timeout": 0,
+      "survived": 1,
+      "noCoverage": 0,
+      "cost": 44,
+      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
+      "measuredDate": "2026-10-19"
+    },
+    "src/kit/services/feedback.ts": {
+      "score": 100,
+      "killed": 92,
+      "timeout": 0,
+      "survived": 0,
+      "noCoverage": 0,
+      "cost": 775,
+      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
+      "measuredDate": "2026-10-19"
+    },
+    "src/kit/services/kv.ts": {
+      "score": 88.89,
+      "killed": 24,
+      "timeout": 0,
+      "survived": 3,
+      "noCoverage": 0,
+      "cost": 62,
+      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
+      "measuredDate": "2026-10-19"
+    },
+    "src/kit/services/pdf-text.ts": {
+      "score": 65.68,
+      "killed": 825,
+      "timeout": 36,
+      "survived": 394,
+      "noCoverage": 56,
+      "cost": 68528,
+      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
+      "measuredDate": "2026-10-19"
+    },
+    "src/kit/services/picked-file.ts": {
+      "score": 58.22,
+      "killed": 82,
+      "timeout": 3,
+      "survived": 47,
+      "noCoverage": 14,
+      "cost": 766,
+      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
+      "measuredDate": "2026-10-19"
+    },
+    "src/kit/sync/merge-policy.ts": {
+      "score": 80.13,
+      "killed": 125,
+      "timeout": 0,
+      "survived": 27,
+      "noCoverage": 4,
+      "cost": 9154,
+      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
+      "measuredDate": "2026-10-19"
+    },
+    "src/kit/sync/secure-chunked-storage.ts": {
+      "score": 77.27,
+      "killed": 65,
+      "timeout": 3,
+      "survived": 17,
+      "noCoverage": 3,
+      "cost": 150,
+      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
+      "measuredDate": "2026-10-19"
+    },
+    "src/kit/sync/session-epoch.ts": {
+      "score": 70,
+      "killed": 49,
+      "timeout": 0,
+      "survived": 20,
+      "noCoverage": 1,
+      "cost": 2232,
+      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
+      "measuredDate": "2026-10-19"
+    },
+    "src/kit/sync/status.ts": {
+      "score": 93.75,
+      "killed": 15,
+      "timeout": 0,
+      "survived": 1,
+      "noCoverage": 0,
+      "cost": 3148,
+      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
+      "measuredDate": "2026-10-19"
+    },
+    "src/kit/sync/supabase.ts": {
+      "score": 100,
+      "killed": 37,
+      "timeout": 0,
+      "survived": 0,
+      "noCoverage": 0,
+      "cost": 76,
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
@@ -930,14 +1020,14 @@
       "measuredDate": "2026-10-19"
     },
     "src/services/diagnostics.ts": {
-      "score": 63.92,
-      "killed": 62,
+      "score": 94.85,
+      "killed": 92,
       "timeout": 0,
-      "survived": 32,
-      "noCoverage": 3,
-      "cost": 4707,
-      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
-      "measuredDate": "2026-10-19"
+      "survived": 4,
+      "noCoverage": 1,
+      "cost": 1651,
+      "measuredOn": "8b18607eff9a7cc006f354bdb5f9b49e0252865f",
+      "measuredDate": "2026-12-07"
     },
     "src/services/export-import.ts": {
       "score": 89.73,
@@ -946,16 +1036,6 @@
       "survived": 15,
       "noCoverage": 4,
       "cost": 2179,
-      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
-      "measuredDate": "2026-10-19"
-    },
-    "src/kit/services/feedback.ts": {
-      "score": 100,
-      "killed": 92,
-      "timeout": 0,
-      "survived": 0,
-      "noCoverage": 0,
-      "cost": 775,
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
@@ -969,25 +1049,15 @@
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
-    "src/kit/services/kv.ts": {
-      "score": 88.89,
-      "killed": 24,
-      "timeout": 0,
-      "survived": 3,
-      "noCoverage": 0,
-      "cost": 62,
-      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
-      "measuredDate": "2026-10-19"
-    },
     "src/services/logger.ts": {
-      "score": 56.67,
-      "killed": 34,
+      "score": 100,
+      "killed": 60,
       "timeout": 0,
-      "survived": 10,
-      "noCoverage": 16,
-      "cost": 178,
-      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
-      "measuredDate": "2026-10-19"
+      "survived": 0,
+      "noCoverage": 0,
+      "cost": 358,
+      "measuredOn": "8b18607eff9a7cc006f354bdb5f9b49e0252865f",
+      "measuredDate": "2026-12-07"
     },
     "src/services/markets.ts": {
       "score": 65.12,
@@ -1006,26 +1076,6 @@
       "survived": 3,
       "noCoverage": 0,
       "cost": 849,
-      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
-      "measuredDate": "2026-10-19"
-    },
-    "src/kit/services/pdf-text.ts": {
-      "score": 65.68,
-      "killed": 825,
-      "timeout": 36,
-      "survived": 394,
-      "noCoverage": 56,
-      "cost": 68528,
-      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
-      "measuredDate": "2026-10-19"
-    },
-    "src/kit/services/picked-file.ts": {
-      "score": 58.22,
-      "killed": 82,
-      "timeout": 3,
-      "survived": 47,
-      "noCoverage": 14,
-      "cost": 766,
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
@@ -1079,16 +1129,6 @@
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
-    "src/kit/sync/merge-policy.ts": {
-      "score": 80.13,
-      "killed": 125,
-      "timeout": 0,
-      "survived": 27,
-      "noCoverage": 4,
-      "cost": 9154,
-      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
-      "measuredDate": "2026-10-19"
-    },
     "src/sync/outbound-validation.ts": {
       "score": 65.38,
       "killed": 102,
@@ -1096,46 +1136,6 @@
       "survived": 35,
       "noCoverage": 19,
       "cost": 2370,
-      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
-      "measuredDate": "2026-10-19"
-    },
-    "src/kit/sync/secure-chunked-storage.ts": {
-      "score": 77.27,
-      "killed": 65,
-      "timeout": 3,
-      "survived": 17,
-      "noCoverage": 3,
-      "cost": 150,
-      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
-      "measuredDate": "2026-10-19"
-    },
-    "src/kit/sync/session-epoch.ts": {
-      "score": 70,
-      "killed": 49,
-      "timeout": 0,
-      "survived": 20,
-      "noCoverage": 1,
-      "cost": 2232,
-      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
-      "measuredDate": "2026-10-19"
-    },
-    "src/kit/sync/status.ts": {
-      "score": 93.75,
-      "killed": 15,
-      "timeout": 0,
-      "survived": 1,
-      "noCoverage": 0,
-      "cost": 3148,
-      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
-      "measuredDate": "2026-10-19"
-    },
-    "src/kit/sync/supabase.ts": {
-      "score": 100,
-      "killed": 37,
-      "timeout": 0,
-      "survived": 0,
-      "noCoverage": 0,
-      "cost": 76,
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
