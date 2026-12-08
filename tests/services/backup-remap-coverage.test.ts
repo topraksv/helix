@@ -1,10 +1,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("expo-crypto", () => ({
-  CryptoDigestAlgorithm: { SHA256: "SHA256" },
-  digestStringAsync: async (_algorithm: string, value: string) => createHash("sha256").update(value).digest("hex"),
-}));
+vi.mock("expo-crypto", () => ({ CryptoDigestAlgorithm: {}, digestStringAsync: async (_: string, key: string) => createHash("sha256").update(key).digest("hex") }));
 
 import { deterministicId, naturalKeys } from "../../src/db/ids";
 import {
@@ -110,6 +107,7 @@ describe("cross-account backup remap coverage", () => {
     );
     const unresolved = deterministicRows.filter(({ id }) => !idMap.has(id));
 
+    expect(bundle.tables.categories![0]!.id).toMatch(/^\w{8}-\w{4}-8\w{3}-8\w{3}-\w{12}$/);
     expect(unresolved, "every deterministic fixture row must be proven by a resolver").toEqual([]);
     expect(new Set(idMap.values()).size).toBe(deterministicRows.length);
     expect([...idMap.values()].every((id) => isDeterministicId(id))).toBe(true);

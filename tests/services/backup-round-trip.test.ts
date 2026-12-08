@@ -17,16 +17,10 @@ vi.mock("../../src/kit/db/client", async () => {
 // Ids have to be REAL uuids here: the backup validator rejects any id or
 // `*_id` column that is not one, so a `row-0001` style stub would fail the
 // import for reasons the product never has.
-vi.mock("../../src/db/ids", () => ({
+vi.mock("expo-crypto", () => ({ CryptoDigestAlgorithm: {}, digestStringAsync: async (_: string, key: string) => createHash("sha256").update(key).digest("hex") }));
+vi.mock("../../src/db/ids", async () => ({
   newId: () => `00000000-0000-4000-8000-${String(++harness.nextId).padStart(12, "0")}`,
-  deterministicId: async (naturalKey: string) => {
-    const hex = createHash("sha256").update(naturalKey).digest("hex");
-    const nibbles = hex.slice(0, 32).split("");
-    nibbles[12] = "8";
-    nibbles[16] = "8";
-    const s = nibbles.join("");
-    return `${s.slice(0, 8)}-${s.slice(8, 12)}-${s.slice(12, 16)}-${s.slice(16, 20)}-${s.slice(20, 32)}`;
-  },
+  deterministicId: (await import("../../src/kit/db/ids")).deterministicId,
   naturalKeys: new Proxy({}, {
     get: (_target, property) => (...parts: unknown[]) => `${String(property)}|${parts.join("|")}`,
   }),

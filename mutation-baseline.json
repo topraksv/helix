@@ -809,6 +809,16 @@
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
+    "src/kit/db/ids.ts": {
+      "score": 100,
+      "killed": 10,
+      "timeout": 0,
+      "survived": 0,
+      "noCoverage": 0,
+      "cost": 10,
+      "measuredOn": "b062fe304ba2a191be993fee21bb89c00186e3d3",
+      "measuredDate": "2026-12-08"
+    },
     "src/kit/db/migrate.ts": {
       "score": 88.89,
       "killed": 48,
