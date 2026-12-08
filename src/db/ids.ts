@@ -8,21 +8,12 @@
  */
 
 import { uuidv7 } from "uuidv7";
-import * as Crypto from "expo-crypto";
 
 export function newId(): string {
   return uuidv7();
 }
 
-/** SHA-256 of the natural key folded into a UUID shape (version nibble 8 to avoid colliding with v7 space). */
-export async function deterministicId(naturalKey: string): Promise<string> {
-  const hex = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, naturalKey);
-  const h = hex.slice(0, 32).split("");
-  h[12] = "8"; // fake version nibble, distinct namespace from uuidv7
-  h[16] = "8"; // variant bits
-  const s = h.join("");
-  return `${s.slice(0, 8)}-${s.slice(8, 12)}-${s.slice(12, 16)}-${s.slice(16, 20)}-${s.slice(20, 32)}`;
-}
+export { deterministicId } from "../kit/db/ids";
 
 export const naturalKeys = {
   setting: (userId: string, key: string) => `setting:${userId}:${key}`,
