@@ -181,29 +181,9 @@ describe("module graph", () => {
 
 });
 
-/**
- * `SPEC.md` names the files that cite each section; this checks they do.
- *
- * The citation is how you get from a module to the rules it implements: every
- * module header in the older layers carries one, as `(spec §2.2)`. `AGENTS.md`
- * states the relationship in the other direction too — SPEC reconstructs "the
- * product sections cited by source files" — so a section nobody cites is a
- * section the code cannot lead you to.
- *
- * A section nobody cites is a section the code cannot lead you to: the ten
- * older sections were at 24/24, which is what makes a gap legible as drift
- * rather than as a convention nobody follows.
- */
+/** `SPEC.md` names the files that cite each section; a section nobody cites is one the code cannot lead you to. */
 describe("spec citations", () => {
-  /**
-   * The specification is not in the repository.
-   *
-   * It is the owner's own working document and is deliberately untracked, so a
-   * clone does not have it and this guard has nothing to compare source
-   * citations against. It runs on the machine that holds the document — which
-   * is the machine where a citation can actually drift — and stands down
-   * elsewhere rather than failing a build for a file it was never given.
-   */
+  // SPEC is the owner's untracked document: the guard runs where it exists and stands down in a clone.
   const specPath = join(ROOT, "docs/SPEC.md");
   const spec = existsSync(specPath) ? readFileSync(specPath, "utf8") : "";
   /** `## §3.9 — Card statement import` → id plus its body. */
