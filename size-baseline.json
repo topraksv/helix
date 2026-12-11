@@ -1,6 +1,6 @@
 {
-  "src": 2238465,
-  "srcLines": 60662,
+  "src": 2239221,
+  "srcLines": 60687,
   "tests": 2013976,
   "testsLines": 46912,
   "raised": [
@@ -59,6 +59,14 @@
       "tests": 2014834,
       "testsLines": 46935,
       "reason": "100% logic coverage (owner decision 4, modernize 2026-12-08): branches no test reached"
+    },
+    {
+      "on": "2026-12-11",
+      "src": 2239221,
+      "srcLines": 60687,
+      "tests": 2013976,
+      "testsLines": 46912,
+      "reason": "C10: one coverage scope from the kit, services included; the files below the floor when they joined it are listed in src/parts/coverage-parts.ts until T4 closes them"
     }
   ]
 }
