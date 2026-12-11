@@ -1,14 +1,16 @@
 /**
- * Date primitives. All dates are local-date ISO strings (`YYYY-MM-DD`),
- * month keys are `YYYY-MM`. No Date-with-timezone leaks into domain logic.
+ * Calendar days: a day is a local `YYYY-MM-DD` string and a month a `YYYY-MM`
+ * key, so no time zone reaches a comparison.
  */
 
-export type ISODate = string; // YYYY-MM-DD
-export type MonthKey = string; // YYYY-MM
+export type ISODate = string;
+export type MonthKey = string;
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MONTH_KEY_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 export const MONTH_END_DAY = 31;
+
+const pad = (n: number) => String(n).padStart(2, "0");
 
 /** Whether a value is a well-formed `YYYY-MM` key with a real month. Route params need it: `lastDayOf` THROWS on a bad month. */
 export function isMonthKey(value: unknown): value is MonthKey {
@@ -18,9 +20,9 @@ export function isMonthKey(value: unknown): value is MonthKey {
 /** Whether a value is a real Gregorian calendar date in `YYYY-MM-DD` form. */
 export function isISODate(value: unknown): value is ISODate {
   if (typeof value !== "string" || !ISO_DATE_RE.test(value)) return false;
-  const year = Number(value.slice(0, 4));
-  const month = Number(value.slice(5, 7));
-  const day = Number(value.slice(8, 10));
+  const year = yearOf(value);
+  const month = monthOf(value);
+  const day = dayOf(value);
   return year >= 1 && month >= 1 && month <= 12 && day >= 1 && day <= daysInMonth(year, month);
 }
 
@@ -61,12 +63,13 @@ export function daysInMonth(year: number, month: number): number {
   return days;
 }
 
+/** The year is padded to four digits: year 999 is `"0999"`, which sorts and parses as one. */
 export function makeMonthKey(year: number, month: number): MonthKey {
-  return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}`;
+  return `${String(year).padStart(4, "0")}-${pad(month)}`;
 }
 
 function makeISODate(year: number, month: number, day: number): ISODate {
-  return `${makeMonthKey(year, month)}-${String(day).padStart(2, "0")}`;
+  return `${makeMonthKey(year, month)}-${pad(day)}`;
 }
 
 /**
@@ -82,9 +85,7 @@ export function clampDayToMonth(year: number, month: number, day: number): ISODa
 
 export function addMonthsToKey(key: MonthKey, delta: number): MonthKey {
   const total = yearOf(key) * 12 + (monthOf(key) - 1) + delta;
-  const year = Math.floor(total / 12);
-  const month = (total % 12) + 1;
-  return makeMonthKey(year, month);
+  return makeMonthKey(Math.floor(total / 12), (total % 12) + 1);
 }
 
 /** Whole months from `a` to `b` (b - a). */
@@ -92,11 +93,9 @@ export function monthDiff(a: MonthKey, b: MonthKey): number {
   return yearOf(b) * 12 + monthOf(b) - (yearOf(a) * 12 + monthOf(a));
 }
 
-/** Inclusive range of month keys. */
+/** Inclusive range of month keys; an end before the start is none, as `Array.from` reads a negative length as 0. */
 export function monthRange(start: MonthKey, end: MonthKey): MonthKey[] {
-  const diff = monthDiff(start, end);
-  if (diff < 0) return [];
-  return Array.from({ length: diff + 1 }, (_, i) => addMonthsToKey(start, i));
+  return Array.from({ length: monthDiff(start, end) + 1 }, (_, i) => addMonthsToKey(start, i));
 }
 
 export function firstDayOf(key: MonthKey): ISODate {
@@ -105,6 +104,14 @@ export function firstDayOf(key: MonthKey): ISODate {
 
 export function lastDayOf(key: MonthKey): ISODate {
   return clampDayToMonth(yearOf(key), monthOf(key), MONTH_END_DAY);
+}
+
+/** A month's days in a Monday-first grid, `null` in the cells before its first. */
+export function monthCells(key: MonthKey): (ISODate | null)[] {
+  const year = yearOf(key);
+  const month = monthOf(key);
+  const lead = (new Date(Date.UTC(year, month - 1, 1)).getUTCDay() + 6) % 7;
+  return [...Array<null>(lead).fill(null), ...Array.from({ length: daysInMonth(year, month) }, (_, at) => `${key}-${pad(at + 1)}`)];
 }
 
 export function todayISO(now: Date = new Date()): ISODate {
@@ -123,32 +130,25 @@ export function localDayOfTimestamp(timestamp: unknown): ISODate | null {
   return Number.isNaN(parsed.getTime()) ? null : todayISO(parsed);
 }
 
-/**
- * Pick the day used by a transaction created from a monthly table cell.
- * The current month is anchored to today so it affects the current balance;
- * selecting another month is itself explicit historical/future intent.
- */
-export function dateForMonthEntry(month: MonthKey, today: ISODate = todayISO()): ISODate {
-  return monthKeyOf(today) === month ? today : `${month}-15`;
-}
-
-/** A start/entry month may never sit in the future: the current month is the latest allowed. */
-export function isCurrentOrFutureMonth(month: MonthKey, today: ISODate = todayISO()): boolean {
-  return month >= monthKeyOf(today);
-}
-
-/**
- * Add days to a local-date ISO string, timezone-safely. Anchoring at UTC noon
- * keeps the arithmetic away from midnight, so no local↔UTC conversion can
- * shift the calendar day (the classic `toISOString().slice(0,10)` off-by-one).
- */
+/** The day `delta` days from `date`, at UTC noon so no local↔UTC conversion can shift the calendar day. */
 export function addDaysISO(date: ISODate, delta: number): ISODate {
   const d = new Date(`${date}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() + delta);
   return d.toISOString().slice(0, 10);
 }
 
-/** Whole calendar days from `a` to `b` (b − a), independent of local timezone. */
+/** Whole calendar days from `a` to `b` (b − a), measured at noon so a clock change moves nothing. */
 export function daysBetweenISO(a: ISODate, b: ISODate): number {
   return Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86_400_000);
+}
+
+type PartOfDay = "night" | "morning" | "day" | "evening";
+
+/** Greeting hours on the device's clock: before 6 is still night. */
+export function partOfDay(now: Date = new Date()): PartOfDay {
+  const hour = now.getHours();
+  if (hour < 6) return "night";
+  if (hour < 12) return "morning";
+  if (hour < 18) return "day";
+  return "evening";
 }

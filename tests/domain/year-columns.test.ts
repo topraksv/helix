@@ -1,69 +1,7 @@
 import { describe, expect, it } from "vitest";
-import {
-  addDaysISO,
-  addMonthsToKey,
-  assertISODate,
-  clampDayToMonth,
-  dateForMonthEntry,
-  daysBetweenISO,
-  daysInMonth,
-  firstDayOf,
-  isCurrentOrFutureMonth,
-  isISODate,
-  isMonthDay,
-  isMonthKey,
-  lastDayOf,
-  localDayOfTimestamp,
-  makeMonthKey,
-  monthKeyOf,
-  monthRange,
-} from "../../src/kit/domain/dates";
+import { dateForMonthEntry, isCurrentOrFutureMonth } from "../../src/domain/entry-month";
+import { addMonthsToKey, monthKeyOf } from "../../src/kit/domain/dates";
 import { categoriesForYear, orderLedgerCategories, resolveYearColumns } from "../../src/domain/year-columns";
-
-describe("addDaysISO", () => {
-  it("adds and subtracts days without timezone drift", () => {
-    expect(addDaysISO("2026-07-15", -3)).toBe("2026-07-12");
-    expect(addDaysISO("2026-07-15", 3)).toBe("2026-07-18");
-    expect(addDaysISO("2026-07-11", 30)).toBe("2026-08-10");
-  });
-
-  it("crosses month/year/leap boundaries", () => {
-    expect(addDaysISO("2026-01-01", -1)).toBe("2025-12-31");
-    expect(addDaysISO("2026-12-31", 1)).toBe("2027-01-01");
-    expect(addDaysISO("2024-02-28", 1)).toBe("2024-02-29"); // leap year
-    expect(addDaysISO("2025-02-28", 1)).toBe("2025-03-01"); // non-leap
-    expect(addDaysISO("2026-03-01", -1)).toBe("2026-02-28");
-  });
-
-  it("delta 0 is identity", () => {
-    expect(addDaysISO("2026-07-11", 0)).toBe("2026-07-11");
-  });
-
-  it("preserves month/day algebra across the full 400-year Gregorian cycle", () => {
-    for (let year = 2000; year < 2400; year += 1) {
-      for (let month = 1; month <= 12; month += 1) {
-        const key = makeMonthKey(year, month);
-        const next = addMonthsToKey(key, 1);
-        const first = firstDayOf(key);
-        const nextFirst = firstDayOf(next);
-        const last = lastDayOf(key);
-
-        expect(monthRange(key, next)).toEqual([key, next]);
-        expect(isISODate(last)).toBe(true);
-        expect(addDaysISO(last, 1)).toBe(nextFirst);
-        expect(daysBetweenISO(first, nextFirst)).toBe(daysInMonth(year, month));
-      }
-    }
-  });
-});
-
-describe("daysBetweenISO", () => {
-  it("returns signed calendar-day distance across month and leap boundaries", () => {
-    expect(daysBetweenISO("2026-07-15", "2026-07-18")).toBe(3);
-    expect(daysBetweenISO("2026-07-18", "2026-07-15")).toBe(-3);
-    expect(daysBetweenISO("2024-02-28", "2024-03-01")).toBe(2);
-  });
-});
 
 describe("dateForMonthEntry", () => {
   it("uses today for the current month so a quick entry affects today's balance", () => {
@@ -73,43 +11,6 @@ describe("dateForMonthEntry", () => {
   it("uses a deterministic day when another month was explicitly selected", () => {
     expect(dateForMonthEntry("2026-06", "2026-07-16")).toBe("2026-06-15");
     expect(dateForMonthEntry("2026-08", "2026-07-16")).toBe("2026-08-15");
-  });
-});
-
-describe("ISO calendar dates", () => {
-  it("accepts real dates, including leap day", () => {
-    expect(isISODate("2024-02-29")).toBe(true);
-    expect(assertISODate("2026-12-31")).toBe("2026-12-31");
-  });
-
-  it("rejects impossible and malformed dates", () => {
-    for (const value of ["0000-01-01", "2026-02-29", "2026-02-31", "2026-04-31", "2026-00-01", "2026-13-01", "2026-01-00", "2026-1-01", null]) {
-      expect(isISODate(value)).toBe(false);
-    }
-    expect(() => assertISODate("2026-02-31")).toThrow(/Invalid ISO date/);
-  });
-});
-
-describe("recurring month days", () => {
-  it("accepts 31 as the stable month-end sentinel", () => {
-    expect(isMonthDay("31")).toBe(true);
-    expect(clampDayToMonth(2026, 2, 31)).toBe("2026-02-28");
-    expect(clampDayToMonth(2024, 2, 31)).toBe("2024-02-29");
-    expect(clampDayToMonth(2026, 4, 31)).toBe("2026-04-30");
-    expect(clampDayToMonth(2026, 3, 15)).toBe("2026-03-15");
-  });
-
-  it("refuses to fabricate a date from a day outside 1–31", () => {
-    // A fabricated "2026-03-00" would sort and compare as a real date.
-    for (const day of [0, -5, 32, 99, NaN, 1.5, Infinity]) {
-      expect(() => clampDayToMonth(2026, 3, day)).toThrow(/invalid day of month/i);
-    }
-  });
-
-  it("rejects days outside a calendar month", () => {
-    for (const value of ["", "0", "32", "2.5", "not-a-day"]) {
-      expect(isMonthDay(value)).toBe(false);
-    }
   });
 });
 
@@ -230,46 +131,6 @@ describe("orderLedgerCategories", () => {
   });
 });
 
-/** The timezone-dependent half lives in locale-timezone.test.ts (mutation-excluded); the deterministic half is here, where it is mutated. */
-describe("localDayOfTimestamp", () => {
-  it("reads a real timestamp as a calendar day", () => {
-    expect(localDayOfTimestamp("2026-08-18T09:00:00.000Z")).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
-  });
-
-  it("reports an unknown day rather than inventing one", () => {
-    expect(localDayOfTimestamp(null)).toBeNull();
-    expect(localDayOfTimestamp(undefined)).toBeNull();
-    expect(localDayOfTimestamp("")).toBeNull();
-    expect(localDayOfTimestamp("not a timestamp")).toBeNull();
-    expect(localDayOfTimestamp("2026-13-45T99:00:00.000Z")).toBeNull();
-    // A number is a plausible timestamp everywhere except this contract.
-    expect(localDayOfTimestamp(1_755_000_000_000)).toBeNull();
-    expect(localDayOfTimestamp({ createdAt: "2026-08-18" })).toBeNull();
-  });
-});
-
-describe("date and month formats", () => {
-  it("anchors date and month formats at both ends", () => {
-    expect(isMonthKey("0001-01")).toBe(true);
-    expect(isMonthKey("0000-01")).toBe(false);
-    expect(isMonthKey("x2026-01")).toBe(false);
-    expect(isMonthKey("2026-01x")).toBe(false);
-    expect(isISODate("0001-01-01")).toBe(true);
-    expect(isISODate("0000-01-01")).toBe(false);
-    expect(isISODate("x2026-01-01")).toBe(false);
-    expect(isISODate("2026-01-01x")).toBe(false);
-    expect(makeMonthKey(7, 2)).toBe("0007-02");
-    expect(monthRange("2026-02", "2026-01")).toEqual([]);
-    expect(monthRange("2026-03", "2026-01")).toEqual([]);
-    const monthLike = { toString: () => "2026-01", slice: (start: number, end: number) => "2026-01".slice(start, end) };
-    const dateLike = { toString: () => "2026-01-01", slice: (start: number, end: number) => "2026-01-01".slice(start, end) };
-    expect(isMonthKey(monthLike)).toBe(false);
-    expect(isISODate(dateLike)).toBe(false);
-    expect(isMonthKey("2026-012026-01")).toBe(false);
-    expect(isISODate("2026-01-012026-01-01")).toBe(false);
-  });
-});
-
 // The start-month pickers (onboarding, opening-balance) and the bulk-entry
 // stepper all guard against choosing a FUTURE month with this helper. The
 // current calendar month is the latest allowed value.
@@ -298,34 +159,6 @@ describe("isCurrentOrFutureMonth", () => {
     expect(isCurrentOrFutureMonth("2026-11", dec)).toBe(false);
     expect(isCurrentOrFutureMonth("2026-12", dec)).toBe(true);
     expect(isCurrentOrFutureMonth("2027-01", dec)).toBe(true);
-  });
-});
-
-// A dynamic route segment (`/cash-flow/[month]`) carries whatever the URL
-// says. Two screens derive their SQLite range from that param, and the range
-// helpers throw on a malformed month — during render, so the screen white-
-// screens before any handler can react. `isMonthKey` is the guard both use.
-describe("isMonthKey guards route params against the throwing range helpers", () => {
-  it("accepts a well-formed month key", () => {
-    for (const key of ["2026-01", "2026-07", "2026-12", "1999-10"]) {
-      expect(isMonthKey(key)).toBe(true);
-    }
-  });
-
-  it("rejects malformed, out-of-range and non-string params", () => {
-    for (const bad of ["garbage", "0000-01", "2026-13", "2026-00", "2026-99", "2026-7", "", "../etc", "2026", null, undefined, 202607]) {
-      expect(isMonthKey(bad)).toBe(false);
-    }
-  });
-
-  // The reason the guard exists: without it these calls reach the helpers.
-  it("documents that the unguarded helpers throw on exactly those values", () => {
-    for (const bad of ["garbage", "2026-13", "", "../etc"]) {
-      expect(() => lastDayOf(bad)).toThrow(/Invalid month/);
-    }
-    // Direct values prove the guard's accept-set is safe to pass on.
-    expect(lastDayOf("2026-02")).toBe("2026-02-28");
-    expect(lastDayOf("2028-02")).toBe("2028-02-29"); // leap year
   });
 });
 

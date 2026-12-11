@@ -17,7 +17,8 @@ import { MAX_BACKUP_BYTES, parseExportBundleText } from "../../services/backup-v
 import { useSession } from "../../kit/auth/session";
 import { useSettingsMapState } from "../../data/hooks";
 import { combineLiveStates } from "../../data/live-state";
-import { addMonthsToKey, isCurrentOrFutureMonth, isMonthDay, monthKeyOf, todayISO } from "../../kit/domain/dates";
+import { isCurrentOrFutureMonth } from "../../domain/entry-month";
+import { addMonthsToKey, isMonthDay, monthKeyOf, todayISO } from "../../kit/domain/dates";
 import { remapDraftOwnerIndex } from "../../domain/onboarding";
 import { PAYMENT_SOURCE_TYPES, type PaymentSourceType } from "../../domain/types";
 import { monthLabel, tr } from "../../i18n/tr";

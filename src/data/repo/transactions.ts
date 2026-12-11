@@ -12,7 +12,8 @@ import {
   writeRowsValidated,
   type RowWrite,
 } from "../../kit/db/mutations";
-import { addMonthsToKey, firstDayOf, isCurrentOrFutureMonth, isISODate, isMonthKey, lastDayOf, monthKeyOf, todayISO, type ISODate, type MonthKey } from "../../kit/domain/dates";
+import { isCurrentOrFutureMonth } from "../../domain/entry-month";
+import { addMonthsToKey, firstDayOf, isISODate, isMonthKey, lastDayOf, monthKeyOf, todayISO, type ISODate, type MonthKey } from "../../kit/domain/dates";
 import { assertSupportedMinorAmount, isSupportedMinorAmount, type Minor } from "../../domain/money";
 import { assertInputWithinLimit } from "../../domain/input";
 import type { TransactionOrigin, PaymentSourceType, TransactionType } from "../../domain/types";

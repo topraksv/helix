@@ -1,8 +1,8 @@
 {
-  "src": 2238863,
-  "srcLines": 60657,
-  "tests": 2013253,
-  "testsLines": 46840,
+  "src": 2239649,
+  "srcLines": 60673,
+  "tests": 2012966,
+  "testsLines": 46810,
   "raised": [
     {
       "on": "2026-12-05",
@@ -67,6 +67,14 @@
       "tests": 2013976,
       "testsLines": 46912,
       "reason": "C10: one coverage scope from the kit, services included; the files below the floor when they joined it are listed in src/parts/coverage-parts.ts until T4 closes them"
+    },
+    {
+      "on": "2026-12-11",
+      "src": 2239649,
+      "srcLines": 60673,
+      "tests": 2012966,
+      "testsLines": 46810,
+      "reason": "Helix stage 1, dates (convergence plan step 9): the kit's calendar is Helix's 21 primitives plus monthCells and partOfDay, the year padded to four digits"
     }
   ]
 }
