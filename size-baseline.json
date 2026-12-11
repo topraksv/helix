@@ -1,8 +1,8 @@
 {
   "src": 2238602,
   "srcLines": 60666,
-  "tests": 2014309,
-  "testsLines": 46927,
+  "tests": 2014834,
+  "testsLines": 46935,
   "raised": [
     {
       "on": "2026-12-05",
@@ -51,6 +51,14 @@
       "tests": 2017540,
       "testsLines": 47003,
       "reason": "the family layout: kit files under src/kit, the app's answers to the kit under src/parts"
+    },
+    {
+      "on": "2026-12-08",
+      "src": 2238602,
+      "srcLines": 60666,
+      "tests": 2014834,
+      "testsLines": 46935,
+      "reason": "100% logic coverage (owner decision 4, modernize 2026-12-08): branches no test reached"
     }
   ]
 }
