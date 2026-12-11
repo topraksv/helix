@@ -7,7 +7,6 @@ export const COVERAGE_EXEMPT = [
   "src/db/ids.ts",
   "src/kit/auth/session.ts",
   "src/kit/db/mutations.ts",
-  "src/kit/services/pdf-text.ts",
   "src/kit/sync/session-epoch.ts",
   "src/services/attachment-store.web.ts",
   "src/services/backup-remap.ts",
