@@ -1,14 +1,14 @@
 /**
- * Removes the Storage objects the database names as swept (spec §10.2):
+ * Removes the Storage objects the database names as swept:
  * `public.swept_objects()` decides which, this function frees them through
- * the Storage API, the only path that removes the bytes (migration 48).
+ * the Storage API, the only path that removes the bytes (the migration that schedules it).
  *
  * Called by pg_cron with a shared secret, never by a client. The same file
  * runs in every member of the family; each member's SQL holds its own rule.
  */
 
 // Exact version: the frozen deno.lock checks bytes, the version picks which.
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.116.0";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
 
 /** The SQL returns at most this many a call; a run stops after this many calls. */
 const ROUNDS = 20;
