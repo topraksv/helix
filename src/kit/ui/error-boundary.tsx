@@ -1,4 +1,4 @@
-/** Catches a render throw so the tree is not left blank; retry remounts. Render inside ThemeContext so the fallback is themed. */
+/** Catches a render throw so the tree is not left blank; retry remounts. Inside ThemeContext, so the fallback is themed. */
 
 import React from "react";
 import { View } from "react-native";
@@ -21,26 +21,23 @@ function ErrorFallback({ onReset }: { onReset: () => void }) {
   );
 }
 
-interface State {
-  hasError: boolean;
-}
+type State = { hasError: boolean };
 
 export class ErrorBoundary extends React.Component<{ children: React.ReactNode }, State> {
-  state: State = { hasError: false };
+  override state: State = { hasError: false };
 
   static getDerivedStateFromError(): State {
     return { hasError: true };
   }
 
-  componentDidCatch(error: unknown, info: { componentStack?: string }) {
-    // The single render-crash boundary. Production persists only the logger's
-    // redacted category; raw error/stack remains development-only.
-    devError("error-boundary", error, info?.componentStack);
+  override componentDidCatch(error: unknown, info: { componentStack?: string }) {
+    // The one render-crash boundary: production keeps the logger's redacted category, the raw stack stays in development.
+    devError("error-boundary", error, info.componentStack);
   }
 
   private reset = () => this.setState({ hasError: false });
 
-  render() {
+  override render() {
     return this.state.hasError ? <ErrorFallback onReset={this.reset} /> : this.props.children;
   }
 }
