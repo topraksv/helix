@@ -30,12 +30,8 @@ vi.mock("../../src/kit/services/kv", () => ({
   },
 }));
 
-const { pendingDiagnostics, recordDiagnostic, resetDiagnosticUploads, uploadDiagnostics } = await import(
-  "../../src/services/diagnostics"
-);
-type DiagnosticUpload = Parameters<
-  Parameters<typeof uploadDiagnostics>[0]["upload"]
->[0][number];
+const { pendingDiagnostics, recordDiagnostic, resetDiagnosticUploads, uploadDiagnostics } = await import("../../src/services/diagnostics");
+type DiagnosticUpload = Parameters<Parameters<typeof uploadDiagnostics>[0]["upload"]>[0][number];
 const EVENTS_KEY = "helix.diagnostic_events.v1";
 const UPLOADED_KEY = "helix.diagnostic_events.uploaded.v1";
 
@@ -47,68 +43,62 @@ function observeNextSet(): Promise<{ key: string; value: string }> {
 }
 
 async function flushMicrotasks(): Promise<void> {
-  await Promise.resolve();
-  await Promise.resolve();
-  await Promise.resolve();
+  for (let i = 0; i < 3; i += 1) await Promise.resolve();
 }
 
-function port(rows: DiagnosticUpload[][], fail = false) {
-  return {
-    async upload(batch: DiagnosticUpload[]) {
-      if (fail) throw new Error("network");
-      rows.push(batch);
-    },
-  };
-}
+const port = (rows: DiagnosticUpload[][], fail = false) => ({
+  upload: async (batch: DiagnosticUpload[]) => { if (fail) throw new Error("network"); rows.push(batch); },
+});
 
+const [AUG1, AUG2] = ["2026-08-01T00:00:00.000Z", "2026-08-02T00:00:00.000Z"];
 beforeEach(() => store.clear());
 
 describe("pendingDiagnostics", () => {
   it("returns everything when nothing has been uploaded", () => {
-    const events = [event("2026-08-01T00:00:00.000Z"), event("2026-08-02T00:00:00.000Z")];
+    const events = [event(AUG1), event(AUG2)];
     expect(pendingDiagnostics(events, null)).toHaveLength(2);
   });
 
   it("returns only what happened after the watermark", () => {
     const events = [
-      event("2026-08-01T00:00:00.000Z"),
-      event("2026-08-02T00:00:00.000Z"),
+      event(AUG1),
+      event(AUG2),
       event("2026-08-03T00:00:00.000Z"),
     ];
-    expect(pendingDiagnostics(events, "2026-08-02T00:00:00.000Z").map((e) => e.at))
+    expect(pendingDiagnostics(events, AUG2).map((e) => e.at))
       .toEqual(["2026-08-03T00:00:00.000Z"]);
   });
 
   it("treats an event recorded at the watermark as already sent", () => {
     // The watermark IS the last uploaded instant, so `>` rather than `>=` is
     // what keeps the boundary event from being sent a second time.
-    const events = [event("2026-08-02T00:00:00.000Z")];
-    expect(pendingDiagnostics(events, "2026-08-02T00:00:00.000Z")).toEqual([]);
+    const events = [event(AUG2)];
+    expect(pendingDiagnostics(events, AUG2)).toEqual([]);
   });
 });
 
 describe("uploadDiagnostics", () => {
   it("sends the ring and stamps every row with the caller's identity", async () => {
-    store.set(EVENTS_KEY, JSON.stringify([event("2026-08-01T00:00:00.000Z"), event("2026-08-02T00:00:00.000Z")]));
+    store.set(EVENTS_KEY, JSON.stringify([event(AUG1), event(AUG2)]));
     const batches: DiagnosticUpload[][] = [];
     const count = await uploadDiagnostics(port(batches), "user-1", "ios", "1.0.0");
     expect(count).toBe(2);
     const row = { scope: "sync.push", severity: "error", code: "network", platform: "ios", app_version: "1.0.0", error_name: null, fingerprint: null, frames: null };
     expect(batches[0]).toEqual([
-      { user_id: "user-1", occurred_at: "2026-08-01T00:00:00.000Z", ...row },
-      { user_id: "user-1", occurred_at: "2026-08-02T00:00:00.000Z", ...row },
+      { user_id: "user-1", occurred_at: AUG1, ...row },
+      { user_id: "user-1", occurred_at: AUG2, ...row },
     ]);
   });
 
   it("leaves the device's own ring intact", async () => {
-    const ring = JSON.stringify([event("2026-08-01T00:00:00.000Z")]);
+    const ring = JSON.stringify([event(AUG1)]);
     store.set(EVENTS_KEY, ring);
     await uploadDiagnostics(port([]), "user-1", "web", "1.0.0");
     expect(store.get(EVENTS_KEY), "the offline record survives its own upload").toBe(ring);
   });
 
   it("does not send the same incident twice", async () => {
-    store.set(EVENTS_KEY, JSON.stringify([event("2026-08-01T00:00:00.000Z")]));
+    store.set(EVENTS_KEY, JSON.stringify([event(AUG1)]));
     const batches: DiagnosticUpload[][] = [];
     expect(await uploadDiagnostics(port(batches), "user-1", "web", "1.0.0")).toBe(1);
     expect(await uploadDiagnostics(port(batches), "user-1", "web", "1.0.0")).toBe(0);
@@ -116,7 +106,7 @@ describe("uploadDiagnostics", () => {
   });
 
   it("does not advance the watermark when the upload fails", async () => {
-    store.set(EVENTS_KEY, JSON.stringify([event("2026-08-01T00:00:00.000Z")]));
+    store.set(EVENTS_KEY, JSON.stringify([event(AUG1)]));
     expect(await uploadDiagnostics(port([], true), "user-1", "web", "1.0.0")).toBe(0);
     expect(store.get(UPLOADED_KEY)).toBeUndefined();
     // And the next attempt still has it to send.
@@ -125,7 +115,7 @@ describe("uploadDiagnostics", () => {
   });
 
   it("records no diagnostic of its own when it fails", async () => {
-    store.set(EVENTS_KEY, JSON.stringify([event("2026-08-01T00:00:00.000Z")]));
+    store.set(EVENTS_KEY, JSON.stringify([event(AUG1)]));
     const before = store.get(EVENTS_KEY);
     await uploadDiagnostics(port([], true), "user-1", "web", "1.0.0");
     // A diagnostic write is a microtask-only chain. Drain that queue without a
@@ -136,7 +126,7 @@ describe("uploadDiagnostics", () => {
 
   it("sends the valid incidents of a ring holding entries no build could have written", async () => {
     const ok = event("2026-08-03T00:00:00.000Z");
-    const edge = { ...event("2026-08-01T00:00:00.000Z"), severity: "warning", code: "auth", name: "N".repeat(40), fingerprint: "f".repeat(120), frames: "x".repeat(600) };
+    const edge = { ...event(AUG1), severity: "warning", code: "auth", name: "N".repeat(40), fingerprint: "f".repeat(120), frames: "x".repeat(600) };
     const bad = [{ at: 1 }, { scope: null }, { severity: "info" }, { code: "boom" }, { code: undefined }, { name: 4 }, { name: "N".repeat(41) }, { fingerprint: "f".repeat(121) }, { frames: "x".repeat(601) }];
     store.set(EVENTS_KEY, JSON.stringify([null, 7, ...bad.map((field) => ({ ...ok, ...field })), edge, ok]));
     const batches: DiagnosticUpload[][] = [];
@@ -153,6 +143,14 @@ describe("uploadDiagnostics", () => {
       await recorded;
     }
     expect(JSON.parse(store.get(EVENTS_KEY)!).map((entry: { scope: string }) => entry.scope)).toEqual(Array.from({ length: 12 }, (_, i) => `s${i + 1}`));
+    // A ring that is no list starts over; a refused write stops no later one.
+    store.set(EVENTS_KEY, "{}");
+    const refused = new Promise<void>((resolve) => { nextSetObserver = () => { resolve(); throw new Error("full"); }; });
+    recordDiagnostic("refused", "warning", "x");
+    await refused;
+    const recorded = observeNextSet();
+    recordDiagnostic("kept", "warning", "x");
+    expect(JSON.parse((await recorded).value).map((entry: { scope: string }) => entry.scope)).toEqual(["refused", "kept"]);
   });
 
   it("survives a corrupt ring without throwing into the sync that called it", async () => {
@@ -161,9 +159,9 @@ describe("uploadDiagnostics", () => {
   });
 
   it("starts a fresh history for a new account", async () => {
-    store.set(EVENTS_KEY, JSON.stringify([event("2026-08-01T00:00:00.000Z")]));
+    store.set(EVENTS_KEY, JSON.stringify([event(AUG1)]));
     await uploadDiagnostics(port([]), "user-1", "web", "1.0.0");
-    expect(store.get(UPLOADED_KEY)).toBe("2026-08-01T00:00:00.000Z");
+    expect(store.get(UPLOADED_KEY)).toBe(AUG1);
     await resetDiagnosticUploads();
     expect(store.get(UPLOADED_KEY)).toBeUndefined();
   });
@@ -174,14 +172,9 @@ describe("uploadDiagnostics", () => {
     expect((await recorded).key).toBe(EVENTS_KEY);
     const batches: DiagnosticUpload[][] = [];
     expect(await uploadDiagnostics(port(batches), "user-1", "android", "1.2.3")).toBe(1);
-    const row = batches[0]![0]!;
-    expect(row.scope).toBe("sync.push");
-    expect(row.code).toBe("network");
-    expect(row.platform).toBe("android");
     // The message survives only as its letter runs, which is what makes one
     // network failure tellable from another. `Error` is the constructor name.
-    expect(row.error_name).toBe("Error");
-    expect(row.fingerprint).toBe("fetch failed offline");
+    expect(batches[0]![0]).toMatchObject({ scope: "sync.push", code: "network", platform: "android", error_name: "Error", fingerprint: "fetch failed offline" });
   });
 });
 
@@ -189,9 +182,7 @@ describe("uploadDiagnostics", () => {
 describe("uploadDiagnostics across a schema change", () => {
   it("uploads a ring recorded before the error fields existed", async () => {
     // Four keys, no name, no fingerprint, no frames: dropping it would lose the incidents that explain the upgrade.
-    store.set(EVENTS_KEY, JSON.stringify([
-      { at: "2026-08-01T00:00:00.000Z", scope: "sync.push", severity: "error", code: "network" },
-    ]));
+    store.set(EVENTS_KEY, JSON.stringify([{ at: AUG1, scope: "sync.push", severity: "error", code: "network" }]));
     const batches: DiagnosticUpload[][] = [];
 
     expect(await uploadDiagnostics(port(batches), "user-1", "ios", "1.0.0")).toBe(1);

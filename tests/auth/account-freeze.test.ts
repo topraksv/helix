@@ -31,12 +31,7 @@ describe("account freeze lifecycle", () => {
 
   it("rolls the flag back when the push fails", async () => {
     const { deps, frozenWrites } = effects({ syncNow: vi.fn(async () => false) });
-    await expect(performAccountFreeze(deps)).resolves.toEqual({
-      status: "failed",
-      reason: "sync",
-      message: null,
-      rolledBack: true,
-    });
+    await expect(performAccountFreeze(deps)).resolves.toEqual({ status: "failed", reason: "sync", message: null, rolledBack: true });
     expect(frozenWrites).toEqual([true, false]);
     expect(deps.signOut).not.toHaveBeenCalled();
     // The rolled-back flag reaches the server only through the next push.
@@ -53,24 +48,19 @@ describe("account freeze lifecycle", () => {
 
   it("restores the account when the sign-out itself reports an error", async () => {
     const { deps, frozenWrites } = effects({ signOut: vi.fn(async () => "oturum süresi doldu") });
-    await expect(performAccountFreeze(deps)).resolves.toEqual({
-      status: "failed",
-      reason: "sign-out",
-      message: "oturum süresi doldu",
-      rolledBack: true,
-    });
+    await expect(performAccountFreeze(deps)).resolves.toEqual({ status: "failed", reason: "sign-out", message: "oturum süresi doldu", rolledBack: true });
     expect(frozenWrites).toEqual([true, false]);
   });
 
   // A rejection, not a returned error, must still roll the flag back.
   it.each([
-    ["network interruption during the push", { syncNow: vi.fn(async () => Promise.reject(new Error("network down"))) }],
-    ["an unreadable outbox", { pendingOutboxCount: vi.fn(async () => Promise.reject(new Error("db gone"))) }],
-    ["a thrown sign-out", { signOut: vi.fn(async () => Promise.reject(new Error("timeout"))) }],
+    ["network interruption during the push", { syncNow: vi.fn(async () => Promise.reject(new Error("timeout"))) }],
+    ["an unreadable outbox", { pendingOutboxCount: vi.fn(async () => Promise.reject(new Error("timeout"))) }],
+    ["a thrown sign-out", { signOut: vi.fn(async () => Promise.reject("timeout")) }],
   ])("never leaves the account frozen after %s", async (_label, override) => {
     const { deps, frozenWrites } = effects(override as Partial<AccountFreezeEffects>);
     const outcome = await performAccountFreeze(deps);
-    expect(outcome).toMatchObject({ status: "failed", reason: "unexpected", rolledBack: true });
+    expect(outcome).toMatchObject({ status: "failed", reason: "unexpected", message: "timeout", rolledBack: true });
     expect(frozenWrites).toEqual([true, false]);
   });
 
@@ -79,12 +69,7 @@ describe("account freeze lifecycle", () => {
       if (!frozen) throw new Error("storage unavailable");
     });
     const { deps } = effects({ setFrozen, syncNow: vi.fn(async () => false) });
-    await expect(performAccountFreeze(deps)).resolves.toEqual({
-      status: "failed",
-      reason: "sync",
-      message: null,
-      rolledBack: false,
-    });
+    await expect(performAccountFreeze(deps)).resolves.toEqual({ status: "failed", reason: "sync", message: null, rolledBack: false });
   });
 
   it("fails closed when the very first write is refused", async () => {

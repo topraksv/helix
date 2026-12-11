@@ -127,6 +127,7 @@ let cacheRequest = 0;
 const useFxCacheVersion = create<{ version: number }>(() => ({ version: 0 }));
 
 /** Subscribe a component to rate-cache updates (re-renders when rates load). */
+/* v8 ignore next 3 -- React's binding, as src/data/hooks.ts: what it reads is the cache version, gated here */
 export function useFxRates(): number {
   return useFxCacheVersion((s) => s.version);
 }

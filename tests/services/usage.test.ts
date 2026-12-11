@@ -11,6 +11,9 @@ vi.mock("../../src/kit/services/kv", () => ({
 }));
 
 const { pendingUsage, recordScreenView, reportUsage } = await import("../../src/services/usage");
+const KEY = "helix.usage_counters.v1";
+const DAY = new Date(2026, 8, 20);
+const ONE_TAB = [{ day: "2026-09-20", screen: "tabs", count: 1 }];
 
 /** `recordScreenView` never awaits its caller, so a test has to. */
 const settle = async () => {
@@ -40,40 +43,48 @@ describe("counting", () => {
   });
 
   it("survives a corrupt store rather than losing the app", async () => {
-    store.set("helix.usage_counters.v1", "{not json");
-    recordScreenView("tabs", new Date(2026, 8, 20));
+    store.set(KEY, "{not json");
+    recordScreenView("tabs", DAY);
     await settle();
-    expect(await pendingUsage()).toEqual([{ day: "2026-09-20", screen: "tabs", count: 1 }]);
+    expect(await pendingUsage()).toEqual(ONE_TAB);
+  });
+
+  it("loses only what the store refuses, or what went meanwhile, and throws at no screen", async () => {
+    const { kv } = await import("../../src/kit/services/kv");
+    vi.mocked(kv.set).mockRejectedValueOnce(new Error("full"));
+    recordScreenView("tabs", DAY);
+    recordScreenView("tabs", DAY);
+    await settle();
+    expect(await pendingUsage()).toEqual(ONE_TAB);
+    vi.mocked(kv.set).mockRejectedValueOnce(new Error("full"));
+    await reportUsage({ record: async () => void store.clear() });
+    expect(store.size).toBe(0);
   });
 });
 
 describe("what storage may hand back", () => {
   it("ignores an entry whose count is not a positive whole number", async () => {
-    store.set(
-      "helix.usage_counters.v1",
-      JSON.stringify({ "2026-09-20|a": 2, "2026-09-20|b": "3", "2026-09-20|c": 0, "2026-09-20|d": -1, "2026-09-20|e": 1.5 }),
-    );
+    store.set(KEY, JSON.stringify({ "2026-09-20|a": 2, "2026-09-20|b": "3", "2026-09-20|c": 0, "2026-09-20|d": -1, "2026-09-20|e": 1.5 }));
     expect(await pendingUsage()).toEqual([{ day: "2026-09-20", screen: "a", count: 2 }]);
   });
 
   it("writes back only the entries it accepted", async () => {
-    store.set("helix.usage_counters.v1", JSON.stringify({ "2026-09-20|b": "3", "2026-09-20|c": 0, "2026-09-20|e": 1.5 }));
-    recordScreenView("a", new Date(2026, 8, 20));
+    store.set(KEY, JSON.stringify({ "2026-09-20|b": "3", "2026-09-20|c": 0, "2026-09-20|e": 1.5 }));
+    recordScreenView("a", DAY);
     await settle();
-    expect(JSON.parse(store.get("helix.usage_counters.v1")!)).toEqual({ "2026-09-20|a": 1 });
+    expect(JSON.parse(store.get(KEY)!)).toEqual({ "2026-09-20|a": 1 });
   });
 
   it("ignores a store that is not an object at all", async () => {
-    store.set("helix.usage_counters.v1", JSON.stringify(42));
+    store.set(KEY, JSON.stringify(42));
     expect(await pendingUsage()).toEqual([]);
   });
 
   it("stops accepting new screens once the store is full, and keeps counting the ones it has", async () => {
-    const at = new Date(2026, 8, 20);
     const full = Object.fromEntries(Array.from({ length: 200 }, (_, i) => [`2026-09-20|s${i}`, 1]));
-    store.set("helix.usage_counters.v1", JSON.stringify(full));
-    recordScreenView("s0", at);
-    recordScreenView("brand-new", at);
+    store.set(KEY, JSON.stringify(full));
+    recordScreenView("s0", DAY);
+    recordScreenView("brand-new", DAY);
     await settle();
     const pending = await pendingUsage();
     expect(pending.find((delta) => delta.screen === "s0")?.count).toBe(2);
@@ -94,26 +105,22 @@ describe("reporting", () => {
       }),
     };
     await reportUsage(port);
-    expect(port.record).toHaveBeenCalledWith([{ day: "2026-09-20", screen: "tabs", count: 1 }]);
-    expect(await pendingUsage()).toEqual([{ day: "2026-09-20", screen: "tabs", count: 1 }]);
+    expect(port.record).toHaveBeenCalledWith(ONE_TAB);
+    expect(await pendingUsage()).toEqual(ONE_TAB);
   });
 
   it("forgets a fully reported entry instead of keeping it at zero", async () => {
-    recordScreenView("tabs", new Date(2026, 8, 20));
+    recordScreenView("tabs", DAY);
     await settle();
     await reportUsage({ record: async () => {} });
-    expect(store.get("helix.usage_counters.v1")).toBe("{}");
+    expect(store.get(KEY)).toBe("{}");
   });
 
   it("keeps everything when the upload fails, and sends it again next time", async () => {
-    recordScreenView("tabs", new Date(2026, 8, 20));
+    recordScreenView("tabs", DAY);
     await settle();
-    await reportUsage({
-      record: async () => {
-        throw new Error("offline");
-      },
-    });
-    expect(await pendingUsage()).toEqual([{ day: "2026-09-20", screen: "tabs", count: 1 }]);
+    await reportUsage({ record: async () => { throw new Error("offline"); } });
+    expect(await pendingUsage()).toEqual(ONE_TAB);
   });
 
   it("says nothing when there is nothing to say", async () => {

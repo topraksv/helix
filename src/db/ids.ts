@@ -7,11 +7,7 @@
  *   same primary key instead of creating sync duplicates.
  */
 
-import { uuidv7 } from "uuidv7";
-
-export function newId(): string {
-  return uuidv7();
-}
+export { uuidv7 as newId } from "uuidv7";
 
 export { deterministicId } from "../kit/db/ids";
 

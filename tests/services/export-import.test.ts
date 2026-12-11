@@ -34,16 +34,10 @@ vi.mock("../../src/kit/db/mutations", () => ({
   fromDbShape: (_table: string, row: Record<string, unknown>) => row,
   writeRowBatchesAtomically: dependencies.writeRowBatchesAtomically,
 }));
-// A real SHA-256 deterministicId, so deterministic fixture ids round-trip through the remap.
-vi.mock("../../src/db/ids", () => ({
-  deterministicId: async (naturalKey: string) => {
-    const hex = createHash("sha256").update(naturalKey).digest("hex");
-    const nibbles = hex.slice(0, 32).split("");
-    nibbles[12] = "8";
-    nibbles[16] = "8";
-    const s = nibbles.join("");
-    return `${s.slice(0, 8)}-${s.slice(8, 12)}-${s.slice(12, 16)}-${s.slice(16, 20)}-${s.slice(20, 32)}`;
-  },
+// The real deterministicId over SHA-256, so deterministic fixture ids round-trip through the remap.
+vi.mock("expo-crypto", () => ({ CryptoDigestAlgorithm: {}, digestStringAsync: async (_: string, key: string) => createHash("sha256").update(key).digest("hex") }));
+vi.mock("../../src/db/ids", async () => ({
+  deterministicId: (await import("../../src/kit/db/ids")).deterministicId,
   naturalKeys: new Proxy({}, {
     get: (_target, property) => (...parts: unknown[]) => `${String(property)}|${parts.join("|")}`,
   }),
@@ -128,6 +122,7 @@ describe("backup import result counts", () => {
       },
     }, {
       onProgress: (completed, total) => progress.push([completed, total]),
+      signal: new AbortController().signal,
     });
 
     expect(result).toEqual({ imported: 1, skipped: 1 });
