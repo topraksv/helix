@@ -28,8 +28,7 @@ const LIMIT = CALCULATOR.limitMinor / 100;
 
 const isOp = (key: CalcKey): key is CalcOp => key === "+" || key === "-" || key === "×" || key === "÷";
 const numberOf = (typed: string) => Number(typed.replace(",", ".")) || 0;
-// `current` is empty only after an operator, which set the accumulator.
-const operandOf = (state: Calc) => (state.current !== "" ? numberOf(state.current) : state.accumulator!);
+const operandOf = (state: Calc) => (state.current !== "" ? numberOf(state.current) : Number(state.accumulator));
 // Floating point's tail (0,1 + 0,2) is cut where the display would cut it.
 const settle = (value: number) => Number(value.toFixed(DECIMALS));
 
@@ -103,7 +102,7 @@ export function formatNumber(value: number): string {
 
 /** The main line: the whole part grouped, the decimals as typed. */
 export function shownOf(state: Calc): string {
-  if (state.current === "") return formatNumber(state.accumulator!);
+  if (state.current === "") return formatNumber(Number(state.accumulator));
   const [whole = "", decimals] = state.current.split(",");
   const grouped = groupThousands(whole);
   return decimals == null ? grouped : `${grouped},${decimals}`;
