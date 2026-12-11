@@ -67,6 +67,7 @@
     "vitest": "5.1.2"
   },
   "scripts": {
+    "postinstall": "node scripts/patch-dependencies.mjs",
     "start": "expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",
@@ -103,6 +104,7 @@
     "web:preview": "npm run web:export && node scripts/serve-web-export.mjs dist 4598"
   },
   "private": true,
+  "sqliteFolder": "expo-sqlite",
   "overrides": {
     "node-forge": "1.4.4",
     "qs": "6.16.1",
