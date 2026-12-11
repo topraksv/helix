@@ -28,7 +28,8 @@ const LIMIT = CALCULATOR.limitMinor / 100;
 
 const isOp = (key: CalcKey): key is CalcOp => key === "+" || key === "-" || key === "×" || key === "÷";
 const numberOf = (typed: string) => Number(typed.replace(",", ".")) || 0;
-const operandOf = (state: Calc) => (state.current !== "" ? numberOf(state.current) : (state.accumulator ?? 0));
+// `current` is empty only after an operator, which set the accumulator.
+const operandOf = (state: Calc) => (state.current !== "" ? numberOf(state.current) : state.accumulator!);
 // Floating point's tail (0,1 + 0,2) is cut where the display would cut it.
 const settle = (value: number) => Number(value.toFixed(DECIMALS));
 
@@ -90,12 +91,7 @@ export function previewOf(state: Calc): number | null {
 export function resultOf(state: Calc): number {
   if (state.error) return Number.NaN;
   const pending = state.op != null && state.accumulator != null && state.current !== "";
-  return pending ? (previewOf(state) ?? Number.NaN) : valueOf(state);
-}
-
-/** The display's number; NaN after an error, which nothing can use. */
-export function valueOf(state: Calc): number {
-  return state.error ? Number.NaN : operandOf(state);
+  return pending ? (previewOf(state) ?? Number.NaN) : operandOf(state);
 }
 
 const GROUPED = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: DECIMALS });
@@ -107,7 +103,7 @@ export function formatNumber(value: number): string {
 
 /** The main line: the whole part grouped, the decimals as typed. */
 export function shownOf(state: Calc): string {
-  if (state.current === "") return formatNumber(state.accumulator ?? 0);
+  if (state.current === "") return formatNumber(state.accumulator!);
   const [whole = "", decimals] = state.current.split(",");
   const grouped = groupThousands(whole);
   return decimals == null ? grouped : `${grouped},${decimals}`;

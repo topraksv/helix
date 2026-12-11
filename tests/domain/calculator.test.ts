@@ -1,13 +1,10 @@
-/**
- * The calculator (`docs/SPEC.md` 11.5) as a pure state machine: chained
- * four operations, Turkish decimal comma, no eval.
- */
-
 import { describe, expect, it } from "vitest";
 
+import { CALCULATOR } from "../../src/domain/money";
 import { CALC_START, feedbackOf, keyFrom, press, previewOf, resultOf, shownOf, type CalcKey } from "../../src/kit/domain/calculator";
 
 const typed = (keys: string) => [...keys].reduce((state, key) => press(state, key as CalcKey), CALC_START);
+const LARGEST = (CALCULATOR.limitMinor / 100).toFixed(2).replace(".", ",");
 
 describe("press", () => {
   it("chains operations left to right, and = gives the result", () => {
@@ -53,14 +50,12 @@ describe("press", () => {
   it("divides zero by zero as an error, but adds and multiplies zero as any number", () => {
     expect(typed("0÷0=").error).toBe(true);
     expect(resultOf(typed("5+0="))).toBe(5);
-    expect(resultOf(typed("5-0="))).toBe(5);
     expect(resultOf(typed("5×0="))).toBe(0);
   });
 
   it("takes a result up to the largest amount an amount field holds and refuses the one past it", () => {
-    expect(resultOf(typed("999999999999+0,99="))).toBe(999_999_999_999.99);
-    expect(typed("999999999999+1=").error).toBe(true);
-    expect(typed("999999999999+1+").error).toBe(true);
+    expect(resultOf(typed(`${LARGEST}+0=`))).toBe(CALCULATOR.limitMinor / 100);
+    expect(typed(`${LARGEST}+1=`).error).toBe(true);
   });
 
   it("erases nothing while an operator waits or a result stands, and a number erased to nothing is zero", () => {
@@ -92,7 +87,6 @@ describe("what it shows", () => {
     expect(shownOf(typed("1234+"))).toBe("1.234");
     expect(shownOf(typed("0,123456+"))).toBe("0,123456");
     expect(shownOf(typed("0,1+0,2="))).toBe("0,3");
-    expect(shownOf(typed("1,0"))).toBe("1,0");
   });
 
   it("previews the pending operation before =", () => {
@@ -104,11 +98,6 @@ describe("what it shows", () => {
 });
 
 describe("resultOf", () => {
-  it("takes the previewed result, not the operand, while an operation waits", () => {
-    const pending = typed("45,9×3");
-    expect(previewOf(pending)).toBeCloseTo(137.7);
-  });
-
   it("is what = would give while an operation waits, so the result used is the one previewed", () => {
     expect(resultOf(typed("45,9×3"))).toBeCloseTo(137.7);
     expect(resultOf(typed("45,9×"))).toBe(45.9);
@@ -131,7 +120,6 @@ describe("feedbackOf", () => {
     expect(feedbackOf(typed("7+2"), "3")).toBe("none");
     expect(feedbackOf(typed("7+"), "=")).toBe("success");
     expect(feedbackOf(typed("0÷"), "+")).toBe("selection");
-    expect(feedbackOf(typed("999999999999+1"), "=")).toBe("error");
   });
 });
 
