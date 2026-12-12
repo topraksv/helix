@@ -574,7 +574,7 @@ function useTransactionForm({ existing, refundOf, investmentRefund }: { existing
   // stored rate without the row having moved. A day the rate cache does not
   // reach keeps the stored rate rather than leaving the edit with none.
   const placedOn = entry.dateMode === "day" ? entry.dateStr : entry.monthKey;
-  const yearCategories = useYearCategories(Number(placedOn.slice(0, 4)) || yearOf(today), entry.categoryId);
+  const yearCategories = useYearCategories(yearOf(placedOn) || yearOf(today), entry.categoryId);
   const [storedPlacement] = useState(placedOn);
   const keepsStoredRate = placedOn === storedPlacement || rate == null;
   const historicalRateTry = existing?.currency === entry.currency && entry.currency !== "TRY" && existing.fxRate && keepsStoredRate ? Number(existing.fxRate) : null;

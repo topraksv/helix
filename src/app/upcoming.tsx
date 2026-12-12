@@ -17,7 +17,7 @@ import {
   useUserId,
 } from "../data/hooks";
 import { combineLiveStates } from "../data/live-state";
-import { monthKeyOf, todayISO } from "../domain/calendar";
+import { dayOf, monthKeyOf, todayISO } from "../domain/calendar";
 import { buildUpcomingTimeline, type UpcomingTimelineItem } from "../domain/upcoming";
 import { formatMinorCompact } from "../domain/money";
 import { hasUnknownAmount, isVariableSubscriptionOccurrence } from "../domain/subscriptions";
@@ -174,7 +174,7 @@ export default function UpcomingScreen() {
                     }}
                   >
                     <Text style={[type.label, { color: item.status === "late" ? palette.errorText : palette.textStrong, fontFamily: font.semibold }]}>
-                      {Number(item.date.slice(8, 10))}
+                      {dayOf(item.date)}
                     </Text>
                     <Eyebrow>{shortMonthLabel(monthKeyOf(item.date))}</Eyebrow>
                   </View>

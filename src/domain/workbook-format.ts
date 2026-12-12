@@ -9,7 +9,7 @@
 import { deneutralizeFormula, neutralizeFormula } from "./workbook-format-guard";
 import { normalizedMonthlyLoadMinor } from "./analytics";
 import { groupBy } from "./card-statements";
-import { addMonthsToKey, isISODate, type ISODate, type MonthKey } from "./calendar";
+import { addMonthsToKey, isISODate, type ISODate, type MonthKey, monthOf, yearOf } from "./calendar";
 import type { InvestmentAssetType, InvestmentOperationKind } from "./investments";
 import { installmentShareRange, isSupportedMinorAmount, readTRAmount, type Minor } from "./money";
 import { tr } from "../i18n/tr";
@@ -253,8 +253,8 @@ function instalmentNote(instalments: readonly LedgerInstalment[]): string {
 export function buildLedgerGrids(totals: readonly LedgerTotal[], instalments: readonly LedgerInstalment[] = []): [year: number, grid: string[][], notes: LedgerNote[]][] {
   const byYear = new Map<number, { months: Set<string>; items: Map<string, Map<string, number>> }>();
   for (const total of totals) {
-    const year = Number(total.month.slice(0, 4));
-    const index = Number(total.month.slice(5, 7));
+    const year = yearOf(total.month);
+    const index = monthOf(total.month);
     if (!Number.isInteger(year) || !(index >= 1 && index <= 12)) continue;
     const bucket = byYear.get(year) ?? { months: new Set<string>(), items: new Map<string, Map<string, number>>() };
     bucket.months.add(total.month);
@@ -266,7 +266,7 @@ export function buildLedgerGrids(totals: readonly LedgerTotal[], instalments: re
     byYear.set(year, bucket);
   }
   const noted = groupBy(
-    wholePlans(instalments, (item, month) => byYear.get(Number(month.slice(0, 4)))?.items.get(item)?.get(month)),
+    wholePlans(instalments, (item, month) => byYear.get(yearOf(month))?.items.get(item)?.get(month)),
     (row) => `${row.month}|${row.item}`,
   );
   return [...byYear.entries()]
@@ -279,7 +279,7 @@ export function buildLedgerGrids(totals: readonly LedgerTotal[], instalments: re
         // months, so a label there would become an extra item column.
         ["", ...items.map(neutralizeFormula)],
         ...months.map((month) => [
-          `${tr.months[Number(month.slice(5, 7)) - 1] ?? month} ${year}`,
+          `${tr.months[monthOf(month) - 1] ?? month} ${year}`,
           ...items.map((item) => {
             const value = bucket.items.get(item)?.get(month);
             return value == null ? "" : writeMoney(value);

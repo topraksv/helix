@@ -213,12 +213,7 @@ describe("pending rows in table cells (display-only)", async () => {
     adjustments: [],
     today: "2026-07-10" as const,
   };
-  const pendingTx = {
-    id: "t1", type: "expense" as const, amountTryMinor: 50_00, effectiveDate: "2026-08-05",
-    status: "pending" as const, categoryId: "cat", paymentSourceId: null, personIsSelf: true,
-    categoryKind: "expense" as const,
-    installmentPlanId: null, subscriptionId: null, isAggregate: false,
-  };
+  const pendingTx = tx({ id: "t1", type: "expense", amountTryMinor: 50_00, effectiveDate: "2026-08-05", status: "pending", categoryId: "cat", categoryKind: "expense" });
 
   it("keeps balances realized-only but surfaces pending in byCategory when asked", () => {
     const withFlag = buildLedger({ ...base, transactions: [pendingTx], includePendingInCells: true });
@@ -253,12 +248,8 @@ describe("a month's total and its breakdown come from one set of rows", async ()
     today: "2026-07-25" as const,
     includePendingInCells: true,
   };
-  const planned = (id: string, date: string, amountTryMinor: number, type: "income" | "expense" | "transfer", categoryId: string | null = "cat") => ({
-    id, type, amountTryMinor, effectiveDate: date, status: "pending" as const,
-    categoryId, paymentSourceId: null, personIsSelf: true,
-    categoryKind: type === "income" ? ("income" as const) : ("expense" as const),
-    installmentPlanId: null, subscriptionId: null, isAggregate: false,
-  });
+  const planned = (id: string, date: string, amountTryMinor: number, type: "income" | "expense" | "transfer", categoryId: string | null = "cat") =>
+    tx({ id, type, amountTryMinor, effectiveDate: date, status: "pending", categoryId, categoryKind: type === "income" ? "income" : "expense" });
 
   it("reports a future month's planned expense instead of three zeros", () => {
     const ledger = buildLedger({ ...base, transactions: [planned("t1", "2026-08-05", 50_00, "expense")] });
@@ -352,28 +343,25 @@ describe("a month's total and its breakdown come from one set of rows", async ()
 
 describe("resolveLedgerAnchor (prior-year history)", async () => {
   const { resolveLedgerAnchor } = await import("../../src/domain/balance");
-  const tx = (id: string, date: string, amt: number, type: "income" | "expense" = "expense") => ({
-    id, type, amountTryMinor: amt, effectiveDate: date, status: "realized" as const,
-    categoryId: "c", categoryKind: type, paymentSourceId: null, personIsSelf: true,
-    installmentPlanId: null, subscriptionId: null, isAggregate: false,
-  });
+  const anchorTx = (id: string, date: string, amt: number, type: "income" | "expense" = "expense") =>
+    tx({ id, type, amountTryMinor: amt, effectiveDate: date, categoryId: "c", categoryKind: type });
 
   it("returns configured values when no earlier data exists", () => {
-    const r = resolveLedgerAnchor("2026-01", 100_00, [tx("a", "2026-03-01", 10_00)], [], "2026-07-01");
+    const r = resolveLedgerAnchor("2026-01", 100_00, [anchorTx("a", "2026-03-01", 10_00)], [], "2026-07-01");
     expect(r.startMonth).toBe("2026-01");
     expect(r.openingBalanceMinor).toBe(100_00);
   });
 
   it("extends the start back and back-computes the opening for prior-year data", () => {
     // Configured start 2026-01 with opening 100_00; a 2025-11 expense of 30_00.
-    const r = resolveLedgerAnchor("2026-01", 100_00, [tx("a", "2025-11-15", 30_00)], [], "2026-07-01");
+    const r = resolveLedgerAnchor("2026-01", 100_00, [anchorTx("a", "2025-11-15", 30_00)], [], "2026-07-01");
     expect(r.startMonth).toBe("2025-11");
     // opening(2026-01) must stay 100_00 → opening(2025-11) = 100_00 + 30_00 = 130_00
     expect(r.openingBalanceMinor).toBe(130_00);
   });
 
   it("income before the anchor lowers the back-computed opening", () => {
-    const r = resolveLedgerAnchor("2026-01", 100_00, [tx("a", "2025-12-01", 40_00, "income")], [], "2026-07-01");
+    const r = resolveLedgerAnchor("2026-01", 100_00, [anchorTx("a", "2025-12-01", 40_00, "income")], [], "2026-07-01");
     expect(r.startMonth).toBe("2025-12");
     expect(r.openingBalanceMinor).toBe(60_00); // 100_00 - 40_00
   });

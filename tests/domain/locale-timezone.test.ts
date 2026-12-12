@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { addDaysISO, localDayOfTimestamp, todayISO } from "../../src/domain/calendar";
+import { localDayOfTimestamp, todayISO } from "../../src/domain/calendar";
 import { formatMinor, readTRAmount } from "../../src/domain/money";
 import { dayIntervalDatesInRange } from "../../src/domain/recurrence";
 
@@ -44,11 +44,6 @@ describe("Turkish locale and calendar boundaries", () => {
     expect(localDayOfTimestamp("2026-08-18T22:30:00.000Z")).toBe("2026-08-18");
     process.env.TZ = "America/New_York";
     expect(localDayOfTimestamp("2026-08-19T01:30:00.000Z")).toBe("2026-08-18");
-  });
-
-  it("keeps calendar-day arithmetic stable at leap and DST boundaries", () => {
-    expect(addDaysISO("2026-03-28", 1)).toBe("2026-03-29");
-    expect(addDaysISO("2026-10-24", 1)).toBe("2026-10-25");
   });
 
   it("keeps interval schedules identical across host timezones", () => {

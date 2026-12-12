@@ -13,7 +13,7 @@ import { classifyRecordId } from "../domain/route-params";
 import { advanceDueDate, dueDateInMonth, nextDueAfter } from "../domain/recurrence";
 import { isValidCardCycle } from "../domain/card-statements";
 import { normalizedMonthlyLoadMinor } from "../domain/analytics";
-import { isMonthDay, type ISODate, monthKeyOf, todayISO, yearOf } from "../domain/calendar";
+import { dayOf, isMonthDay, type ISODate, monthKeyOf, todayISO, yearOf } from "../domain/calendar";
 import { formatMinorCompact, formatMinorInput } from "../domain/money";
 import { dateLabel, shortDateLabel, tr } from "../i18n/tr";
 import { scheduleSync } from "../sync/engine";
@@ -266,7 +266,7 @@ function useSubscriptionForm(existing: ExistingSubscription | undefined) {
   const { allowExit, confirmDiscard } = useDirtyExitGuard(useDraftDirty(JSON.stringify(draft), data.ready) && !busy);
 
   const { cycle, amountMode } = fields;
-  const billingDay = cycle === "yearly" && fields.yearlyRenewalDate ? Number(fields.yearlyRenewalDate.slice(8, 10)) : Number(fields.billingDayStr);
+  const billingDay = cycle === "yearly" && fields.yearlyRenewalDate ? dayOf(fields.yearlyRenewalDate) : Number(fields.billingDayStr);
   const intervalMonths = cycle === "monthly" ? 1 : cycle === "yearly" ? 12 : Number(fields.intervalStr);
   const scheduleValid = isMonthDay(billingDay) && Number.isInteger(intervalMonths) && intervalMonths >= 1;
   const personId = assignedPersonId(fields.personChoice, persons);
@@ -477,7 +477,7 @@ function SubscriptionScheduleCard({ form }: { form: SubscriptionFormModel }) {
             label={tr.subs.yearlyRenewalDate}
             value={fields.yearlyRenewalDate}
             min={todayISO()}
-            onChange={(date) => patch({ yearlyRenewalDate: date, billingDayStr: String(Number(date.slice(8, 10))) })}
+            onChange={(date) => patch({ yearlyRenewalDate: date, billingDayStr: String(dayOf(date)) })}
           />
           <FieldError message={form.scheduleErrors.renewal} />
         </FieldNote>

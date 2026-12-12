@@ -17,7 +17,7 @@ import type * as XLSXTypes from "xlsx";
 import { tr } from "../i18n/tr";
 import { UserFacingError } from "../kit/domain/user-error";
 import { clampToInputLimit } from "../domain/input";
-import { addMonthsToKey, type MonthKey, todayISO, yearOf } from "../domain/calendar";
+import { addMonthsToKey, type MonthKey, monthKeyOf, todayISO, yearOf } from "../domain/calendar";
 import { MAX_INSTALLMENT_COUNT } from "../domain/installments";
 import { isSupportedMinorAmount, roundHalfAwayFromZero, type Minor } from "../domain/money";
 import { readInvestmentSheet, readSubscriptionSheet, WORKBOOK_SHEETS, type InvestmentRecord, type RecordProblem, type SubscriptionRecord } from "../domain/workbook-format";
@@ -294,7 +294,7 @@ function balanceFormulaRoles(rows: RawCell[][], header: string[]): Map<number, 1
 /** "Ocak 2025" | "Oca 25" | "2025-01" | "01.2025" | Date → "2025-01" | null */
 export function parseMonthLabel(value: unknown): MonthKey | null {
   if (value instanceof Date && !Number.isNaN(value.getTime())) {
-    return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}`;
+    return monthKeyOf(todayISO(value));
   }
   const s = String(value ?? "").trim().toLocaleLowerCase("tr-TR");
   if (s === "") return null;

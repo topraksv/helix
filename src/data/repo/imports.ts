@@ -506,7 +506,7 @@ function recordPlanRows(planned: Awaited<ReturnType<typeof planRows>>, affectedY
     const rows = built.rows.filter((write) => write.table === "transactions");
     // A watched card's rows are never counted, so they do not move the re-anchor arithmetic.
     for (const row of built.isSelf ? rows : []) {
-      const month = String(row.row.effectiveDate).slice(0, 7) as MonthKey;
+      const month = monthKeyOf(String(row.row.effectiveDate));
       net.set(month, (net.get(month) ?? 0) - Number(row.row.amountTryMinor));
     }
     const [startYear, endYear] = [yearOf(built.spec.startMonth), yearOf(addMonthsToKey(built.spec.startMonth, built.spec.total - 1))];
@@ -658,7 +658,7 @@ async function planRows(input: {
     const open = new Set(openMonths(spec));
     // A plan the owner holds keeps its own row and instalments; the workbook adds the months it lacks.
     const rows = built.rows.filter((row) => row.table === "transactions"
-      ? open.has(String(row.row.effectiveDate).slice(0, 7)) && !adopted?.written.has(Number(row.row.installmentNo))
+      ? open.has(monthKeyOf(String(row.row.effectiveDate))) && !adopted?.written.has(Number(row.row.installmentNo))
       : !adopted);
     const linked = cycle ? await linkDueRowsToCardStatements(userId, sourceId, cycle, rows) : rows;
     return { rows: withinClosure(linked, workspace.closures.get(planId)), planId, spec, adopted: adopted != null, isSelf: owner.isSelf };

@@ -1,4 +1,4 @@
-import { todayISO } from "./calendar";
+import { monthKeyOf, todayISO } from "./calendar";
 import { buildInvestmentState, type InvestmentAssetType, type InvestmentOperationKind, type InvestmentState } from "./investments";
 
 interface ProfileProjectionInput {
@@ -78,5 +78,5 @@ export function projectInvestmentState(
  * would take the money out of the ledger and never put it in the wallet.
  */
 export function monthOnlyTransferDate(monthKey: string, walletStartedOn: string | null): string {
-  return walletStartedOn?.slice(0, 7) === monthKey ? walletStartedOn : `${monthKey}-01`;
+  return walletStartedOn != null && monthKeyOf(walletStartedOn) === monthKey ? walletStartedOn : `${monthKey}-01`;
 }

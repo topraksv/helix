@@ -16,6 +16,8 @@
  * figures adding up to something it no longer shows.
  */
 
+import { yearOf } from "./calendar";
+
 interface YearColumnCategory {
   id: string;
   isColumn: boolean;
@@ -117,7 +119,7 @@ export function categoriesForYear<T extends YearColumnCategory & { sortOrder: nu
   let maxYear = context.currentYear;
   for (const row of context.transactions) {
     if (row.deletedAt != null) continue;
-    const rowYear = Number(row.effectiveDate.slice(0, 4));
+    const rowYear = yearOf(row.effectiveDate);
     if (rowYear > maxYear) maxYear = rowYear;
     if (rowYear === year && row.categoryId && row.amountTryMinor !== 0) used.add(row.categoryId);
   }

@@ -9,7 +9,7 @@
  */
 
 import { groupBy, sameCard } from "./card-statements";
-import { addMonthsToKey, daysBetweenISO, isISODate, type ISODate, type MonthKey } from "./calendar";
+import { addMonthsToKey, daysBetweenISO, isISODate, type ISODate, type MonthKey, monthKeyOf } from "./calendar";
 import { conceptOf } from "./category-icons";
 import { planForSighting, type PlanSighting } from "./installments";
 import { foldForMatch, nameMentions } from "./logo-domain";
@@ -481,7 +481,7 @@ export function parseStatement(text: string, period: string): StatementParseResu
 export function periodFromDates(dates: readonly ISODate[]): string {
   if (dates.length === 0) return "unknown";
   const sorted = [...dates].sort();
-  return sorted[Math.floor(sorted.length / 2)]!.slice(0, 7);
+  return monthKeyOf(sorted[Math.floor(sorted.length / 2)]!);
 }
 
 /**
@@ -491,7 +491,7 @@ export function periodFromDates(dates: readonly ISODate[]): string {
  */
 export function billedMonthFromDates(dates: readonly ISODate[]): MonthKey | null {
   if (dates.length === 0) return null;
-  return [...dates].sort().at(-1)!.slice(0, 7) as MonthKey;
+  return monthKeyOf([...dates].sort().at(-1)!);
 }
 
 // ---------------------------------------------------------------------------
