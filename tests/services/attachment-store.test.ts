@@ -128,6 +128,10 @@ function installFakeIndexedDB(): {
    *  A browser signals that with a `DOMException`; `"untyped"` is the same
    *  condition reaching us from a runtime that has no such class. */
   closeConnection: (as?: "domexception" | "untyped") => void;
+  /** The browser's own `close` event, a refused open (no error given), an aborted write transaction. */
+  evict: () => void;
+  failOpen: () => void;
+  abortNextWrite: () => void;
   opens: () => number;
 } {
   const store = new Map<string, Blob>();
@@ -135,6 +139,8 @@ function installFakeIndexedDB(): {
   let failures = 0;
   let closed: "domexception" | "untyped" | null = null;
   let opens = 0;
+  let openFails = false;
+  let writeAborts = false;
   const takeFailure = () => (failures > 0 ? (failures -= 1, true) : false);
 
   const request = <T>(produce: () => T) => {
@@ -194,7 +200,9 @@ function installFakeIndexedDB(): {
         },
       };
       queueMicrotask(() => queueMicrotask(() => {
-        if (takeFailure()) {
+        const aborted = mode === "readwrite" && writeAborts;
+        if (aborted) writeAborts = false;
+        if (takeFailure() || aborted) {
           tx.error = new Error("AbortError");
           (tx.onerror as (() => void) | null)?.();
           return;
@@ -209,6 +217,11 @@ function installFakeIndexedDB(): {
       opens += 1;
       const req: Record<string, unknown> = { result: database, error: null, onsuccess: null, onerror: null, onupgradeneeded: null };
       queueMicrotask(() => {
+        if (openFails) {
+          openFails = false;
+          (req.onerror as (() => void) | null)?.();
+          return;
+        }
         if (name !== "helix-attachments") {
           req.error = new Error(`Unknown database ${name}`);
           (req.onerror as (() => void) | null)?.();
@@ -226,6 +239,9 @@ function installFakeIndexedDB(): {
     store,
     failNext: (times = 1) => { failures = times; },
     closeConnection: (as: "domexception" | "untyped" = "domexception") => { closed = as; },
+    evict: () => (database as { onclose?: () => void }).onclose?.(),
+    failOpen: () => { openFails = true; },
+    abortNextWrite: () => { writeAborts = true; },
     opens: () => opens,
   };
 }
@@ -523,11 +539,15 @@ describe("browser store specifics", () => {
   it("opens the document in a tab that cannot reach back", async () => {
     const store = await load();
     await store.writeAttachmentBytes(NAME, bytes(1));
+    vi.useFakeTimers();
     await store.openAttachment(NAME, PDF);
     expect(handed.opened).toHaveLength(1);
     expect(handed.opened[0]!.target).toBe("_blank");
     expect(handed.opened[0]!.features).toContain("noopener");
     expect(handed.opened[0]!.features).toContain("noreferrer");
+    vi.advanceTimersByTime(60_000);
+    expect(handed.revoked, "a minute to load, then the memory goes").toEqual([handed.opened[0]!.url]);
+    vi.useRealTimers();
   });
 
   /**
@@ -600,6 +620,22 @@ describe("browser store specifics", () => {
     webBoundary!.failNext(1);
     expect(await store.presentAttachments([NAME])).toEqual(new Set());
     expect(webBoundary!.opens()).toBe(opensBefore);
+  });
+
+  it("opens anew after a close it is told of or an open refused, and claims no aborted deletion", async () => {
+    const store = await load();
+    vi.stubGlobal("fetch", async () => new Response(new Blob([bytes(3) as BufferSource])));
+    await store.storeAttachmentBytes({ uri: "blob:picked" }, NAME);
+    expect(await store.readAttachmentBytes(NAME), "a pick with no File is read from its URL").toEqual(bytes(3));
+    vi.unstubAllGlobals();
+    const opensBefore = webBoundary!.opens();
+    webBoundary!.evict();
+    webBoundary!.failOpen();
+    await expect(store.openAttachment(NAME, PDF)).rejects.toThrow("Attachment storage is unavailable");
+    expect(await store.presentAttachments([NAME])).toEqual(new Set([NAME]));
+    expect(webBoundary!.opens()).toBe(opensBefore + 2);
+    webBoundary!.abortNextWrite();
+    expect(await store.pruneOrphanAttachmentFiles(new Set())).toBe(0);
   });
 
   /** No browser storage at all is a workspace that cannot hold documents. */

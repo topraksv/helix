@@ -882,6 +882,20 @@ describe("reading the books over the network", () => {
     withFetch(respond([], false));
     expect(await fetchMarketHistory("ALTIN", "week")).toBeNull();
   });
+
+  it("gives up on a source that never answers, and on a snapshot the store refuses", async () => {
+    vi.useFakeTimers();
+    proxyAnswer = { data: null, error: new Error("not deployed") };
+    vi.stubGlobal("fetch", vi.fn((_url: string, init: RequestInit) => new Promise((_, reject) => init.signal!.addEventListener("abort", () => reject(new Error("aborted"))))));
+    const [poll, history] = [pollMarkets(), fetchMarketHistory("ALTIN", "day")];
+    await vi.advanceTimersByTimeAsync(8_000);
+    await poll;
+    expect(await history).toBeNull();
+    expect(useMarkets.getState().status).not.toBe("live");
+    vi.spyOn(kvStore, "set").mockImplementationOnce(() => { throw new Error("full"); });
+    applyQuotes(deriveMarketQuotes({ goldTry: { bid: 311_000, ask: 311_035 }, usdTry: { bid: 41.9, ask: 42 }, eurUsd: { bid: 1.15, ask: 1.16 } }), Date.now() + 60_000);
+    expect(useMarkets.getState().status).toBe("live");
+  });
 });
 
 describe("live market store", () => {
@@ -1100,10 +1114,14 @@ describe("live market store", () => {
     });
 
     suspendMarkets(1_200);
+    suspendMarkets(5_000); // already leaving: the first grace stands
     vi.advanceTimersByTime(1_199);
     expect(useMarkets.getState().status).toBe("live");
     vi.advanceTimersByTime(1);
     expect(useMarkets.getState()).toMatchObject({ prices: {}, status: "idle" });
+    suspendMarkets(1_200);
+    disconnectMarkets(); // a sign-out within the grace leaves no teardown behind
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("asks the exchange only for the pairs the card is built from", () => {

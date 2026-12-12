@@ -294,6 +294,10 @@ describe("backup validation", () => {
     expect(isValidImportRow("installment_plans", { ...plan, start_month: "0000-01" })).toBe(false);
     expect(isValidImportRow("installment_plans", { ...plan, total_amount_minor: null, monthly_amount_minor: null })).toBe(false);
     expect(isValidImportRow("fx_rates", { ...fxRate, rate_try: "0" })).toBe(false);
+    const payment = { id: id(35), user_id: sourceUserId, created_at: timestamp, updated_at: timestamp, deleted_at: null, statement_id: id(36), paid_on: "2026-07-20", amount_minor: 100, kind: "partial", note: null };
+    expect(isValidImportRow("card_statement_payments", payment)).toBe(true);
+    for (const bad of [{ amount_minor: 0 }, { statement_id: null }, { paid_on: "2026-02-31" }]) expect(isValidImportRow("card_statement_payments", { ...payment, ...bad })).toBe(false);
+    expect(isValidImportRow("card_statement_payments", { ...payment, note: "x".repeat(1_001) }, { enforceInputLimits: true })).toBe(false);
     expect(isValidImportRow("transactions", { ...transaction, amount_minor: 0 })).toBe(false);
     // A card whose cycle nobody knows is a decided state: refusing it here would quarantine the
     // card and stop every table pushed after it. Only a half-filled or impossible pair is refused.

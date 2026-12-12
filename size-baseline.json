@@ -1,8 +1,8 @@
 {
-  "src": 2239188,
-  "srcLines": 60630,
-  "tests": 2012189,
-  "testsLines": 46770,
+  "src": 2239056,
+  "srcLines": 60626,
+  "tests": 2016494,
+  "testsLines": 46846,
   "raised": [
     {
       "on": "2026-12-05",
@@ -75,6 +75,14 @@
       "tests": 2012966,
       "testsLines": 46810,
       "reason": "Helix stage 1, dates (convergence plan step 9): the kit's calendar is Helix's 21 primitives plus monthCells and partOfDay, the year padded to four digits"
+    },
+    {
+      "on": "2026-12-12",
+      "src": 2239056,
+      "srcLines": 60626,
+      "tests": 2016494,
+      "testsLines": 46846,
+      "reason": "T4 coverage floors: backup-remap, backup-validation, markets, attachment-store.web leave the exemption list (owner decision 13)"
     }
   ]
 }

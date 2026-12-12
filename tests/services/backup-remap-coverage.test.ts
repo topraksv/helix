@@ -4,10 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("expo-crypto", () => ({ CryptoDigestAlgorithm: {}, digestStringAsync: async (_: string, key: string) => createHash("sha256").update(key).digest("hex") }));
 
 import { deterministicId, naturalKeys } from "../../src/db/ids";
-import {
-  buildIdRemap,
-  isDeterministicId,
-} from "../../src/services/backup-remap";
+import { applyIdRemap, buildIdRemap, isDeterministicId } from "../../src/services/backup-remap";
 import type { ExportBundle } from "../../src/services/backup-validation";
 
 const SOURCE_USER = "11111111-1111-4111-8111-111111111111";
@@ -121,5 +118,29 @@ describe("cross-account backup remap coverage", () => {
     // this way, and a restore keying them any other way would fork every one.
     expect(idMap.get(await deterministicId(`baldecl:${SOURCE_USER}:2026-08`))).toBe(await deterministicId(`baldecl:${TARGET_USER}:2026-08`));
     expect(idMap.get(await deterministicId(`planpayoff:${planId}`))).toBe(await deterministicId(`planpayoff:${idMap.get(planId)}`));
+  });
+
+  // A value of the wrong shape is the validator's to refuse, so the remap passes it through as it came.
+  it("remaps every id a setting or definition embeds, and leaves one it cannot read as it was", () => {
+    const [from, to] = [SUBSCRIPTION_ID, "00000000-0000-7000-8000-000000000002"];
+    const json = JSON.stringify;
+    const settings: [key: string, value: string, remapped: string][] = [
+      ["column_years", "[1]", "[1]"],
+      ["column_years", "{bad", "{bad"],
+      ["year_layouts", json({ 2026: null, 2027: { order: [from, 7], hidden: "x" } }), json({ 2026: null, 2027: { order: [to, 7], hidden: "x" } })],
+      ["wallet_balances", json({ [from]: 5, other: 1 }), json({ [to]: 5, other: 1 })],
+      ["computed_columns_hidden", "{}", "{}"],
+      ["computed_columns_hidden", json([from]), json([to])],
+      ["import_batch:2026", "[]", "[]"],
+      ["import_batch:2026", json({ transactions: [from], cellNotes: "x" }), json({ transactions: [to], cellNotes: "x" })],
+      ["theme", json([from]), json([from])],
+    ];
+    const definitions: [string, string][] = [["null", "null"], ["{bad", "{bad"], [json({ categoryIds: [from] }), json({ categoryIds: [to] })]];
+    const out = applyIdRemap({ version: 1, exportedAt: "2026-08-10T12:00:00.000Z", tables: {
+      settings: settings.map(([key, value]) => ({ key, value })),
+      computed_columns: definitions.map(([definition]) => ({ definition })),
+    } } as ExportBundle, new Map([[from, to]]));
+    expect(out.tables.settings!.map((row) => row.value)).toEqual(settings.map(([, , remapped]) => remapped));
+    expect(out.tables.computed_columns!.map((row) => row.definition)).toEqual(definitions.map(([, remapped]) => remapped));
   });
 });
