@@ -6,6 +6,10 @@ defterinde yazılıdır ve bu depoya dahil değildir.
 
 Notlar kısa tutulur: ne değişti, tek cümle. Sebebi ve ölçümü commit'te.
 
+## Sonraki sürüm
+
+- Aynı hesap farklı saat dilimlerindeki iki cihazda kullanılırken, birinde bugünün tarihiyle girilen yatırım kaydı diğerinde eşitlemeyi gece yarısına kadar durduruyordu; artık durdurmuyor.
+
 ## 2.0.7
 
 ### Patch Changes

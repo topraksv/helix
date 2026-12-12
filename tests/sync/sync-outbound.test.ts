@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,10 +19,8 @@ const base = {
   definition: JSON.stringify({ op: "income_minus_expense" }),
   sort_order: 0,
 };
-const policy = {
-  allowedColumns: new Set(Object.keys(base)),
-  booleanColumns: new Set<string>(),
-};
+const policyOf = (row: object) => ({ allowedColumns: new Set(Object.keys(row)), booleanColumns: new Set<string>() });
+const policy = policyOf(base);
 const transaction = {
   ...common,
   type: "expense",
@@ -94,7 +92,7 @@ describe("outbound row conversion", () => {
 
   it("sends a rate as a positive number", () => {
     const rate = { ...common, currency: "USD", rate_date: "2026-07-03", rate_try: "32.5" };
-    const ratePolicy = { allowedColumns: new Set(Object.keys(rate)), booleanColumns: new Set<string>() };
+    const ratePolicy = policyOf(rate);
     for (const bad of ["NaN", "0", "-1", " ", "", 32.5]) {
       expect(convertOutboundRow("transactions", { ...transaction, fx_rate: bad }, transactionPolicy)).toEqual({ ok: false, reason: "invalid_row" });
       expect(convertOutboundRow("fx_rates", { ...rate, rate_try: bad }, ratePolicy)).toEqual({ ok: false, reason: "invalid_row" });
@@ -136,7 +134,7 @@ describe("outbound row conversion", () => {
   it("pushes each colour scope, including the row mark whose month is null", () => {
     // Every scope nulls a different column, and the push gate runs the same `isValidImportRow` the restore does.
     const mark = { ...common, scope: "row", item_key: common.user_id, month: null as string | null, token: "red" };
-    const markPolicy = { allowedColumns: new Set(Object.keys(mark)), booleanColumns: new Set<string>() };
+    const markPolicy = policyOf(mark);
     expect(convertOutboundRow("matrix_colors", mark, markPolicy)).toEqual({ ok: true, row: mark });
     const column = { ...mark, scope: "column", item_key: null as string | null, month: "2026-07" };
     expect(convertOutboundRow("matrix_colors", column, markPolicy)).toEqual({ ok: true, row: column });
@@ -155,10 +153,7 @@ describe("outbound row conversion", () => {
   });
 
   it("quarantines contradictory investment quotes before PostgREST", () => {
-    const investmentPolicy = {
-      allowedColumns: new Set(Object.keys(investmentRow)),
-      booleanColumns: new Set<string>(),
-    };
+    const investmentPolicy = policyOf(investmentRow);
     expect(convertOutboundRow("investment_operations", investmentRow, investmentPolicy)).toEqual({
       ok: true,
       row: investmentRow,
@@ -176,19 +171,17 @@ describe("outbound row conversion", () => {
       started_on: "2026-07-01",
       opening_cash_minor: 1_000,
     };
-    const profilePolicy = {
-      allowedColumns: new Set(Object.keys(profile)),
-      booleanColumns: new Set<string>(),
-    };
+    const profilePolicy = policyOf(profile);
     expect(convertOutboundRow("investment_profiles", { ...profile, started_on: "2026-02-31" }, profilePolicy))
       .toEqual({ ok: false, reason: "invalid_row" });
     expect(convertOutboundRow("investment_profiles", { ...profile, started_on: "2099-01-01" }, profilePolicy))
       .toEqual({ ok: false, reason: "invalid_row" });
+    // Tomorrow here, today at UTC+14.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-07-01T12:00:00Z") });
+    expect(convertOutboundRow("investment_profiles", { ...profile, started_on: "2026-07-02" }, profilePolicy).ok).toBe(true);
+    vi.useRealTimers();
 
-    const operationPolicy = {
-      allowedColumns: new Set(Object.keys(investmentRow)),
-      booleanColumns: new Set<string>(),
-    };
+    const operationPolicy = policyOf(investmentRow);
     expect(convertOutboundRow("investment_operations", { ...investmentRow, operation_date: "2026-02-31" }, operationPolicy))
       .toEqual({ ok: false, reason: "invalid_row" });
     expect(convertOutboundRow("investment_operations", { ...investmentRow, operation_date: "2099-01-01" }, operationPolicy))
@@ -225,10 +218,7 @@ describe("outbound row conversion", () => {
       row_id: payload.id,
       payload: JSON.stringify(payload),
     }));
-    const batch = prepareOutboundBatch("investment_operations", events, base.user_id, {
-      allowedColumns: new Set(Object.keys(row("x", "buy", "2026-07-01"))),
-      booleanColumns: new Set<string>(),
-    });
+    const batch = prepareOutboundBatch("investment_operations", events, base.user_id, policyOf(row("x", "buy", "2026-07-01")));
 
     expect(batch.rows.map((candidate) => candidate.id)).toEqual([earlierId, existingId, buyId, saleId]);
   });

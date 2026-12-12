@@ -192,15 +192,15 @@ describe("investment owner-graph validation", () => {
     });
   });
 
-  it("accepts amount-only pension contributions and today's dates", async () => {
+  it("accepts amount-only pension contributions and dates up to the server's day, another device's today", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-08-09T12:00:00Z"));
     const rows = ownerGraph();
-    rows.investment_profiles![0]!.started_on = "2026-08-09";
+    rows.investment_profiles![0]!.started_on = "2026-08-10";
     rows.investment_products![0]!.asset_type = "pension";
     rows.investment_operations = [{
       id: "contribution", user_id: USER, product_id: "product", kind: "contribution",
-      operation_date: "2026-08-09", quantity: null, unit_price_minor: null,
+      operation_date: "2026-08-10", quantity: null, unit_price_minor: null,
       total_minor: 1_000, cost_basis_minor: 0, realized_profit_loss_minor: 0, deleted_at: null,
     }];
     await expect(assertInvestmentWrites(database(rows), USER, [], true)).resolves.toMatchObject({

@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from "expo-sqlite";
 import type { RowWrite } from "../../kit/db/mutations";
-import { isISODate, todayISO } from "../../domain/calendar";
+import { isISODate, serverTodayISO, todayISO } from "../../domain/calendar";
 import {
   buildInvestmentState,
   InvestmentDomainError,
@@ -76,7 +76,7 @@ export async function assertInvestmentWrites(
   const profile = profiles[0]!;
   const startedOn = value<string>(profile, "startedOn", "started_on");
   const openingCashMinor = value<number>(profile, "openingCashMinor", "opening_cash_minor");
-  if (!isISODate(startedOn) || startedOn > todayISO()) {
+  if (!isISODate(startedOn) || startedOn > serverTodayISO()) {
     throw new InvestmentDomainError("invalid_date");
   }
   if (!isSupportedMinorAmount(openingCashMinor) || openingCashMinor < 0) {
@@ -105,7 +105,7 @@ export async function assertInvestmentWrites(
       if (!["existing", "buy", "sell", "contribution"].includes(kind)) {
         throw new InvestmentDomainError("invalid_operation");
       }
-      if (!isISODate(operationDate) || operationDate > todayISO()) {
+      if (!isISODate(operationDate) || operationDate > serverTodayISO()) {
         throw new InvestmentDomainError("invalid_date");
       }
       if (quantity == null) {

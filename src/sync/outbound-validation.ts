@@ -1,6 +1,7 @@
 import { getTableColumns } from "drizzle-orm";
 import { SYNCED_TABLES, type SyncedTableName } from "../parts/schema";
 import { isValidImportRow } from "../services/backup-validation";
+import { serverTodayISO } from "../domain/calendar";
 import {
   classifyOutboxBatch,
   type OutboxEvent,
@@ -61,13 +62,10 @@ export function convertOutboundRow(
   }
 
   const out: Record<string, unknown> = { ...row };
-  if (!isValidImportRow(table, out, { enforceInputLimits: true })) {
+  if (!isValidImportRow(table, out, { enforceInputLimits: true, today: serverTodayISO() })) {
     return { ok: false, reason: "invalid_row" };
   }
-  // What follows only converts to what PostgREST wants: `isValidImportRow` above
-  // already refuses a boolean that is not 0, 1 or a boolean, a definition that
-  // does not parse, and a rate that is not a positive decimal string. An absent
-  // boolean stays absent, so the server keeps its own value.
+  // Conversion only, `isValidImportRow` validated: an absent boolean stays absent, so the server keeps its own.
   for (const column of policy.booleanColumns) {
     if (column in out && out[column] !== null) out[column] = Boolean(out[column]);
   }

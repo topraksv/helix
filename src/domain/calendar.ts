@@ -107,3 +107,6 @@ export function dateForMonthEntry(month: MonthKey, today: ISODate = todayISO()):
 export function isCurrentOrFutureMonth(month: MonthKey, today: ISODate = todayISO()): boolean {
   return month >= monthKeyOf(today);
 }
+
+/** The server's day, UTC+14 (migration 47): a stored row may carry another device's today, a typed date only ours. */
+export const serverTodayISO = (): ISODate => new Date(Date.now() + 504e5).toISOString().slice(0, 10) as ISODate;

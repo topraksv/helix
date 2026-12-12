@@ -125,6 +125,7 @@ function setCursor(table: string, ts: string, id: string): void {
 
 const TS = "2026-09-03T10:00:00.000Z";
 const ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const live = { user_id: USER, created_at: TS, updated_at: TS, deleted_at: null, tombstone_version: 0 };
 const OTHER_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 
 beforeEach(() => {
@@ -142,6 +143,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   db?.close();
   db = null;
 });
@@ -269,16 +271,14 @@ describe("when the probe cannot be trusted", () => {
 /** A category exactly as PostgREST returns it: real booleans, offset timestamps. */
 function serverCategory(id: string, updatedAt: string, fields: Record<string, unknown> = {}): Record<string, unknown> {
   return {
-    id, user_id: USER, created_at: "2026-09-01T10:00:00+00:00", updated_at: updatedAt, deleted_at: null,
-    tombstone_version: 0, name: "Market", kind: "expense", icon: null, color: null,
+    id, ...live, created_at: "2026-09-01T10:00:00+00:00", updated_at: updatedAt, name: "Market", kind: "expense", icon: null, color: null,
     sort_order: 0, is_column: true, is_transfer: false, ...fields,
   };
 }
 
 function localCategory(id: string, updatedAt: string, fields: Record<string, unknown> = {}): void {
   const row = {
-    id, user_id: USER, created_at: "2026-09-01T10:00:00.000Z", updated_at: updatedAt, deleted_at: null,
-    tombstone_version: 0, name: "Yerel", kind: "expense", icon: null, color: null,
+    id, ...live, created_at: "2026-09-01T10:00:00.000Z", updated_at: updatedAt, name: "Yerel", kind: "expense", icon: null, color: null,
     sort_order: 0, is_column: 0, is_transfer: 0, ...fields,
   };
   const columns = Object.keys(row);
@@ -301,28 +301,31 @@ describe("what a pulled page writes", () => {
       a_column_this_client_lacks: "ignored",
     })];
     server.fx_rates = [{
-      id: OTHER_ID, user_id: USER, created_at: TS, updated_at: TS, deleted_at: null, tombstone_version: 0,
+      id: OTHER_ID, ...live,
       currency: "USD", rate_date: "2026-09-03", rate_try: 40.5,
     }];
     // A rate is a decimal string here, and a lira row has none.
     server.transactions = [uuid(3), uuid(4)].map((id, at) => ({
-      id, user_id: USER, created_at: TS, updated_at: TS, deleted_at: null, tombstone_version: 0,
+      id, ...live,
       type: "expense", amount_minor: 1000, currency: at === 0 ? "USD" : "TRY", fx_rate: at === 0 ? 40.5 : null,
       amount_try_minor: at === 0 ? 40500 : 1000, entry_date: "2026-09-03", effective_date: "2026-09-03",
       status: "realized", person_id: OTHER_ID, is_aggregate: false,
     }));
     server.expected_payments = [{
-      id: uuid(5), user_id: USER, created_at: TS, updated_at: TS, deleted_at: null, tombstone_version: 0,
+      id: uuid(5), ...live,
       direction: "out", kind: "subscription", ref_id: uuid(6), due_date: "2026-09-03", amount_minor: 1000,
       currency: "TRY", status: "paid", paid_at: "2026-09-03T09:00:00+00:00", auto_confirmed: false,
       amount_is_estimated: false,
     }];
     server.computed_columns = [
-      { id: uuid(1), user_id: USER, created_at: TS, updated_at: TS, deleted_at: null, tombstone_version: 0,
+      { id: uuid(1), ...live,
         name: "Net", definition: { op: "income_minus_expense" }, sort_order: 0 },
-      { id: uuid(2), user_id: USER, created_at: TS, updated_at: TS, deleted_at: null, tombstone_version: 0,
+      { id: uuid(2), ...live,
         name: "Net 2", definition: "{\"op\":\"income_minus_expense\"}", sort_order: 1 },
     ];
+    // Tomorrow here, today at UTC+14.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-09-03T12:00:00Z") });
+    server.investment_profiles = [{ id: uuid(7), ...live, started_on: "2026-09-04", opening_cash_minor: 0 }];
     const { syncNow } = await engine();
 
     expect(await syncNow(USER, false)).toBe(true);
@@ -342,6 +345,7 @@ describe("what a pulled page writes", () => {
       { definition: "{\"op\":\"income_minus_expense\"}" },
       { definition: "{\"op\":\"income_minus_expense\"}" },
     ]);
+    expect(db!.prepare("SELECT started_on FROM investment_profiles").get()).toEqual({ started_on: "2026-09-04" });
     expect(cursorOf("categories")).toBe(`2026-09-03T10:00:00.000Z|${ID}`);
     expect(reads.find((read) => read.table === "categories")?.calls).toEqual([
       ["select", "*"],

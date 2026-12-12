@@ -774,7 +774,7 @@ describe("version and changelog", () => {
   });
 
   it("gives every release at least one note, and none of them a template", () => {
-    const sections = changelog.split(/^## /m).slice(1);
+    const sections = changelog.split(/^## /m).slice(1).filter((section) => !section.startsWith("Sonraki sürüm\n"));
     expect(sections.length).toBe(versions.length);
     for (const [index, section] of sections.entries()) {
       const notes = section.split("\n").filter((line) => line.startsWith("- ") && line.trim().length > 10);

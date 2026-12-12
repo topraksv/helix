@@ -34,6 +34,7 @@ import { reportUsage, type UsageUploadPort } from "../services/usage";
 import { outboundPolicy, prepareOutboundBatch } from "./outbound-validation";
 import { eraseDeviceAttachments, purgeRemoteAttachments, reconcileAttachments, unsentAttachments } from "./attachment-mirror";
 import { isValidImportRow } from "../services/backup-validation";
+import { serverTodayISO } from "../domain/calendar";
 import type { Database } from "./database.types";
 
 type SyncedInsert = Database["public"]["Tables"][SyncedTableName]["Insert"];
@@ -131,7 +132,7 @@ function validatedRemoteRow(
   ) {
     throw new Error(`pull ${table}: invalid server row`);
   }
-  if (!isValidImportRow(table, remote)) throw new Error(`pull ${table}: invalid server data`);
+  if (!isValidImportRow(table, remote, { today: serverTodayISO() })) throw new Error(`pull ${table}: invalid server data`);
   return remote;
 }
 
@@ -146,15 +147,9 @@ function* chunks<T>(values: readonly T[]): Generator<T[]> {
 }
 
 /**
- * The local merge state for a whole pulled page, keyed by id.
- *
- * One point read per row was the shape this had, and the cost is not the query
- * — SQLite answers a primary-key lookup in microseconds — it is the driver. On
- * web every one of these is a postMessage round trip to the SQLite worker, so a
- * 1000-row page paid 1000 of them before merging anything. Ids within a page
- * are unique (the server pages by `(updated_at, id)`), and the merge loop
- * writes only the row it is holding, so a snapshot taken before the loop stays
- * true for every row still to come.
+ * The local merge state for a whole pulled page, keyed by id, in one read: on web each read is a postMessage
+ * round trip to the SQLite worker. Ids within a page are unique (the server pages by `(updated_at, id)`), and the
+ * merge loop writes only the row it is holding, so a snapshot taken before the loop stays true for every row to come.
  */
 async function localMergeState(
   sqlite: LocalDatabase,
@@ -173,13 +168,8 @@ async function localMergeState(
 }
 
 /**
- * The newest outbox event id per row, for a whole acknowledged batch.
- *
- * `MAX(id)` over a group is the same answer `ORDER BY id DESC LIMIT 1` gave one
- * row at a time; what changes is that a 200-row batch asks once. Safe to read
- * before the loop for the same reason as above: the loop writes to the table
- * being synced, never to `outbox`, and the batch's own rows are deleted after
- * it ends.
+ * The newest outbox event id per row, for a whole acknowledged batch in one read. Safe before the loop for the
+ * reason above: the loop writes to the synced table, never to `outbox`, and deletes the batch's rows after it ends.
  */
 async function newestOutboxIds(
   sqlite: LocalDatabase,

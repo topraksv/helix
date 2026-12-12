@@ -146,9 +146,9 @@ function optionalNonEmptyText(value: unknown, max: number): boolean {
 export function isValidImportRow(
   table: SyncedTableName,
   raw: Record<string, unknown>,
-  options: { enforceInputLimits?: boolean } = {},
+  options: { enforceInputLimits?: boolean; today?: string } = {},
 ): boolean {
-  const today = todayISO();
+  const today = options.today ?? todayISO();
   // A tombstone must remain pushable even when it was created from a legacy
   // row that predates today's input caps. Its payload has no live product
   // effect; quarantining it would instead keep the old cloud row alive.
