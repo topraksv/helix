@@ -6,7 +6,7 @@ import TriangleAlert from "lucide-react-native/icons/triangle-alert";
 import { Redirect, Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { removeInvestmentProductHistory } from "../../../data/repo";
 import { useInvestmentWorkspaceState, useUserId } from "../../../data/hooks";
-import { todayISO } from "../../../kit/domain/dates";
+import { todayISO } from "../../../domain/calendar";
 import { InvestmentDomainError } from "../../../domain/investments";
 import { formatMinorCompact } from "../../../domain/money";
 import { singleParam } from "../../../domain/route-params";

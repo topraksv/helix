@@ -340,6 +340,16 @@
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
+    "src/domain/calendar.ts": {
+      "score": 100,
+      "killed": 104,
+      "timeout": 0,
+      "survived": 0,
+      "noCoverage": 0,
+      "cost": 4490,
+      "measuredOn": "e25dd9956918037ce65cbe368d22f362f9c3cfaf",
+      "measuredDate": "2026-12-12"
+    },
     "src/domain/card-statements.ts": {
       "score": 92.98,
       "killed": 225,
@@ -398,16 +408,6 @@
       "cost": 5863,
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
-    },
-    "src/domain/entry-month.ts": {
-      "score": 100,
-      "killed": 10,
-      "timeout": 0,
-      "survived": 0,
-      "noCoverage": 0,
-      "cost": 79,
-      "measuredOn": "a79d347a02ac5020d9d7ae1ca7e10ae90ffc6595",
-      "measuredDate": "2026-12-11"
     },
     "src/domain/expected.ts": {
       "score": 98.68,
@@ -861,13 +861,13 @@
     },
     "src/kit/domain/dates.ts": {
       "score": 100,
-      "killed": 185,
+      "killed": 100,
       "timeout": 0,
       "survived": 0,
       "noCoverage": 0,
-      "cost": 2226,
-      "measuredOn": "a79d347a02ac5020d9d7ae1ca7e10ae90ffc6595",
-      "measuredDate": "2026-12-11"
+      "cost": 932,
+      "measuredOn": "e25dd9956918037ce65cbe368d22f362f9c3cfaf",
+      "measuredDate": "2026-12-12"
     },
     "src/kit/domain/feedback.ts": {
       "score": 98.13,

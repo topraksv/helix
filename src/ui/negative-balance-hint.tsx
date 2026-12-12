@@ -3,7 +3,7 @@ import { useRouter } from "expo-router";
 import { settingValue, useAdjustmentsState, useLedgerState, useSettingsMapState } from "../data/hooks";
 import { combineLiveStates } from "../data/live-state";
 import { needsNegativeBalanceHint } from "../domain/balance";
-import { todayISO, yearOf } from "../kit/domain/dates";
+import { todayISO, yearOf } from "../domain/calendar";
 import { tr } from "../i18n/tr";
 import { kv } from "../kit/services/kv";
 import { appConfirm } from "../kit/ui/dialog";

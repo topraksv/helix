@@ -5,7 +5,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useAllTransactionsState, useBalanceColumns, useCategoriesState, useSettingsMapState, useSettingValue, useUserId } from "../../../data/hooks";
-import { todayISO, yearOf } from "../../../kit/domain/dates";
+import { todayISO, yearOf } from "../../../domain/calendar";
 import { orderLedgerCategories, resolveYearColumns, type YearLayouts } from "../../../domain/year-columns";
 import { combineLiveStates } from "../../../data/live-state";
 import { categoryReferenceUsage, createCategory, deleteCategoryWithBudgets, restoreCategoryWithBudgets, setBalanceColumns, setYearColumnOrder, setYearColumnShown, updateCategory, type CategoryReferenceUsage } from "../../../data/repo";

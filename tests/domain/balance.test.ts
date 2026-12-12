@@ -11,7 +11,7 @@ import {
   resolveLedgerAnchor,
   sliceLedgerYear,
 } from "../../src/domain/balance";
-import type { ISODate, MonthKey } from "../../src/kit/domain/dates";
+import type { ISODate, MonthKey } from "../../src/domain/calendar";
 import type { TxLike } from "../../src/domain/types";
 import { required, tl, tx } from "../helpers";
 import {

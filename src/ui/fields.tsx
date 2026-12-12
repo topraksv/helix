@@ -36,7 +36,7 @@ import Minus from "lucide-react-native/icons/minus";
 import { CalculatorModal } from "./calculator";
 import { formatMinorInput, formatMoneyInputLive, majorToMinor, parseAmountExpression, readAmountExpression } from "../domain/money";
 import { INPUT_LIMITS } from "../domain/input";
-import { addMonthsToKey, type MonthKey } from "../kit/domain/dates";
+import { addMonthsToKey, type MonthKey } from "../domain/calendar";
 import { monthLabel, tr } from "../i18n/tr";
 import { selectionTap } from "../kit/ui/haptics";
 import { interactionSurface } from "../kit/ui/interaction";

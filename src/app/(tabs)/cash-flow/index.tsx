@@ -28,7 +28,7 @@ import TriangleAlert from "lucide-react-native/icons/triangle-alert";
 import { monthFlowTotals, type LedgerBundle } from "../../../domain/balance";
 import { buildCashFlowMatrixModel, type CashFlowMatrixColumn } from "../../../domain/cash-flow-matrix";
 import { orderLedgerCategories, resolveYearColumns, type YearLayouts } from "../../../domain/year-columns";
-import { monthKeyOf, monthOf, makeMonthKey, todayISO, yearOf, type MonthKey } from "../../../kit/domain/dates";
+import { makeMonthKey, type MonthKey, monthKeyOf, monthOf, todayISO, yearOf } from "../../../domain/calendar";
 import { resolveMatrixMode, type MatrixMode } from "../../../domain/matrix-preferences";
 import { formatMinorCompact } from "../../../domain/money";
 import { dateLabel, monthLabel, monthName, shortMonthLabel, tr } from "../../../i18n/tr";

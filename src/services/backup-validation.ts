@@ -7,7 +7,7 @@ import { MAX_INSTALLMENT_COUNT } from "../domain/installments";
 import { ATTACHMENT_MIME_TYPES, MAX_ATTACHMENT_BYTES, isSafeAttachmentFileName } from "../domain/attachments";
 import { normalizeMatrixColorToken } from "../domain/matrix-colors";
 import { isValidCardCycle } from "../domain/card-statements";
-import { isMonthKey, todayISO, type ISODate } from "../kit/domain/dates";
+import { isMonthKey, type ISODate, todayISO } from "../domain/calendar";
 import { isSupportedCurrency } from "../domain/fx-provider";
 import { tr } from "../i18n/tr";
 import { LOCAL_ONLY_USER_ID } from "../domain/user-id";

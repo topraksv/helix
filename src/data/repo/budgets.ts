@@ -2,7 +2,7 @@ import { getSqliteAsync } from "../../kit/db/client";
 import { deterministicId, naturalKeys } from "../../db/ids";
 import { RELATIONS } from "../../db/relations";
 import { assertLiveRow, assertRestorableRows, fromDbShape, nowIso, restoreRows, softDelete, writeRows, writeRowsValidated, type RowWrite } from "../../kit/db/mutations";
-import { isMonthKey, type MonthKey } from "../../kit/domain/dates";
+import { isMonthKey, type MonthKey } from "../../domain/calendar";
 import { assertSupportedMinorAmount, type Minor } from "../../domain/money";
 
 // Budgets have the same FK as the other category references, but are derived

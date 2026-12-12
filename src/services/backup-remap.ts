@@ -31,7 +31,7 @@
 
 import { deterministicId, naturalKeys } from "../db/ids";
 import { declaredMonthOf } from "../domain/balance-declaration";
-import { isISODate } from "../kit/domain/dates";
+import { isISODate } from "../domain/calendar";
 import type { SyncedTableName } from "../parts/schema";
 import type { ExportBundle } from "./backup-validation";
 

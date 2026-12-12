@@ -7,7 +7,7 @@ import { closeInstallmentPlan, countInstallmentsForPlan, createInstallmentPlan, 
 import { useAllTransactionsState, useAnsweredForId, useCategoriesState, usePersonsState, usePlansState, useSourcesState, useUserId, useYearCategories } from "../data/hooks";
 import { combineLiveStates } from "../data/live-state";
 import { classifyRecordId } from "../domain/route-params";
-import { addMonthsToKey, monthKeyOf, todayISO, yearOf, type ISODate, type MonthKey } from "../kit/domain/dates";
+import { addMonthsToKey, type ISODate, type MonthKey, monthKeyOf, todayISO, yearOf } from "../domain/calendar";
 import { isValidInstallmentCount, ownsDueDay, planAmounts, planDraft, planForSighting, planProgress, planRefundTotals, type GeneratedInstallment } from "../domain/installments";
 import { formatMinorCompact, formatMinorInput } from "../domain/money";
 import { installmentSplitText, withCurrency } from "../ui/installment-text";

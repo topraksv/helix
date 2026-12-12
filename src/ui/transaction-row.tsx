@@ -14,7 +14,7 @@ import Trash from "lucide-react-native/icons/trash";
 import { expectationEffect, type PlannedExpectation } from "../domain/expected";
 import { isWorkbookRemainderRow } from "../domain/transactions";
 import { isWalletDraw } from "../domain/balance-declaration";
-import type { ISODate } from "../kit/domain/dates";
+import type { ISODate } from "../domain/calendar";
 import type { TransactionType } from "../domain/types";
 import { dateLabel, tr } from "../i18n/tr";
 import { Amount, Badge, Body, Divider, IconButton, Row, Spread } from "./components";

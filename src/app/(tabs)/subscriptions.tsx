@@ -17,7 +17,7 @@ import Wallet from "lucide-react-native/icons/wallet";
 import Zap from "lucide-react-native/icons/zap";
 import { normalizedMonthlyLoadMinor } from "../../domain/analytics";
 import { lastRealizedCharges, subscriptionCostSummary, variableAmountBand } from "../../domain/subscriptions";
-import { addDaysISO, daysBetweenISO, todayISO, type ISODate } from "../../kit/domain/dates";
+import { addDaysISO, daysBetweenISO, type ISODate, todayISO } from "../../domain/calendar";
 import { groupBy } from "../../domain/card-statements";
 import { formatMinorCompact } from "../../domain/money";
 import { shortDateLabel, tr } from "../../i18n/tr";

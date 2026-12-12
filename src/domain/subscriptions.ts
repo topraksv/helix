@@ -2,7 +2,7 @@
 
 import { normalizedMonthlyLoadMinor } from "./analytics";
 import { groupBy } from "./card-statements";
-import type { ISODate } from "../kit/domain/dates";
+import type { ISODate } from "./calendar";
 import { tr } from "../i18n/tr";
 
 interface SubscriptionCategoryLike {

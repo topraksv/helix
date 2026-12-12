@@ -14,7 +14,7 @@ import { buildLedgerChain, ledgerChainEndYear, sliceLedgerYear, type LedgerBundl
 import type { classifyRecordId } from "../domain/route-params";
 import { projectInvestmentState } from "../domain/investment-projection";
 import type { InvestmentState } from "../domain/investments";
-import { lastDayOf, monthKeyOf, todayISO, yearOf, type ISODate, type MonthKey } from "../kit/domain/dates";
+import { type ISODate, lastDayOf, type MonthKey, monthKeyOf, todayISO, yearOf } from "../domain/calendar";
 import { categoriesForYear, type YearLayouts } from "../domain/year-columns";
 import { autoConfirmedTransactionIds, plannedExpectations, type PlannedExpectation } from "../domain/expected";
 import { convertToTryMinor } from "../domain/fx";

@@ -36,7 +36,7 @@ import { closeInstallmentPlan, createInstallmentPlan, reopenInstallmentPlan } fr
 import { seedWorkspace, setOpeningBalance } from "../../src/data/repo/onboarding";
 import type { CellData, ParsedSheet } from "../../src/services/spreadsheet-import";
 import type { TxLike } from "../../src/domain/types";
-import type { ISODate, MonthKey } from "../../src/kit/domain/dates";
+import type { ISODate, MonthKey } from "../../src/domain/calendar";
 import { tr } from "../../src/i18n/tr";
 import { migrationStatements, required, directBalance } from "../helpers";
 

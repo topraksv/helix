@@ -17,7 +17,7 @@ import {
   useUserId,
 } from "../data/hooks";
 import { combineLiveStates } from "../data/live-state";
-import { monthKeyOf, todayISO } from "../kit/domain/dates";
+import { monthKeyOf, todayISO } from "../domain/calendar";
 import { buildUpcomingTimeline, type UpcomingTimelineItem } from "../domain/upcoming";
 import { formatMinorCompact } from "../domain/money";
 import { hasUnknownAmount, isVariableSubscriptionOccurrence } from "../domain/subscriptions";

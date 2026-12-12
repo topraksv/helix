@@ -11,7 +11,7 @@
 import { getSqliteAsync } from "../../kit/db/client";
 import { fromDbShape, nowIso, writeRowBatchesAtomically, type RowWrite } from "../../kit/db/mutations";
 import type { SyncedTableName } from "../../parts/schema";
-import { addMonthsToKey, firstDayOf, lastDayOf, monthKeyOf, type ISODate, type MonthKey } from "../../kit/domain/dates";
+import { addMonthsToKey, firstDayOf, type ISODate, lastDayOf, type MonthKey, monthKeyOf } from "../../domain/calendar";
 import { assertInvestmentWrites } from "./investment-validation";
 import { runMaintenance } from "./maintenance";
 import { InvestmentDomainError } from "../../domain/investments";

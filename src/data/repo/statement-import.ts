@@ -10,7 +10,7 @@
 import { getSqliteAsync } from "../../kit/db/client";
 import { deterministicId, naturalKeys } from "../../db/ids";
 import { writeRows, type RowWrite } from "../../kit/db/mutations";
-import { dayOf, isMonthKey, lastDayOf, monthDiff, todayISO, type ISODate, type MonthKey } from "../../kit/domain/dates";
+import { dayOf, isMonthKey, type ISODate, lastDayOf, monthDiff, type MonthKey, todayISO } from "../../domain/calendar";
 import { isValidCardCycle, statementPeriod, type CardCycle, type CardStatementPeriod } from "../../domain/card-statements";
 import { planForSighting } from "../../domain/installments";
 import { statementSighting, type ExistingPlan, type StatementPlanSpec } from "../../domain/statement-import";

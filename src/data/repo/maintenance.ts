@@ -3,7 +3,7 @@ import { RELATIONS } from "../../db/relations";
 import { createSerialQueue } from "../../domain/serial-queue";
 import { deterministicId, naturalKeys } from "../../db/ids";
 import { fromDbShape, nowIso, softDelete, writeRows, writeRowsValidated, writeSetting, type RowWrite } from "../../kit/db/mutations";
-import { localDayOfTimestamp, todayISO, type ISODate } from "../../kit/domain/dates";
+import { type ISODate, localDayOfTimestamp, todayISO } from "../../domain/calendar";
 import { findAutoConfirmable, findLate, generateExpected, hasAutoPayAmount } from "../../domain/expected";
 import type { ExpectedPaymentLike } from "../../domain/types";
 import { isValidCardCycle, statementForDueDate, statementForPurchase, type CardStatementPeriod } from "../../domain/card-statements";

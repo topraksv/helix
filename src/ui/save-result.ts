@@ -5,7 +5,7 @@
  * looked at; the bar itself stays up long enough to reach the button.
  */
 import { confirmExpected, FxRateUnavailableError, revertExpected } from "../data/repo";
-import type { ISODate } from "../kit/domain/dates";
+import type { ISODate } from "../domain/calendar";
 import { formatMinorCompact, type Minor } from "../domain/money";
 import { tr } from "../i18n/tr";
 import { devError } from "../services/logger";

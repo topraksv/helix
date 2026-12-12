@@ -6,7 +6,7 @@ import ShieldCheck from "lucide-react-native/icons/shield-check";
 import { Redirect, Stack, useRouter } from "expo-router";
 import { setupInvestments } from "../../../data/repo";
 import { useInvestmentProfilesState, useUserId } from "../../../data/hooks";
-import { todayISO } from "../../../kit/domain/dates";
+import { todayISO } from "../../../domain/calendar";
 import { userMessage } from "../../../kit/domain/user-error";
 import { tr } from "../../../i18n/tr";
 import { scheduleSync } from "../../../sync/engine";

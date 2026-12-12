@@ -6,18 +6,7 @@
  * items with effective dates on/before today are realized immediately.
  */
 
-import {
-  addMonthsToKey,
-  clampDayToMonth,
-  dayOf,
-  isMonthDay,
-  monthDiff,
-  monthKeyOf,
-  monthOf,
-  yearOf,
-  type ISODate,
-  type MonthKey,
-} from "../kit/domain/dates";
+import { addMonthsToKey, clampDayToMonth, dayOf, isMonthDay, type ISODate, monthDiff, type MonthKey, monthKeyOf, monthOf, yearOf } from "./calendar";
 import { firstInstallmentMonth, groupBy, isValidCardCycle, sameCard } from "./card-statements";
 import { splitIntoInstallments, type Minor } from "./money";
 import type { InstallmentPlanLike, TransactionStatus } from "./types";

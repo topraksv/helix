@@ -5,7 +5,7 @@ import { Pressable, Text, View } from "react-native";
 import { Redirect, Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { creditCardSplitsByMonth } from "../../../domain/analytics";
 import { evaluateMonthColumn, parseDefinition } from "../../../domain/computed-columns";
-import { makeMonthKey, monthKeyOf, todayISO } from "../../../kit/domain/dates";
+import { makeMonthKey, monthKeyOf, todayISO } from "../../../domain/calendar";
 import { isValidItemParams, singleParam, type ItemKind } from "../../../domain/route-params";
 import { formatMinorCompact } from "../../../domain/money";
 import {

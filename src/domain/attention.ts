@@ -17,7 +17,7 @@
  * things that need no decision.
  */
 
-import { addDaysISO, daysBetweenISO, type ISODate } from "../kit/domain/dates";
+import { addDaysISO, daysBetweenISO, type ISODate } from "./calendar";
 import type { Minor } from "./money";
 
 /** What kind of attention an item wants. Ordering follows this list. */

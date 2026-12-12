@@ -3,7 +3,7 @@ import { parseMatrixColorLabels, type MatrixColorLabels } from "../../domain/mat
 import { parseBalanceColumns, type StoredBalanceColumns } from "../../domain/matrix-preferences";
 import { nowIso, readSetting, writeSetting } from "../../kit/db/mutations";
 import { parseWalletBalances } from "../../domain/balance-declaration";
-import type { ISODate } from "../../kit/domain/dates";
+import type { ISODate } from "../../domain/calendar";
 import type { YearLayouts } from "../../domain/year-columns";
 
 export {

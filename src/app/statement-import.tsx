@@ -47,7 +47,7 @@ import {
   statementDifferenceMinor,
 } from "../domain/statement-import";
 import { isValidCardCycle, statementPeriod } from "../domain/card-statements";
-import { lastDayOf, monthDiff, monthKeyOf, todayISO, type MonthKey } from "../kit/domain/dates";
+import { lastDayOf, monthDiff, type MonthKey, monthKeyOf, todayISO } from "../domain/calendar";
 import { formatMinorCompact, formatMinorInput } from "../domain/money";
 import { userMessage } from "../kit/domain/user-error";
 import { dateLabel, monthLabel, tr } from "../i18n/tr";

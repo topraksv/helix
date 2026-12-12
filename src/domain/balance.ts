@@ -11,7 +11,7 @@
  */
 
 import { groupBy } from "./card-statements";
-import { addMonthsToKey, lastDayOf, makeMonthKey, monthKeyOf, monthRange, yearOf, type ISODate, type MonthKey } from "../kit/domain/dates";
+import { addMonthsToKey, type ISODate, lastDayOf, makeMonthKey, type MonthKey, monthKeyOf, monthRange, yearOf } from "./calendar";
 import { expectationEffect, type PlannedExpectation } from "./expected";
 import type { Minor } from "./money";
 import type { AdjustmentLike, SettlementFlow, TxLike } from "./types";

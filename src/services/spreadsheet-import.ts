@@ -17,7 +17,7 @@ import type * as XLSXTypes from "xlsx";
 import { tr } from "../i18n/tr";
 import { UserFacingError } from "../kit/domain/user-error";
 import { clampToInputLimit } from "../domain/input";
-import { addMonthsToKey, todayISO, yearOf, type MonthKey } from "../kit/domain/dates";
+import { addMonthsToKey, type MonthKey, todayISO, yearOf } from "../domain/calendar";
 import { MAX_INSTALLMENT_COUNT } from "../domain/installments";
 import { isSupportedMinorAmount, roundHalfAwayFromZero, type Minor } from "../domain/money";
 import { readInvestmentSheet, readSubscriptionSheet, WORKBOOK_SHEETS, type InvestmentRecord, type RecordProblem, type SubscriptionRecord } from "../domain/workbook-format";

@@ -25,7 +25,7 @@ import { combineLiveStates } from "../../../data/live-state";
 import { deleteComputedColumn, reorderComputedColumns, restoreComputedColumn, saveComputedColumn, setComputedColumnsHidden } from "../../../data/repo";
 import { creditCardSplit } from "../../../domain/analytics";
 import { evaluateMonthColumn, parseDefinition, type ComputedColumnDefinition } from "../../../domain/computed-columns";
-import { monthKeyOf, todayISO, yearOf } from "../../../kit/domain/dates";
+import { monthKeyOf, todayISO, yearOf } from "../../../domain/calendar";
 import { formatMinorCompact } from "../../../domain/money";
 import { scheduleSync } from "../../../sync/engine";
 import { tr } from "../../../i18n/tr";

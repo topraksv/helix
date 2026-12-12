@@ -16,7 +16,7 @@ import { dismissSyncDeadLetter, retrySyncDeadLetter } from "../data/repo";
 import { buildExportText, saveFile } from "../services/export-import";
 import { devError } from "../services/logger";
 import { syncNow } from "../sync/engine";
-import { isMonthKey, todayISO } from "../kit/domain/dates";
+import { isMonthKey, todayISO } from "../domain/calendar";
 import { dateTimeLabel, monthLabel, tr } from "../i18n/tr";
 import {
   Body,

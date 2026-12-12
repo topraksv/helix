@@ -7,7 +7,7 @@ import { useAllTransactionsState, useCategoryBudgetsState, useCategoriesState, u
 import { combineLiveStates } from "../../../data/live-state";
 import { deleteCategoryBudget, restoreCategoryBudget, upsertCategoryBudget } from "../../../data/repo";
 import { budgetProgress } from "../../../domain/budgets";
-import { monthKeyOf, todayISO } from "../../../kit/domain/dates";
+import { monthKeyOf, todayISO } from "../../../domain/calendar";
 import { formatMinorCompact, formatMinorInput } from "../../../domain/money";
 import { tr } from "../../../i18n/tr";
 import { scheduleSync } from "../../../sync/engine";

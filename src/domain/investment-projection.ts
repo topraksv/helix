@@ -1,4 +1,4 @@
-import { todayISO } from "../kit/domain/dates";
+import { todayISO } from "./calendar";
 import { buildInvestmentState, type InvestmentAssetType, type InvestmentOperationKind, type InvestmentState } from "./investments";
 
 interface ProfileProjectionInput {

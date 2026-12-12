@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterSelectionOptions } from "../../src/kit/ui/selection";
+import { filterSelectionOptions } from "../../src/ui/selection-options";
 
 const options = [
   { value: "1", label: "İnternet" },

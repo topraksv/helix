@@ -25,7 +25,7 @@ vi.mock("../../src/sync/engine", () => ({ scheduleSync: vi.fn() }));
 import { upsertSubscription } from "../../src/data/repo/rules";
 import { runMaintenance } from "../../src/data/repo/maintenance";
 import { confirmExpected, revertExpected, setExpectedAmount } from "../../src/data/repo/expected";
-import { todayISO } from "../../src/kit/domain/dates";
+import { todayISO } from "../../src/domain/calendar";
 import type { TxLike } from "../../src/domain/types";
 import { migrationStatements, directBalance } from "../helpers";
 

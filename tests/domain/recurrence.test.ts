@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDaysISO, daysInMonth, isISODate } from "../../src/kit/domain/dates";
+import { addDaysISO, daysInMonth, isISODate } from "../../src/domain/calendar";
 import { advanceDueDate, dayIntervalDatesInRange, dueDatesInRange, nextDueAfter } from "../../src/domain/recurrence";
 
 describe("advanceDueDate — month-end clamping", () => {

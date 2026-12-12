@@ -16,7 +16,7 @@ import {
   usePersonsState,
   useUserId,
 } from "../../../data/hooks";
-import { todayISO } from "../../../kit/domain/dates";
+import { todayISO } from "../../../domain/calendar";
 import {
   formatInvestmentQuantityAtoms,
   InvestmentDomainError,

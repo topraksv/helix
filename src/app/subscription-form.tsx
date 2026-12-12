@@ -13,7 +13,7 @@ import { classifyRecordId } from "../domain/route-params";
 import { advanceDueDate, dueDateInMonth, nextDueAfter } from "../domain/recurrence";
 import { isValidCardCycle } from "../domain/card-statements";
 import { normalizedMonthlyLoadMinor } from "../domain/analytics";
-import { isMonthDay, monthKeyOf, todayISO, yearOf, type ISODate } from "../kit/domain/dates";
+import { isMonthDay, type ISODate, monthKeyOf, todayISO, yearOf } from "../domain/calendar";
 import { formatMinorCompact, formatMinorInput } from "../domain/money";
 import { dateLabel, shortDateLabel, tr } from "../i18n/tr";
 import { scheduleSync } from "../sync/engine";

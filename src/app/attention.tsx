@@ -32,7 +32,7 @@ import {
 import { combineLiveStates } from "../data/live-state";
 import { setAttentionState, skipExpected, unskipExpected } from "../data/repo";
 import { confirmExpectedPayment } from "../ui/save-result";
-import { addDaysISO, todayISO, yearOf } from "../kit/domain/dates";
+import { addDaysISO, todayISO, yearOf } from "../domain/calendar";
 import { formatMinorCompact } from "../domain/money";
 import { balanceDeclarationDrift, parseBalanceDeclaration } from "../domain/balance-declaration";
 import {

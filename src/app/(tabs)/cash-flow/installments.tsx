@@ -11,7 +11,7 @@ import Landmark from "lucide-react-native/icons/landmark";
 import Plus from "lucide-react-native/icons/plus";
 import Undo2 from "lucide-react-native/icons/undo-2";
 import { installmentDisplayTitle, planProgress, planRowsByMonth } from "../../../domain/installments";
-import { monthKeyOf, todayISO, type MonthKey } from "../../../kit/domain/dates";
+import { type MonthKey, monthKeyOf, todayISO } from "../../../domain/calendar";
 import { formatMinorCompact } from "../../../domain/money";
 import { monthLabel, tr } from "../../../i18n/tr";
 import {

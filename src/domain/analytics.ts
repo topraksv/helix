@@ -5,7 +5,7 @@
  * fixed-vs-variable breakdown.
  */
 
-import { monthKeyOf, monthRange, type ISODate, type MonthKey } from "../kit/domain/dates";
+import { type ISODate, type MonthKey, monthKeyOf, monthRange } from "./calendar";
 import type { Minor } from "./money";
 import { countsTowardBalance } from "./balance";
 import type { TxLike } from "./types";

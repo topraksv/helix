@@ -10,7 +10,7 @@ import TrendingUp from "lucide-react-native/icons/trending-up";
 import { deleteTransaction, restoreTransaction, saveCellNote } from "../../../data/repo";
 import { monthFlowTotals } from "../../../domain/balance";
 import { groupBy } from "../../../domain/card-statements";
-import { firstDayOf, isMonthKey, lastDayOf, monthKeyOf, todayISO, yearOf } from "../../../kit/domain/dates";
+import { firstDayOf, isMonthKey, lastDayOf, monthKeyOf, todayISO, yearOf } from "../../../domain/calendar";
 import { selfCellEffect, type PlannedExpectation } from "../../../domain/expected";
 import {
   useAttachmentsState,

@@ -5,17 +5,7 @@
  * from "today". Nominal days 29–31 are clamped for short months.
  */
 
-import {
-  addMonthsToKey,
-  clampDayToMonth,
-  dayOf,
-  monthKeyOf,
-  monthOf,
-  yearOf,
-  type ISODate,
-  type MonthKey,
-  daysBetweenISO,
-} from "../kit/domain/dates";
+import { addMonthsToKey, clampDayToMonth, dayOf, daysBetweenISO, type ISODate, type MonthKey, monthKeyOf, monthOf, yearOf } from "./calendar";
 import { financialFlow } from "./transactions";
 import type { SettlementFlow, StatementPaymentKind, StatementPaymentLike, TxLike } from "./types";
 

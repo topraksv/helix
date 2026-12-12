@@ -10,7 +10,7 @@ import * as Notifications from "expo-notifications";
 import { AndroidImportance, IosAuthorizationStatus } from "expo-notifications";
 import { getSqliteAsync } from "../kit/db/client";
 import { readSetting } from "../kit/db/mutations";
-import { addDaysISO, todayISO } from "../kit/domain/dates";
+import { addDaysISO, todayISO } from "../domain/calendar";
 import { formatMinorCompact } from "../domain/money";
 import { dateLabel, tr } from "../i18n/tr";
 import { loadDevicePreferences, notificationsEnabled, setNotificationDetailsEnabled, setNotificationsEnabled } from "./device-preferences";

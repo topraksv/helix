@@ -21,7 +21,7 @@ import { font, radius, spacing, type, useTheme } from "../../../ui/theme";
 import { useOperationGuard } from "../../../ui/operation-guard";
 import { useDirtyExitGuard } from "../../../kit/ui/dirty-exit";
 import { WorkspaceSplit } from "../../../ui/workspace-layout";
-import { addDaysISO, addMonthsToKey, dayOf, daysBetweenISO, isISODate, isMonthDay, monthKeyOf, todayISO, type ISODate } from "../../../kit/domain/dates";
+import { addDaysISO, addMonthsToKey, dayOf, daysBetweenISO, isISODate, isMonthDay, type ISODate, monthKeyOf, todayISO } from "../../../domain/calendar";
 import { dueDateInMonth } from "../../../domain/recurrence";
 import { formatMinorInput } from "../../../domain/money";
 import { DateField } from "../../../ui/calendar";

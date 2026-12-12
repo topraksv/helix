@@ -14,8 +14,7 @@ import { declareMonthOpeningBalance, deleteBalanceAdjustment, restoreBalanceAdju
 import { settingValue, useAdjustmentsState, useBalanceColumns, useLedgerState, useSettingsMapState, useTxLike, useUserId } from "../data/hooks";
 import { combineLiveStates } from "../data/live-state";
 import { scheduleSync } from "../sync/engine";
-import { isCurrentOrFutureMonth } from "../domain/entry-month";
-import { addMonthsToKey, monthKeyOf, todayISO, yearOf, type MonthKey } from "../kit/domain/dates";
+import { addMonthsToKey, isCurrentOrFutureMonth, type MonthKey, monthKeyOf, todayISO, yearOf } from "../domain/calendar";
 import { balanceDeclarationDrift, declarationAdjustmentMinor, declaredMonthOf, driftCandidates, parseBalanceDeclaration } from "../domain/balance-declaration";
 import { formatMinorCompact, formatMinorInput } from "../domain/money";
 import { dateLabel, monthLabel, tr } from "../i18n/tr";

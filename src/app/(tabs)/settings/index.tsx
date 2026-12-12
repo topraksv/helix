@@ -62,7 +62,7 @@ import { appAlert, appConfirm } from "../../../kit/ui/dialog";
 import { OperationCancelledError, useTrackedOperation, type TrackedOperationContext } from "../../../ui/operation-guard";
 import { circle, density, font, PALETTES, radius, spacing, type, type Palette, type ThemePreference, resolveThemePreference, useTheme } from "../../../ui/theme";
 import { selectionTapIfChanged } from "../../../kit/ui/haptics";
-import { todayISO } from "../../../kit/domain/dates";
+import { todayISO } from "../../../domain/calendar";
 import { formatMinorCompact } from "../../../domain/money";
 import { readPickedText } from "../../../kit/services/picked-file";
 import { DelayedLoadingIndicator } from "../../../ui/loading-indicator";

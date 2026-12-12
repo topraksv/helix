@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { required } from "../helpers";
-import { addDaysISO, todayISO } from "../../src/kit/domain/dates";
+import { addDaysISO, todayISO } from "../../src/domain/calendar";
 
 const dependencies = vi.hoisted(() => ({
   getSqliteAsync: vi.fn(),

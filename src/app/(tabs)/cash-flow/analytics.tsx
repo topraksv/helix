@@ -12,7 +12,7 @@ import Inbox from "lucide-react-native/icons/inbox";
 import SlidersHorizontal from "lucide-react-native/icons/sliders-horizontal";
 import Target from "lucide-react-native/icons/target";
 import { categoryRangeMatrix, distributionForRange, monthlySeries } from "../../../domain/analytics";
-import { addMonthsToKey, firstDayOf, lastDayOf, makeMonthKey, monthKeyOf, monthRange, todayISO, yearOf, type MonthKey } from "../../../kit/domain/dates";
+import { addMonthsToKey, firstDayOf, lastDayOf, makeMonthKey, type MonthKey, monthKeyOf, monthRange, todayISO, yearOf } from "../../../domain/calendar";
 import { formatMinorCompact } from "../../../domain/money";
 import { signedBalanceEffectOf } from "../../../domain/transactions";
 import { filterTransactions, sortTransactions, type TransactionSortMode } from "../../../domain/transaction-search";

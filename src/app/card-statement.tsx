@@ -28,7 +28,7 @@ import {
 } from "../data/hooks";
 import { combineLiveStates } from "../data/live-state";
 import { statementTotals, type StatementSettlement } from "../domain/card-statements";
-import { todayISO, type ISODate, type MonthKey } from "../kit/domain/dates";
+import { type ISODate, type MonthKey, todayISO } from "../domain/calendar";
 import { formatMinorCompact } from "../domain/money";
 import { financialFlow } from "../domain/transactions";
 import type { StatementPaymentKind, TxLike } from "../domain/types";

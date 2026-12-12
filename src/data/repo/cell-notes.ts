@@ -1,6 +1,6 @@
 import { deterministicId, naturalKeys } from "../../db/ids";
 import { assertLiveRow, nowIso, writeRowsValidated, type RowWrite } from "../../kit/db/mutations";
-import { isMonthKey } from "../../kit/domain/dates";
+import { isMonthKey } from "../../domain/calendar";
 import { assertInputWithinLimit } from "../../domain/input";
 
 interface ExistingCellNote {

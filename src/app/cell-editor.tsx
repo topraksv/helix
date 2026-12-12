@@ -25,8 +25,7 @@ import {
   useWalletDrawStarts,
 } from "../data/hooks";
 import { combineLiveStates } from "../data/live-state";
-import { dateForMonthEntry } from "../domain/entry-month";
-import { firstDayOf, lastDayOf, monthKeyOf, todayISO, yearOf } from "../kit/domain/dates";
+import { dateForMonthEntry, firstDayOf, lastDayOf, monthKeyOf, todayISO, yearOf } from "../domain/calendar";
 import { selfCellEffect, type PlannedExpectation } from "../domain/expected";
 import { isValidCellParams } from "../domain/route-params";
 import { installmentDisplayTitle } from "../domain/installments";

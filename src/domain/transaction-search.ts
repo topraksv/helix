@@ -1,4 +1,4 @@
-import type { ISODate } from "../kit/domain/dates";
+import type { ISODate } from "./calendar";
 import type { TransactionType } from "./types";
 
 export interface SearchableTransaction {

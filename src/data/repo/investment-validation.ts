@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from "expo-sqlite";
 import type { RowWrite } from "../../kit/db/mutations";
-import { isISODate, todayISO } from "../../kit/domain/dates";
+import { isISODate, todayISO } from "../../domain/calendar";
 import {
   buildInvestmentState,
   InvestmentDomainError,

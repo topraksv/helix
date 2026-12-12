@@ -4,18 +4,7 @@
  * clamped into short months (Jan 31 → Feb 28 → Mar 31, not Mar 28).
  */
 
-import {
-  addMonthsToKey,
-  addDaysISO,
-  clampDayToMonth,
-  daysBetweenISO,
-  isMonthDay,
-  monthKeyOf,
-  monthOf,
-  yearOf,
-  type ISODate,
-  type MonthKey,
-} from "../kit/domain/dates";
+import { addDaysISO, addMonthsToKey, clampDayToMonth, daysBetweenISO, isMonthDay, type ISODate, type MonthKey, monthKeyOf, monthOf, yearOf } from "./calendar";
 
 /**
  * Hard upper bound on how many steps a recurrence walk may take before it is

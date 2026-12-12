@@ -8,7 +8,7 @@ import {
   writeRowsValidated,
   type RowWrite,
 } from "../../kit/db/mutations";
-import { isISODate, todayISO, type ISODate } from "../../kit/domain/dates";
+import { isISODate, type ISODate, todayISO } from "../../domain/calendar";
 import {
   InvestmentDomainError,
   resolveInvestmentQuote,

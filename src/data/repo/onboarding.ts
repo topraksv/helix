@@ -1,7 +1,7 @@
 import { deterministicId, naturalKeys } from "../../db/ids";
 import { getSqliteAsync } from "../../kit/db/client";
 import { fromDbShape, nowIso, readSetting, settingRow, writeRows, writeSetting, type RowWrite } from "../../kit/db/mutations";
-import { addMonthsToKey, isMonthKey, lastDayOf, monthKeyOf, todayISO, type ISODate, type MonthKey } from "../../kit/domain/dates";
+import { addMonthsToKey, isMonthKey, type ISODate, lastDayOf, type MonthKey, monthKeyOf, todayISO } from "../../domain/calendar";
 import { assertSupportedMinorAmount, type Minor } from "../../domain/money";
 import { assertInputWithinLimit } from "../../domain/input";
 import type { CategoryKind, PaymentSourceType, TransactionType } from "../../domain/types";

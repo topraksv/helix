@@ -1,6 +1,6 @@
 /** Pure, lazy spreadsheet-to-ledger write plan. No SQL and no mutations. */
 
-import { yearOf, type MonthKey } from "../../kit/domain/dates";
+import { type MonthKey, yearOf } from "../../domain/calendar";
 import type { Minor } from "../../domain/money";
 import type { TransactionType } from "../../domain/types";
 import {

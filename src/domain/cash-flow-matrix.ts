@@ -3,7 +3,7 @@
 import { monthFlowTotals, type MonthLedger } from "./balance";
 import { creditCardSplitsByMonth } from "./analytics";
 import { evaluateMonthColumn, parseDefinition } from "./computed-columns";
-import { makeMonthKey, type ISODate, type MonthKey } from "../kit/domain/dates";
+import { type ISODate, makeMonthKey, type MonthKey } from "./calendar";
 import type { TxLike } from "./types";
 
 interface MatrixCategoryLike {

@@ -1,6 +1,6 @@
 /** Pure rules for the dashboard's upcoming-payment list. */
 
-import { daysBetweenISO, type ISODate } from "../kit/domain/dates";
+import { daysBetweenISO, type ISODate } from "./calendar";
 import type { CardStatementLike, ExpectedPaymentLike, TxLike } from "./types";
 import { financialFlow, projectedTransactionFlow } from "./transactions";
 

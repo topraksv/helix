@@ -66,7 +66,7 @@ vi.mock("../../src/kit/db/client", async () => {
 vi.mock("../../src/db/ids", () => ({ newId: () => "id", deterministicId: async (key: string) => key, naturalKeys: {} }));
 vi.mock("../../src/sync/engine", () => ({ scheduleSync: () => undefined }));
 
-import { todayISO } from "../../src/kit/domain/dates";
+import { todayISO } from "../../src/domain/calendar";
 import { formatMinorCompact } from "../../src/domain/money";
 import { dateLabel, tr } from "../../src/i18n/tr";
 import { migrationStatements } from "../helpers";

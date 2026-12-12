@@ -3,7 +3,7 @@ import { buildLedger } from "../../src/domain/balance";
 import { creditCardSplit, creditCardSplitsByMonth } from "../../src/domain/analytics";
 import { buildCashFlowMatrixModel } from "../../src/domain/cash-flow-matrix";
 import { buildDashboardModel } from "../../src/domain/dashboard";
-import type { ISODate } from "../../src/kit/domain/dates";
+import type { ISODate } from "../../src/domain/calendar";
 import type { TxLike } from "../../src/domain/types";
 import { MAX_BACKUP_BYTES, parseExportBundleText } from "../../src/services/backup-validation";
 

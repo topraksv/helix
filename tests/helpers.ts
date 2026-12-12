@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 
 import { countsTowardBalance } from "../src/domain/balance";
-import type { ISODate } from "../src/kit/domain/dates";
+import type { ISODate } from "../src/domain/calendar";
 import { signedBalanceEffect } from "../src/domain/transactions";
 import type { AdjustmentLike, TxLike } from "../src/domain/types";
 

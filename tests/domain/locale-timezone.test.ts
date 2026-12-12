@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { addDaysISO, localDayOfTimestamp, todayISO } from "../../src/kit/domain/dates";
+import { addDaysISO, localDayOfTimestamp, todayISO } from "../../src/domain/calendar";
 import { formatMinor, readTRAmount } from "../../src/domain/money";
 import { dayIntervalDatesInRange } from "../../src/domain/recurrence";
 

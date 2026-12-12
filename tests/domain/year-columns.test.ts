@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dateForMonthEntry, isCurrentOrFutureMonth } from "../../src/domain/entry-month";
-import { addMonthsToKey, monthKeyOf } from "../../src/kit/domain/dates";
+import { addMonthsToKey, dateForMonthEntry, isCurrentOrFutureMonth, monthKeyOf } from "../../src/domain/calendar";
 import { categoriesForYear, orderLedgerCategories, resolveYearColumns } from "../../src/domain/year-columns";
 
 describe("dateForMonthEntry", () => {

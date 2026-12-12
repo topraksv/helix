@@ -34,7 +34,7 @@ import { combineLiveStates } from "../data/live-state";
 import { classifyRecordId } from "../domain/route-params";
 import { previewTryMinor, resolveTransactionSave } from "../domain/transaction-draft";
 import { monthOnlyTransferDate } from "../domain/investment-projection";
-import { assertISODate, dayOf, isISODate, isMonthDay, lastDayOf, monthKeyOf, todayISO, yearOf, type ISODate, type MonthKey } from "../kit/domain/dates";
+import { assertISODate, dayOf, isISODate, isMonthDay, type ISODate, lastDayOf, type MonthKey, monthKeyOf, todayISO, yearOf } from "../domain/calendar";
 import { isValidCardCycle, statementForPurchase, statementPeriod } from "../domain/card-statements";
 import { formatMinorCompact, formatMinorInput } from "../domain/money";
 import { installmentSplitText } from "../ui/installment-text";

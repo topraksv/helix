@@ -3,7 +3,7 @@
  * engines stay pure and unit-testable. The DB layer maps rows into these.
  */
 
-import type { ISODate, MonthKey } from "../kit/domain/dates";
+import type { ISODate, MonthKey } from "./calendar";
 import type { Minor } from "./money";
 
 export type TransactionType = "expense" | "income" | "transfer";

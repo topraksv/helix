@@ -1,7 +1,7 @@
 import { getSqliteAsync } from "../../kit/db/client";
 import { deterministicId, naturalKeys, newId } from "../../db/ids";
 import { assertLiveRow, fromDbShape, nowIso, restoreRows, writeRows, writeRowsValidated, type RowWrite } from "../../kit/db/mutations";
-import { isISODate, isMonthDay, todayISO, type ISODate } from "../../kit/domain/dates";
+import { isISODate, isMonthDay, type ISODate, todayISO } from "../../domain/calendar";
 import { isSupportedCurrency } from "../../domain/fx-provider";
 import { generateExpected, obsoleteExpectedIds } from "../../domain/expected";
 import { assertSupportedMinorAmount, type Minor } from "../../domain/money";

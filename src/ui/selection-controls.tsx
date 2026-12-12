@@ -33,7 +33,7 @@ import Plus from "lucide-react-native/icons/plus";
 import type { LucideIcon } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { tr } from "../i18n/tr";
-import { filterSelectionOptions, type SelectionOption } from "../kit/ui/selection";
+import { filterSelectionOptions, type SelectionOption } from "./selection-options";
 import { selectionTap, selectionTapIfChanged } from "../kit/ui/haptics";
 import { useModalAccessibility } from "../kit/ui/accessibility";
 import { useReducedMotion } from "../kit/ui/motion";

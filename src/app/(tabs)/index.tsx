@@ -19,7 +19,7 @@ import TrendingUp from "lucide-react-native/icons/trending-up";
 import TriangleAlert from "lucide-react-native/icons/triangle-alert";
 import { balanceDeclarationDrift, parseBalanceDeclaration } from "../../domain/balance-declaration";
 import { buildDashboardModel } from "../../domain/dashboard";
-import { daysBetweenISO, firstDayOf, lastDayOf, monthKeyOf, todayISO, yearOf, type ISODate } from "../../kit/domain/dates";
+import { daysBetweenISO, firstDayOf, type ISODate, lastDayOf, monthKeyOf, todayISO, yearOf } from "../../domain/calendar";
 import { formatMinorCompact } from "../../domain/money";
 import { AMOUNT_LABELS, needsVariableAmountEntry, occurrenceAmountText } from "../../domain/subscriptions";
 import { buildUpcomingTimeline } from "../../domain/upcoming";

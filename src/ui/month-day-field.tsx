@@ -1,5 +1,5 @@
 import { View } from "react-native";
-import { MONTH_END_DAY } from "../kit/domain/dates";
+import { MONTH_END_DAY } from "../domain/calendar";
 import { tr } from "../i18n/tr";
 import { ChipPicker, ChoiceTile, Field, Label } from "./components";
 import { fittedQuickDays } from "../kit/ui/responsive";

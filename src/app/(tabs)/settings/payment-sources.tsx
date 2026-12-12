@@ -49,7 +49,7 @@ import { appAlert, appConfirm } from "../../../kit/ui/dialog";
 import { useOperationGuard } from "../../../ui/operation-guard";
 import { useDirtyExitGuard } from "../../../kit/ui/dirty-exit";
 import { WorkspaceSplit } from "../../../ui/workspace-layout";
-import { isMonthDay, todayISO } from "../../../kit/domain/dates";
+import { isMonthDay, todayISO } from "../../../domain/calendar";
 import { monthDayLabel } from "../../../ui/month-day-field";
 import { CardCycleFields, CardCycleRing, cardCycleError } from "../../../ui/card-cycle-fields";
 import { selectionTapIfChanged } from "../../../kit/ui/haptics";

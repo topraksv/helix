@@ -17,7 +17,7 @@ import {
 import { useInvestmentWalletSnapshot, useInvestmentWorkspaceState, useUserId } from "../../../data/hooks";
 import { INVESTMENT_ASSET_TYPES, type InvestmentAssetType } from "../../../domain/investments";
 import { formatMinorCompact } from "../../../domain/money";
-import { todayISO } from "../../../kit/domain/dates";
+import { todayISO } from "../../../domain/calendar";
 import { dateLabel, tr } from "../../../i18n/tr";
 import { Amount, Body, Button, Card, ChipPicker, DataStateNotice, EmptyState, Eyebrow, Heading, HeroCard, IconButton, MetricStrip, Row, Screen, SectionHeader, Spread } from "../../../ui/components";
 import { Donut, useSeriesColors, walletDonutSlices } from "../../../ui/charts";

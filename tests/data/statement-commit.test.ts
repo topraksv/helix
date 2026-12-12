@@ -52,7 +52,7 @@ vi.mock("../../src/services/markets", () => ({ marketSellRateTry: vi.fn(() => nu
 import { commitStatementRows, type AcceptedStatementRow } from "../../src/data/repo/statement-import";
 import { addInstallmentRefund, createInstallmentPlan, updateInstallmentPlan } from "../../src/data/repo/installments";
 import { revertExpected } from "../../src/data/repo/expected";
-import type { MonthKey } from "../../src/kit/domain/dates";
+import type { MonthKey } from "../../src/domain/calendar";
 import { statementPlanSpec } from "../../src/domain/statement-import";
 import { migrationStatements } from "../helpers";
 

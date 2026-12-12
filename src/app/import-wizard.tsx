@@ -27,7 +27,7 @@ import { ImportBatchUnreadableError, importSheets, importedYears, importWorkbook
 import type { RecordProblem } from "../domain/workbook-format";
 import { settingValue, usePersonsState, useSettingsMapState, useSourcesState, useUserId } from "../data/hooks";
 import { combineLiveStates } from "../data/live-state";
-import { isMonthDay, yearOf, type MonthKey } from "../kit/domain/dates";
+import { isMonthDay, type MonthKey, yearOf } from "../domain/calendar";
 import { formatMinorCompact } from "../domain/money";
 import { monthLabel, tr } from "../i18n/tr";
 import { collectInstallmentPlans, MAX_WORKBOOK_BYTES, parseWorkbookBytes, type CellData, type ParsedSheet, type ParsedWorkbook } from "../services/spreadsheet-import";
