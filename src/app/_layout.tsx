@@ -60,6 +60,7 @@ import { HeaderBackButton, TransactionBackButton } from "../ui/header-back";
 import { pageScreenOptions } from "../ui/header-bar";
 
 import { devError, installCrashHandlers } from "../services/logger";
+import { useDatabaseHandoff } from "../kit/ui/database-handoff";
 import { KeyboardSafeRoot } from "../kit/ui/keyboard-safe";
 import { PrivacyCover } from "../ui/privacy-cover";
 import {
@@ -67,7 +68,6 @@ import {
   useFirstPullGrace,
   useForegroundSync,
   useMarketLifecycle,
-  useDatabaseHandoff,
   useNavigationAcrossLock,
   useNotificationTapRouting,
   useWorkspaceMaintenance,
