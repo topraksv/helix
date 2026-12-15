@@ -879,6 +879,16 @@
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
+    "src/kit/domain/logins.ts": {
+      "score": 95.5,
+      "killed": 106,
+      "timeout": 0,
+      "survived": 5,
+      "noCoverage": 0,
+      "cost": 1317,
+      "measuredOn": "daf77b378db53607042638b0920d2a5ff5c1d184",
+      "measuredDate": "2026-12-15"
+    },
     "src/kit/domain/names.ts": {
       "score": 100,
       "killed": 42,
