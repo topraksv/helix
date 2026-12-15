@@ -20,7 +20,7 @@ import {
   acknowledgeDatabaseRecoveryNotice,
   readDatabaseRecoveryNotice,
   type DatabaseRecoveryNotice,
-} from "../kit/db/client";
+} from "../parts/db-parts";
 import { useSession } from "../kit/auth/session";
 import { useSyncStatus } from "../kit/sync/status";
 import { useAccountFrozenState, useOnboardedState } from "../data/hooks";

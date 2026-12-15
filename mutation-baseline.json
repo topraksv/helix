@@ -810,14 +810,14 @@
       "measuredDate": "2026-10-19"
     },
     "src/kit/db/client.ts": {
-      "score": 97.78,
-      "killed": 176,
+      "score": 98.21,
+      "killed": 110,
       "timeout": 0,
-      "survived": 3,
-      "noCoverage": 1,
-      "cost": 1039,
-      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
-      "measuredDate": "2026-10-19"
+      "survived": 2,
+      "noCoverage": 0,
+      "cost": 847,
+      "measuredOn": "09a97adaa274d550f25e606b9a9e8bac02c6e906",
+      "measuredDate": "2026-12-15"
     },
     "src/kit/db/ids.ts": {
       "score": 100,
@@ -1008,6 +1008,16 @@
       "cost": 76,
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
+    },
+    "src/parts/db-parts.ts": {
+      "score": 100,
+      "killed": 77,
+      "timeout": 0,
+      "survived": 0,
+      "noCoverage": 0,
+      "cost": 190,
+      "measuredOn": "09a97adaa274d550f25e606b9a9e8bac02c6e906",
+      "measuredDate": "2026-12-15"
     },
     "src/services/attachment-store.ts": {
       "score": 80.77,

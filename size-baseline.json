@@ -1,8 +1,8 @@
 {
-  "src": 2248960,
-  "srcLines": 60899,
-  "tests": 2055713,
-  "testsLines": 47597,
+  "src": 2249967,
+  "srcLines": 60922,
+  "tests": 2060215,
+  "testsLines": 47715,
   "raised": [
     {
       "on": "2026-12-05",
@@ -123,6 +123,14 @@
       "tests": 2055713,
       "testsLines": 47597,
       "reason": "Helix stage 2 step 15: the two-device suite and the upgrade fixture on the kit's stand-in server (tests/sync/cloud-core.ts), in place of multi-client-sync's hand-built copy of the engine"
+    },
+    {
+      "on": "2026-12-15",
+      "src": 2249967,
+      "srcLines": 60922,
+      "tests": 2060215,
+      "testsLines": 47715,
+      "reason": "Helix stage 2, step 16: the kit's database client and its test replace Helix's copy; Helix's set-aside moves to src/parts/db-parts.ts"
     }
   ]
 }
