@@ -780,14 +780,14 @@
       "measuredDate": "2026-10-19"
     },
     "src/kit/auth/login-history.ts": {
-      "score": 70,
-      "killed": 7,
+      "score": 84.62,
+      "killed": 11,
       "timeout": 0,
-      "survived": 3,
+      "survived": 2,
       "noCoverage": 0,
-      "cost": 2077,
-      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
-      "measuredDate": "2026-10-19"
+      "cost": 378,
+      "measuredOn": "be3e239ecb50a658744c69e77eab20546ec50845",
+      "measuredDate": "2026-12-15"
     },
     "src/kit/auth/session.ts": {
       "score": 96.54,
@@ -879,6 +879,16 @@
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
+    "src/kit/domain/names.ts": {
+      "score": 100,
+      "killed": 42,
+      "timeout": 1,
+      "survived": 0,
+      "noCoverage": 0,
+      "cost": 393,
+      "measuredOn": "be3e239ecb50a658744c69e77eab20546ec50845",
+      "measuredDate": "2026-12-15"
+    },
     "src/kit/domain/user-error.ts": {
       "score": 100,
       "killed": 15,
@@ -910,14 +920,14 @@
       "measuredDate": "2026-10-19"
     },
     "src/kit/services/kv.ts": {
-      "score": 88.89,
-      "killed": 24,
-      "timeout": 0,
+      "score": 97.17,
+      "killed": 101,
+      "timeout": 2,
       "survived": 3,
       "noCoverage": 0,
-      "cost": 62,
-      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
-      "measuredDate": "2026-10-19"
+      "cost": 802,
+      "measuredOn": "be3e239ecb50a658744c69e77eab20546ec50845",
+      "measuredDate": "2026-12-15"
     },
     "src/kit/services/pdf-text.ts": {
       "score": 65.68,
@@ -1138,6 +1148,16 @@
       "cost": 2932,
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
+    },
+    "src/sync/counts.ts": {
+      "score": 100,
+      "killed": 2,
+      "timeout": 0,
+      "survived": 0,
+      "noCoverage": 0,
+      "cost": 1041,
+      "measuredOn": "be3e239ecb50a658744c69e77eab20546ec50845",
+      "measuredDate": "2026-12-15"
     },
     "src/sync/engine.ts": {
       "score": 85.42,

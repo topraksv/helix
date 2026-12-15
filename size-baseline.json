@@ -1,8 +1,8 @@
 {
   "src": 2248992,
   "srcLines": 60900,
-  "tests": 2030037,
-  "testsLines": 47133,
+  "tests": 2030285,
+  "testsLines": 47130,
   "raised": [
     {
       "on": "2026-12-05",
@@ -107,6 +107,14 @@
       "tests": 2030037,
       "testsLines": 47133,
       "reason": "Helix stage 1 steps 2 and 4-8: kit login-history, kv, names, logins, realtime-absent, session-epoch, status, merge-policy, supabase, web-security and their kit tests replace Helix's copies (decision 11); Firefox flake filter"
+    },
+    {
+      "on": "2026-12-15",
+      "src": 2248992,
+      "srcLines": 60900,
+      "tests": 2030285,
+      "testsLines": 47130,
+      "reason": "Helix takes the kit's login-history test in place of its own copy (stage 1 convergence; it kills login-history's surviving mutants)"
     }
   ]
 }

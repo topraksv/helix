@@ -3,47 +3,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { friendlyAuthError } from "../../src/kit/auth/auth-errors";
 import { requestPasswordRecoveryEmail, resendSignUpConfirmation } from "../../src/auth/email-flows";
-import {
-  deviceId,
-  loadPreviousLogin,
-  recordSuccessfulLogin,
-  startLoginHistory,
-  type LoginHistoryStorage,
-} from "../../src/kit/auth/login-history";
 import { pendingChangesWouldBeLost, signOutWithLocalFallback } from "../../src/auth/sign-out";
 import { tr } from "../../src/i18n/tr";
-
-function memoryStorage(): LoginHistoryStorage {
-  const values = new Map<string, string>();
-  return {
-    get: async (key) => values.get(key) ?? null,
-    set: async (key, value) => void values.set(key, value),
-    remove: async (key) => void values.delete(key),
-  };
-}
-
-describe("successful login history", () => {
-  it("shows the prior successful login across two sign-in/sign-out cycles", async () => {
-    const storage = memoryStorage();
-    expect(await recordSuccessfulLogin(storage, "u1", "2026-07-15T08:00:00.000Z")).toBeNull();
-    expect(await recordSuccessfulLogin(storage, "u1", "2026-07-15T10:30:00.000Z")).toBe("2026-07-15T08:00:00.000Z");
-    expect(await loadPreviousLogin(storage, "u1")).toBe("2026-07-15T08:00:00.000Z");
-  });
-
-  it("starts new accounts without a previous login", async () => {
-    const storage = memoryStorage();
-    await startLoginHistory(storage, "u1", "2026-07-15T08:00:00.000Z");
-    expect(await loadPreviousLogin(storage, "u1")).toBeNull();
-    expect(await recordSuccessfulLogin(storage, "u1", "2026-07-16T09:00:00.000Z")).toBe("2026-07-15T08:00:00.000Z");
-    expect(await loadPreviousLogin(storage, "u1")).toBe("2026-07-15T08:00:00.000Z");
-  });
-
-  it("makes this install's id once and keeps it under the app's key", async () => {
-    const storage = memoryStorage();
-    const id = await deviceId(storage);
-    expect([await deviceId(storage), await storage.get("helix.device.id")]).toEqual([id, id]);
-  });
-});
 
 describe("friendly auth errors", () => {
   it("maps the distinct Supabase failure families to their own Turkish messages", () => {
