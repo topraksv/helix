@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { friendlyAuthError } from "../../src/kit/auth/auth-errors";
 import { requestPasswordRecoveryEmail, resendSignUpConfirmation } from "../../src/auth/email-flows";
 import {
+  deviceId,
   loadPreviousLogin,
   recordSuccessfulLogin,
   startLoginHistory,
@@ -35,6 +36,12 @@ describe("successful login history", () => {
     expect(await loadPreviousLogin(storage, "u1")).toBeNull();
     expect(await recordSuccessfulLogin(storage, "u1", "2026-07-16T09:00:00.000Z")).toBe("2026-07-15T08:00:00.000Z");
     expect(await loadPreviousLogin(storage, "u1")).toBe("2026-07-15T08:00:00.000Z");
+  });
+
+  it("makes this install's id once and keeps it under the app's key", async () => {
+    const storage = memoryStorage();
+    const id = await deviceId(storage);
+    expect([await deviceId(storage), await storage.get("helix.device.id")]).toEqual([id, id]);
   });
 });
 

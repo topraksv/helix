@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
@@ -117,3 +118,9 @@ export const migrationStatements: string[] = (() => {
     .map((statement) => statement.trim())
     .filter(Boolean);
 })();
+
+/** expo-crypto's digest on Node's, for `vi.mock("expo-crypto", …)`. */
+export const expoCryptoMock = {
+  CryptoDigestAlgorithm: { SHA256: "SHA256" },
+  digestStringAsync: async (_algorithm: string, value: string) => createHash("sha256").update(value).digest("hex"),
+};

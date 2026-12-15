@@ -1,7 +1,6 @@
-import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("expo-crypto", () => ({ CryptoDigestAlgorithm: {}, digestStringAsync: async (_: string, key: string) => createHash("sha256").update(key).digest("hex") }));
+vi.mock("expo-crypto", async () => (await import("../helpers")).expoCryptoMock);
 
 import { deterministicId, naturalKeys } from "../../src/db/ids";
 import { applyIdRemap, buildIdRemap, isDeterministicId } from "../../src/services/backup-remap";

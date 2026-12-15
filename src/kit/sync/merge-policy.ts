@@ -1,4 +1,8 @@
-/** Pure sync selection rules, kept outside I/O so conflict edges are testable. */
+/**
+ * Sync's selection rules, kept apart from I/O so every conflict edge is a unit
+ * test. An app whose rows carry `user_id` passes the owner, and a row of anyone
+ * else's is refused; one whose rows are scoped by a list or a cabinet does not.
+ */
 
 export interface OutboxEvent {
   id: number;
@@ -14,15 +18,16 @@ export interface RejectedOutboxEvent extends OutboxEvent {
   reason: "malformed_payload" | "wrong_user" | "invalid_row" | "refused";
 }
 
-export function classifyOutboxBatch(
-  events: OutboxEvent[],
-  userId: string,
-): { latestByRow: Map<string, ParsedOutboxEvent>; rejected: RejectedOutboxEvent[] } {
+/** The newest event per row, and what could not be read at all. */
+export function classifyOutboxBatch(events: readonly OutboxEvent[], owner?: string): {
+  latestByRow: Map<string, ParsedOutboxEvent>;
+  rejected: RejectedOutboxEvent[];
+} {
   const latestByRow = new Map<string, ParsedOutboxEvent>();
   const rejected: RejectedOutboxEvent[] = [];
   for (const event of events) {
-    // Events arrive oldest-first. Remove the prior candidate immediately so a
-    // newer corrupt snapshot can never cause an older valid value to be sent.
+    // Events arrive oldest first. The earlier candidate goes at once, so a
+    // newer corrupt snapshot can never let an older valid one be sent.
     latestByRow.delete(event.row_id);
     let row: unknown;
     try {
@@ -31,17 +36,11 @@ export function classifyOutboxBatch(
       rejected.push({ ...event, reason: "malformed_payload" });
       continue;
     }
-    if (
-      !row ||
-      typeof row !== "object" ||
-      Array.isArray(row) ||
-      typeof (row as { id?: unknown }).id !== "string" ||
-      (row as { id: string }).id !== event.row_id
-    ) {
+    if (!row || typeof row !== "object" || Array.isArray(row) || (row as { id?: unknown }).id !== event.row_id) {
       rejected.push({ ...event, reason: "malformed_payload" });
       continue;
     }
-    if ((row as { user_id?: unknown }).user_id !== userId) {
+    if (owner !== undefined && (row as { user_id?: unknown }).user_id !== owner) {
       rejected.push({ ...event, reason: "wrong_user" });
       continue;
     }
@@ -50,26 +49,42 @@ export function classifyOutboxBatch(
   return { latestByRow, rejected };
 }
 
-/** Server timestamps are authoritative after a push. Do not apply an ack over
- *  a local edit that entered the outbox while the request was in flight. */
+/** A server acknowledgement is applied only when no newer local edit was queued while it was in flight. */
 export function shouldApplyServerAck(pushedOutboxId: number, newestOutboxId: number | null): boolean {
   return newestOutboxId == null || newestOutboxId <= pushedOutboxId;
 }
 
-/** Every synced row id is UUID-shaped (UUIDv7 or the deterministic v8-nibble
- *  form). Pull embeds the last row's id into a PostgREST `.or()` filter string
- *  as the keyset cursor, so an id containing filter grammar (`,`, `(`, `)`)
- *  must never get that far — validate the shape, not just `typeof`. */
+/**
+ * A live row this device made afresh, answered with a delete it never saw.
+ * The generation rule would drop it, but it is a product added again after
+ * another device bought it, or a shop finished on both (12.9), and losing it
+ * would lose what the person just did. `created_at` tells the two
+ * apart: an edit carries the row's own, and a row made afresh a new one.
+ */
+export function isAddedAgain(pushed: Record<string, unknown>, answer: Record<string, unknown>): boolean {
+  return (
+    pushed.deleted_at == null &&
+    answer.deleted_at != null &&
+    Number(answer.tombstone_version) > Number(pushed.tombstone_version) &&
+    Date.parse(String(pushed.created_at)) !== Date.parse(String(answer.created_at))
+  );
+}
+
 const UUID_SHAPE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/**
+ * Every synced id is UUID-shaped (a uuidv7, or the v8-nibble deterministic
+ * form). The pull puts the last id into a PostgREST `.or()` filter, and a
+ * photo's id becomes a Storage path, so the shape is part of the trust
+ * boundary: filter grammar or a `/` must never get that far.
+ */
 export function isUuidShaped(id: unknown): id is string {
   return typeof id === "string" && UUID_SHAPE.test(id);
 }
 
 /**
- * Whether a pulled row replaced something the user could already see. Stricter than `remoteWinsLww`, which
- * accepts an equal `updated_at`: that is this device's own push coming back, and announcing it would be
- * noise. It needs a local row and a strictly newer remote version or delete generation.
+ * Whether a pulled row replaced one the person could already see, to say so once. Stricter than
+ * `remoteWinsLww`: an equal `updated_at` is this device's own push coming back.
  */
 export function remoteSupersededLocal(
   localUpdatedAt: string | null,
@@ -78,26 +93,24 @@ export function remoteSupersededLocal(
   remoteTombstoneVersion = 0,
 ): boolean {
   if (localUpdatedAt == null) return false;
-  if (remoteTombstoneVersion !== localTombstoneVersion) {
-    return remoteTombstoneVersion > localTombstoneVersion;
-  }
+  if (remoteTombstoneVersion !== localTombstoneVersion) return remoteTombstoneVersion > localTombstoneVersion;
   const remote = Date.parse(remoteUpdatedAt);
   const local = Date.parse(localUpdatedAt);
   return Number.isFinite(remote) && Number.isFinite(local) && remote > local;
 }
 
+/**
+ * Last writer wins on the server's clock, and a delete generation outranks
+ * any clock: a device that never saw generation N+1 cannot revive or edit
+ * past it. An equal version converges to the server's copy.
+ */
 export function remoteWinsLww(
   localUpdatedAt: string | null,
   remoteUpdatedAt: string,
   localTombstoneVersion = 0,
   remoteTombstoneVersion = 0,
 ): boolean {
-  // Delete generations are server-coordinated and dominate wall clocks. A
-  // stale device may submit a later timestamp after being offline, but if it
-  // never observed generation N+1 it cannot revive or overwrite that delete.
-  if (remoteTombstoneVersion !== localTombstoneVersion) {
-    return remoteTombstoneVersion > localTombstoneVersion;
-  }
+  if (remoteTombstoneVersion !== localTombstoneVersion) return remoteTombstoneVersion > localTombstoneVersion;
   const remote = Date.parse(remoteUpdatedAt);
   if (!Number.isFinite(remote)) return false;
   if (!localUpdatedAt) return true;
@@ -105,25 +118,19 @@ export function remoteWinsLww(
   return !Number.isFinite(local) || remote >= local;
 }
 
-/**
- * A pull cursor: everything at or before this `(updated_at, id)` is consumed, stored as `"<iso>|<uuid>"`.
- * A bare ISO string is the legacy form: its `id` is `""`, which never equals a real id, so it re-pulls its
- * own timestamp once and the LWW merge makes the replay idempotent.
- */
+/** Everything at or before this `(updated_at, id)` has been pulled. */
 export interface PullCursor {
   ts: string;
   id: string;
 }
 
-/** The cursor a table starts from before it has ever been pulled. */
+/** Where a table that has never been pulled starts. */
 export const PULL_EPOCH = "1970-01-01T00:00:00.000Z";
 
 export function parsePullCursor(raw: string | null | undefined): PullCursor {
   const value = raw || PULL_EPOCH;
   const separator = value.indexOf("|");
-  return separator >= 0
-    ? { ts: value.slice(0, separator), id: value.slice(separator + 1) }
-    : { ts: value, id: "" };
+  return separator >= 0 ? { ts: value.slice(0, separator), id: value.slice(separator + 1) } : { ts: value, id: "" };
 }
 
 export function formatPullCursor(cursor: PullCursor): string {
@@ -137,15 +144,15 @@ export function cursorInstant(value: string): string {
 }
 
 /**
- * Whether a cursor already stands on the newest row the server holds (`head`, a row of `sync_cursors()`, or
- * null when the table is empty for the user), so the table is skipped. An unreported table is not null: the
- * caller pulls it. Skips only on an exact match of both halves: Postgres keeps microseconds and the cursor
- * milliseconds, so "head not greater than cursor" would skip a row written 400µs later for ever.
+ * Whether the cursor stands on the newest row the server holds, so the table
+ * can be skipped. Only an exact match on both halves: Postgres keeps
+ * microseconds and a millisecond cursor would, under "not greater", skip a row
+ * written 400µs after the cursor's for ever. A table the probe reports empty
+ * (`null`) has nothing to pull.
  */
 export function cursorIsAtServerHead(cursor: PullCursor, head: PullCursor | null): boolean {
   if (head == null) return true;
   if (head.id !== cursor.id) return false;
   const headTs = Date.parse(head.ts);
-  // NaN on either side compares false, so an unparseable timestamp pulls.
   return Number.isFinite(headTs) && headTs === Date.parse(cursor.ts);
 }

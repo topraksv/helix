@@ -46,7 +46,7 @@ import {
 } from "../kit/domain/feedback";
 import { sendFeedback, type FeedbackImage } from "../kit/services/feedback";
 import { useSession } from "../kit/auth/session";
-import { isEmail } from "../domain/input";
+import { isEmail } from "../kit/domain/names";
 import { readPickedBytes } from "../kit/services/picked-file";
 import { devError } from "../services/logger";
 import { tr } from "../i18n/tr";

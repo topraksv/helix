@@ -1,6 +1,5 @@
 // A backup must restore into the same account and into a different one, over a real database.
 import { DatabaseSync } from "node:sqlite";
-import { createHash } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({ db: null as DatabaseSync | null, nextId: 0 }));
@@ -17,7 +16,7 @@ vi.mock("../../src/kit/db/client", async () => {
 // Ids have to be REAL uuids here: the backup validator rejects any id or
 // `*_id` column that is not one, so a `row-0001` style stub would fail the
 // import for reasons the product never has.
-vi.mock("expo-crypto", () => ({ CryptoDigestAlgorithm: {}, digestStringAsync: async (_: string, key: string) => createHash("sha256").update(key).digest("hex") }));
+vi.mock("expo-crypto", async () => (await import("../helpers")).expoCryptoMock);
 vi.mock("../../src/db/ids", async () => ({
   newId: () => `00000000-0000-4000-8000-${String(++harness.nextId).padStart(12, "0")}`,
   deterministicId: (await import("../../src/kit/db/ids")).deterministicId,

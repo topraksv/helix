@@ -1378,7 +1378,7 @@ test("investment setup, weighted sale, BES contribution and wallet refund form o
   await expect(page.getByRole("alert")).toContainText("birbiriyle uyuşmuyor");
   await enterAmountViaCalculator(page, total, "1000", "1.000,00");
   await page.getByRole("button", { name: "Alış ekle", exact: true }).click();
-  await expect(page.getByText("SASA", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("SASA", { exact: true }).filter({ visible: true }).first()).toBeVisible();
 
   await page.getByRole("button", { name: "Satış Yap" }).click();
   await enterValue(page.getByRole("textbox", { name: "Miktar / adet · zorunlu", exact: true }), "4");

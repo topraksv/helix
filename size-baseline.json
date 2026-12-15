@@ -1,8 +1,8 @@
 {
-  "src": 2239056,
-  "srcLines": 60626,
-  "tests": 2016494,
-  "testsLines": 46846,
+  "src": 2249027,
+  "srcLines": 60901,
+  "tests": 2030037,
+  "testsLines": 47133,
   "raised": [
     {
       "on": "2026-12-05",
@@ -83,6 +83,30 @@
       "tests": 2016494,
       "testsLines": 46846,
       "reason": "T4 coverage floors: backup-remap, backup-validation, markets, attachment-store.web leave the exemption list (owner decision 13)"
+    },
+    {
+      "on": "2026-12-12",
+      "src": 2246126,
+      "srcLines": 60839,
+      "tests": 2028667,
+      "testsLines": 47123,
+      "reason": "Helix stage 1 step 2: kit login-history, kv, names, logins, realtime-absent and their kit tests replace Helix's copies (decision 11)"
+    },
+    {
+      "on": "2026-12-15",
+      "src": 2249027,
+      "srcLines": 60901,
+      "tests": 2029665,
+      "testsLines": 47127,
+      "reason": "Helix stage 1 steps 2 and 4-8: kit login-history, kv, names, logins, realtime-absent, session-epoch, status, merge-policy, supabase, web-security and their kit tests replace Helix's copies (decision 11); Firefox flake filter"
+    },
+    {
+      "on": "2026-12-15",
+      "src": 2249027,
+      "srcLines": 60901,
+      "tests": 2030037,
+      "testsLines": 47133,
+      "reason": "Helix stage 1 steps 2 and 4-8: kit login-history, kv, names, logins, realtime-absent, session-epoch, status, merge-policy, supabase, web-security and their kit tests replace Helix's copies (decision 11); Firefox flake filter"
     }
   ]
 }

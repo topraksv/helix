@@ -25,7 +25,8 @@ describe("account-scoped state and redaction wiring", () => {
     const writes: string[] = [];
     for (const file of sourceFiles("src", { atLeast: 150 })) {
       const text = read(file);
-      for (const match of text.matchAll(/kv\.set\(\s*([^,]+),/g)) writes.push(match[1]!.trim());
+      // kvSwitch and kvList forward their key: that forwarding is the one variable allowed.
+      for (const match of text.matchAll(/kv\.set\(\s*([^,]+),/g)) if (!file.endsWith("kit/services/kv.ts") || match[1]!.trim() !== "key") writes.push(match[1]!.trim());
     }
     // Guards the sweep itself: an empty result would pass every assertion below.
     expect(writes.length).toBeGreaterThanOrEqual(10);

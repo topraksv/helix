@@ -24,6 +24,12 @@ export class SessionEpoch {
   private userId: string | null = null;
   private controller: AbortController | null = null;
 
+  /** The account whose session is open, if any. */
+  get activeUserId(): string | null {
+    return this.userId;
+  }
+
+  /** The same account again keeps its epoch: a token refresh must not cancel the run in flight. */
   start(userId: string): SessionEpochToken {
     if (this.userId === userId && this.controller && !this.controller.signal.aborted) {
       return { userId, epoch: this.epoch, signal: this.controller.signal };
@@ -53,6 +59,7 @@ export class SessionEpoch {
     if (!this.isCurrent(token)) throw new SessionEpochCancelledError();
   }
 
+  /** With an account, stops only that account's session: a late sign-out of A must not end B's. */
   stop(userId?: string): void {
     if (userId && this.userId !== userId) return;
     this.controller?.abort();
@@ -62,7 +69,7 @@ export class SessionEpoch {
   }
 }
 
-/** Two-phase task guard used by the engine and independently regression-tested. */
+/** Runs a task under the account's current epoch; a task the epoch outlived answers undefined, not its result. */
 export async function runSessionEpochTask<T>(
   epoch: SessionEpoch,
   userId: string,
@@ -75,9 +82,7 @@ export async function runSessionEpochTask<T>(
     epoch.assertCurrent(token);
     return result;
   } catch (error) {
-    if (error instanceof SessionEpochCancelledError || token.signal.aborted || !epoch.isCurrent(token)) {
-      return undefined;
-    }
+    if (error instanceof SessionEpochCancelledError || token.signal.aborted || !epoch.isCurrent(token)) return undefined;
     throw error;
   }
 }

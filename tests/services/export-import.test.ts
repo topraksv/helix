@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createHash } from "node:crypto";
 
 const dependencies = vi.hoisted(() => ({
   getAllAsync: vi.fn(),
@@ -35,7 +34,7 @@ vi.mock("../../src/kit/db/mutations", () => ({
   writeRowBatchesAtomically: dependencies.writeRowBatchesAtomically,
 }));
 // The real deterministicId over SHA-256, so deterministic fixture ids round-trip through the remap.
-vi.mock("expo-crypto", () => ({ CryptoDigestAlgorithm: {}, digestStringAsync: async (_: string, key: string) => createHash("sha256").update(key).digest("hex") }));
+vi.mock("expo-crypto", async () => (await import("../helpers")).expoCryptoMock);
 vi.mock("../../src/db/ids", async () => ({
   deterministicId: (await import("../../src/kit/db/ids")).deterministicId,
   naturalKeys: new Proxy({}, {

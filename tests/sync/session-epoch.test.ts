@@ -1,51 +1,40 @@
 import { describe, expect, it } from "vitest";
+
 import { runSessionEpochTask, SessionEpoch, SessionEpochCancelledError } from "../../src/kit/sync/session-epoch";
 
-describe("session epoch", () => {
-  it("keeps the same user's active epoch stable", () => {
+describe("the session epoch", () => {
+  it("keeps one account's epoch on a second start, and aborts it when another account starts", () => {
     const epoch = new SessionEpoch();
-    const first = epoch.start("user-a");
-    const second = epoch.start("user-a");
-
-    expect(second.epoch).toBe(first.epoch);
-    expect(second.signal).toBe(first.signal);
-    expect(epoch.isCurrent(first)).toBe(true);
+    const first = epoch.start("a");
+    expect(epoch.start("a")).toEqual(first);
+    expect(epoch.activeUserId).toBe("a");
+    const next = epoch.start("b");
+    expect(first.signal.aborted).toBe(true);
+    expect(epoch.isCurrent(next)).toBe(true);
+    expect(() => epoch.assertCurrent(first)).toThrow(SessionEpochCancelledError);
   });
 
-  it("invalidates and aborts the old user when an account changes", () => {
+  it("does not let a late callback, or another account's stop, end or reopen a session", () => {
     const epoch = new SessionEpoch();
-    const oldUser = epoch.start("user-a");
-    const newUser = epoch.start("user-b");
-
-    expect(oldUser.signal.aborted).toBe(true);
-    expect(epoch.isCurrent(oldUser)).toBe(false);
-    expect(epoch.isCurrent(newUser)).toBe(true);
-    expect(() => epoch.assertCurrent(oldUser)).toThrow(SessionEpochCancelledError);
-  });
-
-  it("does not let a late callback reactivate a stopped session", () => {
-    const epoch = new SessionEpoch();
-    const token = epoch.start("user-a");
-    epoch.stop("user-a");
-
+    const token = epoch.start("a");
+    epoch.stop("b");
+    expect(epoch.isCurrent(token)).toBe(true);
+    epoch.stop("a");
     expect(token.signal.aborted).toBe(true);
-    expect(epoch.capture("user-a")).toBeNull();
+    expect(epoch.capture("a")).toBeNull();
     expect(epoch.isCurrent(token)).toBe(false);
   });
 
-  it("drops user A's late response after user B becomes active", async () => {
-    let release!: () => void;
-    const response = new Promise<void>((resolve) => { release = resolve; });
+  it("drops a task's answer once another account starts, and passes its other failures", async () => {
     const epoch = new SessionEpoch();
-    epoch.start("user-a");
-    const task = runSessionEpochTask(epoch, "user-a", async () => {
-      await response;
-      return "response-a";
-    });
-
-    epoch.start("user-b");
+    expect(await runSessionEpochTask(epoch, "a", async () => "never")).toBeUndefined();
+    epoch.start("a");
+    let release!: () => void;
+    const late = runSessionEpochTask(epoch, "a", () => new Promise<string>((resolve) => { release = () => resolve("a's"); }));
+    epoch.start("b");
     release();
-
-    expect(await task).toBeUndefined();
+    expect(await late).toBeUndefined();
+    await expect(runSessionEpochTask(epoch, "b", async () => { throw new Error("offline"); })).rejects.toThrow("offline");
+    expect(await runSessionEpochTask(epoch, "b", async () => "b's")).toBe("b's");
   });
 });

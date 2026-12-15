@@ -1,33 +1,60 @@
 import { describe, expect, it } from "vitest";
-import { trustedSupabaseOrigin } from "../../src/kit/domain/web-security";
 
-describe("web network trust boundary", () => {
-  it("pins CSP to the configured HTTPS Supabase project origin", () => {
-    expect(trustedSupabaseOrigin("https://project-ref.supabase.co"))
-      .toBe("https://project-ref.supabase.co");
-    expect(trustedSupabaseOrigin("https://other.supabase.co/rest/v1"))
-      .toBeNull();
-    expect(trustedSupabaseOrigin("http://project-ref.supabase.co"))
-      .toBeNull();
-    expect(trustedSupabaseOrigin("https://supabase.co.attacker.example"))
-      .toBeNull();
-    expect(trustedSupabaseOrigin("https://user@project-ref.supabase.co"))
-      .toBeNull();
+import { contentSecurityPolicy, trustedSupabaseOrigin } from "../../src/kit/domain/web-security";
+
+const directive = (policy: string, name: string) => policy.split("; ").find((part) => part.startsWith(`${name} `)) ?? "";
+
+describe("the web build's network boundary", () => {
+  it("trusts one HTTPS Supabase project origin, or this machine's local stack, and nothing shaped like either", () => {
+    expect(trustedSupabaseOrigin("https://project-ref.supabase.co")).toBe("https://project-ref.supabase.co");
+    expect(trustedSupabaseOrigin("https://project-ref.supabase.co/")).toBe("https://project-ref.supabase.co");
+    expect(trustedSupabaseOrigin("http://127.0.0.1:54321")).toBe("http://127.0.0.1:54321");
+    for (const raw of [
+      undefined,
+      "",
+      "not a url",
+      "http://project-ref.supabase.co",
+      "https://other.supabase.co/rest/v1",
+      "https://supabase.co.attacker.example",
+      "https://user@project-ref.supabase.co",
+      "https://project-ref.supabase.co:8443",
+      "https://project-ref.supabase.co/?next=x",
+      "https://project-ref.supabase.co/#x",
+      "https://sub.project-ref.supabase.co",
+      "https://project-ref.supabase.co.attacker.example",
+      "http://127.0.0.1",
+      "http://127.0.0.1:54321/rest/v1",
+      "http://user@127.0.0.1:54321",
+      "http://127.0.0.2:54321",
+      "http://localhost:54321",
+      "https://127.0.0.1:54321",
+    ])
+      expect(trustedSupabaseOrigin(raw)).toBeNull();
   });
 
-  it("keeps network host matching anchored to the entire hostname", () => {
-    expect(trustedSupabaseOrigin("https://project.supabase.co")).toBe("https://project.supabase.co");
-    expect(trustedSupabaseOrigin("https://evil-project.supabase.co.attacker.test")).toBeNull();
-    expect(trustedSupabaseOrigin("https://attacker.test/project.supabase.co")).toBeNull();
+  it("lets the page reach its project by HTTPS", () => {
+    const policy = contentSecurityPolicy("https://project-ref.supabase.co");
+    expect(directive(policy, "connect-src")).toBe("connect-src 'self' https://project-ref.supabase.co wss://project-ref.supabase.co");
+    expect(directive(contentSecurityPolicy("http://127.0.0.1:54321"), "connect-src"), "the local stack's socket").toBe("connect-src 'self' http://127.0.0.1:54321 ws://127.0.0.1:54321");
   });
 
-  it("accepts a bare project origin and rejects every extra URL component", () => {
-    expect(trustedSupabaseOrigin(undefined)).toBeNull();
-    expect(trustedSupabaseOrigin("not a url")).toBeNull();
-    expect(trustedSupabaseOrigin("https://project.supabase.co?token=x")).toBeNull();
-    expect(trustedSupabaseOrigin("https://project.supabase.co#fragment")).toBeNull();
-    expect(trustedSupabaseOrigin("https://project.supabase.co:444")).toBeNull();
-    expect(trustedSupabaseOrigin("https://evil.project.supabase.co")).toBeNull();
-    expect(trustedSupabaseOrigin("https://project.supabase.co/")).toBe("https://project.supabase.co");
+  it("says every other source the page may use, in this order", () => {
+    expect(contentSecurityPolicy(undefined).split("; ")).toEqual([
+      "default-src 'self'",
+      "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data: blob:",
+      "font-src 'self' data:",
+      "connect-src 'self'",
+      "worker-src 'self' blob:",
+      "frame-src 'none'",
+      "object-src 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
+    ]);
+  });
+
+  it("reaches nothing but itself when the build has no project", () => {
+    expect(directive(contentSecurityPolicy("https://evil.example"), "connect-src")).toBe("connect-src 'self'");
   });
 });

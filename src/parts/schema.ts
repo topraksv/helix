@@ -471,3 +471,5 @@ export const SYNCED_TABLES = {
 } as const;
 
 export type SyncedTableName = keyof typeof SYNCED_TABLES;
+
+export type { Database } from "../sync/database.types";

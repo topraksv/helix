@@ -12,7 +12,8 @@ import { getSqliteAsync, withTransaction } from "../kit/db/client";
 import { requeueSyncDeadLetter } from "../kit/db/mutations";
 import { SYNCED_TABLES, UNPULLED, type SyncedTableName } from "../parts/schema";
 import { getSupabase } from "../kit/sync/supabase";
-import { classifyRefreshFailure, completedSyncState, DEAD_LETTER_COUNT_SQL, useSyncStatus, type RefreshOutcome } from "../kit/sync/status";
+import { classifyRefreshFailure, completedSyncState, useSyncStatus, type RefreshOutcome } from "../kit/sync/status";
+import { DEAD_LETTER_COUNT_SQL } from "./counts";
 import { tr } from "../i18n/tr";
 import { SessionEpoch, SessionEpochCancelledError, runSessionEpochTask, type SessionEpochToken } from "../kit/sync/session-epoch";
 import {

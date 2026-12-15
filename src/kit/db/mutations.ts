@@ -18,7 +18,7 @@ import { clampToInputLimit, isInputWithinLimit } from "../../domain/input";
 import { commentBeyondInstalments } from "../../services/spreadsheet-import";
 import { convertOutboundRow, outboundPolicy } from "../../sync/outbound-validation";
 import { resolveTombstoneVersion } from "../../sync/tombstone-policy";
-import { UNSYNCED_COUNT_SQL } from "../sync/status";
+import { UNSYNCED_COUNT_SQL } from "../../sync/counts";
 
 export interface RowWrite {
   table: SyncedTableName;

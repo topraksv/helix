@@ -1,12 +1,14 @@
 /** Device-local record of the sign-in before this one, for the account screen. */
 
+import { uuidv7 } from "uuidv7";
+
+import { APP } from "../../parts/identity";
+
 export interface LoginHistoryStorage {
   get(key: string): Promise<string | null>;
   set(key: string, value: string): Promise<void>;
   remove(key: string): Promise<void>;
 }
-
-const APP = "helix";
 
 function currentKey(userId: string): string {
   return `${APP}.login.current.${userId}`;
@@ -45,4 +47,17 @@ export async function startLoginHistory(
 /** The stored sign-in before the current one; offline reopening reads it without advancing. */
 export function loadPreviousLogin(storage: LoginHistoryStorage, userId: string): Promise<string | null> {
   return storage.get(previousKey(userId));
+}
+
+/**
+ * This install's own id, made once and kept across sign-outs: the key of the
+ * one sign-in row each device writes to the account (`src/kit/domain/logins.ts`).
+ */
+export async function deviceId(storage: LoginHistoryStorage): Promise<string> {
+  const key = `${APP}.device.id`;
+  const known = await storage.get(key);
+  if (known) return known;
+  const made = uuidv7();
+  await storage.set(key, made);
+  return made;
 }

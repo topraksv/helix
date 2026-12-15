@@ -20,7 +20,8 @@ import { controlSize, font, maxFontScale, radius, spacing, stateOpacity, type, u
 import { tr } from "../../i18n/tr";
 import { useOperationGuard } from "../../ui/operation-guard";
 import { OperationFlow } from "../../ui/operation-flow";
-import { isEmail, isValidNewPassword } from "../../domain/input";
+import { isValidNewPassword } from "../../domain/input";
+import { isEmail } from "../../kit/domain/names";
 import { shouldSplitAuthHero } from "../../kit/ui/responsive";
 import { useContentWidth } from "../../ui/viewport";
 
