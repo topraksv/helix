@@ -1,8 +1,8 @@
 {
   "src": 2248960,
   "srcLines": 60899,
-  "tests": 2030285,
-  "testsLines": 47130,
+  "tests": 2055713,
+  "testsLines": 47597,
   "raised": [
     {
       "on": "2026-12-05",
@@ -115,6 +115,14 @@
       "tests": 2030285,
       "testsLines": 47130,
       "reason": "Helix takes the kit's login-history test in place of its own copy (stage 1 convergence; it kills login-history's surviving mutants)"
+    },
+    {
+      "on": "2026-12-15",
+      "src": 2248960,
+      "srcLines": 60899,
+      "tests": 2055713,
+      "testsLines": 47597,
+      "reason": "Helix stage 2 step 15: the two-device suite and the upgrade fixture on the kit's stand-in server (tests/sync/cloud-core.ts), in place of multi-client-sync's hand-built copy of the engine"
     }
   ]
 }

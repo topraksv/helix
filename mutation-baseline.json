@@ -960,14 +960,14 @@
       "measuredDate": "2026-10-19"
     },
     "src/kit/sync/merge-policy.ts": {
-      "score": 80.13,
-      "killed": 125,
+      "score": 92.17,
+      "killed": 153,
       "timeout": 0,
-      "survived": 27,
-      "noCoverage": 4,
-      "cost": 9154,
-      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
-      "measuredDate": "2026-10-19"
+      "survived": 13,
+      "noCoverage": 0,
+      "cost": 4402,
+      "measuredOn": "838f825d51905c1e934e7fb9d534d448e32f217a",
+      "measuredDate": "2026-12-15"
     },
     "src/kit/sync/secure-chunked-storage.ts": {
       "score": 77.27,
@@ -1170,24 +1170,24 @@
       "measuredDate": "2026-12-15"
     },
     "src/sync/engine.ts": {
-      "score": 85.42,
-      "killed": 498,
-      "timeout": 6,
-      "survived": 78,
+      "score": 87.7,
+      "killed": 646,
+      "timeout": 3,
+      "survived": 83,
       "noCoverage": 8,
-      "cost": 25144,
-      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
-      "measuredDate": "2026-10-19"
+      "cost": 22841,
+      "measuredOn": "838f825d51905c1e934e7fb9d534d448e32f217a",
+      "measuredDate": "2026-12-15"
     },
     "src/sync/outbound-validation.ts": {
-      "score": 95.15,
-      "killed": 98,
+      "score": 96.12,
+      "killed": 99,
       "timeout": 0,
-      "survived": 5,
+      "survived": 4,
       "noCoverage": 0,
-      "cost": 3333,
-      "measuredOn": "69700d74c3cc660519548aaa19062860e54ecd84",
-      "measuredDate": "2026-12-07"
+      "cost": 2188,
+      "measuredOn": "838f825d51905c1e934e7fb9d534d448e32f217a",
+      "measuredDate": "2026-12-15"
     },
     "src/sync/tombstone-policy.ts": {
       "score": 91.67,
@@ -1195,9 +1195,9 @@
       "timeout": 0,
       "survived": 1,
       "noCoverage": 0,
-      "cost": 505,
-      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
-      "measuredDate": "2026-10-19"
+      "cost": 1414,
+      "measuredOn": "838f825d51905c1e934e7fb9d534d448e32f217a",
+      "measuredDate": "2026-12-15"
     }
   }
 }
