@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import type { DatabaseSync } from "node:sqlite";
+import { DatabaseSync } from "node:sqlite";
 
 import { countsTowardBalance } from "../src/domain/balance";
 import type { ISODate } from "../src/domain/calendar";
@@ -118,6 +118,16 @@ export const migrationStatements: string[] = (() => {
     .map((statement) => statement.trim())
     .filter(Boolean);
 })();
+
+/** A fresh in-memory database with every migration applied, for the family's shared suites. */
+export function migratedDatabase(): DatabaseSync {
+  const db = new DatabaseSync(":memory:");
+  for (const statement of migrationStatements) db.exec(statement);
+  return db;
+}
+
+/** What a row needs beyond its own columns to be written here: whose it is. */
+export const OWNER: Record<string, unknown> = { userId: "user-1" };
 
 /** expo-crypto's digest on Node's, for `vi.mock("expo-crypto", …)`. */
 export const expoCryptoMock = {

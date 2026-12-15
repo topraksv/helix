@@ -20,8 +20,12 @@ vi.mock("../../src/db/ids", () => ({
 }));
 vi.mock("../../src/kit/db/mutations", () => ({
   pendingOutboxCount: dependencies.pendingOutboxCount,
+}));
+vi.mock("../../src/sync/dead-letter-retry", () => ({
   requeueSyncDeadLetter: dependencies.requeueSyncDeadLetter,
   discardSyncDeadLetter: dependencies.discardSyncDeadLetter,
+}));
+vi.mock("../../src/data/write", () => ({
   writeSetting: dependencies.writeSetting,
   readSetting: dependencies.readSetting,
   assertLiveRow: dependencies.assertLiveRow,

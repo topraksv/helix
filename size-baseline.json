@@ -1,8 +1,8 @@
 {
-  "src": 2249967,
-  "srcLines": 60922,
-  "tests": 2060215,
-  "testsLines": 47715,
+  "src": 2256779,
+  "srcLines": 61059,
+  "tests": 2062909,
+  "testsLines": 47708,
   "raised": [
     {
       "on": "2026-12-05",
@@ -131,6 +131,14 @@
       "tests": 2060215,
       "testsLines": 47715,
       "reason": "Helix stage 2, step 16: the kit's database client and its test replace Helix's copy; Helix's set-aside moves to src/parts/db-parts.ts"
+    },
+    {
+      "on": "2026-12-15",
+      "src": 2256779,
+      "srcLines": 61059,
+      "tests": 2062909,
+      "testsLines": 47708,
+      "reason": "Helix stage 2, steps 14+17: Helix writes through the kit's write layer; src/data/write.ts keeps Helix's owner stamp, last_entry_at and undo guards over it, and the kit's write test now runs here"
     }
   ]
 }

@@ -50,7 +50,7 @@ import {
 } from "../../src/data/repo/investments";
 import { addTransaction } from "../../src/data/repo/transactions";
 import { setYearColumnOrder, setYearColumnShown } from "../../src/data/repo/settings";
-import { fromDbShape, writeSetting } from "../../src/kit/db/mutations";
+import { fromDbShape, writeSetting } from "../../src/data/write";
 import { migrationStatements } from "../helpers";
 
 const USER = "category-user";
@@ -150,8 +150,8 @@ describe("category repository persistence", () => {
         icon: "🛒",
         color: null,
         sort_order: 7,
-        is_column: true,
-        is_transfer: true,
+        is_column: 1,
+        is_transfer: 1,
         deleted_at: null,
       }),
       expect.objectContaining({
@@ -162,8 +162,8 @@ describe("category repository persistence", () => {
         icon: "💰",
         color: null,
         sort_order: 11,
-        is_column: true,
-        is_transfer: false,
+        is_column: 1,
+        is_transfer: 0,
         deleted_at: null,
       }),
     ]);
@@ -228,7 +228,7 @@ describe("category repository persistence", () => {
     });
 
     expect(rawCategory(categoryId).is_transfer).toBe(0);
-    expect(JSON.parse(String(categoryOutbox()[0]!.payload)).is_transfer).toBe(false);
+    expect(JSON.parse(String(categoryOutbox()[0]!.payload)).is_transfer).toBe(0);
   });
 
   it("updates only a live owned row, preserves untouched fields and validates the investment graph", async () => {

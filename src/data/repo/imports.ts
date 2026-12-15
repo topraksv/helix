@@ -1,7 +1,7 @@
 import { getSqliteAsync } from "../../kit/db/client";
 import { tr } from "../../i18n/tr";
 import { deterministicId, naturalKeys, newId } from "../../db/ids";
-import { fromDbShape, nowIso, readSetting, settingRow, writeRowsValidated, type RowWrite } from "../../kit/db/mutations";
+import { fromDbShape, nowIso, readSetting, settingRow, writeRowsValidated, type RowWrite } from "../write";
 import type { ImportBatchKey } from "../../domain/settings";
 import { addMonthsToKey, type ISODate, lastDayOf, type MonthKey, monthKeyOf, todayISO, yearOf } from "../../domain/calendar";
 import type { PaymentSourceType } from "../../domain/types";
@@ -200,7 +200,7 @@ async function tombstoneImportRows(
   return writes;
 }
 
-interface ImportedPlanClosure { closed_on: string; installment_count: number; kind: string }
+interface ImportedPlanClosure { closed_on: string; installment_count: number; original_installment_count: number | null; kind: string }
 
 /**
  * A closed plan's rows as its closure left them: nothing due after the closing
@@ -212,7 +212,7 @@ function withinClosure(rows: RowWrite[], closure: ImportedPlanClosure | undefine
   return rows
     .filter((write) => write.table !== "transactions" || String(write.row.effectiveDate) <= closure.closed_on)
     .map((write) => (write.table === "installment_plans"
-      ? { ...write, row: { ...write.row, kind: closure.kind, installmentCount: closure.installment_count } }
+      ? { ...write, row: { ...write.row, kind: closure.kind, installmentCount: closure.installment_count, closedOn: closure.closed_on, originalInstallmentCount: closure.original_installment_count } }
       : write));
 }
 
@@ -272,7 +272,7 @@ async function importWorkspace(userId: string, selfId: string) {
     sqlite.getAllAsync<SourceRow>(`SELECT * FROM payment_sources WHERE user_id = ? AND deleted_at IS NULL`, [userId]),
     // A loan closed in the app stays closed through a re-import.
     sqlite.getAllAsync<ImportedPlanClosure & { id: string }>(
-      `SELECT id, closed_on, installment_count, kind FROM installment_plans WHERE user_id = ? AND closed_on IS NOT NULL`,
+      `SELECT id, closed_on, installment_count, original_installment_count, kind FROM installment_plans WHERE user_id = ? AND closed_on IS NOT NULL`,
       [userId],
     ),
   ]);

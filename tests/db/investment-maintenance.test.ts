@@ -25,8 +25,8 @@ vi.mock("../../src/db/ids", () => ({
   },
 }));
 
-vi.mock("../../src/kit/db/mutations", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../src/kit/db/mutations")>();
+vi.mock("../../src/data/write", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../src/data/write")>();
   return {
     ...actual,
     writeRows: dependencies.writeRows,

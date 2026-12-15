@@ -25,7 +25,7 @@ vi.mock("../../src/db/ids", () => ({
   deterministicId: dependencies.deterministicId,
   naturalKeys: { cellNote: (...parts: string[]) => parts.join("|") },
 }));
-vi.mock("../../src/kit/db/mutations", () => ({
+vi.mock("../../src/data/write", () => ({
   assertLiveRow: dependencies.assertLiveRow,
   nowIso: dependencies.nowIso,
   writeRows: dependencies.writeRows,

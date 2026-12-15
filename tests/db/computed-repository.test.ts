@@ -25,7 +25,7 @@ import {
   saveComputedColumn,
   setComputedColumnsHidden,
 } from "../../src/data/repo/computed";
-import { fromDbShape } from "../../src/kit/db/mutations";
+import { fromDbShape } from "../../src/data/write";
 import { migrationStatements } from "../helpers";
 
 const USER = "computed-user";

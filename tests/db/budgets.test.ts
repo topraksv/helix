@@ -16,7 +16,7 @@ vi.mock("../../src/db/ids", () => ({
     cellNote: (...parts: unknown[]) => parts.join("|"),
   },
 }));
-vi.mock("../../src/kit/db/mutations", () => ({
+vi.mock("../../src/data/write", () => ({
   assertLiveRow: dependencies.assertLiveRow,
   fromDbShape: (_table: string, row: Record<string, unknown>) => row,
   nowIso: () => "2026-07-18T00:00:00.000Z",

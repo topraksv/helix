@@ -29,7 +29,7 @@ vi.mock("../../src/kit/db/client", () => ({
 }));
 // The catch-up pull a restore makes first; the network is not this file's subject.
 vi.mock("../../src/sync/engine", () => ({ syncNow: () => dependencies.syncNow() }));
-vi.mock("../../src/kit/db/mutations", () => ({
+vi.mock("../../src/data/write", () => ({
   fromDbShape: (_table: string, row: Record<string, unknown>) => row,
   writeRowBatchesAtomically: dependencies.writeRowBatchesAtomically,
 }));

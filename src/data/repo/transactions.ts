@@ -11,7 +11,7 @@ import {
   writeRows,
   writeRowsValidated,
   type RowWrite,
-} from "../../kit/db/mutations";
+} from "../write";
 import { addMonthsToKey, firstDayOf, isCurrentOrFutureMonth, isISODate, isMonthKey, type ISODate, lastDayOf, type MonthKey, monthKeyOf, todayISO } from "../../domain/calendar";
 import { assertSupportedMinorAmount, isSupportedMinorAmount, type Minor } from "../../domain/money";
 import { assertInputWithinLimit } from "../../domain/input";

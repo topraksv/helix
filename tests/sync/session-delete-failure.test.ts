@@ -34,6 +34,8 @@ vi.mock("../../src/kit/sync/supabase", () => ({
 vi.mock("../../src/kit/db/mutations", () => ({
   pendingOutboxCount: vi.fn(async () => 0),
   resetLocalWorkspace: (...args: unknown[]) => harness.resetLocalWorkspace(...args),
+}));
+vi.mock("../../src/data/write", () => ({
   writeSetting: vi.fn(async () => {}),
 }));
 vi.mock("../../src/sync/engine", () => ({

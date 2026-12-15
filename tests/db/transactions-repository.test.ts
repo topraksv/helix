@@ -42,7 +42,7 @@ import {
   type TransactionPatch,
 } from "../../src/data/repo/transactions";
 import { CreditCardCycleRequiredError, RefundExceedsExpenseError, StatementPaymentTooLargeError } from "../../src/data/repo/errors";
-import { fromDbShape } from "../../src/kit/db/mutations";
+import { fromDbShape } from "../../src/data/write";
 import { MAX_ABS_AMOUNT_MINOR } from "../../src/domain/money";
 import { migrationStatements } from "../helpers";
 
@@ -282,7 +282,7 @@ describe("transaction repository persistence", () => {
       purchase_date: null,
       effective_date: "2026-08-12",
       status: "realized",
-      is_aggregate: false,
+      is_aggregate: 0,
       deleted_at: null,
     });
   });
@@ -784,7 +784,7 @@ describe("transaction repository persistence", () => {
         amount_minor: row.amount_minor,
         effective_date: "2026-07-01",
         status: "realized",
-        is_aggregate: true,
+        is_aggregate: 1,
         // Typed by hand, so it says so; it was written with no origin at all.
         origin: "manual",
         deleted_at: null,

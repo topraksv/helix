@@ -7,7 +7,7 @@ import {
   nowIso,
   writeRowsValidated,
   type RowWrite,
-} from "../../kit/db/mutations";
+} from "../write";
 import { isISODate, type ISODate, todayISO } from "../../domain/calendar";
 import {
   InvestmentDomainError,

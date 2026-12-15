@@ -9,7 +9,7 @@
  */
 
 import { getSqliteAsync } from "../../kit/db/client";
-import { fromDbShape, nowIso, writeRowBatchesAtomically, type RowWrite } from "../../kit/db/mutations";
+import { fromDbShape, nowIso, writeRowBatchesAtomically, type RowWrite } from "../write";
 import type { SyncedTableName } from "../../parts/schema";
 import { addMonthsToKey, firstDayOf, type ISODate, lastDayOf, type MonthKey, monthKeyOf } from "../../domain/calendar";
 import { assertInvestmentWrites } from "./investment-validation";

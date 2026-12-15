@@ -1,6 +1,6 @@
 import { getSqliteAsync } from "../../kit/db/client";
 import { deterministicId, naturalKeys } from "../../db/ids";
-import { fromDbShape, nowIso, writeRows, type RowWrite } from "../../kit/db/mutations";
+import { fromDbShape, nowIso, writeRows, type RowWrite } from "../write";
 import { isISODate, isMonthDay, type ISODate, todayISO } from "../../domain/calendar";
 import { convertToTryMinor } from "../../domain/fx";
 import { advanceDueDate } from "../../domain/recurrence";

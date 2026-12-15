@@ -35,7 +35,7 @@ import {
   restoreCategoryWithBudgets,
   upsertCategoryBudget,
 } from "../../src/data/repo/budgets";
-import { fromDbShape } from "../../src/kit/db/mutations";
+import { fromDbShape } from "../../src/data/write";
 import { migrationStatements } from "../helpers";
 
 const USER = "budget-user";

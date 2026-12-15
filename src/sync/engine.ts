@@ -9,7 +9,7 @@ import Constants from "expo-constants";
 import { getTableColumns } from "drizzle-orm";
 import type { SQLiteBindValue } from "expo-sqlite";
 import { getSqliteAsync, withTransaction } from "../kit/db/client";
-import { requeueSyncDeadLetter } from "../kit/db/mutations";
+import { requeueSyncDeadLetter } from "./dead-letter-retry";
 import { SYNCED_TABLES, UNPULLED, type SyncedTableName } from "../parts/schema";
 import { getSupabase } from "../kit/sync/supabase";
 import { classifyRefreshFailure, completedSyncState, useSyncStatus, type RefreshOutcome } from "../kit/sync/status";

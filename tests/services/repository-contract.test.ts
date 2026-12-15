@@ -30,7 +30,7 @@ vi.mock("../../src/db/ids", () => ({
   }),
   newId: () => "new-id",
 }));
-vi.mock("../../src/kit/db/mutations", () => ({
+vi.mock("../../src/data/write", () => ({
   fromDbShape: vi.fn((_table: string, row: Record<string, unknown>) => row),
   nowIso: () => "2026-07-16T00:00:00.000Z",
   readSetting: dependencies.readSetting,

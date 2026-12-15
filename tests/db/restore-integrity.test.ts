@@ -42,7 +42,7 @@ vi.mock("../../src/db/ids", async () => ({
   naturalKeys: (await import("../helpers")).naturalKeysProxy(),
 }));
 
-import { restoreRow, restoreRows, writeRowBatchesAtomically } from "../../src/kit/db/mutations";
+import { restoreRow, restoreRows, writeRowBatchesAtomically } from "../../src/data/write";
 
 const INSERTED = "2026-07-01T00:00:00.000Z";
 const DELETED = "2026-07-02T00:00:00.000Z";

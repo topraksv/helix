@@ -7,7 +7,8 @@
 
 import { create } from "zustand";
 import { createRecoveryClient, getSupabase, isSupabaseConfigured, subscribeSupabaseAuthEvents } from "../sync/supabase";
-import { pendingOutboxCount, resetLocalWorkspace, writeSetting } from "../db/mutations";
+import { pendingOutboxCount, resetLocalWorkspace } from "../db/mutations";
+import { writeSetting } from "../../data/write";
 import { eraseDeviceAttachments, flushOutbox, purgeRemoteAttachments, reconcileAttachments, runSyncSessionTask, startSyncSession, stopSyncSession, unsentAttachments } from "../../sync/engine";
 import { useSyncStatus } from "../sync/status";
 import { connectMarkets, disconnectMarkets } from "../../services/markets";

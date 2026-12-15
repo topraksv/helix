@@ -43,7 +43,7 @@ import {
   upsertPaymentSource,
   type PaymentSourceInput,
 } from "../../src/data/repo/accounts";
-import { fromDbShape } from "../../src/kit/db/mutations";
+import { fromDbShape } from "../../src/data/write";
 import { PAYMENT_SOURCE_TYPES, type PaymentSourceType } from "../../src/domain/types";
 import { migrationStatements } from "../helpers";
 
@@ -370,12 +370,12 @@ describe("accounts repository persistence", () => {
       {
         table_name: "persons",
         row_id: firstId,
-        payload: expect.objectContaining({ id: firstId, user_id: USER, name: "Toprak", is_self: true }),
+        payload: expect.objectContaining({ id: firstId, user_id: USER, name: "Toprak", is_self: 1 }),
       },
       {
         table_name: "persons",
         row_id: secondId,
-        payload: expect.objectContaining({ id: secondId, user_id: USER, name: "Ece", is_self: false }),
+        payload: expect.objectContaining({ id: secondId, user_id: USER, name: "Ece", is_self: 0 }),
       },
     ]);
   });
@@ -651,7 +651,7 @@ describe("accounts repository persistence", () => {
       color: "#123456",
       logo_source: "brand",
       logo_ref: "bank-a",
-      is_active: false,
+      is_active: 0,
     });
     expect(harness.repairCardStatementLinks).toHaveBeenCalledWith(USER, "2026-08-13");
   });

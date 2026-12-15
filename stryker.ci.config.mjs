@@ -39,8 +39,9 @@ const SENTINEL_SCOPE = [
 
 // Where a record's meaning, storage, sync or sign-in lives. `src/data`'s
 // hooks and live state are React glue over the repository and stay out.
-// `parts/db-parts.ts` keeps a corrupt copy whose rows may exist nowhere else.
-const MUTATION_RELEVANT = /^src\/(?:(?:(?:kit\/)?(?:domain|db|sync|auth|services)|data\/repo)\/.*\.(?:[cm]?js|tsx?)|parts\/db-parts\.ts)$/;
+// `parts/db-parts.ts` keeps a corrupt copy whose rows may exist nowhere else;
+// `data/write.ts` stamps whose each row is.
+const MUTATION_RELEVANT = /^src\/(?:(?:(?:kit\/)?(?:domain|db|sync|auth|services)|data\/repo)\/.*\.(?:[cm]?js|tsx?)|parts\/db-parts\.ts|data\/write\.ts)$/;
 
 // Files in that scope with no logic to mutate: generated migrations; the schema,
 // whose mutants are all static and test a mirror of what Postgres enforces;

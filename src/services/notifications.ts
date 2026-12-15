@@ -9,7 +9,7 @@ import * as Notifications from "expo-notifications";
 // Named, not through the namespace: eslint-plugin-import cannot follow expo-notifications 58's re-exported enums.
 import { AndroidImportance, IosAuthorizationStatus } from "expo-notifications";
 import { getSqliteAsync } from "../kit/db/client";
-import { readSetting } from "../kit/db/mutations";
+import { readSetting } from "../data/write";
 import { addDaysISO, todayISO } from "../domain/calendar";
 import { formatMinorCompact } from "../domain/money";
 import { dateLabel, tr } from "../i18n/tr";

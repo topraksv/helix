@@ -26,7 +26,7 @@ vi.mock("../../src/kit/db/client", () => ({
     },
   }),
 }));
-vi.mock("../../src/kit/db/mutations", () => ({
+vi.mock("../../src/data/write", () => ({
   writeRows: vi.fn(async (userId: string, writes: { table: string; row: Record<string, unknown> }[], isUserEntry: boolean) => {
     if (isUserEntry || writes.some((write) => write.table !== "fx_rates")) throw new Error("not a background rate write");
     harness.duringWrite?.();

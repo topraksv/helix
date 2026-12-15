@@ -43,7 +43,8 @@ import {
 import { saveCellNote } from "../../src/data/repo/cell-notes";
 import { setMatrixColor } from "../../src/data/repo/matrix-colors";
 import { deterministicId, naturalKeys } from "../../src/db/ids";
-import { resetLocalWorkspace, writeSetting } from "../../src/kit/db/mutations";
+import { writeSetting } from "../../src/data/write";
+import { resetLocalWorkspace } from "../../src/kit/db/mutations";
 import { buildIdRemap, isDeterministicId } from "../../src/services/backup-remap";
 import { buildExportText, buildWorkbookBytes, importBundle } from "../../src/services/export-import";
 import { parseExportBundleText } from "../../src/services/backup-validation";

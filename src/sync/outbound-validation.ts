@@ -65,7 +65,7 @@ export function convertOutboundRow(
   if (!isValidImportRow(table, out, { enforceInputLimits: true, today: serverTodayISO() })) {
     return { ok: false, reason: "invalid_row" };
   }
-  // Conversion only, `isValidImportRow` validated: an absent boolean stays absent, so the server keeps its own.
+  // Conversion only, `isValidImportRow` validated: the write layer names every column, so a stored 1/0 becomes the server's boolean.
   for (const column of policy.booleanColumns) {
     if (column in out && out[column] !== null) out[column] = Boolean(out[column]);
   }

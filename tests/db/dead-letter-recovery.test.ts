@@ -20,7 +20,7 @@ vi.mock("../../src/db/ids", () => ({
   naturalKeys: new Proxy({}, { get: (_target, property) => (...parts: unknown[]) => `${String(property)}|${parts.join("|")}` }),
 }));
 
-const { discardSyncDeadLetter, requeueSyncDeadLetter } = await import("../../src/kit/db/mutations");
+const { discardSyncDeadLetter, requeueSyncDeadLetter } = await import("../../src/sync/dead-letter-retry");
 
 const USER = "10000000-0000-4000-8000-000000000001";
 const OTHER = "20000000-0000-4000-8000-000000000002";

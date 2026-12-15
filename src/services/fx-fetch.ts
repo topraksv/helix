@@ -7,7 +7,7 @@
 import { Platform } from "react-native";
 import { create } from "zustand";
 import { deterministicId, naturalKeys } from "../db/ids";
-import { writeRows } from "../kit/db/mutations";
+import { writeRows } from "../data/write";
 import { getSqliteAsync } from "../kit/db/client";
 import { runSyncSessionTask } from "../sync/engine";
 import { type ISODate, todayISO } from "../domain/calendar";

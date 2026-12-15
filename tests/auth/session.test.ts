@@ -88,6 +88,8 @@ vi.mock("../../src/kit/db/mutations", () => ({
     harness.log.push("wipe");
     return harness.resetLocalWorkspace();
   },
+}));
+vi.mock("../../src/data/write", () => ({
   writeSetting: harness.writeSetting,
 }));
 vi.mock("../../src/sync/engine", () => ({
