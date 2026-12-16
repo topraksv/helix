@@ -8,6 +8,7 @@ const harness = vi.hoisted(() => ({ db: null as DatabaseSync | null, nextId: 0 }
 // the device store. Stubbed like the rate services beside it.
 vi.mock("../../src/services/logger", () => ({ devWarning: vi.fn(), devError: vi.fn() }));
 vi.mock("react-native", () => ({ Platform: { OS: "ios" } }));
+vi.mock("../../src/kit/sync/supabase", () => ({ getSupabase: () => null }));
 vi.mock("expo-file-system", () => ({ File: class {}, Paths: { cache: "/tmp" } }));
 vi.mock("../../src/kit/db/client", async () => {
   const { sqliteClientMock } = await import("../helpers");

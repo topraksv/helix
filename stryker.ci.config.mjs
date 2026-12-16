@@ -46,7 +46,7 @@ const MUTATION_RELEVANT = /^src\/(?:(?:(?:kit\/)?(?:domain|db|sync|auth|services
 // Files in that scope with no logic to mutate: generated migrations; the schema,
 // whose mutants are all static and test a mirror of what Postgres enforces;
 // generated Supabase types; server and web stand-ins that only throw; the kit's
-// photo sending and dead-letter retry, which load in Helix and never run.
+// photo sending and dead letters, which Helix loads and runs only through its retry (gital and fiala hold the rest).
 const MUTATION_EXCLUDED = /^src\/(?:db\/(?:migrations\/|devtools-absent\.js$)|kit\/sync\/(?:photos|dead-letters)\.ts$|kit\/db\/expo-sqlite\.server\.js$|services\/notifications-absent\.js$|sync\/database\.types\.ts$|kit\/sync\/realtime-absent\.js$)/;
 
 // Everything below is the same file in both repositories.

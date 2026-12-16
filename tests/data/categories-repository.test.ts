@@ -28,6 +28,7 @@ vi.mock("../../src/db/ids", () => ({
 }));
 
 vi.mock("../../src/sync/engine", () => ({ scheduleSync: vi.fn() }));
+vi.mock("../../src/kit/sync/supabase", () => ({ getSupabase: () => null }));
 vi.mock("../../src/services/fx-fetch", () => ({ lookupRate: vi.fn() }));
 vi.mock("../../src/services/markets", () => ({ marketSellRateTry: vi.fn() }));
 

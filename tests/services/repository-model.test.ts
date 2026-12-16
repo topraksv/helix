@@ -34,6 +34,7 @@ const harness = vi.hoisted(() => ({
 // `reset.ts` records a tidy-up it could not finish, and the recorder reaches
 // the device store. Stubbed like the rate services beside it.
 vi.mock("../../src/services/logger", () => ({ devWarning: vi.fn(), devError: vi.fn() }));
+vi.mock("../../src/kit/sync/supabase", () => ({ getSupabase: () => null }));
 vi.mock("../../src/kit/db/client", async () => (await import("../helpers")).sqliteClientMock(() => harness.db!));
 vi.mock("../../src/db/ids", () => ({
   newId: () => `model-${String(++harness.nextId).padStart(4, "0")}`,

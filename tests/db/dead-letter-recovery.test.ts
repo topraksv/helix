@@ -15,6 +15,7 @@ vi.mock("../../src/kit/db/client", async () => {
   return sqliteClientMock(() => harness.db!);
 });
 
+vi.mock("../../src/kit/sync/supabase", () => ({ getSupabase: () => null }));
 vi.mock("../../src/db/ids", () => ({
   deterministicId: async (key: string) => `det:${key}`,
   naturalKeys: new Proxy({}, { get: (_target, property) => (...parts: unknown[]) => `${String(property)}|${parts.join("|")}` }),
@@ -202,13 +203,27 @@ describe("forgetting a quarantine", () => {
     harness.db!.prepare(`INSERT INTO cell_notes (id, user_id, created_at, updated_at, month, category_id, body) VALUES (?, ?, '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z', '2025-08', ?, ?)`)
       .run(id, USER, category, `══ Kart ══\n${lines}\nEski   100,00   1/3\nkargo geç geldi\n══ Bilgi ══\nOptik   100,00   1/3`);
     insertDeadLetter(1, "cell_notes", id);
+    // A note the plans explain whole would be left empty, so it is cut instead.
+    const explained = "40000000-0000-4000-8000-000000000009";
+    harness.db!.prepare(`INSERT INTO cell_notes (id, user_id, created_at, updated_at, month, category_id, body) VALUES (?, ?, '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z', '2025-09', ?, ?)`)
+      .run(explained, USER, category, `══ Kart ══\n${lines}`);
+    insertDeadLetter(2, "cell_notes", explained);
+    // Within the limit, a note keeps even the lines a plan explains.
+    const short = "40000000-0000-4000-8000-000000000008";
+    harness.db!.prepare(`INSERT INTO cell_notes (id, user_id, created_at, updated_at, month, category_id, body) VALUES (?, ?, '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z', '2025-10', ?, ?)`)
+      .run(short, USER, category, "══ Kart ══\nAlışveriş 0   1.000,00   1/3\nkargo geç geldi");
+    insertDeadLetter(3, "cell_notes", short);
 
     await expect(requeueSyncDeadLetter(USER, 1)).resolves.toBe("requeued");
+    await expect(requeueSyncDeadLetter(USER, 2)).resolves.toBe("requeued");
+    await expect(requeueSyncDeadLetter(USER, 3)).resolves.toBe("requeued");
 
-    const row = harness.db!.prepare("SELECT body FROM cell_notes WHERE id = ?").get(id) as { body: string };
-    expect(row.body).toBe("══ Kart ══\nEski   100,00   1/3\nkargo geç geldi\n══ Bilgi ══\nOptik   100,00   1/3");
+    const body = (row: string) => (harness.db!.prepare("SELECT body FROM cell_notes WHERE id = ?").get(row) as { body: string }).body;
+    expect(body(id)).toBe("══ Kart ══\nEski   100,00   1/3\nkargo geç geldi\n══ Bilgi ══\nOptik   100,00   1/3");
+    expect(body(explained)).toMatch(/^══ Kart ══\nAlışveriş 0 {3}1\.000,00 {3}1\/3\n[^]*…$/);
+    expect(body(short)).toBe("══ Kart ══\nAlışveriş 0   1.000,00   1/3\nkargo geç geldi");
     expect(harness.db!.prepare("SELECT COUNT(*) AS n FROM sync_dead_letters").get()).toEqual({ n: 0 });
-    expect((harness.db!.prepare("SELECT COUNT(*) AS n FROM outbox WHERE table_name = 'cell_notes'").get() as { n: number }).n).toBe(1);
+    expect((harness.db!.prepare("SELECT COUNT(*) AS n FROM outbox WHERE table_name = 'cell_notes'").get() as { n: number }).n).toBe(3);
   });
 
   it("cuts a long note no plan explains, and leaves a deleted note's body alone", async () => {

@@ -1,8 +1,8 @@
 {
-  "src": 2280701,
-  "srcLines": 61466,
-  "tests": 2086890,
-  "testsLines": 48213,
+  "src": 2280562,
+  "srcLines": 61449,
+  "tests": 2089772,
+  "testsLines": 48250,
   "raised": [
     {
       "on": "2026-12-05",
@@ -171,6 +171,22 @@
       "tests": 2086890,
       "testsLines": 48213,
       "reason": "Helix stage 2 step 18 P6: two-device K1-K3 and upgrade case 2 on the kit's sync core (convergence plan, owner decision 11)"
+    },
+    {
+      "on": "2026-12-16",
+      "src": 2280562,
+      "srcLines": 61449,
+      "tests": 2088334,
+      "testsLines": 48232,
+      "reason": "Helix stage 2 step 19: dead letters on the kit's retry; tests mock the Supabase client the kit's photo module now loads, and two note cases hold the repair's coverage floor (owner decision 11)"
+    },
+    {
+      "on": "2026-12-16",
+      "src": 2280562,
+      "srcLines": 61449,
+      "tests": 2089772,
+      "testsLines": 48250,
+      "reason": "Helix stage 2 step 19: the kit's dead-letter retry takes an owner and a repair, so Helix retries through it (owner decision 11)"
     }
   ]
 }

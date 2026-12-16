@@ -6,7 +6,8 @@ export const COVERAGE_EXEMPT = [
   "src/kit/auth/session.ts",
   // Its paths for a row made afresh over a delete never run here (`RULES.madeAfresh`), nor do a container's.
   "src/kit/sync/engine.ts",
-  // Helix keeps no photo and requeues through `src/sync/dead-letter-retry.ts`: both load and never run here.
+  // Helix keeps no photo, and its sync-issues screen reads letters through `src/data/hooks.ts`: the letter list and
+  // the file-table paths load and never run here.
   "src/kit/sync/dead-letters.ts",
   "src/kit/sync/photos.ts",
   "src/sync/attachment-mirror.ts",

@@ -1230,13 +1230,13 @@
       "measuredDate": "2026-12-15"
     },
     "src/sync/dead-letter-retry.ts": {
-      "score": 93.22,
-      "killed": 55,
+      "score": 92.59,
+      "killed": 25,
       "timeout": 0,
-      "survived": 3,
-      "noCoverage": 1,
-      "cost": 1233,
-      "measuredOn": "7bbaa89202d3ca624a5a00d8716532277c879d00",
+      "survived": 2,
+      "noCoverage": 0,
+      "cost": 494,
+      "measuredOn": "3cbe74ee40fdab44f5314240b4ee590330cd17b8",
       "measuredDate": "2026-12-16"
     },
     "src/sync/engine.ts": {
