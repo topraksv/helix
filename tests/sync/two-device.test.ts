@@ -37,11 +37,12 @@ const { addTransaction, deleteTransaction, restoreTransaction, updateTransaction
 const { createPerson } = await import("../../src/data/repo/accounts");
 const { createCategory } = await import("../../src/data/repo/categories");
 const { saveComputedColumn } = await import("../../src/data/repo/computed");
-const { addInvestmentOperation, saveInvestmentProduct, setupInvestments } = await import("../../src/data/repo/investments");
+const { addInvestmentOperation, saveInvestmentProduct, setupInvestments, updateInvestmentOperation } = await import("../../src/data/repo/investments");
 const { performDataReset } = await import("../../src/data/repo/reset");
 const { buildExportText, importBundle } = await import("../../src/services/export-import");
 const { discardSyncDeadLetter } = await import("../../src/sync/dead-letter-retry");
-const { fromDbShape } = await import("../../src/data/write");
+const { fromDbShape, nowIso, writeRows } = await import("../../src/data/write");
+const { deterministicId, naturalKeys } = await import("../../src/db/ids");
 const { startSyncSession, stopSyncSession, syncNow } = await import("../../src/sync/engine");
 const { useSyncStatus } = await import("../../src/kit/sync/status");
 const { migrationStatements } = await import("../helpers");
@@ -50,6 +51,8 @@ const USER = "11111111-1111-4111-8111-111111111111";
 const OTHER = "22222222-2222-4222-8222-222222222222";
 /** Another account's operation id, sorted before any new id so it is the first the engine sends. */
 const FOREIGN = "00000000-0000-4000-8000-000000000001";
+/** A row another device committed late, with an id of its own. */
+const LATE = "44444444-4444-4444-8444-444444444444";
 
 type Name = "A" | "B";
 let cloud: FakeCloud;
@@ -261,6 +264,26 @@ describe("two devices of one account", () => {
     expect(table("B", "transactions", `id = '${id}'`)).toHaveLength(1);
   });
 
+  it("pulls a row that committed two seconds behind what the device has already pulled", async () => {
+    const seed = await seededBoth();
+    const first = await on("A", async () => {
+      const added = await addTransaction(USER, expense(seed, "ilk"));
+      await sync();
+      return added;
+    });
+    await on("B", sync);
+    cloud.insertLate("transactions", { ...serverRow("transactions", first), id: LATE, note: "geç işlendi" }, 2_000_000);
+    // A table is pulled again only when its head moves, so the late row is found at the table's next change.
+    await on("A", async () => {
+      await addTransaction(USER, expense(seed, "sonra"));
+      await sync();
+    });
+    await on("B", async () => {
+      await sync();
+      expect(local("B", LATE)?.note).toBe("geç işlendi");
+    });
+  });
+
   it("sends a delete undone and redone before a push as one generation the server accepts", async () => {
     const seed = await seededBoth();
     const ids = await on("A", async () => {
@@ -310,6 +333,15 @@ describe("the server's cash guard", () => {
   const buy = (productId: string, total: number, extra: { id?: string; operationDate?: string } = {}) =>
     addInvestmentOperation(USER, { productId, kind: "buy", operationDate: "2026-01-03", quantity: "1", unitPriceMinor: total, totalMinor: total, ...extra });
 
+  /** Another account's operation under `FOREIGN`, which this account's push is refused. */
+  async function foreignOperation(productId: string) {
+    cloud.user = OTHER;
+    await cloud.client().from("investment_operations")
+      .upsert([{ id: FOREIGN, user_id: OTHER, product_id: productId, kind: "buy", operation_date: "2026-01-02", total_minor: 10, deleted_at: null, tombstone_version: 0 }], { onConflict: "id" })
+      .select()
+      .abortSignal(new AbortController().signal);
+  }
+
   it("stores the second of two purchases that overdraw the wallet deleted, on the server and on both devices", async () => {
     const productId = await wallet();
     const first = await on("A", () => buy(productId, 80));
@@ -329,11 +361,7 @@ describe("the server's cash guard", () => {
 
   it("holds a purchase behind a refused one, and sends it live once the refused one is dismissed", async () => {
     const productId = await wallet();
-    cloud.user = OTHER;
-    await cloud.client().from("investment_operations")
-      .upsert([{ id: FOREIGN, user_id: OTHER, product_id: productId, kind: "buy", operation_date: "2026-01-02", total_minor: 10, deleted_at: null, tombstone_version: 0 }], { onConflict: "id" })
-      .select()
-      .abortSignal(new AbortController().signal);
+    await foreignOperation(productId);
     const y = await on("A", async () => {
       await buy(productId, 30, { id: FOREIGN, operationDate: "2026-01-02" });
       const later = await buy(productId, 30);
@@ -356,6 +384,43 @@ describe("the server's cash guard", () => {
       await sync();
       expect(local("B", y, "investment_operations")?.deleted_at).toBeNull();
     });
+  });
+
+  it("keeps an edit held behind a refused row over another device's, though the pull moves on", async () => {
+    const productId = await wallet();
+    const y = await on("A", async () => {
+      const added = await buy(productId, 30);
+      await sync();
+      return added;
+    });
+    await on("B", sync);
+    await foreignOperation(productId);
+    const reprice = (total: number) => updateInvestmentOperation(USER, y, { productId, kind: "buy", operationDate: "2026-01-03", quantity: "1", unitPriceMinor: total, totalMinor: total });
+    const cursor = () => table("A", "sync_state", "table_name = 'investment_operations'")[0]?.last_pulled_at;
+    await on("A", async () => {
+      await buy(productId, 30, { id: FOREIGN, operationDate: "2026-01-02" });
+      await reprice(40);
+    });
+    await on("B", async () => {
+      await reprice(50);
+      await sync();
+    });
+    const before = cursor();
+    await on("A", async () => {
+      expect(await sync()).toBe(true);
+      expect(local("A", y, "investment_operations")?.total_minor, "the pull leaves the unsent edit").toBe(40);
+    });
+    expect(serverRow("investment_operations", y)?.total_minor, "B's edit is the server's meanwhile").toBe(50);
+    expect(cursor(), "the pull moved on, not waiting for the edit").not.toBe(before);
+
+    await on("A", async () => {
+      await discardSyncDeadLetter(Number(table("A", "sync_dead_letters")[0]!.id));
+      await sync();
+    });
+    await on("B", sync);
+    expect(serverRow("investment_operations", y)?.total_minor, "A's edit is the last push").toBe(40);
+    for (const device of ["A", "B"] as const) expect(local(device, y, "investment_operations")?.total_minor, device).toBe(40);
+    expect(outbox("A")).toBe(0);
   });
 });
 
@@ -427,5 +492,29 @@ describe("a reset and a restore", () => {
     expect(local("A", id)?.note).toBe("A sonra düzenledi");
     expect(local("B", id)?.note).toBe("A sonra düzenledi");
     expect(serverRow("transactions", id)?.note).toBe("A sonra düzenledi");
+  });
+
+  /** The server stores a row made afresh over a delete as that delete, and an app that keeps the delete takes that answer. */
+  it("keeps a rate deleted elsewhere deleted when this device writes it afresh", async () => {
+    const rate = { id: await deterministicId(naturalKeys.fxRate(USER, "USD", "2026-01-02")), currency: "USD", rateDate: "2026-01-02", rateTry: "32.5" };
+    await on("B", async () => {
+      await writeRows(USER, [{ table: "fx_rates", row: { ...rate, deletedAt: null } }], false);
+      await sync();
+      await writeRows(USER, [{ table: "fx_rates", row: { ...rate, deletedAt: nowIso() } }], false);
+      await sync();
+    });
+    await on("A", async () => {
+      await writeRows(USER, [{ table: "fx_rates", row: { ...rate, deletedAt: null } }], false);
+      await sync();
+    });
+    await on("B", sync);
+
+    expect(serverRow("fx_rates", rate.id)).toMatchObject({ tombstone_version: 1 });
+    expect(serverRow("fx_rates", rate.id)?.deleted_at).not.toBeNull();
+    for (const device of ["A", "B"] as const) {
+      expect(local(device, rate.id, "fx_rates"), device).toMatchObject({ tombstone_version: 1 });
+      expect(local(device, rate.id, "fx_rates")?.deleted_at, device).not.toBeNull();
+    }
+    expect(outbox("A")).toBe(0);
   });
 });

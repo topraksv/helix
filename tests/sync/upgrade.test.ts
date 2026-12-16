@@ -61,8 +61,8 @@ const insert = (db: DatabaseSync, table: string, row: Row) =>
 /** A payload is the queued row as JSON text; a malformed one is kept as the text it was. */
 const text = (payload: unknown) => (typeof payload === "string" ? payload : JSON.stringify(payload));
 
-it("sends what waited under the old build, retries the quarantine once and leaves every mark in its place", async () => {
-  const { ids, user } = fixture;
+/** The device as the old build left it, with the server as it was; the session is the caller's. */
+function loaded() {
   const db = new DatabaseSync(":memory:");
   for (const statement of migrationStatements) db.exec(statement);
   for (const [table, rows] of Object.entries(fixture.local)) for (const row of rows) insert(db, table, row);
@@ -73,9 +73,34 @@ it("sends what waited under the old build, retries the quarantine once and leave
   for (const state of fixture.syncState) insert(db, "sync_state", state);
   const cloud = new Spied();
   for (const [table, rows] of Object.entries(fixture.server)) for (const row of rows) cloud.tables.get(table)!.set(String(row.id), row);
-  cloud.user = user;
+  cloud.user = fixture.user;
   harness.db = db;
   harness.cloud = cloud;
+  return { db, cloud };
+}
+
+const letters = (db: DatabaseSync) => (db.prepare("SELECT table_name, row_id, reason FROM sync_dead_letters").all() as Row[]).map((l) => `${l.reason} ${l.table_name}:${l.row_id}`).sort();
+const marks = (db: DatabaseSync) => (db.prepare("SELECT table_name FROM sync_state WHERE table_name LIKE 'retried:%'").all() as Row[]).map((s) => s.table_name);
+
+/** What a sync that ran to the end leaves, whether or not an earlier one was cut off. */
+function expectUpgraded(db: DatabaseSync, cloud: Spied): void {
+  const { ids } = fixture;
+  const settings = fixture.outbox.find((event) => event.table_name === "settings")!.row_id as string;
+  expect(cloud.sent, "the queued rows by table, then the two the retry put back; the held purchase never goes").toEqual([
+    `transactions:${ids.T1}`, `transactions:${ids.T2}`, `transactions:${ids.T3}`, `settings:${settings}`,
+    `persons:${ids.P2}`, `investment_operations:${ids.X}`,
+  ]);
+  expect(letters(db), "the retry repairs what a valid row can mend; the rest waits with its reason").toEqual([
+    `invalid_row persons:${ids.P3}`,
+    `refused investment_operations:${ids.X}`,
+    `wrong_user persons:${ids.W}`,
+  ]);
+  expect(db.prepare("SELECT table_name, row_id FROM outbox").all()).toEqual([{ table_name: "investment_operations", row_id: ids.Y }]);
+}
+
+it("sends what waited under the old build, retries the quarantine once and leaves every mark in its place", async () => {
+  const { ids, user } = fixture;
+  const { db, cloud } = loaded();
 
   startSyncSession(user);
   try {
@@ -84,25 +109,39 @@ it("sends what waited under the old build, retries the quarantine once and leave
     await stopSyncSession();
   }
 
-  const settings = fixture.outbox.find((event) => event.table_name === "settings")!.row_id as string;
-  expect(cloud.sent, "the queued rows by table, then the two the retry put back; the held purchase never goes").toEqual([
-    `transactions:${ids.T1}`, `transactions:${ids.T2}`, `transactions:${ids.T3}`, `settings:${settings}`,
-    `persons:${ids.P2}`, `investment_operations:${ids.X}`,
-  ]);
+  expectUpgraded(db, cloud);
   expect(cloud.rows("transactions").find((row) => row.id === ids.T3), "two events of one row go as the newer").toMatchObject({ amount_minor: 1200, note: "ikinci düzenleme" });
-  const letters = (db.prepare("SELECT table_name, row_id, reason FROM sync_dead_letters").all() as Row[]).map((l) => `${l.reason} ${l.table_name}:${l.row_id}`).sort();
-  expect(letters, "the retry repairs what a valid row can mend; the rest waits with its reason").toEqual([
-    `invalid_row persons:${ids.P3}`,
-    `refused investment_operations:${ids.X}`,
-    `wrong_user persons:${ids.W}`,
-  ]);
-  expect(db.prepare("SELECT table_name, row_id FROM outbox").all()).toEqual([{ table_name: "investment_operations", row_id: ids.Y }]);
 
   const state = Object.fromEntries((db.prepare("SELECT table_name, last_pulled_at FROM sync_state").all() as { table_name: string; last_pulled_at: string }[]).map((s) => [s.table_name, s.last_pulled_at]));
   const before = Object.fromEntries(fixture.syncState.map((s) => [s.table_name, s.last_pulled_at]));
   expect(state[`attachments-sent:${user}`]).toBe(before[`attachments-sent:${user}`]);
   expect(state["unpulled:categories"]).toBeUndefined();
-  expect(Object.keys(state).filter((key) => key.startsWith("retried:"))).toEqual(["retried:2.0.8"]);
+  expect(marks(db)).toEqual(["retried:2.0.8"]);
   const newest = fixture.server.persons!.map((row) => ({ id: String(row.id), at: String(row.updated_at) })).sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id)).at(-1)!;
   expect(state.persons, "a bare timestamp replays its own instant, and becomes a keyset cursor").toBe(`${newest.at.replace("+00:00", "Z")}|${newest.id}`);
+});
+
+it("keeps what waited and retries the quarantine once when the first sync is cut off after its push", async () => {
+  const { user } = fixture;
+  const { db, cloud } = loaded();
+  const quarantined = letters(db);
+  const persons = () => cloud.requests.filter((request) => request === "upsert persons").length;
+
+  startSyncSession(user);
+  try {
+    cloud.failOn.set("rpc sync_cursors", { message: "Failed to fetch" });
+    expect(await syncNow(user), "the pull failed").toBe(false);
+    expect(cloud.sent, "the push went whole").toHaveLength(4);
+    expect(letters(db), "nothing was set aside by the cut").toEqual(quarantined);
+    expect(persons(), "the retry waits for the pull").toBe(0);
+    expect(marks(db), "the old mark stands until the retry has run").toEqual(["retried:2.0.7"]);
+
+    expect(await syncNow(user)).toBe(true);
+  } finally {
+    await stopSyncSession();
+  }
+
+  expectUpgraded(db, cloud);
+  expect(persons(), "the quarantined person went once across both runs").toBe(1);
+  expect(marks(db)).toEqual(["retried:2.0.8"]);
 });

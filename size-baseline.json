@@ -1,8 +1,8 @@
 {
   "src": 2280701,
   "srcLines": 61466,
-  "tests": 2082207,
-  "testsLines": 48098,
+  "tests": 2086890,
+  "testsLines": 48213,
   "raised": [
     {
       "on": "2026-12-05",
@@ -163,6 +163,14 @@
       "tests": 2082207,
       "testsLines": 48098,
       "reason": "Helix stage 2 step 18 P5: Helix on the kit's sync core; madeAfresh opt-out, settle guarded by the session (convergence, owner decision 11)"
+    },
+    {
+      "on": "2026-12-16",
+      "src": 2280701,
+      "srcLines": 61466,
+      "tests": 2086890,
+      "testsLines": 48213,
+      "reason": "Helix stage 2 step 18 P6: two-device K1-K3 and upgrade case 2 on the kit's sync core (convergence plan, owner decision 11)"
     }
   ]
 }
