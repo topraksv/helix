@@ -1,8 +1,8 @@
 {
-  "src": 2281823,
-  "srcLines": 61453,
-  "tests": 2136089,
-  "testsLines": 49445,
+  "src": 2279524,
+  "srcLines": 61406,
+  "tests": 2117990,
+  "testsLines": 49031,
   "raised": [
     {
       "on": "2026-12-05",
@@ -203,6 +203,14 @@
       "tests": 2136089,
       "testsLines": 49445,
       "reason": "Helix stage 2 step 20a session-keys coverage; owner decision 11"
+    },
+    {
+      "on": "2026-12-16",
+      "src": 2279524,
+      "srcLines": 61406,
+      "tests": 2117990,
+      "testsLines": 49031,
+      "reason": "Helix stage 2 step 20b-2: Helix takes the kit's session; session-parts and session-keys tests pin every removed key and the whole migrated map (mutation 73.17 and 90.63 to 100)"
     }
   ]
 }

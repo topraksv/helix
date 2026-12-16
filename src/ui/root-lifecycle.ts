@@ -13,7 +13,8 @@ import { rescheduleAll } from "../services/notifications";
 import { pruneOrphanAttachmentFiles } from "../services/attachment-store";
 import { notificationTapRoute } from "../domain/notifications";
 import { devWarning } from "../services/logger";
-import { runSyncSessionTask, syncNow } from "../sync/engine";
+import { runSyncSessionTask, startSyncSession, syncNow } from "../sync/engine";
+import { isSupabaseConfigured } from "../kit/sync/supabase";
 import { useSyncStatus } from "../kit/sync/status";
 import { tr } from "../i18n/tr";
 import { BIOMETRIC_KEY } from "./biometric-name";
@@ -271,6 +272,9 @@ export function useWorkspaceMaintenance(ready: boolean, userId: string | null, u
 
   useEffect(() => {
     if (!ready || !userId || !unlocked) return;
+    // The shared session opens no sync session without a project, and every task below runs inside one; the same
+    // account's second start keeps it.
+    if (!isSupabaseConfigured) startSyncSession(userId);
     const kick = () => {
       if (lastKickUser.current === userId && Date.now() - lastKickAt.current < 60_000) return;
       lastKickUser.current = userId;

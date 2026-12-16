@@ -1,6 +1,5 @@
 export default {
   mutate: [
-    "src/auth/email-flows.ts",
     "src/data/repo/accounts.ts",
     "src/data/repo/budgets.ts",
     "src/data/repo/categories.ts",
@@ -57,7 +56,6 @@ export default {
     "src/domain/types.ts",
     "src/domain/undo-outcome.ts",
     "src/domain/upcoming.ts",
-    "src/domain/user-id.ts",
     "src/kit/domain/user-error.ts",
     "src/kit/domain/web-security.ts",
     "src/domain/year-columns.ts",

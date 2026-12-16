@@ -1,7 +1,7 @@
 /**
- * Helix's session keys and the kit's names for the same values (stage 2, step 20). This build still runs Helix's own
- * session; a later one runs the kit's, which reads the kit's names. A device rolled back from that build finds only
- * the kit's names, and an absent owner reads as the rows from before accounts, which the next sign-in would adopt.
+ * Helix's session keys move to the kit's names (stage 2, step 20). The build before this one ran Helix's own session
+ * and copied the kit's names back, so a rollback goes one build back and finds what it reads (`docs/DELIVERY.md`).
+ * An owner left under Helix's name would win that rollback over the account this build opened, so it must go.
  */
 
 import { kv } from "../kit/services/kv";
@@ -18,23 +18,25 @@ const KIT_LAST_USER_KEY = "helix.auth.last_user";
 const KIT_LAST_EMAIL_KEY = "helix.auth.last_email";
 
 /**
- * Move the kit's keys back under Helix's names where Helix's owner is absent, before the session reads them. The
- * owner fails closed: a copy that does not read back throws, and the launch stops on the database screen instead.
+ * Move Helix's keys to the kit's names before the session reads them; Helix's owner wins, as a move cut off halfway
+ * left it. The owner fails closed: a copy that does not read back, or an old owner that will not go, throws, and the
+ * launch stops on the database screen instead.
  */
-export async function restoreSessionKeys(): Promise<void> {
-  if ((await kv.get(OWNER_KEY)) != null) return;
-  const owner = await kv.get(KIT_OWNER_KEY);
+export async function moveSessionKeys(): Promise<void> {
+  const owner = await kv.get(OWNER_KEY);
   if (owner == null) return;
-  const value = owner === WIPE_PENDING.kit ? WIPE_PENDING.helix : owner;
-  await kv.set(OWNER_KEY, value);
-  if ((await kv.get(OWNER_KEY)) !== value) throw new Error("session keys: the device's owner did not read back");
-  const lastUser = await kv.get(KIT_LAST_USER_KEY).catch(() => null);
-  if (lastUser != null) await kv.set(LAST_USER_KEY, lastUser).catch(() => {});
-  const lastEmail = await kv.get(KIT_LAST_EMAIL_KEY).catch(() => null);
-  if (lastEmail != null) await kv.set(LAST_EMAIL_KEY, lastEmail).catch(() => {});
-  await kv.remove(KIT_LAST_USER_KEY).catch(() => {});
-  await kv.remove(KIT_LAST_EMAIL_KEY).catch(() => {});
-  // Helix's sign-out removes only its own names: a kit owner left here would bring a signed-out account back.
-  await kv.remove(KIT_OWNER_KEY);
-  if ((await kv.get(KIT_OWNER_KEY)) != null) throw new Error("session keys: the kit's owner did not go");
+  // Untranslated, the kit would read the marker as an account with unsent rows and refuse every sign-in.
+  const value = owner === WIPE_PENDING.helix ? WIPE_PENDING.kit : owner;
+  await kv.set(KIT_OWNER_KEY, value);
+  if ((await kv.get(KIT_OWNER_KEY)) !== value) throw new Error("session keys: the device's owner did not read back");
+  await kv.get(LAST_USER_KEY).then(async (user) => {
+    if (user != null) await kv.set(KIT_LAST_USER_KEY, user);
+  }).catch(() => {});
+  await kv.get(LAST_EMAIL_KEY).then(async (email) => {
+    if (email != null) await kv.set(KIT_LAST_EMAIL_KEY, email);
+  }).catch(() => {});
+  await kv.remove(LAST_USER_KEY).catch(() => {});
+  await kv.remove(LAST_EMAIL_KEY).catch(() => {});
+  await kv.remove(OWNER_KEY);
+  if ((await kv.get(OWNER_KEY)) != null) throw new Error("session keys: Helix's owner did not go");
 }

@@ -10,7 +10,7 @@ import { isValidCardCycle } from "../domain/card-statements";
 import { isMonthKey, type ISODate, todayISO } from "../domain/calendar";
 import { isSupportedCurrency } from "../domain/fx-provider";
 import { tr } from "../i18n/tr";
-import { LOCAL_ONLY_USER_ID } from "../domain/user-id";
+import { LOCAL_USER_ID } from "../parts/identity";
 import { UserFacingError, userMessage } from "../kit/domain/user-error";
 import { textLength, utf8ByteLength } from "../domain/input";
 import { MAX_SUBSCRIPTION_INTERVAL_MONTHS } from "../domain/recurrence";
@@ -217,7 +217,7 @@ function matchesDeclaredColumns(table: SyncedTableName, raw: Record<string, unkn
  */
 function hasWellFormedFields(raw: Record<string, unknown>): boolean {
   for (const [key, value] of Object.entries(raw)) {
-    if (key === "user_id" && value === LOCAL_ONLY_USER_ID) continue;
+    if (key === "user_id" && value === LOCAL_USER_ID) continue;
     if ((key === "id" || key.endsWith("_id")) && value != null && (typeof value !== "string" || !UUID_RE.test(value))) return false;
   }
   for (const key of TIMESTAMP_COLUMNS) {

@@ -10,13 +10,13 @@ import { Platform } from "react-native";
 import Constants from "expo-constants";
 import { getSqliteAsync } from "../kit/db/client";
 import { requeueSyncDeadLetter } from "./dead-letter-retry";
-import { UNPULLED, type SyncedTableName } from "../parts/schema";
+import type { SyncedTableName } from "../parts/schema";
 import { getSupabase } from "../kit/sync/supabase";
 import { useSyncStatus } from "../kit/sync/status";
 import { tr } from "../i18n/tr";
 import { runSessionEpochTask, type SessionEpochToken } from "../kit/sync/session-epoch";
 import { cursorIsAtServerHead, isUuidShaped, parsePullCursor, PULL_EPOCH, type PullCursor } from "../kit/sync/merge-policy";
-import { assertActive, prefetch, pullTable, pushTable, sessionEpoch, TABLES, type ServerHead } from "../kit/sync/engine";
+import { assertActive, prefetch, pullTable, pushTable, releaseUnpulled, sessionEpoch, TABLES, type ServerHead } from "../kit/sync/engine";
 import { scheduler } from "../kit/sync/scheduler";
 import { devError, devWarning } from "../services/logger";
 import { uploadDiagnostics, type DiagnosticUpload, type DiagnosticUploadPort } from "../services/diagnostics";
@@ -80,10 +80,7 @@ async function pullAll(supabase: SupabaseClient, userId: string, token: SessionE
   for (const table of pending) replaced += await pullTable(supabase, table, cursorFor(table), userId, token, pages.get(table)!);
   // Every row is the server's here, except one edited since, which the merge kept, or refused and held to retry:
   // its table stays unpulled until that edit is sent or let go.
-  await sqlite.runAsync(
-    "DELETE FROM sync_state WHERE table_name LIKE ? AND substr(table_name, ?) NOT IN (SELECT table_name FROM outbox UNION SELECT table_name FROM sync_dead_letters)",
-    [`${UNPULLED}%`, UNPULLED.length + 1],
-  );
+  await releaseUnpulled();
 }
 
 /** The version the incident happened in, as the table's CHECK will accept it. */

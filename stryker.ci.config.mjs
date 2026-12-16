@@ -24,7 +24,7 @@ import { resolve } from "node:path";
  * the gate on its first real diff, across auth, domain and the repository.
  */
 const SENTINEL_SCOPE = [
-  "src/auth/email-flows.ts",
+  "src/services/session-keys.ts",
   "src/domain/investments.ts",
   "src/data/repo/accounts.ts",
   "src/data/repo/categories.ts",
@@ -41,7 +41,7 @@ const SENTINEL_SCOPE = [
 // hooks and live state are React glue over the repository and stay out.
 // `parts/db-parts.ts` keeps a corrupt copy whose rows may exist nowhere else;
 // `data/write.ts` stamps whose each row is.
-const MUTATION_RELEVANT = /^src\/(?:(?:(?:kit\/)?(?:domain|db|sync|auth|services)|data\/repo)\/.*\.(?:[cm]?js|tsx?)|parts\/(?:db|sync)-parts\.ts|data\/write\.ts)$/;
+const MUTATION_RELEVANT = /^src\/(?:(?:(?:kit\/)?(?:domain|db|sync|auth|services)|data\/repo)\/.*\.(?:[cm]?js|tsx?)|parts\/(?:db|session|sync)-parts\.ts|data\/write\.ts)$/;
 
 // Files in that scope with no logic to mutate: generated migrations; the schema,
 // whose mutants are all static and test a mirror of what Postgres enforces;

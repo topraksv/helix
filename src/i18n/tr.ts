@@ -264,7 +264,6 @@ export const tr = {
     bootBusyAction: "Yeniden Dene",
     bootFailedTitle: "Çalışma alanı açılamadı",
     bootFailedHint: "Kayıtların cihazında duruyor. Tekrar denemek çoğu zaman yeterli olur; sürerse uygulamayı kapatıp açmayı dene.",
-    supabaseNotConfigured: "Supabase yapılandırılmadı",
     signUpFailed: "Kayıt oluşturulamadı",
     invalidBackupFile: "Geçersiz yedek dosyası",
     invalidBackupWhere: (table: string, row: number, reason: string) =>
@@ -281,9 +280,6 @@ export const tr = {
     },
     backupTooLarge: "Yedek dosyası güvenli içe aktarma sınırını aşıyor.",
     workbookTooLarge: "Kayıtların tek bir Excel dosyasına sığmayacak kadar çok. Tam yedek al: JSON yedeği bu sınıra takılmaz.",
-    workspaceResetFailed: "Cihazdaki önceki hesabın verileri temizlenemedi; giriş yapılamadı. Lütfen tekrar dene.",
-    otherAccountPending: "Bu cihazda başka bir hesabın henüz buluta gönderilmemiş kayıtları var. Önce o hesapla giriş yapıp eşitlenmesini bekle, sonra çıkış yap; ya da Giriş Yap ekranında o kayıtları silmeyi seç.",
-    workspaceOwnerUnrecorded: "Bu cihaz çalışma alanının kime ait olduğunu kaydedemedi; giriş yapılamadı. Tarayıcı ayarlarında site verilerine izin ver ya da cihazı yeniden başlatıp tekrar dene.",
     fxUnavailable: "Döviz kuru henüz alınamadı. İnternete bağlanınca tekrar dene.",
     saveFailed: "Kaydedilemedi. Lütfen tekrar dene.",
     deleteFailed: "Silinemedi. Lütfen tekrar dene.",
@@ -327,6 +323,10 @@ export const tr = {
     example: (sample: string) => `Ör. ${sample}`,
   },
   auth: {
+    errNotConfigured: "Supabase yapılandırılmadı",
+    errWorkspaceOwner: "Bu cihaz çalışma alanının kime ait olduğunu kaydedemedi; giriş yapılamadı. Tarayıcı ayarlarında site verilerine izin ver ya da cihazı yeniden başlatıp tekrar dene.",
+    errOtherAccountPending: "Bu cihazda başka bir hesabın henüz buluta gönderilmemiş kayıtları var. Önce o hesapla giriş yapıp eşitlenmesini bekle, sonra çıkış yap; ya da Giriş Yap ekranında o kayıtları silmeyi seç.",
+    errWorkspaceReset: "Cihazdaki önceki hesabın verileri temizlenemedi; giriş yapılamadı. Lütfen tekrar dene.",
     journeyEntry: "Kaydet",
     journeyLedger: "Anla",
     journeyTrack: "Takip et",
@@ -407,12 +407,13 @@ export const tr = {
     signOutAnyway: "Yine de Çık",
     restoringData: "Hesabın eşitleniyor",
     restoringDataFresh: "Hesabın hazırlanıyor",
-    signOutPendingBlocked: "Bazı değişikliklerin henüz eşitlenmedi. Verilerin cihazında korunuyor.",
+    signOutPending: "Bazı değişikliklerin henüz eşitlenmedi. Verilerin cihazında korunuyor.",
     signOutLocalTitle: "Tüm veriler silinecek",
     signOutLocalWarn:
       "Bu cihaz buluta bağlı değil; verilerin yalnızca burada saklanıyor. Çıkarsan tüm verilerin kalıcı olarak silinir ve geri getirilemez. Önce 'Yedek Oluştur' ile dışa aktarmanı öneririz.",
   },
   account: {
+    deleteWipeFailed: "Hesabın silindi, ama bu cihazdaki veriler temizlenemedi. Bu cihazda bir sonraki girişte temizlenecekler.",
     section: "Hesap ve Güvenlik",
     freeze: "Hesabı Dondur",
     freezeSignatureEyebrow: "Geçici koruma",
@@ -453,9 +454,6 @@ export const tr = {
     deleteDialogFinalCheckTitle: "Son kontrol",
     deleteDialogFinalCheckDetail: "Şifren son adımda yeniden doğrulanır.",
     deleteCloudFailed: "Buluttaki veriler silinemedi; internet bağlantını kontrol edip tekrar dene. Hiçbir şey silinmedi.",
-    deleteDocumentsTitle: "Belgeler silinemedi",
-    deleteDocumentsBody: "Yüklediğin belgeler buluttan silinemedi. Yine de silersen hesabın ve tüm verilerin silinir, ama bu belgeler bulutta kalabilir. Vazgeçersen hiçbir şey silinmez; bağlantın düzelince tekrar deneyebilirsin.",
-    deleteAnyway: "Yine de Sil",
     // Security: re-auth + credential change
     security: "Hesap Güvenliği",
     securityDesc: "E-posta ve şifreni değiştir.",

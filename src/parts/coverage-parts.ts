@@ -3,7 +3,6 @@
  * (it gated its domain and repositories alone). Each line goes when its tests reach the floor.
  */
 export const COVERAGE_EXEMPT = [
-  "src/kit/auth/session.ts",
   // Its paths for a row made afresh over a delete never run here (`RULES.madeAfresh`), nor do a container's.
   "src/kit/sync/engine.ts",
   // Helix keeps no photo, and its sync-issues screen reads letters through `src/data/hooks.ts`: the letter list and

@@ -161,7 +161,7 @@ describe("CI mutation contract", () => {
       head: "",
       eventName: "workflow_dispatch",
       cwd: process.cwd(),
-    })).toContain("src/auth/email-flows.ts");
+    })).toContain("src/services/session-keys.ts");
     expect(() => selectMutationScope({
       base: "",
       head: "HEAD",

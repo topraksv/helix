@@ -210,7 +210,7 @@ function useAuthForm() {
   const [consented, setConsented] = useState(false);
   /** Only true after a refused submit: the form does not scold while it is being filled. */
   const [consentRefused, setConsentRefused] = useState(false);
-  const { signIn, signUp, requestPasswordReset, resendSignUpConfirmation, confirmSignUp, resetPassword } = useSession();
+  const { signIn, signUp, requestPasswordReset, resendSignUpCode, confirmSignUp, resetPassword } = useSession();
   const operationGuard = useOperationGuard();
 
   const text = MODE[mode];
@@ -256,14 +256,14 @@ function useAuthForm() {
       let err = await signIn(address, password);
       // Whoever holds the device may give up what its last account never sent, once told what goes.
       if (
-        err === tr.errors.otherAccountPending &&
+        err === tr.auth.errOtherAccountPending &&
         (await appConfirm(tr.auth.takeOverTitle, tr.auth.takeOverBody, { confirmLabel: tr.auth.takeOverConfirm, danger: true }))
       )
         err = await signIn(address, password, { takeOver: true });
       if (err !== tr.auth.errEmailNotConfirmed) return err;
       // The account waits on its code: mail a fresh one and ask for it here. A
       // resend refused for coming too soon leaves the code already mailed to type.
-      const resent = await resendSignUpConfirmation(address);
+      const resent = await resendSignUpCode(address);
       if (resent && resent !== tr.auth.errRateLimit) return resent;
       awaitCode("confirm");
       return null;
@@ -312,7 +312,7 @@ function useAuthForm() {
     setCodeResent(false);
     try {
       const address = email.trim();
-      const err = mode === "reset" ? await requestPasswordReset(address) : await resendSignUpConfirmation(address);
+      const err = mode === "reset" ? await requestPasswordReset(address) : await resendSignUpCode(address);
       if (err) setError(err);
       else setCodeResent(true);
     } catch {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ExportTextBuilder, isValidImportRow, MAX_BACKUP_BYTES, MAX_BACKUP_ROWS, parseExportBundleText, validateBundleRelationships, validateExportBundle } from "../../src/services/backup-validation";
 import { SYNCED_TABLES, type SyncedTableName } from "../../src/parts/schema";
-import { LOCAL_ONLY_USER_ID } from "../../src/domain/user-id";
+import { LOCAL_USER_ID } from "../../src/parts/identity";
 import { MAX_ABS_AMOUNT_MINOR } from "../../src/domain/money";
 import { MAX_ATTACHMENT_BYTES } from "../../src/domain/attachments";
 
@@ -123,9 +123,9 @@ describe("backup validation", () => {
   });
 
   it("accepts only the stable legacy local owner outside the UUID rule", () => {
-    expect(isValidImportRow("transactions", { ...transaction, user_id: LOCAL_ONLY_USER_ID })).toBe(true);
+    expect(isValidImportRow("transactions", { ...transaction, user_id: LOCAL_USER_ID })).toBe(true);
     expect(isValidImportRow("transactions", { ...transaction, user_id: "local-user" })).toBe(false);
-    expect(isValidImportRow("transactions", { ...transaction, person_id: LOCAL_ONLY_USER_ID })).toBe(false);
+    expect(isValidImportRow("transactions", { ...transaction, person_id: LOCAL_USER_ID })).toBe(false);
   });
 
   it("validates persisted statement months and dates", () => {

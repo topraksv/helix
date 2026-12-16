@@ -114,7 +114,7 @@ function CloudAccountSecurityScreen() {
 
       setLifecycleIntent("freeze");
       setFreezing(true);
-      useSession.setState({ isFreezing: true });
+      useSession.setState({ operation: "freeze" });
       try {
         const outcome = await performAccountFreeze({
           setFrozen: (frozen) => setAccountFrozen(userId, frozen),
@@ -140,7 +140,7 @@ function CloudAccountSecurityScreen() {
         // Both flags always release. `isFreezing` suppresses the reactivation
         // gate, so leaving it set after a failure hides the one screen that
         // could explain the state. A successful freeze has already signed out.
-        useSession.setState({ isFreezing: false });
+        useSession.setState({ operation: null });
         setFreezing(false);
         setFreezePhase(null);
         // The intent survives a successful freeze: the app is signing out and

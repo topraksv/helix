@@ -9,7 +9,8 @@
  */
 
 import { useState, useSyncExternalStore } from "react";
-import { DELETE_DOCUMENTS_REMAIN, useSession } from "../kit/auth/session";
+import { useSession } from "../kit/auth/session";
+import { isSupabaseConfigured } from "../kit/sync/supabase";
 import { tr } from "../i18n/tr";
 import { appAlert, appConfirm } from "../kit/ui/dialog";
 import type { OperationFlowKind } from "./operation-flow";
@@ -55,7 +56,7 @@ export function useLifecycleIntent(): LifecycleIntent | null {
  * call so the waiting screen can name the operation the user confirmed.
  */
 export function useAccountDeletion(reauthenticate?: () => Promise<boolean>) {
-  const { deleteAccount } = useSession();
+  const { deleteAccount, signOut } = useSession();
   const [deleting, setDeleting] = useState(false);
   const run = async () => {
     if (deleting) return;
@@ -68,13 +69,8 @@ export function useAccountDeletion(reauthenticate?: () => Promise<boolean>) {
     setLifecycleIntent("delete");
     setDeleting(true);
     try {
-      let error = await deleteAccount();
-      if (error === DELETE_DOCUMENTS_REMAIN) {
-        clearLifecycleIntent();
-        if (!(await appConfirm(tr.account.deleteDocumentsTitle, tr.account.deleteDocumentsBody, { confirmLabel: tr.account.deleteAnyway, danger: true, operation: "delete" }))) return;
-        setLifecycleIntent("delete");
-        error = await deleteAccount({ force: true });
-      }
+      // A workspace with no account is deleted by emptying the device, which the person has just confirmed.
+      const error = isSupabaseConfigured ? await deleteAccount() : await signOut({ force: true });
       if (error) {
         clearLifecycleIntent();
         void appAlert(error, tr.errors.title);

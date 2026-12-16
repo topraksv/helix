@@ -60,7 +60,7 @@ import { HeaderBackButton, TransactionBackButton } from "../ui/header-back";
 import { pageScreenOptions } from "../ui/header-bar";
 
 import { devError, installCrashHandlers } from "../services/logger";
-import { restoreSessionKeys } from "../services/session-keys";
+import { moveSessionKeys } from "../services/session-keys";
 import { useDatabaseHandoff } from "../kit/ui/database-handoff";
 import { KeyboardSafeRoot } from "../kit/ui/keyboard-safe";
 import { PrivacyCover } from "../ui/privacy-cover";
@@ -293,8 +293,8 @@ export default function RootLayout() {
   useEffect(() => {
     let cancelled = false;
     setDbError(null);
-    // Before any session read: a device rolled back from the kit's session holds its owner under the kit's key.
-    migrateDb().then(restoreSessionKeys).then(
+    // Before any session read: the session reads its keys under the kit's names.
+    migrateDb().then(moveSessionKeys).then(
       async () => {
         const recovery = await readDatabaseRecoveryNotice();
         if (!cancelled) {
@@ -416,7 +416,7 @@ function RootLayoutInner({ launching, onSettled }: { launching: boolean; onSettl
   const systemScheme = useColorScheme();
   const [themePref, setThemePref] = useState<ThemePreference>("system");
   const [palettePref, setPalettePref] = useState<PaletteId>(DEFAULT_PALETTE_ID);
-  const { userId, ready, bootstrap, isOnlineSession, isNewSignup, isFreezing } = useSession();
+  const { userId, ready, bootstrap, isOnlineSession, isNewSignup, operation } = useSession();
   const lifecycle = useLifecycleIntent();
   const { locked, unlock } = useBiometricLock(ready, userId);
   const onboardedState = useOnboardedState(userId);
@@ -534,7 +534,7 @@ function RootLayoutInner({ launching, onSettled }: { launching: boolean; onSettl
   // Frozen account: block everything behind the reactivation gate. Only applies
   // to a signed-in, onboarded user (frozen is null when signed out); suppressed
   // on the device that is mid-freeze (it's about to sign out to the login page).
-  const frozenGate = Boolean(userId && onboarded === true && frozen === true && !isFreezing);
+  const frozenGate = Boolean(userId && onboarded === true && frozen === true && operation !== "freeze");
   const guardQueryFailed = Boolean(
     userId &&
     ((onboardedState.status === "error" && !onboardedState.updatedAt) ||

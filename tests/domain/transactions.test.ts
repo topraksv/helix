@@ -14,7 +14,7 @@ import {
 } from "../../src/domain/transactions";
 import { required, tx } from "../helpers";
 import { PAYMENT_SOURCE_TYPES } from "../../src/domain/types";
-import { LOCAL_ONLY_USER_ID } from "../../src/domain/user-id";
+import { LOCAL_USER_ID } from "../../src/parts/identity";
 
 const TODAY = "2026-07-31";
 
@@ -167,7 +167,7 @@ describe("persisted identity constants", () => {
     expect(PAYMENT_SOURCE_TYPES).toEqual([
       "credit_card", "debit_card", "virtual_card", "e_wallet", "cash", "direct_debit", "bank_transfer",
     ]);
-    expect(LOCAL_ONLY_USER_ID).toBe("00000000-0000-0000-0000-000000000001");
+    expect(LOCAL_USER_ID).toBe("00000000-0000-0000-0000-000000000001");
   });
 });
 

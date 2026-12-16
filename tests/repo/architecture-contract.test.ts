@@ -22,9 +22,9 @@ const SRC = join(ROOT, "src");
  * a dependency, and so is a bare `import "./x"` — which is exactly the shape
  * that would slip past a `from`-only reader.
  */
-function importSpecifiers(source: string): string[] {
+function importSpecifiers(source: string, typesToo = true): string[] {
   return [
-    ...[...source.matchAll(/(?:^|\n)\s*(?:import|export)[\s\S]*?from\s*["']([^"']+)["']/g)],
+    ...[...source.matchAll(typesToo ? /(?:^|\n)\s*(?:import|export)[\s\S]*?from\s*["']([^"']+)["']/g : /(?:^|\n)\s*(?:import|export)(?!\s+type\b)[\s\S]*?from\s*["']([^"']+)["']/g)],
     ...[...source.matchAll(/(?:^|\n)\s*import\s*["']([^"']+)["']/g)],
     ...[...source.matchAll(/\bimport\(\s*["']([^"']+)["']\s*\)/g)],
   ].map((match) => match[1] ?? "");
@@ -46,16 +46,21 @@ function resolveLocal(fromFile: string, specifier: string): string | null {
 // One floor for the whole graph: `src` is ~200 modules, so anything near
 // zero means the walk, not the codebase, changed.
 const files = sourceFiles("src", { atLeast: 150 }).map((path) => join(ROOT, path));
-const graph = new Map<string, string[]>(
-  files.map((file) => [
-    file,
-    importSpecifiers(readFileSync(file, "utf8"))
-      .flatMap((specifier) => {
-        const target = resolveLocal(file, specifier);
-        return target ? [target] : [];
-      }),
-  ]),
-);
+const graphOf = (typesToo: boolean) =>
+  new Map<string, string[]>(
+    files.map((file) => [
+      file,
+      importSpecifiers(readFileSync(file, "utf8"), typesToo)
+        .flatMap((specifier) => {
+          const target = resolveLocal(file, specifier);
+          return target ? [target] : [];
+        }),
+    ]),
+  );
+/** Every import, types included: a layer is crossed by a type as by a value. */
+const graph = graphOf(true);
+/** What runs: a cycle only of types decides no load order (the kit's `tests/module-graph.ts` rule). */
+const runtime = graphOf(false);
 // A kit file belongs to the layer it mirrors: `src/kit/domain` is domain.
 const layerOf = (file: string): string => relative(SRC, file).replace(/^kit\//, "").split("/")[0] ?? "";
 const show = (file: string): string => relative(ROOT, file);
@@ -86,8 +91,8 @@ describe("module graph", () => {
     const visit = (node: string): void => {
       state.set(node, 1);
       stack.push(node);
-      for (const next of graph.get(node) ?? []) {
-        if (!graph.has(next)) continue;
+      for (const next of runtime.get(node) ?? []) {
+        if (!runtime.has(next)) continue;
         if (state.get(next) === 1) {
           cycles.push([...stack.slice(stack.indexOf(next)), next].map(show).join(" → "));
         } else if (!state.has(next)) visit(next);

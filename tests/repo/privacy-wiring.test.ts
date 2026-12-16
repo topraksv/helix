@@ -14,6 +14,7 @@ import { sourceFiles } from "../source-corpus";
 
 const read = (path: string): string => readFileSync(join(process.cwd(), path), "utf8");
 const session = read("src/kit/auth/session.ts");
+const sessionParts = read("src/parts/session-parts.ts");
 
 describe("account-scoped state and redaction wiring", () => {
   // On web the device-local store is `localStorage`, readable by any script on
@@ -54,7 +55,7 @@ describe("account-scoped state and redaction wiring", () => {
    */
   it("clears the matrix pin's account-scoped ids with the account", () => {
     const matrix = read("src/app/(tabs)/cash-flow/index.tsx");
-    const declared = session.match(/const MATRIX_PIN_KEYS = \[([^\]]+)\]/)?.[1] ?? "";
+    const declared = sessionParts.match(/const MATRIX_PIN_KEYS = \[([^\]]+)\]/)?.[1] ?? "";
     // Every pin key the screen writes, taken from the screen, not retyped here.
     const written = [...matrix.matchAll(/const (?:LEGACY_PIN_KEY|ROW_PIN_KEY|COLUMN_PIN_KEY) = "([^"]+)"/g)]
       .map((match) => match[1]!);
@@ -82,16 +83,12 @@ describe("account-scoped state and redaction wiring", () => {
     const form = read("src/app/transaction.tsx");
     // The writer's key shape, resolved for every financial type the form emits.
     expect(form).toContain("kv.set(`helix.last.${entry.entryType}`");
-    const declared = session.match(/const ENTRY_DEFAULT_KEYS = \[([^\]]+)\]/)?.[1] ?? "";
+    const declared = sessionParts.match(/const ENTRY_DEFAULT_KEYS = \[([^\]]+)\]/)?.[1] ?? "";
     for (const type of ["income", "expense", "transfer"]) {
       expect(declared, `helix.last.${type} must be cleared on sign-out`).toContain(`"helix.last.${type}"`);
     }
-    // Sign-out, account deletion, remote invalidation and account switch all
-    // reach the same reset — remote invalidation only when nothing unsent keeps
-    // the workspace for its account. A fifth teardown path added without it
-    // would show up here as a count mismatch rather than as a silent leak.
-    // Every call, awaited alone or inside a `Promise.all`; not the declaration.
-    expect(session.match(/clearAccountScopedDeviceState\(\)(?!:)/g)).toHaveLength(4);
+    // The shared session runs `erase` inside every wipe: sign-out, deletion, an ended session, an account switch.
+    expect(sessionParts).toMatch(/erase: \[[^\n]*eraseWorkspaceState/);
     // Assert the rule, not the literal: EVERY field the sync status store holds
     // has to be named in the reset. Pinning the exact string made this break on
     // an unrelated but correct change, and — worse — it would have stayed green
@@ -136,9 +133,9 @@ describe("account-scoped state and redaction wiring", () => {
 
   it("keeps account cleanup and notification redaction wired to real boundaries", () => {
     const notifications = read("src/services/notifications.ts");
-    // Account switch, explicit sign-out, account deletion and remote session
-    // invalidation must each clear stale scheduled previews.
-    expect(session.match(/clearAccountNotifications\(true\)/g)).toHaveLength(4);
+    // Account switch, explicit sign-out, account deletion and remote session invalidation must each clear stale
+    // scheduled previews: the shared session runs `close` on all four.
+    expect(sessionParts).toMatch(/close: \[[^\n]*clearAccountNotifications\(true\)/);
     expect(notifications).toContain("privateNotificationContent(detailsEnabled");
     expect(notifications).toContain("tr.notif.privateBody");
     expect(notifications).toContain("else {\n    await clearAccountNotifications();\n    await setNotificationDetailsEnabled(false);");
@@ -164,84 +161,4 @@ describe("account-scoped state and redaction wiring", () => {
       );
     }
   });
-});
-
-/**
- * Source text, not behaviour: this file is excluded from the mutation run,
- * where instrumented session.ts never matches.
- *
- * Every authenticated background task must be session-scoped so
- * `stopSyncSession` can await it. The sign-out FAILURE path restarted the
- * session's background work with a bare `void Promise.allSettled([...])` — no
- * owner, invisible to `stopSyncSession`, so a retried sign-out followed by a
- * sign-in as another account could still let the old account's `rescheduleAll`
- * land and schedule its notifications under the new one.
- */
-describe("session background work ownership", () => {
-  it("restarts background work through runSyncSessionTask", () => {
-    expect(session).toContain("runSyncSessionTask");
-    expect(session).toMatch(/void runSyncSessionTask\(userId, async \(\) => \{/);
-  });
-
-  it("leaves no unowned floating promise on that path", () => {
-    // A bare `void Promise.` is exactly the shape stopSyncSession cannot await.
-    expect(session).not.toMatch(/void Promise\./);
-  });
-
-  it("turns a remote SIGNED_OUT event into owner-checked local cleanup", () => {
-    expect(session).toContain('event !== "SIGNED_OUT"');
-    expect(session).toContain("useSession.getState().userId !== userId");
-    expect(session).toContain("await stopSyncSession(userId)");
-    expect(session).toContain("await resetLocalWorkspace()");
-    expect(session).toContain("LOCAL_WIPE_PENDING_OWNER");
-    expect(session).toMatch(/catch \{[\s\S]*LOCAL_WIPE_PENDING_OWNER/);
-    expect(session).toContain("await kv.remove(LAST_USER_KEY)");
-  });
-});
-
-/**
- * The route guard reads the session's user id and the local `onboarded`
- * setting. Wiping the workspace while a user id is still set looks like an
- * unfinished setup, so a user who just signed out would land on the welcome
- * screen instead of sign-in. Every cleanup path therefore ends the session in
- * the same turn as the wipe, before any further await.
- */
-describe("session cleanup order", () => {
-  /** Body of a top-level cleanup path, from its name to the start of the next one. */
-  function body(start: string, end: string): string {
-    const from = session.indexOf(start);
-    const to = session.indexOf(end, from);
-    expect(from, `${start} not found — rename the anchor, do not delete the check`).toBeGreaterThan(-1);
-    expect(to, `${end} not found after ${start}`).toBeGreaterThan(from);
-    return session.slice(from, to);
-  }
-
-  const paths = [
-    { name: "signOut", source: body("signOut: async (options) => {", "deleteAccount: async (options) => {") },
-    { name: "deleteAccount", source: body("deleteAccount: async (options) => {", "verifyPassword: async (password)") },
-    { name: "clearInvalidatedSession", source: body("async function clearInvalidatedSession", "function ensureAuthLifecycleSubscription") },
-  ];
-
-  it("endLocalSession clears the user id before it awaits anything", () => {
-    const helper = body("async function endLocalSession", "\n}\n");
-    expect(helper.indexOf("userId: null")).toBeGreaterThan(-1);
-    expect(helper.indexOf("userId: null")).toBeLessThan(helper.indexOf("await "));
-  });
-
-  for (const path of paths) {
-    it(`${path.name} ends the session before it awaits anything else`, () => {
-      const wipe = path.source.indexOf("resetLocalWorkspace()");
-      const clear = path.source.indexOf("endLocalSession()");
-      expect(wipe, "path no longer wipes the workspace").toBeGreaterThan(-1);
-      expect(clear, "path no longer ends the session").toBeGreaterThan(-1);
-      expect(clear, "the session must be ended after the wipe succeeds").toBeGreaterThan(wipe);
-
-      // Nothing may await between the wipe and the end of the session: each of
-      // these was a frame in which the guard could route to Quick Start.
-      const between = path.source.slice(wipe, clear);
-      for (const call of ["kv.remove(", "signOutWithLocalFallback(", "supabase.auth.signOut("]) {
-        expect(between, `${call} must run after the session ends, not before`).not.toContain(call);
-      }
-    });
-  }
 });

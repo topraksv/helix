@@ -374,7 +374,7 @@ export default function SettingsScreen() {
         if (!proceed) return;
         setLifecycleIntent("local-sign-out");
         setSigningOut(true);
-        const error = await signOut();
+        const error = await signOut({ force: true });
         if (error) {
           clearLifecycleIntent();
           void appAlert(error, tr.errors.title);
