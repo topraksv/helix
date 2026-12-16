@@ -1179,6 +1179,16 @@
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
+    "src/services/session-keys.ts": {
+      "score": 94.29,
+      "killed": 33,
+      "timeout": 0,
+      "survived": 2,
+      "noCoverage": 0,
+      "cost": 82,
+      "measuredOn": "9035c175d93b34b4066f706032bdf27468c00704",
+      "measuredDate": "2026-12-16"
+    },
     "src/services/spreadsheet-import.ts": {
       "score": 74.84,
       "killed": 933,
