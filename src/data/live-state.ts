@@ -1,61 +1,33 @@
-/** Pure state transitions shared by async SQLite live queries. */
+/** Helix's use of the kit's live queries: stores shared per key, the synced flags a route guard reads, and a screen's sources taken together. */
 
-export type LiveQueryStatus = "loading" | "ready" | "stale" | "error";
+import { liveStore, type LiveQueryStatus, type LiveResult, type LiveStore } from "../kit/data/live-query";
+import { devError } from "../services/logger";
 
-interface LiveQueryError {
-  kind: "query_failed";
-  attempt: number;
-  occurredAt: Date;
-}
-
-export interface LiveSnapshot<T> {
-  data: T;
-  status: LiveQueryStatus;
-  error: LiveQueryError | null;
-  updatedAt: Date | undefined;
-}
-
-export function initialLiveSnapshot<T>(data: T): LiveSnapshot<T> {
-  return { data, status: "loading", error: null, updatedAt: undefined };
-}
+const stores = new Map<string, LiveStore<unknown>>();
 
 /**
- * A re-run of a query that has answered keeps its snapshot: a "refreshing" state would notify
- * every subscriber on each write. A stale or failed query keeps saying so until the answer arrives.
+ * One store per key, whoever asks: every key names its account, so a new account's first read is "not yet" rather
+ * than the last account's answer, in the very render that asks. A store holds no rows once its last screen goes.
  */
-export function startLiveQuery<T>(previous: LiveSnapshot<T>): LiveSnapshot<T> {
-  return previous.updatedAt ? previous : { ...previous, status: "loading", error: null };
-}
-
-export function completeLiveQuery<T>(data: T, at: Date): LiveSnapshot<T> {
-  return { data, status: "ready", error: null, updatedAt: at };
-}
-
-export function failLiveQuery<T>(previous: LiveSnapshot<T>, attempt: number, at: Date): LiveSnapshot<T> {
-  return {
-    ...previous,
-    status: previous.updatedAt ? "stale" : "error",
-    error: { kind: "query_failed", attempt, occurredAt: at },
-  };
-}
-
-/** Capped exponential backoff; it never gives up, since a wedged worker would leave screens blank. */
-export function retryDelayMs(attempt: number): number {
-  return Math.min(250 * 2 ** (attempt - 1), 5000);
-}
-
-/**
- * The snapshot a consumer may read this render. When the parameters change the old answer must
- * not be readable even for one render: an effect drops it too late, and a route guard would read
- * the previous user's resolved result as "not onboarded".
- */
-export function snapshotForParameters<T>(
-  snapshot: LiveSnapshot<T>,
-  answeredParameters: string,
-  currentParameters: string,
-  pending: LiveSnapshot<T>,
-): LiveSnapshot<T> {
-  return answeredParameters === currentParameters ? snapshot : pending;
+export function sharedLiveStore<T>(key: string, query: () => PromiseLike<T[]>, tables: Parameters<typeof liveStore>[1]): LiveStore<T> {
+  let store = stores.get(key) as LiveStore<T> | undefined;
+  if (!store) {
+    // The first three failures since the last answer go to the diagnostics a report carries; a wedged worker retries for ever.
+    let failures = 0;
+    store = liveStore(
+      () =>
+        Promise.resolve(query()).then(
+          (rows) => ((failures = 0), rows),
+          (error: unknown) => {
+            if (failures++ < 3) devError("live-query", error);
+            throw error;
+          },
+        ),
+      tables,
+    );
+    stores.set(key, store as LiveStore<unknown>);
+  }
+  return store;
 }
 
 /**
@@ -63,10 +35,7 @@ export function snapshotForParameters<T>(
  * `null` means "not resolved yet" and must never be treated as `false`; `updatedAt` is the only
  * proof the query ran for the CURRENT user.
  */
-export function readSyncedFlag(
-  snapshot: LiveSnapshot<{ value: string }[]>,
-  signedIn: boolean,
-): boolean | null {
+export function readSyncedFlag(snapshot: Pick<LiveResult<{ value: string }>, "data" | "updatedAt">, signedIn: boolean): boolean | null {
   if (!signedIn) return null;
   if (snapshot.updatedAt == null) return null;
   try {
@@ -76,11 +45,13 @@ export function readSyncedFlag(
   }
 }
 
+type LiveSource = Pick<LiveResult<unknown>, "status" | "error" | "updatedAt" | "retry">;
+
 /** Collapse several query states without hiding the most severe condition. */
-function combineLiveQueryStatus(snapshots: readonly LiveSnapshot<unknown>[]): LiveQueryStatus {
-  if (snapshots.some((snapshot) => snapshot.status === "error")) return "error";
-  if (snapshots.some((snapshot) => snapshot.status === "stale")) return "stale";
-  if (snapshots.some((snapshot) => snapshot.status === "loading")) return "loading";
+function combineLiveQueryStatus(sources: readonly LiveSource[]): LiveQueryStatus {
+  if (sources.some((source) => source.status === "error")) return "error";
+  if (sources.some((source) => source.status === "stale")) return "stale";
+  if (sources.some((source) => source.status === "loading")) return "loading";
   return "ready";
 }
 
@@ -90,7 +61,7 @@ interface LiveStateGroup {
   /** Every source has answered at least once for the current parameters; screens gate content on this, not status. */
   ready: boolean;
   /** The first failure, so a caller can report it without picking a source. */
-  error: LiveQueryError | null;
+  error: LiveSource["error"];
   /** The OLDEST completion among the sources, or `undefined` until all have
    *  answered — the moment the whole picture was last true. */
   updatedAt: Date | undefined;
@@ -98,9 +69,7 @@ interface LiveStateGroup {
 }
 
 /** What a screen needs to know about the several live queries it reads. */
-export function combineLiveStates(
-  states: readonly (LiveSnapshot<unknown> & { retry: () => void })[],
-): LiveStateGroup {
+export function combineLiveStates(states: readonly LiveSource[]): LiveStateGroup {
   const answered = states.flatMap((state) => (state.updatedAt ? [state.updatedAt.getTime()] : []));
   // `Math.min()` of nothing is `Infinity`, an Invalid Date that `!= null` checks would accept.
   const ready = answered.length === states.length;

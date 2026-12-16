@@ -1,8 +1,8 @@
 {
-  "src": 2280562,
-  "srcLines": 61449,
-  "tests": 2089772,
-  "testsLines": 48250,
+  "src": 2281823,
+  "srcLines": 61453,
+  "tests": 2136089,
+  "testsLines": 49445,
   "raised": [
     {
       "on": "2026-12-05",
@@ -187,6 +187,22 @@
       "tests": 2089772,
       "testsLines": 48250,
       "reason": "Helix stage 2 step 19: the kit's dead-letter retry takes an owner and a repair, so Helix retries through it (owner decision 11)"
+    },
+    {
+      "on": "2026-12-16",
+      "src": 2281823,
+      "srcLines": 61453,
+      "tests": 2136034,
+      "testsLines": 49445,
+      "reason": "Helix stage 2 steps 20a and 21 (session keys moved back on a rollback, live data on the kit's runner) and C3 (the kit's engine flow tests now run here); owner decision 11"
+    },
+    {
+      "on": "2026-12-16",
+      "src": 2281823,
+      "srcLines": 61453,
+      "tests": 2136089,
+      "testsLines": 49445,
+      "reason": "Helix stage 2 step 20a session-keys coverage; owner decision 11"
     }
   ]
 }

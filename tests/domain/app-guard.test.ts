@@ -1,11 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { classifyBootFailure, classifyRootRoute, resolveRootGuard } from "../../src/domain/app-guard";
-import {
-  completeLiveQuery,
-  initialLiveSnapshot,
-  readSyncedFlag,
-  snapshotForParameters,
-} from "../../src/data/live-state";
+
+vi.mock("expo-sqlite", () => ({ addDatabaseChangeListener: () => ({ remove: () => {} }) }));
+vi.mock("../../src/services/logger", () => ({ devError: () => {} }));
+const { readSyncedFlag, sharedLiveStore } = await import("../../src/data/live-state");
 
 const base = {
   ready: true,
@@ -152,12 +150,17 @@ describe("boot failure classification", () => {
   });
 });
 
-/** Logout → login, render by render: `useLive` drops a changed-params snapshot only after the render, so every step here must decide "wait", never the onboarding redirect. */
+/** Logout → login, render by render: every step here must decide "wait", never the onboarding redirect. */
 describe("returning to an account that is already set up", () => {
-  const resolvedEmpty = completeLiveQuery<{ value: string }[]>([], new Date("2026-07-25T10:00:00.000Z"));
-  const pending = initialLiveSnapshot<{ value: string }[]>([]);
+  const answered = async (key: string, rows: { value: string }[]) => {
+    const store = sharedLiveStore(key, async () => rows, ["settings"]);
+    store.subscribe(() => {});
+    await vi.waitFor(() => expect(store.getSnapshot().updatedAt).toBeDefined());
+    return store.getSnapshot();
+  };
+  const asked = (key: string) => sharedLiveStore(key, async () => [] as { value: string }[], ["settings"]).getSnapshot();
 
-  const guardFor = (snapshot: typeof pending, awaitingFirstPull: boolean, route: "auth" | "onboarding" | "protected") =>
+  const guardFor = (snapshot: { data: { value: string }[]; updatedAt: Date | undefined }, awaitingFirstPull: boolean, route: "auth" | "onboarding" | "protected") =>
     resolveRootGuard({
       ready: true,
       locked: false,
@@ -168,16 +171,17 @@ describe("returning to an account that is already set up", () => {
       route,
     });
 
-  it("does not route to onboarding on the render the account signs in", () => {
-    // The signed-out query resolved for the previous parameters; the new user
-    // id is this render's question, so that answer is not available yet.
-    const readable = snapshotForParameters(resolvedEmpty, '["signed-out"]', '["user-a"]', pending);
+  it("does not route to onboarding on the render the account signs in", async () => {
+    await answered("flag-onboarded:", []);
+    // The signed-out key answered; the new account's key is this render's question, and has no answer yet.
+    const readable = asked("flag-onboarded:user-a");
     expect(readSyncedFlag(readable, true)).toBeNull();
     expect(guardFor(readable, false, "auth")).toEqual({ view: "wait", redirect: null });
   });
 
-  it("would have flashed Quick Start if the stale answer were readable", () => {
-    // The defect, stated as a test: same render, previous parameters' snapshot.
+  it("would have flashed Quick Start if the stale answer were readable", async () => {
+    // The defect, stated as a test: same render, previous parameters' answer.
+    const resolvedEmpty = await answered("flag-onboarded:previous", []);
     expect(readSyncedFlag(resolvedEmpty, true)).toBe(false);
     expect(guardFor(resolvedEmpty, false, "auth")).toEqual({
       view: "wait",
@@ -185,14 +189,14 @@ describe("returning to an account that is already set up", () => {
     });
   });
 
-  it("keeps waiting through the empty local database until the pull lands", () => {
-    const forThisUser = snapshotForParameters(resolvedEmpty, '["user-a"]', '["user-a"]', pending);
+  it("keeps waiting through the empty local database until the pull lands", async () => {
+    const forThisUser = await answered("flag-onboarded:user-c", []);
     // The workspace was wiped at sign-out, so the local answer is a real
     // "no onboarded row" — the grace is what makes it non-authoritative.
     expect(readSyncedFlag(forThisUser, true)).toBe(false);
     expect(guardFor(forThisUser, true, "auth")).toEqual({ view: "wait", redirect: null });
 
-    const pulled = completeLiveQuery([{ value: "true" }], new Date("2026-07-25T10:00:05.000Z"));
+    const pulled = await answered("flag-onboarded:user-d", [{ value: "true" }]);
     expect(readSyncedFlag(pulled, true)).toBe(true);
     expect(
       resolveRootGuard({
@@ -207,9 +211,9 @@ describe("returning to an account that is already set up", () => {
     ).toEqual({ view: "wait", redirect: "/(tabs)" });
   });
 
-  it("does not let a previous account's freeze flag gate the new one", () => {
-    const previousAccountFrozen = completeLiveQuery([{ value: "true" }], new Date("2026-07-25T10:00:00.000Z"));
-    const readable = snapshotForParameters(previousAccountFrozen, '["user-a"]', '["user-b"]', pending);
+  it("does not let a previous account's freeze flag gate the new one", async () => {
+    await answered("flag-account_frozen:user-a", [{ value: "true" }]);
+    const readable = asked("flag-account_frozen:user-b");
     expect(readSyncedFlag(readable, true)).toBeNull();
     expect(
       resolveRootGuard({
@@ -224,4 +228,3 @@ describe("returning to an account that is already set up", () => {
     ).toEqual({ view: "wait", redirect: null });
   });
 });
-

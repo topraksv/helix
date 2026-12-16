@@ -30,7 +30,7 @@ import type { LucideIcon } from "lucide-react-native";
 import { DelayedLoading, LoadingIndicator } from "./loading-indicator";
 import type { TrackedOperationState } from "./operation-guard";
 import { tr } from "../i18n/tr";
-import type { LiveQueryStatus } from "../data/live-state";
+import type { LiveQueryStatus } from "../kit/data/live-query";
 import { interactionBleed, interactionSurface } from "../kit/ui/interaction";
 import {
   Amount,

@@ -3,8 +3,7 @@
  * writes instantly (and to sync merges, via SQLite change events).
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { addDatabaseChangeListener } from "expo-sqlite";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { and, asc, desc, eq, getTableColumns, isNull, type SQL } from "drizzle-orm";
 import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
 import { getDb } from "../kit/db/client";
@@ -28,23 +27,8 @@ import { decodeSettingValue, type SettingKey } from "../domain/settings";
 import { isWalletDraw, parseWalletBalances, walletDrawStarts, walletOutlook, type WalletBalance } from "../domain/balance-declaration";
 import { balanceColumnLabel, type StoredBalanceColumns } from "../domain/matrix-preferences";
 import { tr } from "../i18n/tr";
-import {
-  combineLiveStates,
-  completeLiveQuery,
-  failLiveQuery,
-  initialLiveSnapshot,
-  readSyncedFlag,
-  retryDelayMs,
-  snapshotForParameters,
-  startLiveQuery,
-  type LiveSnapshot,
-} from "./live-state";
-
-interface LiveResult<T> extends LiveSnapshot<T[]> {
-  data: T[];
-  /** Immediately bypass the current backoff timer and try again. */
-  retry: () => void;
-}
+import type { LiveResult } from "../kit/data/live-query";
+import { combineLiveStates, readSyncedFlag, sharedLiveStore } from "./live-state";
 
 /**
  * Whether a live query has answered the question a screen is asking about ONE id, not merely
@@ -78,112 +62,7 @@ export function useAnsweredForId(
 /** What `classifyRecordId` answers: a new record, one by id, or a bad route. */
 type RecordId = ReturnType<typeof classifyRecordId>;
 
-interface LiveValueResult<T> extends LiveSnapshot<T> {
-  retry: () => void;
-}
-
-/** Local-only tables that never sync to Supabase but still emit SQLite
- *  change events the live-query invalidation below listens for. */
-type LocalTableName = "outbox" | "sync_dead_letters" | "sync_state";
-/** A raw `string` would compile with a typo'd name, which never matches a change event. */
-type TableScope = s.SyncedTableName | LocalTableName;
-
-/**
- * The engine both live hooks run on: execute the query, re-run it (debounced) when a relevant
- * table changes, and retry forever with capped backoff. Retrying forever is deliberate: giving up
- * left screens blank behind a wedged sqlite worker. A failure keeps the last good data and exposes
- * an error/stale state rather than an empty result.
- *
- * `tables` scopes invalidation to those tables; omit it to re-run on any change.
- * `apply` takes a pure transition from `live-state.ts`; it is all that differs between callers.
- */
-function startLiveQueryRunner<T>(
-  query: () => PromiseLike<T[]>,
-  tables: readonly TableScope[] | undefined,
-  apply: (transition: (previous: LiveSnapshot<T[]>) => LiveSnapshot<T[]>) => void,
-): { retry: () => void; stop: () => void } {
-  let attempt = 0;
-  let timer: ReturnType<typeof setTimeout> | null = null;
-  let cancelled = false;
-
-  const run = (): void => {
-    apply(startLiveQuery);
-    query().then(
-      (data) => {
-        if (cancelled) return;
-        attempt = 0;
-        apply(() => completeLiveQuery(data, new Date()));
-      },
-      (error) => {
-        if (cancelled) return;
-        if (attempt < 3) devError("live-query", error);
-        attempt += 1;
-        apply((previous) => failLiveQuery(previous, attempt, new Date()));
-        if (timer) clearTimeout(timer);
-        timer = setTimeout(run, retryDelayMs(attempt));
-      },
-    );
-  };
-
-  const listener = addDatabaseChangeListener((event) => {
-    // Unknown table (or platform without table info) re-runs; `tableName` is a raw string, so widen the union.
-    if (tables && event?.tableName && !(tables as readonly string[]).includes(event.tableName)) return;
-    if (timer) clearTimeout(timer);
-    timer = setTimeout(run, 60); // coalesce bursts of change events
-  });
-  run();
-
-  return {
-    retry: () => {
-      if (timer) clearTimeout(timer);
-      timer = null;
-      run();
-    },
-    stop: () => {
-      cancelled = true;
-      listener.remove();
-      if (timer) clearTimeout(timer);
-    },
-  };
-}
-
-/** Per-screen live query, parameterised by `deps` (a user, a month, a range). */
-function useLive<T>(query: PromiseLike<T[]>, deps: unknown[], tables?: readonly TableScope[]): LiveResult<T> {
-  const retryRef = useRef<() => void>(() => {});
-  const retry = useCallback(() => retryRef.current(), []);
-  const [state, setState] = useState<LiveResult<T>>({ ...initialLiveSnapshot<T[]>([]), retry });
-  // Which question `state` answers: the effect below resets it too late, one render after `deps` change.
-  const depsKey = JSON.stringify(deps ?? []);
-  const [answeredDeps, setAnsweredDeps] = useState(depsKey);
-
-  // The builder is recreated every render but only changes with `deps`, and drizzle builders are re-executable.
-  useEffect(() => {
-    // New `deps` ask a different question: drop the old answer, or `updatedAt` would claim a
-    // completion that never happened for them. Re-runs over the same parameters keep their data.
-    setState({ ...initialLiveSnapshot<T[]>([]), retry });
-
-    const runner = startLiveQueryRunner<T>(
-      () => query,
-      tables,
-      (transition) => setState((previous) => ({ ...transition(previous), retry })),
-    );
-    retryRef.current = runner.retry;
-    return () => {
-      retryRef.current = () => {};
-      runner.stop();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
-
-  // Report "not resolved yet" in the render that changed the parameters, and adjust the stored state to agree.
-  const pending: LiveResult<T> = { ...initialLiveSnapshot<T[]>([]), retry };
-  const readable = snapshotForParameters(state, answeredDeps, depsKey, pending) as LiveResult<T>;
-  if (readable !== state) {
-    setAnsweredDeps(depsKey);
-    setState(pending);
-  }
-  return readable;
-}
+type LiveValueResult<T> = Omit<LiveResult<never>, "data"> & { data: T };
 
 export function useUserId(): string {
   const userId = useSession((st) => st.userId);
@@ -192,68 +71,12 @@ export function useUserId(): string {
 }
 
 /**
- * Shared live queries for the identity-stable hooks below: the tab navigator keeps several
- * screens mounted, and each would otherwise re-run the same query. An entry is created by the
- * first subscriber, reference-counted, and torn down with the last. Parametric queries stay on
- * `useLive`; caching per argument here would grow without bound.
+ * Shared live queries: the tab navigator keeps several screens mounted, and each would otherwise run the same query.
+ * The key names everything the query depends on, its account included.
  */
-interface SharedLiveEntry {
-  state: LiveResult<unknown>;
-  listeners: Set<() => void>;
-  teardown: () => void;
-}
-
-const noopRetry = () => {};
-const EMPTY_LIVE: LiveResult<never> = { ...initialLiveSnapshot<never[]>([]), retry: noopRetry };
-const sharedLive = new Map<string, SharedLiveEntry>();
-
-function acquireSharedLive<T>(
-  key: string,
-  query: () => PromiseLike<T[]>,
-  tables: readonly TableScope[],
-): SharedLiveEntry {
-  const existing = sharedLive.get(key);
-  if (existing) return existing;
-  // The runner emits its first transition synchronously, so the handles are reached through the entry.
-  let runner: { retry: () => void; stop: () => void } | null = null;
-  const retry = () => runner?.retry();
-  const entry: SharedLiveEntry = {
-    state: { ...initialLiveSnapshot<unknown[]>([]), retry },
-    listeners: new Set(),
-    teardown: () => {
-      runner?.stop();
-      sharedLive.delete(key);
-    },
-  };
-  runner = startLiveQueryRunner<unknown>(query, tables, (transition) => {
-    const next = transition(entry.state);
-    if (next === entry.state) return;
-    entry.state = { ...next, retry };
-    for (const notify of entry.listeners) notify();
-  });
-  sharedLive.set(key, entry);
-  return entry;
-}
-
-function useSharedLive<T>(key: string, query: () => PromiseLike<T[]>, tables: readonly TableScope[]): LiveResult<T> {
-  const subscribe = useCallback(
-    (onChange: () => void) => {
-      const entry = acquireSharedLive(key, query, tables);
-      entry.listeners.add(onChange);
-      return () => {
-        entry.listeners.delete(onChange);
-        if (entry.listeners.size === 0) entry.teardown();
-      };
-    },
-    // query/tables are fixed for a key (first subscriber wins), so the key alone drives resubscription.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [key],
-  );
-  return useSyncExternalStore(
-    subscribe,
-    () => (sharedLive.get(key)?.state ?? EMPTY_LIVE) as LiveResult<T>,
-    () => EMPTY_LIVE as LiveResult<T>,
-  );
+function useSharedLive<T>(key: string, query: () => PromiseLike<T[]>, tables: Parameters<typeof sharedLiveStore>[2]): LiveResult<T> {
+  const store = sharedLiveStore(key, query, tables);
+  return useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
 }
 
 type LiveTable = SQLiteTable & { userId: SQLiteColumn; deletedAt: SQLiteColumn };
@@ -424,12 +247,13 @@ function useSyncedBooleanSettingState(
   userId: string | null,
   key: SyncedBooleanSetting,
 ): LiveValueResult<boolean | null> {
-  const res = useLive(
-    getDb()
-      .select()
-      .from(s.settings)
-      .where(and(eq(s.settings.userId, userId ?? ""), eq(s.settings.key, key), isNull(s.settings.deletedAt))),
-    [userId],
+  const res = useSharedLive(
+    `flag-${key}:${userId ?? ""}`,
+    () =>
+      getDb()
+        .select()
+        .from(s.settings)
+        .where(and(eq(s.settings.userId, userId ?? ""), eq(s.settings.key, key), isNull(s.settings.deletedAt))),
     ["settings"],
   );
   if (!userId) return { data: null, status: "ready", error: null, updatedAt: res.updatedAt, retry: res.retry };
