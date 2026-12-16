@@ -60,6 +60,7 @@ import { HeaderBackButton, TransactionBackButton } from "../ui/header-back";
 import { pageScreenOptions } from "../ui/header-bar";
 
 import { devError, installCrashHandlers } from "../services/logger";
+import { restoreSessionKeys } from "../services/session-keys";
 import { useDatabaseHandoff } from "../kit/ui/database-handoff";
 import { KeyboardSafeRoot } from "../kit/ui/keyboard-safe";
 import { PrivacyCover } from "../ui/privacy-cover";
@@ -292,7 +293,8 @@ export default function RootLayout() {
   useEffect(() => {
     let cancelled = false;
     setDbError(null);
-    migrateDb().then(
+    // Before any session read: a device rolled back from the kit's session holds its owner under the kit's key.
+    migrateDb().then(restoreSessionKeys).then(
       async () => {
         const recovery = await readDatabaseRecoveryNotice();
         if (!cancelled) {
