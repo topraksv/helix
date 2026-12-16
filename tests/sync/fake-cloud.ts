@@ -2,7 +2,7 @@
  * The server half of sync as Helix's engine meets it: `cloud-core.ts` keeps the clock, the delete generation and
  * the statement that fails whole; this adds what Helix's migrations decide. Every table is keyed by `id` alone and
  * every row is its owner's (`user_id`). PostgREST's conversions are kept: `numeric` columns come back as numbers,
- * a boolean column takes a 0/1 and `computed_columns.definition` is jsonb.
+ * a boolean column takes a 0/1 and `computed_columns.definition` is jsonb, so migration 26 refuses a string.
  *
  * The cash guard is migration 17's: a buy that would take free cash below zero is stored deleted on insert and
  * answered with the server's row on update. It leaves out the transfer term (migration 24) and the holdings check,
@@ -32,10 +32,13 @@ export class FakeCloud extends CloudCore {
     return ["id"];
   }
 
-  protected override stamp(table: string, row: Row): void {
+  protected override stamp(_table: string, row: Row): void {
     for (const column of ["fx_rate", "rate_try"]) if (row[column] != null) row[column] = Number(row[column]);
     for (const column of BOOLEANS) if (row[column] === 0 || row[column] === 1) row[column] = row[column] === 1;
-    if (table === "computed_columns" && typeof row.definition === "string") row.definition = JSON.parse(row.definition);
+  }
+
+  protected override violates(table: string, next: Row): boolean {
+    return table === "computed_columns" && typeof next.definition === "string";
   }
 
   protected override refused(_table: string, _row: Row, next: Row, old: Row | undefined, uid: string): boolean {
