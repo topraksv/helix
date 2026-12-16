@@ -1,6 +1,6 @@
 {
-  "src": 2256779,
-  "srcLines": 61059,
+  "src": 2257772,
+  "srcLines": 61077,
   "tests": 2062958,
   "testsLines": 47710,
   "raised": [
@@ -147,6 +147,14 @@
       "tests": 2062958,
       "testsLines": 47710,
       "reason": "Helix stage 2 step 18 P1: the stand-in server refuses a jsonb sent as a string, as migration 26 does"
+    },
+    {
+      "on": "2026-12-16",
+      "src": 2257772,
+      "srcLines": 61077,
+      "tests": 2062958,
+      "testsLines": 47710,
+      "reason": "Helix stage 2 step 18: the kit's SyncRules type, which Helix's sync-parts gives in P5"
     }
   ]
 }
