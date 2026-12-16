@@ -3,7 +3,7 @@ import { fromDbShape, writeRows } from "../data/write";
 import { SYNCED_TABLES, type SyncedTableName } from "../parts/schema";
 import { clampToInputLimit, isInputWithinLimit } from "../domain/input";
 import { commentBeyondInstalments } from "../services/spreadsheet-import";
-import { convertOutboundRow, outboundPolicy } from "./outbound-validation";
+import { toServerRow } from "../kit/sync/rows";
 
 /** What a retry reports; `unrepairable` means the current local row would be quarantined again, so nothing is queued. */
 export type DeadLetterRetry = "requeued" | "missing" | "unsupported" | "unrepairable";
@@ -13,7 +13,7 @@ export type DeadLetterRetry = "requeued" | "missing" | "unsupported" | "unrepair
  *
  * The dead letter keeps the rejected snapshot for forensics; retrying that payload would fail again, so
  * this re-writes the current owned row. A missing row keeps its dead letter, the only local recovery clue.
- * `convertOutboundRow` is the gate the push runs, so a row that would fail it is not queued.
+ * `toServerRow` is the gate the push runs, so a row that would fail it is not queued.
  */
 export async function requeueSyncDeadLetter(
   userId: string,
@@ -45,8 +45,7 @@ export async function requeueSyncDeadLetter(
     const body = current.body as string;
     current.body = commentBeyondInstalments(body, [], (name) => planned.has(name.toLocaleLowerCase("tr-TR"))) ?? clampToInputLimit(body, "note");
   }
-  // A copy: `convertOutboundRow` coerces the row it is handed.
-  if (!convertOutboundRow(table, { ...current }, outboundPolicy(table)).ok) return "unrepairable";
+  if (toServerRow(table, current, userId) === null) return "unrepairable";
 
   // The quarantine stays until the new outbox write succeeds.
   await writeRows(userId, [{ table, row: fromDbShape(table, current) }], false);

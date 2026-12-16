@@ -1,8 +1,8 @@
 {
-  "src": 2257772,
-  "srcLines": 61077,
-  "tests": 2062958,
-  "testsLines": 47710,
+  "src": 2280701,
+  "srcLines": 61466,
+  "tests": 2082207,
+  "testsLines": 48098,
   "raised": [
     {
       "on": "2026-12-05",
@@ -155,6 +155,14 @@
       "tests": 2062958,
       "testsLines": 47710,
       "reason": "Helix stage 2 step 18: the kit's SyncRules type, which Helix's sync-parts gives in P5"
+    },
+    {
+      "on": "2026-12-16",
+      "src": 2280701,
+      "srcLines": 61466,
+      "tests": 2082207,
+      "testsLines": 48098,
+      "reason": "Helix stage 2 step 18 P5: Helix on the kit's sync core; madeAfresh opt-out, settle guarded by the session (convergence, owner decision 11)"
     }
   ]
 }

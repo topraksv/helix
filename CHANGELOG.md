@@ -8,6 +8,8 @@ Notlar kısa tutulur: ne değişti, tek cümle. Sebebi ve ölçümü commit'te.
 
 ## Sonraki sürüm
 
+- Sunucu bir eşitlemeyi yetki hatasıyla reddettiğinde uygulama önce oturumu yeniliyor, olmazsa yeniden giriş istiyor.
+- Cihazdaki oturum başka bir hesaba aitse eşitleme boşuna yeniden denemiyor, doğrudan giriş istiyor.
 - Aynı hesap farklı saat dilimlerindeki iki cihazda kullanılırken, birinde bugünün tarihiyle girilen yatırım kaydı diğerinde eşitlemeyi gece yarısına kadar durduruyordu; artık durdurmuyor.
 
 ## 2.0.7

@@ -472,4 +472,10 @@ export const SYNCED_TABLES = {
 
 export type SyncedTableName = keyof typeof SYNCED_TABLES;
 
+/** Every row is its owner's alone (`user_id`, written on the device), so the server keys each by `id`. */
+export const SERVER_KEYS = Object.fromEntries(Object.keys(SYNCED_TABLES).map((table) => [table, ["id"] as readonly string[]])) as Record<SyncedTableName, readonly string[]>;
+
+/** The kit's file table, by name only: no Helix row names a photo, so the device keeps none (`src/kit/sync/photos.ts`). */
+export const FILE_TABLES = ["photos"] as const;
+
 export type { Database } from "../sync/database.types";

@@ -264,7 +264,7 @@ describe("when the probe cannot be trusted", () => {
 
     expect(await syncNow(USER, false)).toBe(false);
     expect(pulled).toHaveLength(0);
-    expect(logger.devError).toHaveBeenCalledWith("sync", "pull probe: JWT expired");
+    expect(logger.devError).toHaveBeenCalledWith("sync", "Error: pull probe: JWT expired");
   });
 });
 
@@ -352,11 +352,12 @@ describe("what a pulled page writes", () => {
       ["order", "updated_at", { ascending: true }],
       ["order", "id", { ascending: true }],
       ["limit", 1000],
-      ["gte", "updated_at", "1970-01-01T00:00:00.000Z"],
+      // A first page starts five seconds before its cursor, for a row committed late with an earlier time.
+      ["gte", "updated_at", "1969-12-31T23:59:55.000Z"],
     ]);
   });
 
-  it("resumes after the cursor, and replays a legacy cursor's own timestamp once", async () => {
+  it("resumes a little before the cursor, whether it names an id or not", async () => {
     setCursor("categories", TS, ID);
     db!.prepare("INSERT INTO sync_state (table_name, last_pulled_at) VALUES (?, ?)").run("persons", TS);
     server.categories = [serverCategory(ID, TS), serverCategory(OTHER_ID, TS)];
@@ -364,11 +365,9 @@ describe("what a pulled page writes", () => {
 
     await syncNow(USER, false);
 
-    expect(reads.find((read) => read.table === "categories")?.calls).toContainEqual(
-      ["or", `updated_at.gt.${TS},and(updated_at.eq.${TS},id.gt.${ID})`],
-    );
-    expect(reads.find((read) => read.table === "persons")?.calls).toContainEqual(["gte", "updated_at", TS]);
-    expect(category(ID), "the row the cursor already names is not fetched again").toBeUndefined();
+    const before = new Date(Date.parse(TS) - 5000).toISOString();
+    expect(reads.find((read) => read.table === "categories")?.calls).toContainEqual(["gte", "updated_at", before]);
+    expect(reads.find((read) => read.table === "persons")?.calls).toContainEqual(["gte", "updated_at", before]);
     expect(category(OTHER_ID)).toBeDefined();
   });
 
@@ -488,12 +487,12 @@ describe("which pulled rows win", () => {
 describe("a page the device refuses", () => {
   const refusals: [string, Record<string, unknown>, string][] = [
     ["an id that is not a UUID", { id: "row-1" }, "invalid server row"],
-    ["another account's row", { user_id: "22222222-2222-4222-8222-222222222222" }, "invalid server row"],
+    ["another account's row", { user_id: "22222222-2222-4222-8222-222222222222" }, "another owner's row"],
     ["a timestamp that is not text", { updated_at: 1_788_000_000_000 }, "invalid server row"],
-    ["a timestamp nobody can read", { updated_at: "soon" }, "invalid server row"],
-    ["a fractional delete generation", { tombstone_version: 1.5 }, "invalid server row"],
-    ["a negative delete generation", { tombstone_version: -1 }, "invalid server row"],
-    ["an unreadable creation time", { created_at: "garbage" }, "invalid server data"],
+    ["a timestamp nobody can read", { updated_at: "soon" }, "invalid server timestamp"],
+    ["a fractional delete generation", { tombstone_version: 1.5 }, "invalid tombstone_version"],
+    ["a negative delete generation", { tombstone_version: -1 }, "invalid tombstone_version"],
+    ["an unreadable creation time", { created_at: "garbage" }, "invalid server timestamp"],
     ["a row the schema forbids", { kind: "income", is_transfer: true }, "invalid server data"],
   ];
 
@@ -504,7 +503,7 @@ describe("a page the device refuses", () => {
 
       expect(await syncNow(USER, false)).toBe(false);
 
-      expect(logger.devError).toHaveBeenCalledWith("sync", `pull categories: ${reason}`);
+      expect(logger.devError).toHaveBeenCalledWith("sync", `Error: pull categories: ${reason}`);
       expect(category(OTHER_ID)).toBeUndefined();
       expect(cursorOf("categories")).toBeUndefined();
     });
@@ -516,7 +515,7 @@ describe("a page the device refuses", () => {
     const { syncNow } = await engine();
 
     expect(await syncNow(USER, false)).toBe(false);
-    expect(logger.devError).toHaveBeenCalledWith("sync", "pull categories: local ownership conflict");
+    expect(logger.devError).toHaveBeenCalledWith("sync", "Error: pull categories: local ownership conflict");
   });
 
   it("fails the sync when the server refuses a read", async () => {
@@ -525,7 +524,7 @@ describe("a page the device refuses", () => {
 
     expect(await syncNow(USER, false)).toBe(false);
     // `settings` is merged first: its `onboarded` flag ends the first-pull wait.
-    expect(logger.devError).toHaveBeenCalledWith("sync", "pull settings: permission denied for table categories");
+    expect(logger.devError).toHaveBeenCalledWith("sync", "Error: pull settings: permission denied for table categories");
   });
 });
 

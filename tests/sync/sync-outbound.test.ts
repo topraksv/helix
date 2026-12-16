@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { convertOutboundRow, prepareOutboundBatch } from "../../src/sync/outbound-validation";
+import { toServerRow } from "../../src/kit/sync/rows";
+import { RULES } from "../../src/parts/sync-parts";
 import { SYNCED_TABLES, type SyncedTableName } from "../../src/parts/schema";
 
 const common = {
@@ -19,8 +20,6 @@ const base = {
   definition: JSON.stringify({ op: "income_minus_expense" }),
   sort_order: 0,
 };
-const policyOf = (row: object) => ({ allowedColumns: new Set(Object.keys(row)), booleanColumns: new Set<string>() });
-const policy = policyOf(base);
 const transaction = {
   ...common,
   type: "expense",
@@ -43,10 +42,6 @@ const transaction = {
   note: null,
 };
 
-const transactionPolicy = {
-  allowedColumns: new Set(Object.keys(transaction)),
-  booleanColumns: new Set(["is_aggregate"]),
-};
 const investmentRow = {
   ...common,
   product_id: "0198b3f5-0e39-7b76-8f95-f7679d6b72b5",
@@ -63,106 +58,77 @@ const investmentRow = {
 
 describe("outbound row conversion", () => {
   it("parses and validates computed-column JSON", () => {
-    expect(convertOutboundRow("computed_columns", base, policy)).toEqual({
-      ok: true,
-      row: { ...base, definition: { op: "income_minus_expense" } },
-    });
+    expect(toServerRow("computed_columns", base, base.user_id)).toEqual({ ...base, definition: { op: "income_minus_expense" } });
   });
 
   it("quarantines corrupt inner JSON and unknown columns", () => {
-    expect(convertOutboundRow("computed_columns", { ...base, definition: "{" }, policy)).toEqual({ ok: false, reason: "invalid_row" });
-    expect(convertOutboundRow("computed_columns", { ...base, injected: true }, policy)).toEqual({ ok: false, reason: "invalid_row" });
+    expect(toServerRow("computed_columns", { ...base, definition: "{" }, base.user_id)).toBeNull();
+    expect(toServerRow("computed_columns", { ...base, injected: true }, base.user_id)).toBeNull();
   });
 
   it("keeps a legacy over-limit row pushable when it is a tombstone", () => {
     const legacy = { ...base, name: "x".repeat(121) };
-    expect(convertOutboundRow("computed_columns", legacy, policy))
-      .toEqual({ ok: false, reason: "invalid_row" });
+    expect(toServerRow("computed_columns", legacy, base.user_id)).toBeNull();
 
     const tombstone = {
       ...legacy,
       deleted_at: "2026-07-04T00:00:00.000Z",
       tombstone_version: 1,
     };
-    expect(convertOutboundRow("computed_columns", tombstone, policy)).toEqual({
-      ok: true,
-      row: { ...tombstone, definition: { op: "income_minus_expense" } },
-    });
+    expect(toServerRow("computed_columns", tombstone, base.user_id)).toEqual({ ...tombstone, definition: { op: "income_minus_expense" } });
   });
 
   it("sends a rate as a positive number", () => {
     const rate = { ...common, currency: "USD", rate_date: "2026-07-03", rate_try: "32.5" };
-    const ratePolicy = policyOf(rate);
     for (const bad of ["NaN", "0", "-1", " ", "", 32.5]) {
-      expect(convertOutboundRow("transactions", { ...transaction, fx_rate: bad }, transactionPolicy)).toEqual({ ok: false, reason: "invalid_row" });
-      expect(convertOutboundRow("fx_rates", { ...rate, rate_try: bad }, ratePolicy)).toEqual({ ok: false, reason: "invalid_row" });
+      expect(toServerRow("transactions", { ...transaction, fx_rate: bad }, base.user_id)).toBeNull();
+      expect(toServerRow("fx_rates", { ...rate, rate_try: bad }, base.user_id)).toBeNull();
     }
-    expect(convertOutboundRow("transactions", { ...transaction, fx_rate: "32.5" }, transactionPolicy)).toEqual({
-      ok: true,
-      row: { ...transaction, fx_rate: 32.5 },
-    });
-    expect(convertOutboundRow("fx_rates", rate, ratePolicy)).toEqual({ ok: true, row: { ...rate, rate_try: 32.5 } });
+    expect(toServerRow("transactions", { ...transaction, fx_rate: "32.5" }, base.user_id)).toEqual({ ...transaction, fx_rate: 32.5 });
+    expect(toServerRow("fx_rates", rate, base.user_id)).toEqual({ ...rate, rate_try: 32.5 });
   });
 
   // Boolean columns are coerced, not re-rejected: `isValidImportRow` already refuses anything but 0, 1 or a boolean upstream.
   it("refuses a non-boolean in a boolean column upstream, before the coercion loop", () => {
     for (const bad of ["true", 2, -1, {}, []]) {
       expect(
-        convertOutboundRow("transactions", { ...transaction, is_aggregate: bad }, transactionPolicy),
+        toServerRow("transactions", { ...transaction, is_aggregate: bad }, base.user_id),
         `is_aggregate=${JSON.stringify(bad)}`,
-      ).toEqual({ ok: false, reason: "invalid_row" });
+      ).toBeNull();
     }
   });
 
   it("leaves out a boolean the row does not carry", () => {
     const category = { ...common, name: "Market", kind: "expense", icon: null, color: null, sort_order: 0, is_column: 1 };
-    const categoryPolicy = { allowedColumns: new Set([...Object.keys(category), "is_transfer"]), booleanColumns: new Set(["is_column", "is_transfer"]) };
-    expect(convertOutboundRow("categories", category, categoryPolicy)).toEqual({ ok: true, row: { ...category, is_column: true } });
+    expect(toServerRow("categories", category, base.user_id)).toEqual({ ...category, is_column: true });
   });
 
   it("coerces SQLite's 0 and 1 into the booleans PostgREST expects", () => {
-    expect(convertOutboundRow("transactions", { ...transaction, is_aggregate: 1 }, transactionPolicy)).toEqual({
-      ok: true,
-      row: { ...transaction, is_aggregate: true },
-    });
-    expect(convertOutboundRow("transactions", { ...transaction, is_aggregate: 0 }, transactionPolicy)).toEqual({
-      ok: true,
-      row: { ...transaction, is_aggregate: false },
-    });
+    expect(toServerRow("transactions", { ...transaction, is_aggregate: 1 }, base.user_id)).toEqual({ ...transaction, is_aggregate: true });
+    expect(toServerRow("transactions", { ...transaction, is_aggregate: 0 }, base.user_id)).toEqual({ ...transaction, is_aggregate: false });
   });
 
   it("pushes each colour scope, including the row mark whose month is null", () => {
     // Every scope nulls a different column, and the push gate runs the same `isValidImportRow` the restore does.
     const mark = { ...common, scope: "row", item_key: common.user_id, month: null as string | null, token: "red" };
-    const markPolicy = policyOf(mark);
-    expect(convertOutboundRow("matrix_colors", mark, markPolicy)).toEqual({ ok: true, row: mark });
+    expect(toServerRow("matrix_colors", mark, base.user_id)).toEqual(mark);
     const column = { ...mark, scope: "column", item_key: null as string | null, month: "2026-07" };
-    expect(convertOutboundRow("matrix_colors", column, markPolicy)).toEqual({ ok: true, row: column });
+    expect(toServerRow("matrix_colors", column, base.user_id)).toEqual(column);
     const cell = { ...mark, scope: "cell", month: "2026-07" };
-    expect(convertOutboundRow("matrix_colors", cell, markPolicy)).toEqual({ ok: true, row: cell });
+    expect(toServerRow("matrix_colors", cell, base.user_id)).toEqual(cell);
     // The shape the month check was written for is still refused.
-    expect(convertOutboundRow("matrix_colors", { ...cell, month: "2026-13" }, markPolicy))
-      .toEqual({ ok: false, reason: "invalid_row" });
+    expect(toServerRow("matrix_colors", { ...cell, month: "2026-13" }, base.user_id)).toBeNull();
   });
 
   it("quarantines unsupported currencies before PostgREST", () => {
-    expect(convertOutboundRow("transactions", { ...transaction, currency: "NOT-A-CURRENCY" }, transactionPolicy))
-      .toEqual({ ok: false, reason: "invalid_row" });
-    expect(convertOutboundRow("transactions", { ...transaction, currency: "USD" }, transactionPolicy))
-      .toEqual({ ok: true, row: { ...transaction, currency: "USD" } });
+    expect(toServerRow("transactions", { ...transaction, currency: "NOT-A-CURRENCY" }, base.user_id)).toBeNull();
+    expect(toServerRow("transactions", { ...transaction, currency: "USD" }, base.user_id))
+      .toEqual({ ...transaction, currency: "USD" });
   });
 
   it("quarantines contradictory investment quotes before PostgREST", () => {
-    const investmentPolicy = policyOf(investmentRow);
-    expect(convertOutboundRow("investment_operations", investmentRow, investmentPolicy)).toEqual({
-      ok: true,
-      row: investmentRow,
-    });
-    expect(convertOutboundRow(
-      "investment_operations",
-      { ...investmentRow, total_minor: 90_000 },
-      investmentPolicy,
-    )).toEqual({ ok: false, reason: "invalid_row" });
+    expect(toServerRow("investment_operations", investmentRow, base.user_id)).toEqual(investmentRow);
+    expect(toServerRow("investment_operations", { ...investmentRow, total_minor: 90_000 }, base.user_id)).toBeNull();
   });
 
   it("quarantines impossible or future investment dates before PostgREST", () => {
@@ -171,21 +137,15 @@ describe("outbound row conversion", () => {
       started_on: "2026-07-01",
       opening_cash_minor: 1_000,
     };
-    const profilePolicy = policyOf(profile);
-    expect(convertOutboundRow("investment_profiles", { ...profile, started_on: "2026-02-31" }, profilePolicy))
-      .toEqual({ ok: false, reason: "invalid_row" });
-    expect(convertOutboundRow("investment_profiles", { ...profile, started_on: "2099-01-01" }, profilePolicy))
-      .toEqual({ ok: false, reason: "invalid_row" });
+    expect(toServerRow("investment_profiles", { ...profile, started_on: "2026-02-31" }, base.user_id)).toBeNull();
+    expect(toServerRow("investment_profiles", { ...profile, started_on: "2099-01-01" }, base.user_id)).toBeNull();
     // Tomorrow here, today at UTC+14.
     vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-07-01T12:00:00Z") });
-    expect(convertOutboundRow("investment_profiles", { ...profile, started_on: "2026-07-02" }, profilePolicy).ok).toBe(true);
+    expect(toServerRow("investment_profiles", { ...profile, started_on: "2026-07-02" }, base.user_id)).not.toBeNull();
     vi.useRealTimers();
 
-    const operationPolicy = policyOf(investmentRow);
-    expect(convertOutboundRow("investment_operations", { ...investmentRow, operation_date: "2026-02-31" }, operationPolicy))
-      .toEqual({ ok: false, reason: "invalid_row" });
-    expect(convertOutboundRow("investment_operations", { ...investmentRow, operation_date: "2099-01-01" }, operationPolicy))
-      .toEqual({ ok: false, reason: "invalid_row" });
+    expect(toServerRow("investment_operations", { ...investmentRow, operation_date: "2026-02-31" }, base.user_id)).toBeNull();
+    expect(toServerRow("investment_operations", { ...investmentRow, operation_date: "2099-01-01" }, base.user_id)).toBeNull();
   });
 
   it("pushes an offline investment journal in deterministic replay order", () => {
@@ -208,38 +168,14 @@ describe("outbound row conversion", () => {
       note: null,
       import_key: null,
     });
-    const events = [
+    const rows = [
       row(saleId, "sell", "2026-07-03"),
       row(buyId, "buy", "2026-07-03"),
       row(existingId, "existing", "2026-07-03"),
       row(earlierId, "buy", "2026-07-01"),
-    ].map((payload, index) => ({
-      id: index + 1,
-      row_id: payload.id,
-      payload: JSON.stringify(payload),
-    }));
-    const batch = prepareOutboundBatch("investment_operations", events, base.user_id, policyOf(row("x", "buy", "2026-07-01")));
+    ].sort((a, b) => RULES.order!("investment_operations", a, b));
 
-    expect(batch.rows.map((candidate) => candidate.id)).toEqual([earlierId, existingId, buyId, saleId]);
-  });
-
-  it("keeps a healthy row pushable when another row is quarantined", () => {
-    const validId = "0198b3f5-0e39-7b76-8f95-f7679d6b72b3";
-    const batch = prepareOutboundBatch(
-      "computed_columns",
-      [
-        { id: 1, row_id: base.id, payload: JSON.stringify({ ...base, definition: "{" }) },
-        { id: 2, row_id: validId, payload: JSON.stringify({ ...base, id: validId }) },
-      ],
-      base.user_id,
-      policy,
-    );
-
-    expect(batch.rows).toHaveLength(1);
-    expect(batch.pushedEvents.map((event) => event.row_id)).toEqual([validId]);
-    expect(batch.rejected).toEqual([
-      expect.objectContaining({ row_id: base.id, reason: "invalid_row" }),
-    ]);
+    expect(rows.map((candidate) => candidate.id)).toEqual([earlierId, existingId, buyId, saleId]);
   });
 });
 

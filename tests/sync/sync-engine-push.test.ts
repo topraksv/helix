@@ -31,6 +31,8 @@ const harness = vi.hoisted(() => ({
   /** How each upsert was asked for: its conflict target and what it read back. */
   upserts: [] as { options: unknown; select: unknown }[],
   rpcs: [] as string[],
+  /** The cleanup calls reject, as a transport does, instead of answering `{ error }`. */
+  rpcRejects: false,
   /** Keyed reads of what the server holds. */
   reads: 0,
   /** Whose session the client holds. */
@@ -140,6 +142,7 @@ vi.mock("../../src/kit/sync/supabase", () => ({
         rpc: (name: string, args?: unknown) => {
           harness.rpcs.push(name);
           harness.rpcArgs.push(args);
+          if (harness.rpcRejects && name.startsWith("purge_")) return Promise.reject(new Error("offline"));
           const answer = { data: null, error: { message: "missing", code: "PGRST202" } };
           return Object.assign(Promise.resolve(answer), { abortSignal: async () => answer });
         },
@@ -209,6 +212,7 @@ beforeEach(async () => {
   harness.heldError = null;
   harness.upserts = [];
   harness.rpcs = [];
+  harness.rpcRejects = false;
   harness.sessionUser = USER;
   harness.sessionError = null;
   harness.reads = 0;
@@ -405,7 +409,7 @@ describe("what leaves the outbox", () => {
       "INSERT INTO sync_dead_letters (outbox_id, table_name, row_id, payload, reason, quarantined_at) VALUES (99, 'categories', ?, ?, 'refused', ?)",
     ).run(refused, JSON.stringify({ id: refused, is_transfer: 1 }), NOW);
     // Not the first run of this version, which sends what waits aside once more.
-    harness.db!.prepare("INSERT INTO sync_state (table_name, last_pulled_at) VALUES ('retried:0', ?)").run(NOW);
+    harness.db!.prepare("INSERT INTO sync_state (table_name, last_pulled_at) VALUES ('retried:', ?)").run(NOW);
     queueCategory(refused, { is_transfer: 1 });
     queueCategory(other, { is_transfer: 1 });
     startSyncSession(USER);
@@ -424,7 +428,7 @@ describe("what leaves the outbox", () => {
     harness.db!.prepare(
       "INSERT INTO sync_dead_letters (outbox_id, table_name, row_id, payload, reason, quarantined_at) VALUES (99, ?, ?, ?, 'refused', ?)",
     ).run(table, "01a06b2c-0000-7000-8000-0000000000ff", JSON.stringify(payload), NOW);
-    harness.db!.prepare("INSERT OR IGNORE INTO sync_state (table_name, last_pulled_at) VALUES ('retried:0', ?)").run(NOW);
+    harness.db!.prepare("INSERT OR IGNORE INTO sync_state (table_name, last_pulled_at) VALUES ('retried:', ?)").run(NOW);
   }
 
   const queueTransaction = (rowId: string, fields: Record<string, unknown>) => queueEvent(rowId, JSON.stringify({
@@ -475,7 +479,7 @@ describe("what leaves the outbox", () => {
     const theirs = "01a06b2c-0000-7000-8000-000000000002";
     const after = "01a06b2c-0000-7000-8000-000000000003";
     // Not the first run of this version, whose second push would send a row held in the first.
-    harness.db!.prepare("INSERT INTO sync_state (table_name, last_pulled_at) VALUES ('retried:0', ?)").run(NOW);
+    harness.db!.prepare("INSERT INTO sync_state (table_name, last_pulled_at) VALUES ('retried:', ?)").run(NOW);
     // A cash row on each side of the refused one, so one follows it in any order the run is sent in.
     queueCategory(before, { is_transfer: 1 });
     queueCategory(theirs);
@@ -598,7 +602,7 @@ describe("what leaves the outbox", () => {
 
     expect(await syncNow(USER, false)).toBe(false);
 
-    expect(harness.logger.devError).toHaveBeenCalledWith("sync", "push categories: Network request failed");
+    expect(harness.logger.devError).toHaveBeenCalledWith("sync", "Error: push categories: Network request failed");
     expect(outboxCount(), "nothing set aside for a failure a later sync can pass").toBe(2);
     expect(deadLetters()).toEqual([]);
   });
@@ -613,7 +617,7 @@ describe("what leaves the outbox", () => {
     expect(await syncNow(USER, false)).toBe(false);
 
     expect(harness.calls).toHaveLength(1);
-    expect(harness.logger.devError).toHaveBeenCalledWith("sync", "push categories: canceling statement due to statement timeout");
+    expect(harness.logger.devError).toHaveBeenCalledWith("sync", "Error: push categories: canceling statement due to statement timeout");
     expect(outboxCount()).toBe(1);
   });
 
@@ -630,7 +634,7 @@ describe("what leaves the outbox", () => {
 
     expect(await syncNow(USER, false)).toBe(false);
 
-    expect(harness.logger.devError).toHaveBeenCalledWith("sync", "push categories: incomplete acknowledgement");
+    expect(harness.logger.devError).toHaveBeenCalledWith("sync", "Error: push categories: incomplete acknowledgement");
     expect(outboxCount(), "a partial ack must not empty the batch").toBe(2);
   });
 
@@ -726,7 +730,7 @@ describe("what an acknowledgement changes", () => {
 
     expect(await syncNow(USER, false)).toBe(false);
 
-    expect(harness.logger.devError).toHaveBeenCalledWith("sync", "push categories: unknown acknowledgement");
+    expect(harness.logger.devError).toHaveBeenCalledWith("sync", "Error: push categories: unknown acknowledgement");
     expect(outboxCount()).toBe(1);
   });
 });
@@ -796,7 +800,7 @@ describe("what the device refuses to send", () => {
     expect(await syncNow(USER)).toBe(true);
     expect(harness.calls).toEqual([{ table: "categories", count: 1 }]);
     expect(deadLetters(), "a note is left to the button, whose retry shortens it").toEqual([{ table_name: "cell_notes", row_id: ROW, reason: "invalid_row" }]);
-    expect(harness.db!.prepare("SELECT table_name FROM sync_state WHERE table_name LIKE 'retried:%'").all(), "one marker, this version's").toEqual([{ table_name: "retried:0" }]);
+    expect(harness.db!.prepare("SELECT table_name FROM sync_state WHERE table_name LIKE 'retried:%'").all(), "one marker, this version's").toEqual([{ table_name: "retried:" }]);
 
     setAside();
     harness.calls = [];
@@ -817,6 +821,12 @@ describe("a completed sync", () => {
     expect(harness.rpcs, "the screen counts keep the same 180-day window").toContain("purge_usage_counters");
     expect(harness.uploadDiagnostics).toHaveBeenCalledWith(expect.anything(), USER, "ios", "0");
     expect(harness.reconcileAttachments).toHaveBeenCalledWith(USER, expect.any(AbortSignal));
+
+    // None of it can fail the sync, nor leave a rejection nobody handles, which would be recorded as a crash.
+    harness.rpcRejects = true;
+    harness.reconcileAttachments.mockRejectedValueOnce(new Error("offline"));
+    expect(await syncNow(USER)).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 0));
   });
 
   it("reports the screens counted since the last sync, and survives a server that has no such function", async () => {
