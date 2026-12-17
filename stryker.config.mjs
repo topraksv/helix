@@ -76,7 +76,7 @@ export default {
   plugins: ["@stryker-mutator/vitest-runner", "./scripts/stryker-vitest-files.mjs"],
   testRunner: "vitest-files",
   coverageAnalysis: "perTest",
-  reporters: ["clear-text", "json"],
+  reporters: ["progress-append-only", "clear-text", "json"],
   jsonReporter: { fileName: "reports/mutation/mutation.json" },
   thresholds: { high: 99, low: 98, break: 98 },
   concurrency: 4,

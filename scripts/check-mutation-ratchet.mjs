@@ -148,12 +148,14 @@ export function mutationScope(sentinels, relevant, excluded) {
     }
   }
 
-  /** This runner's part of the push's scope, from the environment `ci.yml` sets. Unreadable floors weigh by bytes. */
+  /** This runner's part of the push's scope, from the environment `ci.yml` sets. */
   const shard = () => {
     let recorded = {};
     try {
       recorded = JSON.parse(readFileSync(resolve(process.cwd(), BASELINE), "utf8")).files ?? {};
-    } catch {}
+    } catch {
+      // No floors yet (a member's first record): every file weighs by its bytes.
+    }
     const { MUTATION_BASE_SHA: base, MUTATION_HEAD_SHA: head, MUTATION_EVENT_NAME: eventName, MUTATION_SHARD } = process.env;
     return shardOfScope(selectMutationScope({ base, head, eventName }), MUTATION_SHARD, weigherOf(recorded, (file) => statSync(resolve(process.cwd(), file)).size));
   };
