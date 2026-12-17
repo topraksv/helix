@@ -43,7 +43,6 @@ import { radius, segmentedMaxWidth, spacing, type, useTheme } from "../../../ui/
 import { renderKeyboardSafeListScroll } from "../../../kit/ui/keyboard-safe";
 
 /** The Select's own icon column, so a source mark fits it exactly. */
-const SOURCE_MARK = 22;
 
 type Period = "1m" | "3m" | "6m" | "12m" | "year" | "custom";
 
@@ -252,7 +251,7 @@ function SearchCard({ search, sources, compact, periodLabel, onClear, style }: {
             <View style={{ flex: 1 }}>
               <Select
                 label={tr.analysis.searchSource}
-                options={[{ value: "", label: tr.common.all }, ...sources.map((source) => ({ value: source.id, label: source.name, icon: <PaymentSourceLogo name={source.name} type={source.type} logoRef={source.logoRef} size={SOURCE_MARK} /> }))]}
+                options={[{ value: "", label: tr.common.all }, ...sources.map((source) => ({ value: source.id, label: source.name, icon: <PaymentSourceLogo name={source.name} type={source.type} logoRef={source.logoRef} /> }))]}
                 value={search.sourceFilter ?? ""}
                 onChange={(value) => search.setSourceFilter(value || null)}
               />

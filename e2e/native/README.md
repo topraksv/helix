@@ -97,11 +97,6 @@ read is a tick-box, a notice that costs a half-typed form is one people learn
 not to open, and an acceptance nobody can scroll to is unreachable while every
 static assertion about it still passes.
 
-**`03-restart-persistence.yaml` — the app survives a cold start.**
-On iOS the database is a file in an app container rather than IndexedDB. The
-flow proves a native process can reopen it; it does not prove file protection
-while physical hardware is locked.
-
 **`04-recovery-route.yaml` — recovery, and the way back out of it.**
 Asking for a reset code is a mode of the sign-in screen, so "can the user
 still leave" is the screen's own link.

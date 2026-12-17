@@ -33,7 +33,6 @@ import { categoryCreateAction } from "../../../ui/inline-create";
 type IncomeKind = "salary" | "rent" | "allowance" | "other";
 type IncomeRecurrence = "monthly" | "weekly" | "biweekly";
 const KINDS: IncomeKind[] = ["salary", "rent", "allowance", "other"];
-const QUICK_DAYS = [1, 5, 10, 15, 25, 28] as const;
 
 function firstIntervalDate(anchorDate: ISODate, intervalDays: number, today: ISODate): ISODate {
   const safeAnchor = isISODate(anchorDate) ? anchorDate : today;
@@ -272,7 +271,6 @@ function IncomeFormCard({ form }: { form: ReturnType<typeof useIncomeForm> }) {
           label={tr.settings.payDay}
           value={draft.payDayStr}
           onChange={(payDayStr) => patch({ payDayStr })}
-          quickDays={QUICK_DAYS}
           error={form.errors.day}
         />
       ) : (

@@ -41,7 +41,6 @@ import { assignedPersonId, PersonAssignment } from "../ui/person-assignment";
 import { categoryCreateAction, sourceCreateActions } from "../ui/inline-create";
 
 /** The Select's own icon column, so a source mark fits it exactly. */
-const SOURCE_MARK = 22;
 
 function InstallmentTimeline({ count, startMonth }: { count: number; startMonth: MonthKey }) {
   const { palette } = useTheme();
@@ -747,7 +746,7 @@ function PlanScheduleCard({ form }: { form: PlanFormModel }) {
       <Select
         label={tr.tx.sourceQuestionRecurring}
         placeholder={tr.tx.sourcePlaceholder}
-        options={sourceOptions.map((s) => ({ value: s.id, label: s.name, icon: <PaymentSourceLogo name={s.name} type={s.type} logoRef={s.logoRef} size={SOURCE_MARK} /> }))}
+        options={sourceOptions.map((s) => ({ value: s.id, label: s.name, icon: <PaymentSourceLogo name={s.name} type={s.type} logoRef={s.logoRef} /> }))}
         value={fields.sourceId}
         onChange={set("sourceId")}
         onCreate={sourceCreateActions({

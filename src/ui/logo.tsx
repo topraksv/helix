@@ -512,7 +512,7 @@ export function PaymentSourceLogo({
   name,
   type,
   logoRef,
-  size = 36,
+  size = 22,
 }: {
   name: string;
   type: PaymentSourceType;

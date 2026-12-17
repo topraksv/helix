@@ -19,7 +19,6 @@ export function MonthDayField({
   label,
   value,
   onChange,
-  quickDays = [],
   error,
   unavailableDays,
   unavailableHint,
@@ -27,7 +26,6 @@ export function MonthDayField({
   label: string;
   value: string;
   onChange: (value: string) => void;
-  quickDays?: readonly number[];
   error?: string | null;
   /** Days the paired field rules out; choosing one would only produce an
    *  invalid cycle, so each is shown but cannot be chosen. */
@@ -38,7 +36,7 @@ export function MonthDayField({
   // A refused day is disabled, never removed, so the paired fields keep one baseline. Measured on the field's own box.
   const [boxWidth, onBoxLayout] = useMeasuredWidth(0);
   const refused = new Set(unavailableDays ?? []);
-  const numbers = fittedQuickDays(boxWidth, quickDays.filter((day) => day < MONTH_END_DAY));
+  const numbers = fittedQuickDays(boxWidth, [1, 5, 10, 15, 25, 28]);
   const options = numbers.map((day) => ({
     value: String(day),
     label: String(day),

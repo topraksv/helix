@@ -68,7 +68,6 @@ import { assignedPersonId, PersonAssignment } from "../ui/person-assignment";
 import { categoryCreateAction, sourceCreateActions } from "../ui/inline-create";
 
 /** The Select's own icon column, so a source mark fits it exactly. */
-const SOURCE_MARK = 22;
 
 /** What an expense paid from an account says when it is a card bill. */
 const CARD_BILL = /kredi\s*kart|kart\s*(borc|borç|ekstre|ödeme|odeme)|ekstre/i;
@@ -877,7 +876,7 @@ function AssignmentFields({ form }: { form: TransactionFormModel }) {
         <Select
           label={tr.tx.sourceQuestion}
           placeholder={tr.tx.sourcePlaceholder}
-          options={form.sources.map((s) => ({ value: s.id, label: s.name, icon: <PaymentSourceLogo name={s.name} type={s.type} logoRef={s.logoRef} size={SOURCE_MARK} /> }))}
+          options={form.sources.map((s) => ({ value: s.id, label: s.name, icon: <PaymentSourceLogo name={s.name} type={s.type} logoRef={s.logoRef} /> }))}
           value={entry.sourceId}
           onChange={(sourceId) => patch({ sourceId })}
           onCreate={sourceCreateActions({

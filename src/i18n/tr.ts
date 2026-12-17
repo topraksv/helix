@@ -264,7 +264,6 @@ export const tr = {
     bootBusyAction: "Yeniden Dene",
     bootFailedTitle: "Çalışma alanı açılamadı",
     bootFailedHint: "Kayıtların cihazında duruyor. Tekrar denemek çoğu zaman yeterli olur; sürerse uygulamayı kapatıp açmayı dene.",
-    signUpFailed: "Kayıt oluşturulamadı",
     invalidBackupFile: "Geçersiz yedek dosyası",
     invalidBackupWhere: (table: string, row: number, reason: string) =>
       `Geçersiz yedek dosyası. ${table} bölümündeki ${row}. kayıt alınamadı: ${reason}.`,
@@ -2038,7 +2037,6 @@ export const tr = {
     walletHint: "Cüzdana para yüklediğinde o tutarı Faturalar sütununa yaz. Cüzdandan ödenen faturalar tabloda ikinci kez gider sayılmaz; aşağıda neye ne kadar gittiği görünür.",
     walletBalance: "Cüzdanda şu an olan para",
     walletSave: "Bakiyeyi Kaydet",
-    walletSaved: "Cüzdan bakiyesi kaydedildi",
     walletLeft: "Kalan",
     walletDue: "Bu ay ödenecek",
     walletDeclared: (amount: string, date: string) => `${date} günü ${amount} olarak girdin.`,

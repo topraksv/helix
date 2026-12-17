@@ -38,11 +38,9 @@ import { showSaveResult } from "../ui/save-result";
 import { useUndo } from "../kit/ui/undo";
 
 /** The Select's own icon column, so a source mark fits it exactly. */
-const SOURCE_MARK = 22;
 
 // Same quick-day set as the recurring-income form (no "20"; six chips fit one
 // row on a phone).
-const QUICK_DAYS = [1, 5, 10, 15, 25, 28] as const;
 
 function EquivalentColumn({ label, minor, currency }: { label: string; minor: number | null; currency: string }) {
   const { palette } = useTheme();
@@ -487,7 +485,6 @@ function SubscriptionScheduleCard({ form }: { form: SubscriptionFormModel }) {
             label={tr.subs.billingDay}
             value={fields.billingDayStr}
             onChange={(billingDayStr) => patch({ billingDayStr })}
-            quickDays={QUICK_DAYS}
             error={form.scheduleErrors.day}
           />
         </FieldNote>
@@ -521,7 +518,7 @@ function SubscriptionScheduleCard({ form }: { form: SubscriptionFormModel }) {
       <Select
         label={tr.tx.sourceQuestionRecurring}
         placeholder={tr.tx.sourcePlaceholder}
-        options={form.sources.map((s) => ({ value: s.id, label: s.name, icon: <PaymentSourceLogo name={s.name} type={s.type} logoRef={s.logoRef} size={SOURCE_MARK} /> }))}
+        options={form.sources.map((s) => ({ value: s.id, label: s.name, icon: <PaymentSourceLogo name={s.name} type={s.type} logoRef={s.logoRef} /> }))}
         value={fields.sourceId}
         onChange={(sourceId) => patch({ sourceId })}
         onCreate={sourceCreateActions({

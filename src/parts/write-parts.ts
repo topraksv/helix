@@ -26,7 +26,7 @@ export const SERVER_STAMPED = [] as const;
 /** A row an undone write made, as its tombstone keeps it: whole. */
 export const unmade = (_table: SyncedTableName, row: Record<string, unknown>) => row;
 
-/** Every write set aside waits for the person (`src/sync/counts.ts`). */
+/** Every write set aside waits for the person (`pendingOutboxCount`). */
 export const ASKS_THE_PERSON = "1";
 
 /** No table is kept beside the synced ones. */
