@@ -22,7 +22,7 @@ import {
 } from "../../src/ui/theme";
 import { modalAnimationType } from "../../src/ui/modal-motion";
 import { BRAND } from "../../src/ui/brand-colors";
-import { foldForMatch, nameMentions } from "../../src/domain/logo-domain";
+import { foldForMatch } from "../../src/domain/logo-domain";
 import { fittedQuickDays, shouldPairDashboardPanels, shouldPairFilterCards } from "../../src/kit/ui/responsive";
 import { suggestCategoryIcon } from "../../src/domain/category-icons";
 import { PAYMENT_SOURCE_TYPES } from "../../src/domain/types";
@@ -1542,29 +1542,8 @@ describe("month-day shortcuts fit the box they are in", () => {
   });
 });
 
-/**
- * A subscription's name is Turkish, and Turkish breaks the obvious matcher.
- *
- * `/internet/i.test("İnternet aboneliği")` is FALSE: without the `u` flag a
- * regex canonicalises by `toUpperCase`, dotted capital İ upper-cases to itself
- * and `i` upper-cases to `I`. Every utility a user typed with a capital was
- * left without its icon.
- */
+/** The brand catalogue is matched against folded names, so its keys must already be folded. */
 describe("brand and utility matching reads Turkish", () => {
-  it("folds the dotted capital and the accents before matching", () => {
-    expect(foldForMatch("İnternet Aboneliği")).toBe("internet aboneligi");
-    expect(foldForMatch("İGDAŞ Doğalgaz")).toBe("igdas dogalgaz");
-    expect(/internet/.test(foldForMatch("İNTERNET"))).toBe(true);
-  });
-
-  it("matches a mention as a whole word, not a fragment", () => {
-    expect(nameMentions("Ailem için Netflix", "netflix")).toBe(true);
-    expect(nameMentions("Ev interneti", "internet")).toBe(false);
-    expect(nameMentions("İnternet aboneliği", "internet")).toBe(true);
-    // "maximum" is not Max.
-    expect(nameMentions("Maximum kart", "max")).toBe(false);
-  });
-
   it("keeps every catalogue key foldable to itself", () => {
     for (const key of Object.keys(BRAND)) {
       expect(foldForMatch(key), `${key} is already in matching form`).toBe(key);

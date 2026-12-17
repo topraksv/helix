@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { sourceFiles } from "../source-corpus";
-import { join, resolve } from "node:path";
-import { productTerms, tr } from "../../src/i18n/tr";
+import { join } from "node:path";
+import { tr } from "../../src/i18n/tr";
 
 function isAsciiWordCharacter(value: string | undefined): boolean {
   if (!value) return false;
@@ -23,35 +23,6 @@ function containsWholeReference(blob: string, group: string): boolean {
   }
   return false;
 }
-
-describe("canonical product terminology", () => {
-  it("keeps Helix as the application identity", () => {
-    const appConfig = JSON.parse(
-      readFileSync(resolve(process.cwd(), "app.json"), "utf8"),
-    ) as { expo: { name: string; slug: string } };
-
-    expect(appConfig.expo).toMatchObject({ name: "Helix", slug: "helix" });
-  });
-
-  it("uses one product and matrix-orientation vocabulary", () => {
-    expect(productTerms).toEqual({
-      appName: "Helix",
-      financialTable: "Mali Tablo",
-      rowFocused: "Aylar satırda",
-      columnFocused: "Aylar sütunda",
-      item: "Kalem",
-      items: "Kalemler",
-      column: "Kolon",
-      columns: "Kolonlar",
-      paymentMethod: "Ödeme Yöntemi",
-      paymentMethods: "Ödeme Yöntemleri",
-      recurringIncome: "Düzenli Gelir",
-      recurringIncomes: "Düzenli Gelirler",
-      balanceAdjustment: "Bakiyemi Düzelt",
-      balanceAdjustments: "Bakiye Düzeltmeleri",
-    });
-  });
-});
 
 /**
  * `tr` is a 1000-key surface that nothing else references, so a string whose

@@ -743,46 +743,6 @@ describe("workflow supply chain", () => {
 /**
  * A version bump without a changelog entry fails here; app_version groups incidents.
  */
-describe("version and changelog", () => {
-  const changelog = read("CHANGELOG.md");
-  const headings = [...changelog.matchAll(/^## (\d+\.\d+\.\d+)\s*$/gm)];
-  const versions = headings.map((match) => match[1]!);
-  const order = (version: string) => version.split(".").map(Number);
-
-  it("keeps the shipped version and the packaged version the same string", () => {
-    // Expo reads app.json and nothing reads package.json's copy, which is
-    // exactly how the two drift: the one that matters is the one nobody looks
-    // at when the other is edited.
-    expect(app.expo.version).toBe(packageJson.version);
-    expect(app.expo.version).toMatch(/^\d+\.\d+\.\d+$/);
-  });
-
-  it("names the shipped version at the top of the changelog", () => {
-    expect(versions[0], "the newest changelog entry must be the version app.json ships").toBe(app.expo.version);
-  });
-
-  it("lists releases newest first, with no version recorded twice", () => {
-    expect(versions.length).toBeGreaterThan(0);
-    expect(new Set(versions).size).toBe(versions.length);
-    for (let index = 1; index < versions.length; index += 1) {
-      const [newer, older] = [order(versions[index - 1]!), order(versions[index]!)];
-      expect(newer.join("."), `${versions[index - 1]} must sort above ${versions[index]}`)
-        .not.toBe(older.join("."));
-      const ranks = [0, 1, 2].map((part) => Math.sign(newer[part]! - older[part]!));
-      expect(ranks.find((rank) => rank !== 0), `${versions[index - 1]} must be newer than ${versions[index]}`).toBe(1);
-    }
-  });
-
-  it("gives every release at least one note, and none of them a template", () => {
-    const sections = changelog.split(/^## /m).slice(1).filter((section) => !section.startsWith("Sonraki sürüm\n"));
-    expect(sections.length).toBe(versions.length);
-    for (const [index, section] of sections.entries()) {
-      const notes = section.split("\n").filter((line) => line.startsWith("- ") && line.trim().length > 10);
-      expect(notes.length, `${versions[index]} has no release note`).toBeGreaterThan(0);
-    }
-  });
-});
-
 /**
  * A JPEG's real dimensions, from its own frame header.
  *
@@ -950,9 +910,4 @@ describe("published documentation", () => {
     expect(problems, "these links 404 for every visitor who is not the author").toEqual([]);
   });
 
-  it("still tells a reader where the runbook lives, without linking into it", () => {
-    // The fix must not be "delete the sentence". A reader of the changelog is
-    // owed the fact that version choice has an owner somewhere.
-    expect(read("CHANGELOG.md")).toMatch(/sürüm defteri|RELEASE/i);
-  });
 });

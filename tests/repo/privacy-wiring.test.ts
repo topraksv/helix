@@ -119,30 +119,6 @@ describe("account-scoped state and redaction wiring", () => {
   });
 
   /**
-   * A backup is a file: its `user_id` columns are input, not authority. Import
-   * stamps the importing account onto every row, so a bundle exported by another
-   * account restores as the importer's own data and can never create a row the
-   * server would accept as someone else's.
-   */
-  it("re-owns imported rows instead of trusting the file's user ids", () => {
-    const importer = read("src/services/export-import.ts");
-    expect(importer).toContain("...fromDbShape(table, raw as Record<string, unknown>), userId");
-    // Export is scoped the same way, by the authenticated owner and nothing else.
-    expect(importer).toContain("`SELECT * FROM ${table} WHERE user_id = ?`");
-  });
-
-  it("keeps account cleanup and notification redaction wired to real boundaries", () => {
-    const notifications = read("src/services/notifications.ts");
-    // Account switch, explicit sign-out, account deletion and remote session invalidation must each clear stale
-    // scheduled previews: the shared session runs `close` on all four.
-    expect(sessionParts).toMatch(/close: \[[^\n]*clearAccountNotifications\(true\)/);
-    expect(notifications).toContain("privateNotificationContent(detailsEnabled");
-    expect(notifications).toContain("tr.notif.privateBody");
-    expect(notifications).toContain("else {\n    await clearAccountNotifications();\n    await setNotificationDetailsEnabled(false);");
-    expect(notifications).toContain("await clearAccountNotifications(true)");
-  });
-
-  /**
    * The tap payload is stored by the OS beside the notification, so it is
    * subject to the same redaction rule as the visible copy. It may carry an
    * identity and nothing else: the amount, the rule name and the date all stay

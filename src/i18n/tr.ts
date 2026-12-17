@@ -29,7 +29,7 @@ const syncQuarantineTypes: Record<SyncedTableName, string> = {
   fx_rates: "döviz kuru",
 };
 
-export const productTerms = {
+const productTerms = {
   appName: "Helix",
   financialTable: "Mali Tablo",
   rowFocused: "Aylar satırda",

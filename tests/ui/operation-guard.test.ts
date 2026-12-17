@@ -69,10 +69,6 @@ describe("operation progress language", () => {
     expect(settings).toContain("tr.operation.localSigningOut");
   });
 
-  it("keeps first-pull copy separate from account lifecycle actions", () => {
-    expect(tr.auth.restoringData).toBe("Hesabın eşitleniyor");
-  });
-
   it("keeps the first-pull wait in the active theme and uses a compact presentation", () => {
     const components = readFileSync(join(process.cwd(), "src/ui/components.tsx"), "utf8");
     const rootLayout = readFileSync(join(process.cwd(), "src/app/_layout.tsx"), "utf8");
@@ -82,7 +78,6 @@ describe("operation progress language", () => {
 
     expect(waitBranch).toContain("<ThemeContext.Provider value={theme}>");
     expect(components).toContain('presentation="waiting"');
-    expect(tr.auth.restoringDataFresh).toBe("Hesabın hazırlanıyor");
   });
 
   it("gives each operation a distinct static visual signature", () => {

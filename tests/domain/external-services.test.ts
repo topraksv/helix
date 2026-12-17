@@ -374,7 +374,13 @@ describe("remote logo boundary", () => {
   });
 
   it("folds Turkish text and matches only complete words", () => {
+    // Without folding, `/internet/i` misses "İnternet": İ upper-cases to itself.
     expect(foldForMatch("  İŞ GÜÇ  ")).toBe("is guc");
+    expect(foldForMatch("İGDAŞ Doğalgaz")).toBe("igdas dogalgaz");
+    expect(nameMentions("İnternet aboneliği", "internet")).toBe(true);
+    expect(nameMentions("Ailem için Netflix", "netflix")).toBe(true);
+    expect(nameMentions("Ev interneti", "internet")).toBe(false);
+    expect(nameMentions("Maximum kart", "max")).toBe(false);
     expect(nameMentions("İSKİ faturası", "iski")).toBe(true);
     expect(nameMentions("Netflix", "net")).toBe(false);
     expect(nameMentions("Netflix", "flix")).toBe(false);

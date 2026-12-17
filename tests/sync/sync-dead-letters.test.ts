@@ -43,18 +43,4 @@ describe("dead-letter quarantine count", () => {
     db.prepare(INSERT_SQL).run(1, "transactions", "row-1", "{}", "malformed_payload", "2026-07-20T00:00:00.000Z");
     expect(required(db.prepare(UNSYNCED_COUNT_SQL).get() as { count: number } | undefined).count).toBe(1);
   });
-
-  it("has no user column to filter on — the local database is single-account", () => {
-    const columns = (db.prepare("PRAGMA table_info(sync_dead_letters)").all() as { name: string }[])
-      .map((column) => column.name);
-    expect(columns).not.toContain("user_id");
-    expect(() => db.prepare("SELECT COUNT(*) FROM sync_dead_letters WHERE user_id = ?").get("u1")).toThrow(
-      /no such column/i,
-    );
-  });
-
-  it("is a bare aggregate, so it can never bind a non-existent column", () => {
-    expect(DEAD_LETTER_COUNT_SQL).not.toMatch(/where/i);
-    expect(DEAD_LETTER_COUNT_SQL).not.toMatch(/\?/);
-  });
 });

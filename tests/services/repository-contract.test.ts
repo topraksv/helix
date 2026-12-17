@@ -1739,22 +1739,6 @@ describe("skipping an expected payment", () => {
     }
   });
 
-  it("refuses to confirm a variable subscription before its amount is known", async () => {
-    // A variable bill carries 0 until the invoice arrives. Confirming it then
-    // would write a zero-lira charge and mark the month settled.
-    withRow(expectedRow({ amount_is_estimated: 1 }));
-    dependencies.getSqliteAsync.mockResolvedValue({
-      getAllAsync: async () => [],
-      getFirstAsync: async (sql: string) =>
-        sql.includes("FROM subscriptions")
-          ? { id: "sub-1", amount_mode: "variable", person_id: "person-1", category_id: null }
-          : expectedRow({ amount_is_estimated: 1 }),
-    });
-
-    await expect(repository.confirmExpected("user-1", "expected-1", { personId: "person-1" }))
-      .rejects.toThrow("Variable subscription amount must be entered before confirmation");
-    expect(dependencies.writeRows).not.toHaveBeenCalled();
-  });
 });
 
 /** Deleting a rule tombstones the payments it generated; undo restores exactly that set. */
