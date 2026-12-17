@@ -98,9 +98,7 @@
     "test:native:offline:ios": ": \"${MAESTRO_DEVICE:?Set MAESTRO_DEVICE to an iOS simulator UDID}\"; xcrun simctl keychain \"$MAESTRO_DEVICE\" reset; PATH=\"/opt/homebrew/opt/openjdk@17/bin:$PATH\" maestro --device \"$MAESTRO_DEVICE\" test e2e/native-offline",
     "test:native:offline:android": "PATH=\"/opt/homebrew/opt/openjdk@17/bin:$PATH\" maestro --platform android test e2e/native-offline",
     "ios:build": "expo run:ios --device \"iPhone 17 Pro\"",
-    "audit:unused": "npx --yes knip@6.32.0",
     "mutation:record": "node scripts/check-mutation-ratchet.mjs --record",
-    "audit:duplication": "npx --yes jscpd@5.0.16 src",
     "web:preview": "npm run web:export && node scripts/serve-web-export.mjs dist 4598"
   },
   "private": true,
@@ -115,10 +113,6 @@
     "brace-expansion@5": "^5.0.12",
     "js-yaml@3": "^3.15.1",
     "js-yaml@4": "^4.3.1",
-    "xcode": {
-      "uuid": "^11.1.1"
-    },
-    "decode-uri-component": "^0.5.0",
     "esbuild": "^0.25.12",
     "@expo/cli": {
       "zod": "^4.6.6"
