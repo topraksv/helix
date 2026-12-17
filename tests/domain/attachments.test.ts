@@ -40,6 +40,13 @@ describe("what may be attached", () => {
     expect(classifyAttachment({ fileName: "fis.heif", mimeType: "image/heic", byteSize: 10 }).ok).toBe(true);
   });
 
+  it("refuses a name that is not text, or is a path", () => {
+    for (const fileName of [7, null, "../fatura.pdf"]) {
+      expect(classifyAttachment({ ...accepted, fileName }), String(fileName)).toEqual({ ok: false, reason: "unsafe_name" });
+      expect(isSafeAttachmentFileName(fileName), String(fileName)).toBe(false);
+    }
+  });
+
   it("refuses a type it will not store", () => {
     for (const mimeType of ["application/zip", "text/html", "application/x-msdownload", "", null, 7]) {
       expect(classifyAttachment({ ...accepted, mimeType }), String(mimeType))

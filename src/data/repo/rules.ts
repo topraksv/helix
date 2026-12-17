@@ -342,7 +342,7 @@ export async function upsertRecurringIncome(userId: string, input: RecurringInco
   const person = await livePerson(userId, input.personId);
   if (!person) throw new Error("Recurring income person is required");
   await assertRecurringIncomeCategory(userId, input.categoryId);
-  const anchorDate = recurrence === "monthly" ? null : input.anchorDate ?? null;
+  const anchorDate = recurrence === "monthly" ? null : input.anchorDate!;
   const id = input.id ?? newId();
   const writes: RowWrite[] = [
     {

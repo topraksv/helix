@@ -98,8 +98,7 @@ function isIsoTimestamp(value: unknown): boolean {
 
 function isIsoDate(value: unknown): boolean {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const [year, month, day] = value.split("-").map(Number);
-  if (year == null || month == null || day == null) return false;
+  const [year, month, day] = value.split("-").map(Number) as [number, number, number];
   const parsed = new Date(Date.UTC(year, month - 1, day));
   return parsed.getUTCFullYear() === year && parsed.getUTCMonth() === month - 1 && parsed.getUTCDate() === day;
 }
@@ -122,7 +121,6 @@ function isPositiveInteger(value: unknown): value is number {
 }
 
 function isSupportedRate(value: unknown): boolean {
-  if (typeof value !== "string") return false;
   const rate = Number(value);
   return Number.isFinite(rate) && rate > 0 && rate <= 1_000_000;
 }
@@ -136,10 +134,7 @@ function optionalText(value: unknown, max: number): boolean {
 }
 
 function optionalNonEmptyText(value: unknown, max: number): boolean {
-  if (value == null) return true;
-  if (typeof value !== "string") return false;
-  const length = textLength(value);
-  return length >= 1 && length <= max;
+  return value !== "" && optionalText(value, max);
 }
 
 /** Validate a restore row completely before any database write begins. */
@@ -156,7 +151,7 @@ export function isValidImportRow(
   if (typeof raw.id !== "string" || !UUID_RE.test(raw.id)) return false;
   return matchesDeclaredColumns(table, raw)
     && hasWellFormedFields(raw)
-    && (TABLE_RULES[table]?.(raw, { enforceInputLimits, today }) ?? true);
+    && TABLE_RULES[table](raw, { enforceInputLimits, today });
 }
 
 /**
@@ -253,11 +248,10 @@ function isPlanCount(value: unknown): boolean {
 }
 
 /**
- * The rules that belong to one table and to nowhere else; a table with nothing
- * table-specific to say is absent. Keyed by `SyncedTableName`, so a new synced
- * table is a decision made here rather than a table that quietly has no rules.
+ * The rules that belong to one table and to nowhere else. Every synced table
+ * has an entry, so a new one does not compile until its rules are decided here.
  */
-const TABLE_RULES: Partial<Record<SyncedTableName, (raw: Record<string, unknown>, ctx: TableRuleContext) => boolean>> = {
+const TABLE_RULES: Record<SyncedTableName, (raw: Record<string, unknown>, ctx: TableRuleContext) => boolean> = {
   settings: (raw, { enforceInputLimits }) => {
     if (enforceInputLimits && (!requiredText(raw.key, 120) || !optionalText(raw.value, 50_000))) return false;
     try {
@@ -329,12 +323,6 @@ const TABLE_RULES: Partial<Record<SyncedTableName, (raw: Record<string, unknown>
   },
 
   matrix_colors: (raw) => {
-    // A backup outlives the vocabulary it was written in. The five
-    // meaning-named slots this replaced are still readable, so an old file
-    // restores its marks instead of being refused whole; `importBundle`
-    // rewrites them to the current slot as the row goes in, which is what
-    // stops a retired name reaching the server's own check constraint.
-    if (normalizeMatrixColorToken(raw.token) === null) return false;
     const scope = String(raw.scope);
     const itemKey = raw.item_key;
     const month = raw.month;

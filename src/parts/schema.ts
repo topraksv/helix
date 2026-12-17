@@ -15,6 +15,7 @@
  */
 
 import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { MATRIX_COLOR_TOKENS } from "../domain/matrix-colors";
 import { EXPECTED_PAYMENT_KINDS } from "../domain/types";
 
 const syncColumns = {
@@ -383,7 +384,7 @@ export const matrixColors = sqliteTable(
     itemKey: text("item_key"),
     /** Month key for column and cell scopes; null for a row. */
     month: text("month"),
-    token: text("token", { enum: ["red", "orange", "yellow", "green"] }).notNull(),
+    token: text("token", { enum: MATRIX_COLOR_TOKENS }).notNull(),
   },
   (t) => [index("idx_matrix_color_lookup").on(t.scope, t.month, t.itemKey)],
 );

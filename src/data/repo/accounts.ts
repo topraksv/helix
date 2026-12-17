@@ -150,7 +150,7 @@ export async function upsertPaymentSource(userId: string, input: PaymentSourceIn
 
 export async function personReferenceUsage(userId: string, personId: string): Promise<PersonReferenceUsage> {
   const sqlite = await getSqliteAsync();
-  const row = await sqlite.getFirstAsync<Omit<PersonReferenceUsage, "total">>(
+  const counts = (await sqlite.getFirstAsync<Omit<PersonReferenceUsage, "total">>(
     `SELECT
        (SELECT COUNT(*) FROM payment_sources WHERE user_id = ? AND person_id = ? AND deleted_at IS NULL) AS paymentSources,
        (SELECT COUNT(*) FROM installment_plans WHERE user_id = ? AND person_id = ? AND deleted_at IS NULL) AS installmentPlans,
@@ -158,22 +158,20 @@ export async function personReferenceUsage(userId: string, personId: string): Pr
        (SELECT COUNT(*) FROM subscriptions WHERE user_id = ? AND person_id = ? AND deleted_at IS NULL) AS subscriptions,
        (SELECT COUNT(*) FROM recurring_incomes WHERE user_id = ? AND person_id = ? AND deleted_at IS NULL) AS recurringIncomes`,
     [userId, personId, userId, personId, userId, personId, userId, personId, userId, personId],
-  );
-  const counts = row ?? { paymentSources: 0, installmentPlans: 0, transactions: 0, subscriptions: 0, recurringIncomes: 0 };
+  ))!;
   return { ...counts, total: Object.values(counts).reduce((sum, count) => sum + count, 0) };
 }
 
 export async function paymentSourceReferenceUsage(userId: string, sourceId: string): Promise<PaymentSourceReferenceUsage> {
   const sqlite = await getSqliteAsync();
-  const row = await sqlite.getFirstAsync<Omit<PaymentSourceReferenceUsage, "total">>(
+  const counts = (await sqlite.getFirstAsync<Omit<PaymentSourceReferenceUsage, "total">>(
     `SELECT
        (SELECT COUNT(*) FROM installment_plans WHERE user_id = ? AND payment_source_id = ? AND deleted_at IS NULL) AS installmentPlans,
        (SELECT COUNT(*) FROM installment_plans WHERE user_id = ? AND payment_source_id = ? AND kind = 'card_installment' AND deleted_at IS NULL) AS cardInstallmentPlans,
        (SELECT COUNT(*) FROM transactions WHERE user_id = ? AND payment_source_id = ? AND deleted_at IS NULL) AS transactions,
        (SELECT COUNT(*) FROM subscriptions WHERE user_id = ? AND payment_source_id = ? AND deleted_at IS NULL) AS subscriptions`,
     [userId, sourceId, userId, sourceId, userId, sourceId, userId, sourceId],
-  );
-  const counts = row ?? { installmentPlans: 0, cardInstallmentPlans: 0, transactions: 0, subscriptions: 0 };
+  ))!;
   return {
     ...counts,
     total: counts.installmentPlans + counts.transactions + counts.subscriptions,

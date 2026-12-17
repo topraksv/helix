@@ -13,7 +13,7 @@ import {
 } from "../../src/domain/balance";
 import type { ISODate, MonthKey } from "../../src/domain/calendar";
 import type { TxLike } from "../../src/domain/types";
-import { required, tl, tx } from "../helpers";
+import { required, tl, tx } from "../ledger";
 import {
   balanceDeclarationDrift,
   declarationAdjustmentMinor,
@@ -619,6 +619,13 @@ describe("dated balance declarations", () => {
     expect(month(built, "2026-02").openingMinor).toBe(4500_00);
     expect(month(built, "2026-03").openingMinor).toBe(4000_00);
     expect(built.declarationDeltaById.get("same-day")).toBe(-1000_00);
+  });
+
+  it("holds an anchor's day against a declaration that carries no id", () => {
+    const unnamed = { date: "2026-02-28" as ISODate, amountMinor: 0, declaredMinor: 4000_00 };
+    const built = chain([income], [unnamed], "2026-03", 5000_00);
+    expect(month(built, "2026-02").openingMinor).toBe(4500_00);
+    expect(month(built, "2026-03").openingMinor, "an id-less declaration is not held in the anchor's place").toBe(5000_00);
   });
 
   it("opens an unanchored table so its earliest declaration holds", () => {

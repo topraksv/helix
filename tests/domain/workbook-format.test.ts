@@ -254,6 +254,7 @@ describe("workbook format", () => {
         planId: "p", item: "Kalemsiz", month: "2026-01", card: "Bonus", title: "Telefon", instalmentNo: 1, count: 3, monthlyMinor: 33333,
       });
       expect(toLedgerInstalment({ ...row, total_amount_minor: null, monthly_amount_minor: 25000 }, "Kalemsiz").monthlyMinor).toBe(25000);
+      expect(toLedgerInstalment({ ...row, installment_count: 0, total_amount_minor: 100000, monthly_amount_minor: null }, "Kalemsiz").monthlyMinor, "no share to read").toBe(0);
     });
   });
 
@@ -371,8 +372,9 @@ describe("reading the record sheets back", () => {
   });
 
   it("names the row and heading of a cell that does not read, and passes over a blank row", () => {
-    const grid = sheetOf(SUBSCRIPTION_COLUMNS, [subscription, subscription, subscription, subscription]);
+    const grid = sheetOf(SUBSCRIPTION_COLUMNS, [subscription, subscription, subscription, subscription, subscription]);
     const heading = (header: string) => grid[0]!.indexOf(header);
+    grid[5]![heading(SUBSCRIPTION_HEADERS.name)] = "  ";
     grid[1]![heading("Sonraki Ödeme")] = "31.02.2026";
     grid[2] = grid[2]!.map(() => " ");
     grid[3]![heading("Aktif")] = "belki";
@@ -380,6 +382,7 @@ describe("reading the record sheets back", () => {
     expect(read?.problems).toEqual([
       { sheet: "Abonelikler", row: 2, column: "Sonraki Ödeme" },
       { sheet: "Abonelikler", row: 4, column: "Aktif" },
+      { sheet: "Abonelikler", row: 6, column: SUBSCRIPTION_HEADERS.name },
     ]);
     expect(read?.records.map((record) => record.row)).toEqual([5]);
 

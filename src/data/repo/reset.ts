@@ -383,7 +383,7 @@ async function countRows(userId: string, table: SyncedTableName, where: string, 
     `SELECT COUNT(*) AS n FROM ${table} t WHERE ${where}`,
     [userId, ...args],
   );
-  return Number(row?.n ?? 0);
+  return row!.n;
 }
 
 /** Collect the tombstones a selection produces. No deduplication: `selectorsFor` keeps the scopes disjoint, and `tests/db/data-reset.test.ts` checks the preview total equals what is written. */

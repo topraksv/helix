@@ -1,20 +1,20 @@
 /**
- * Mails a feedback report to the owner (SPEC 13.1). Server-side because the
+ * Mails a feedback report to the owner. Server-side because the
  * mail password must never reach a client, and the Supabase origin is already
  * in the CSP `connect-src`. It re-checks every rule `src/kit/domain/feedback.ts` states.
  */
 
 import { feedbackSubject } from "./subject.ts";
 // Exact versions: the frozen deno.lock checks bytes, the version picks which.
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.116.0";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
 import nodemailer from "npm:nodemailer@9.1.1";
-
-const OWNER_EMAIL = "topraksavli@hotmail.com";
 
 /** Port 465 because Edge Functions refuse 25 and 587. Gmail rewrites a foreign
  *  `from`, so the reporter goes in `replyTo`. */
 const SMTP_PORT = 465;
 const FROM_NAME = "Helix Geri Bildirim";
+/** The address `tr.legal.contactEmail` already publishes. */
+const OWNER_EMAIL = "topraksavli@hotmail.com";
 
 const FEEDBACK_IMAGE_MIME_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic"] as const;
 const FEEDBACK_MESSAGE_MIN = 10;
@@ -34,7 +34,7 @@ const CATEGORIES: Record<string, { label: string; bg: string; fg: string; mark: 
   visual: { label: "Görsel hata", bg: "#EED8CC", fg: "#7B3A28", mark: "🎨" },
   functional: { label: "Çalışmayan özellik", bg: "#F6D5D1", fg: "#8A2A22", mark: "🛠️" },
   performance: { label: "Yavaşlık", bg: "#EDDFC5", fg: "#775624", mark: "⏱️" },
-  data: { label: "Yanlış veri veya hesap", bg: "#F6D5D1", fg: "#8A2A22", mark: "📊" },
+  data: { label: "Yanlış veri", bg: "#F6D5D1", fg: "#8A2A22", mark: "📊" },
   suggestion: { label: "Öneri", bg: "#E2E1C9", fg: "#555937", mark: "💡" },
   other: { label: "Diğer", bg: "#E7DFD7", fg: "#3A3028", mark: "💬" },
 };

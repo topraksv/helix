@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildCashFlowMatrixModel } from "../../src/domain/cash-flow-matrix";
 import { buildLedger, monthFlowTotals } from "../../src/domain/balance";
-import { tx } from "../helpers";
+import { tx } from "../ledger";
 
 /** The arguments every case repeats; a case names only what it is about. */
 const matrixModel = (overrides: Partial<Parameters<typeof buildCashFlowMatrixModel>[0]>) =>

@@ -23,7 +23,7 @@ vi.mock("../../src/kit/db/client", async () => {
       const sqlite = await base.getSqliteAsync();
       return {
         ...sqlite,
-        runAsync: async (sql: string, args: unknown[] = []) => {
+        runAsync: async (sql: string, args: (string | number | null)[] = []) => {
           if (sql.trimStart().startsWith("INSERT INTO persons")) {
             harness.personWrites += 1;
             if (harness.personWrites === harness.failOnPersonWrite) {
@@ -39,7 +39,7 @@ vi.mock("../../src/kit/db/client", async () => {
 
 vi.mock("../../src/db/ids", async () => ({
   deterministicId: async (key: string) => `id:${key}`,
-  naturalKeys: (await import("../helpers")).naturalKeysProxy(),
+  naturalKeys: (await import("../ledger")).naturalKeysProxy(),
 }));
 
 import { restoreRow, restoreRows, writeRowBatchesAtomically } from "../../src/data/write";

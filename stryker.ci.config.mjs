@@ -47,9 +47,9 @@ const MUTATION_RELEVANT = /^src\/(?:(?:(?:kit\/)?(?:domain|db|sync|auth|services
 // whose mutants are all static and test a mirror of what Postgres enforces;
 // generated Supabase types; server and web stand-ins that only throw; the kit's
 // photo sending and dead letters, which Helix loads and runs only through its retry (gital and fiala hold the rest).
-const MUTATION_EXCLUDED = /^src\/(?:db\/(?:migrations\/|devtools-absent\.js$)|kit\/sync\/(?:photos|dead-letters)\.ts$|kit\/db\/expo-sqlite\.server\.js$|sync\/database\.types\.ts$|kit\/sync\/realtime-absent\.js$)/;
+const MUTATION_EXCLUDED = /^src\/(?:db\/migrations\/|kit\/db\/devtools-absent\.js$|kit\/sync\/(?:photos|dead-letters)\.ts$|kit\/db\/expo-sqlite\.server\.js$|sync\/database\.types\.ts$|kit\/sync\/realtime-absent\.js$)/;
 
-// Everything below is the same file in both repositories.
+// Everything below is the same file in every member.
 
 /**
  * Whether a path is inside the gate at all. Exported so the rule can be asked

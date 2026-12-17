@@ -511,6 +511,21 @@ describe("an automatic payment the pass cannot make", () => {
   });
 });
 
+describe("an automatic payment of a subscription filed under no category", () => {
+  it("stops the pass rather than booking a transaction with no category", async () => {
+    insert("subscriptions", {
+      ...stamps, id: "sub", name: "Netflix", amount_minor: 20_000, currency: "TRY", cycle: "monthly", interval_months: 1, billing_day: 1,
+      next_due_date: "2026-09-01", person_id: "self", category_id: null, is_active: 1, auto_pay: 1, logo_source: "none", amount_mode: "fixed",
+    });
+    insert("expected_payments", {
+      ...stamps, id: "due", direction: "outflow", kind: "subscription", ref_id: "sub", due_date: "2026-09-10",
+      amount_minor: 20_000, currency: "TRY", status: "pending", auto_confirmed: 0, amount_is_estimated: 0,
+    });
+    await expect(runMaintenance(USER)).rejects.toThrow("Transaction category is required");
+    expect(harness.db!.prepare("SELECT COUNT(*) AS n FROM transactions WHERE deleted_at IS NULL").get()).toEqual({ n: 0 });
+  });
+});
+
 describe("statements the owner paid against", () => {
   /**
    * A statement with no live charge is an orphan and is swept. One the owner

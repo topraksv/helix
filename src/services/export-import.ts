@@ -176,7 +176,7 @@ export async function importBundle(
         // restores at all; storing it would push a token the server's check
         // constraint refuses, and the row would land in sync quarantine.
         if (table === "matrix_colors") {
-          row.token = normalizeMatrixColorToken(raw.token) ?? "yellow";
+          row.token = normalizeMatrixColorToken(raw.token);
         }
         if (table === "categories" && !("is_transfer" in raw)) {
           const legacyInvestmentName = typeof raw.name === "string" && raw.name.toLocaleLowerCase("tr-TR").includes("yatırım");

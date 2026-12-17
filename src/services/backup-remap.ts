@@ -318,7 +318,7 @@ function remapSettingsValue(key: string, value: string, idMap: ReadonlyMap<strin
       if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return value;
       const batch = parsed as Record<string, unknown>;
       const out: Record<string, unknown> = { ...batch };
-      for (const field of ["transactions", "cellNotes", "installmentPlans"]) {
+      for (const field of ["transactions", "cellNotes", "installmentPlans", "adjustments"]) {
         if (field in batch) out[field] = remapIdArray(batch[field], idMap);
       }
       return JSON.stringify(out);

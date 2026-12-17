@@ -116,7 +116,7 @@ function readDate(text: string): { iso: ISODate | null; end: number } | null {
   const long = STATEMENT_FORMAT.longDate.exec(text);
   const match = long ?? STATEMENT_FORMAT.date.exec(text);
   if (!match) return null;
-  const month = long ? String(MONTH_NUMBER.get(long[2]!.toLocaleLowerCase("tr-TR")) ?? 0).padStart(2, "0") : match[2]!;
+  const month = long ? String(MONTH_NUMBER.get(long[2]!.toLocaleLowerCase("tr-TR"))!).padStart(2, "0") : match[2]!;
   // Two-digit years belong to this century; a statement is never from 1998.
   const year = match[3]!.length === 4 ? match[3]! : `20${match[3]}`;
   const iso = `${year}-${month}-${match[1]!.padStart(2, "0")}`;

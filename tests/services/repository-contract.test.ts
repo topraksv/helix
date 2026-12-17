@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
-import { required } from "../helpers";
+import { required } from "../ledger";
+import { lookupRate } from "../../src/services/fx-fetch";
+import { marketSellRateTry } from "../../src/services/markets";
+import { subscriptionPayment } from "../../src/data/repo/expected";
+import { FxRateUnavailableError } from "../../src/data/repo/errors";
 import { addDaysISO, todayISO } from "../../src/domain/calendar";
 
 const dependencies = vi.hoisted(() => ({
@@ -602,6 +606,28 @@ describe("repository compatibility contract", () => {
     const [, writes] = required(dependencies.writeRows.mock.calls[0]);
     expect(writes.map((write: { table: string }) => write.table)).toEqual(["transactions", "expected_payments"]);
     expect(writes[0]?.row).toMatchObject({ effectiveDate: "2026-07-15", cardStatementId: null, paymentSourceId: "cash-1", subscriptionId: "subscription-1" });
+  });
+
+  it("files a confirmation under its rule's category when none is chosen, and converts a foreign amount at its own day's rate", async () => {
+    vi.mocked(lookupRate).mockReturnValue({ rate: { rateTry: 40 } } as never);
+    vi.mocked(marketSellRateTry).mockReturnValueOnce(99); // today's live quote must not price a backdated payment
+    dependencies.getSqliteAsync.mockResolvedValue(expectedSqlite({
+      expected: { currency: "USD" },
+      subscription: {
+        person_id: "person-1", category_id: "category-1", amount_mode: "fixed", currency: "USD",
+        payment_source_id: null, next_due_date: "2026-07-15", interval_months: 1, billing_day: 15,
+      },
+    }));
+
+    await repository.confirmExpected("user-1", "expected-1", { personId: "person-1" } as never);
+
+    const [, writes] = required(dependencies.writeRows.mock.calls[0]);
+    expect(writes[0]?.row).toMatchObject({ categoryId: "category-1", fxRate: "40", currency: "USD" });
+  });
+
+  it("offers a payment's subscription only for a subscription's payment", async () => {
+    dependencies.getSqliteAsync.mockResolvedValue(expectedSqlite({ expected: { kind: "installment", ref_id: "plan-1" } }));
+    expect(await subscriptionPayment("user-1", "expected-1")).toBeNull();
   });
 
   it("confirms an obligation older than its rules, which has none", async () => {
@@ -2391,6 +2417,32 @@ describe("installment plan lifecycle", () => {
       expect(dependencies.writeRowsValidated).not.toHaveBeenCalled();
     });
 
+    it("credits a plan that names no category, card or due day on the first of the month, under no category", async () => {
+      const bare = { id: "plan-1", user_id: "user-1", kind: "card_installment", currency: "TRY", due_day: null, person_id: "person-1", deleted_at: null };
+      dependencies.getSqliteAsync.mockResolvedValue(sqliteWith([instalment(1, "pending", "2099-09-05")], bare));
+
+      await repository.addInstallmentRefund("user-1", "plan-1", { amountMinor: 100_00, spread: "once", month: "2099-10", note: null });
+
+      expect(refundWrites().map((write) => [write.row.effectiveDate, write.row.categoryId, write.row.paymentSourceId])).toEqual([["2099-10-01", null, null]]);
+    });
+
+    it("converts a foreign refund at the stored rate, and refuses one when none is stored", async () => {
+      const usd = { ...planRow, currency: "USD" };
+      const base = sqliteWith([instalment(1, "pending", "2099-09-05")], usd);
+      const stored = (rate: string | null) => ({
+        ...base,
+        getFirstAsync: async (sql: string) => (sql.includes("FROM fx_rates") ? (rate ? { rate_try: rate } : null) : base.getFirstAsync(sql)),
+      });
+      dependencies.getSqliteAsync.mockResolvedValue(stored(null));
+      await expect(repository.addInstallmentRefund("user-1", "plan-1", { amountMinor: 10_00, spread: "once", month: "2099-10", note: null }))
+        .rejects.toThrow(FxRateUnavailableError);
+      expect(dependencies.writeRowsValidated).not.toHaveBeenCalled();
+
+      dependencies.getSqliteAsync.mockResolvedValue(stored("40"));
+      await repository.addInstallmentRefund("user-1", "plan-1", { amountMinor: 10_00, spread: "once", month: "2099-10", note: null });
+      expect(refundWrites().map((write) => [write.row.fxRate, write.row.amountTryMinor])).toEqual([["40", -400_00]]);
+    });
+
     it("refuses a refund against a plan that no longer exists", async () => {
       dependencies.getSqliteAsync.mockResolvedValue(sqliteWith([], null));
 
@@ -2456,6 +2508,28 @@ describe("installment plan lifecycle", () => {
       await expect(close(loanRow, schedule, "2026-08-10", Number.MAX_SAFE_INTEGER)).rejects.toThrow("Amount is outside the supported range");
       await expect(close(loanRow, schedule, "2026-08-10", -1)).rejects.toThrow("Plan payoff must not be negative");
       await expect(close(loanRow, schedule, "2026-07-01")).rejects.toThrow("A loan closed before its first instalment is deleted, not closed");
+      expect(dependencies.writeRowsValidated).not.toHaveBeenCalled();
+    });
+
+    it("writes a foreign loan's payoff at the stored rate, under no category when the plan has none", async () => {
+      const { category_id: _none, ...uncategorized } = loanRow;
+      const base = sqliteWith(schedule, { ...uncategorized, currency: "USD" });
+      dependencies.getSqliteAsync.mockResolvedValue({
+        ...base,
+        getFirstAsync: async (sql: string) => (sql.includes("FROM fx_rates") ? { rate_try: "40" } : base.getFirstAsync(sql)),
+      });
+
+      await repository.closeInstallmentPlan("user-1", "plan-1", { closedOn: "2026-08-10", payoffMinor: 25_000, note: null });
+
+      expect(writes().find((write) => write.row.id === "id:planPayoff|plan-1")?.row)
+        .toMatchObject({ currency: "USD", fxRate: "40", amountTryMinor: 1_000_000, categoryId: null });
+    });
+
+    it("refuses a foreign loan's payoff when no rate is stored for its day", async () => {
+      const base = sqliteWith(schedule, { ...loanRow, currency: "USD" });
+      dependencies.getSqliteAsync.mockResolvedValue({ ...base, getFirstAsync: async (sql: string) => (sql.includes("FROM fx_rates") ? null : base.getFirstAsync(sql)) });
+      await expect(repository.closeInstallmentPlan("user-1", "plan-1", { closedOn: "2026-08-10", payoffMinor: 25_000, note: null }))
+        .rejects.toThrow(FxRateUnavailableError);
       expect(dependencies.writeRowsValidated).not.toHaveBeenCalled();
     });
 
@@ -2542,13 +2616,6 @@ describe("installment plan lifecycle", () => {
   it("counts the live instalments a delete would take with it", async () => {
     dependencies.getSqliteAsync.mockResolvedValue(sqliteWith([{}, {}, {}]));
     expect(await repository.countInstallmentsForPlan("user-1", "plan-1")).toBe(3);
-
-    dependencies.getSqliteAsync.mockResolvedValue({
-      getFirstAsync: async () => null,
-      getAllAsync: async () => [],
-    });
-    // No row at all still has to read as zero, not as undefined.
-    expect(await repository.countInstallmentsForPlan("user-1", "plan-1")).toBe(0);
   });
 });
 
@@ -2752,10 +2819,6 @@ describe("import batch questions", () => {
     expect(await repository.hasImportedData("user-1")).toBe(true);
 
     dependencies.getSqliteAsync.mockResolvedValue({ getFirstAsync: async () => ({ n: 0 }), getAllAsync: async () => [] });
-    expect(await repository.hasImportedData("user-1")).toBe(false);
-
-    // No settings row at all reads as "never imported", not as undefined.
-    dependencies.getSqliteAsync.mockResolvedValue({ getFirstAsync: async () => null, getAllAsync: async () => [] });
     expect(await repository.hasImportedData("user-1")).toBe(false);
   });
 });

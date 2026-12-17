@@ -403,41 +403,27 @@ async function confirmAutoPayAndMarkLate(userId: string, today: ISODate, subs: R
       .map((s) => [s.id as string, localDayOfTimestamp(s.created_at)]),
   );
   const subscriptionById = new Map(subs.map((subscription) => [subscription.id as string, subscription]));
-  const selfPersonId = (
-    await sqlite.getFirstAsync<{ id: string }>(
-      `SELECT id FROM persons WHERE user_id = ? AND is_self = 1 AND deleted_at IS NULL`,
-      [userId],
-    )
-  )?.id;
+  // A rule is a subscription joined to its live self person (`generateMissingExpected`), so its person is the
+  // self and `confirmExpected` takes its category.
   for (const item of findAutoConfirmable(pendingLike, autoPayRules, today)) {
-    if (selfPersonId) {
-      const sub = subscriptionById.get(item.refId);
-      try {
-        await confirmExpected(userId, item.id, {
-          personId: (sub?.person_id as string) ?? selfPersonId,
-          categoryId: (sub?.category_id as string | null) ?? null,
-          auto: true,
-          ...(item.amountIsEstimated ? { actualAmountMinor: item.amountMinor } : {}),
-        });
-      } catch (e) {
-        // Only a missing rate is swallowed; continuing past other throws hides failures the tests observe.
-        if (!(e instanceof FxRateUnavailableError)) throw e;
-      }
+    try {
+      await confirmExpected(userId, item.id, {
+        personId: subscriptionById.get(item.refId)!.person_id as string,
+        auto: true,
+        ...(item.amountIsEstimated ? { actualAmountMinor: item.amountMinor } : {}),
+      });
+    } catch (e) {
+      // Only a missing rate is swallowed; continuing past other throws hides failures the tests observe.
+      if (!(e instanceof FxRateUnavailableError)) throw e;
     }
   }
   const stillPending = pendingLike.filter((p) => !autoPayRules.has(p.refId) || p.kind !== "subscription" || !hasAutoPayAmount(p));
-  const late = findLate(stillPending, today);
+  const lateIds = new Set(findLate(stillPending, today).map((l) => l.id));
+  const late = pendingRows.filter((row) => lateIds.has(row.id));
   if (late.length > 0) {
-    const byId = new Map(pendingRows.map((r) => [r.id, r]));
     await writeRows(
       userId,
-      // A derived id with no row is skipped: `fromDbShape(undefined)` would abort the rest of every boot's pass.
-      late.flatMap((l) => {
-        const row = byId.get(l.id);
-        return row
-          ? [{ table: "expected_payments" as const, row: { ...fromDbShape("expected_payments", row), status: "late" } }]
-          : [];
-      }),
+      late.map((row) => ({ table: "expected_payments" as const, row: { ...fromDbShape("expected_payments", row), status: "late" } })),
       false,
     );
   }

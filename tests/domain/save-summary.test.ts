@@ -8,7 +8,7 @@
 import { describe, expect, it } from "vitest";
 import { buildSaveSummary, landsInAnotherMonth, saveEffect, type SavedTransaction } from "../../src/domain/save-summary";
 import { countsTowardBalance } from "../../src/domain/balance";
-import { tx } from "../helpers";
+import { tx } from "../ledger";
 
 const TODAY = "2026-08-18";
 const saved = (over: Partial<SavedTransaction> = {}): SavedTransaction => ({

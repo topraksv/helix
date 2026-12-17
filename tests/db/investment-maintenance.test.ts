@@ -109,6 +109,24 @@ describe("investment-aware maintenance", () => {
   });
 });
 
+describe("a scheduled row the investment ledger refuses for another reason", () => {
+  it("stops the pass instead of leaving it pending", async () => {
+    dependencies.getAllAsync.mockImplementation(async (sql: string) => {
+      if (sql.includes("FROM persons") && sql.includes("is_self = 1")) return [{ id: "self" }];
+      if (sql.includes("key = 'cc_column_removed'")) return [{ value: "true" }];
+      if (sql.includes("status = 'pending'") && sql.includes("effective_date <=")) return [dueTransaction("a-sale", "transfer", -8_000)];
+      return [];
+    });
+    dependencies.getFirstAsync.mockResolvedValue(null);
+    dependencies.assertInvestmentWrites.mockRejectedValue(new InvestmentDomainError("unknown_product"));
+    dependencies.validatedWrites.mockImplementation(async (_userId, writes, validate) => {
+      await validate({});
+      return writes;
+    });
+    await expect(runMaintenance(USER)).rejects.toMatchObject({ code: "unknown_product" });
+  });
+});
+
 /** Repairs the maintenance pass makes to rows an older build wrote. */
 describe("maintenance repairs", () => {
   beforeEach(() => {

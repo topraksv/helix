@@ -141,6 +141,11 @@ describe("investment owner-graph validation", () => {
     }], true)).resolves.toBeTruthy();
   });
 
+  it("reads a pending operation that carries no cache figures as holding none", async () => {
+    const pending = { id: "new", productId: "product", kind: "buy", operationDate: "2026-07-01", quantity: "1", unitPriceMinor: 100, totalMinor: 100, deletedAt: null };
+    await expect(assertInvestmentWrites(database(ownerGraph()), USER, [{ table: "investment_operations", row: pending }], true)).resolves.toBeTruthy();
+  });
+
   it("rejects every invalid profile boundary and accepts the supported edges", async () => {
     const duplicate = ownerGraph();
     duplicate.investment_profiles!.push({ ...duplicate.investment_profiles![0]!, id: "profile-2" });

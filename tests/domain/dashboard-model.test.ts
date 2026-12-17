@@ -5,7 +5,7 @@ import { plannedExpectations } from "../../src/domain/expected";
 import type { ExpectedPaymentLike, TxLike } from "../../src/domain/types";
 import { buildLedger, projectedBalance } from "../../src/domain/balance";
 import { projectedTransactionFlow } from "../../src/domain/transactions";
-import { tx } from "../helpers";
+import { tx } from "../ledger";
 
 /** What the ledger hook hands the dashboard, with every amount already TRY. */
 const planned = (expected: ExpectedPaymentLike[], transactions: TxLike[], today: string) =>

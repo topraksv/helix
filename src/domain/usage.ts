@@ -30,7 +30,7 @@ function isIdentifier(segment: string): boolean {
  * real screen.
  */
 export function screenKey(pathname: string): string | null {
-  const withoutQuery = pathname.split(/[?#]/)[0] ?? "";
+  const withoutQuery = pathname.split(/[?#]/)[0]!;
   const segments = withoutQuery
     .split("/")
     .map((segment) => segment.replace(/^\((.*)\)$/, "$1").trim().toLowerCase())

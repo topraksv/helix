@@ -99,7 +99,7 @@ export function dayIntervalDatesInRange(
   }
   const dates: ISODate[] = [];
   for (let i = 0; due <= toInclusive && i < MAX_RECURRENCE_STEPS; i++) {
-    if (due >= fromInclusive) dates.push(due);
+    dates.push(due);
     due = addDaysISO(due, intervalDays);
   }
   return dates;

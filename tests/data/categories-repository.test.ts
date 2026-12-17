@@ -461,6 +461,19 @@ describe("category repository persistence", () => {
       const row = harness.db!.prepare("SELECT value FROM settings WHERE user_id = ? AND key = ?").get(USER, key) as { value: string };
       return JSON.parse(row.value);
     };
+    await setYearColumnShown(OTHER_USER, 2024, "z", true);
+    const stored = (key: string) => JSON.parse((harness.db!.prepare("SELECT value FROM settings WHERE user_id = ? AND key = ?").get(OTHER_USER, key) as { value: string }).value);
+    expect(stored("year_layouts"), "nothing was stored before it").toEqual({ "2024": { hidden: [] } });
+    expect(harness.db!.prepare("SELECT 1 FROM settings WHERE user_id = ? AND key = 'column_years'").get(OTHER_USER), "a year that recorded no columns gains none").toBeUndefined();
+
+    harness.db!.prepare(
+      `INSERT INTO settings (id, user_id, created_at, updated_at, deleted_at, tombstone_version, key, value)
+       VALUES ('broken', 'broken-user', '2026-08-13T09:00:00.000Z', '2026-08-13T09:00:00.000Z', NULL, 0, 'year_layouts', '{not json')`,
+    ).run();
+    await setYearColumnShown("broken-user", 2024, "z", true);
+    expect(JSON.parse((harness.db!.prepare("SELECT value FROM settings WHERE user_id = 'broken-user' AND key = 'year_layouts' AND deleted_at IS NULL AND value != '{not json'").get() as { value: string }).value), "an unreadable layout is read as none")
+      .toEqual({ "2024": { hidden: [] } });
+
     await setYearColumnOrder(USER, 2025, ["b", "a"], ["income"]);
     await setYearColumnShown(USER, 2026, "a", false);
     expect(setting("year_layouts")).toEqual({ "2025": { order: ["b", "a", "income"] }, "2026": { hidden: ["a"] } });

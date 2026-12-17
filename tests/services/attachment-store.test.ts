@@ -122,7 +122,7 @@ vi.mock("../../src/services/logger", () => logger);
  */
 function installFakeIndexedDB(): {
   store: Map<string, Blob>;
-  failNext: (times?: number) => void;
+  failNext: (times?: number, withError?: boolean) => void;
   /** What a browser does when it evicts storage or another tab upgrades the
    *  schema: the OPEN connection dies, and only a fresh `open()` revives it.
    *  A browser signals that with a `DOMException`; `"untyped"` is the same
@@ -131,7 +131,7 @@ function installFakeIndexedDB(): {
   /** The browser's own `close` event, a refused open (no error given), an aborted write transaction. */
   evict: () => void;
   failOpen: () => void;
-  abortNextWrite: () => void;
+  abortNextWrite: (withError?: boolean) => void;
   opens: () => number;
 } {
   const store = new Map<string, Blob>();
@@ -141,13 +141,15 @@ function installFakeIndexedDB(): {
   let opens = 0;
   let openFails = false;
   let writeAborts = false;
+  let failsWithError = true;
+  let abortsWithError = true;
   const takeFailure = () => (failures > 0 ? (failures -= 1, true) : false);
 
   const request = <T>(produce: () => T) => {
     const req: Record<string, unknown> = { result: undefined, error: null, onsuccess: null, onerror: null };
     queueMicrotask(() => {
       if (takeFailure()) {
-        req.error = new Error("QuotaExceededError");
+        req.error = failsWithError ? new Error("QuotaExceededError") : null;
         (req.onerror as (() => void) | null)?.();
         return;
       }
@@ -203,7 +205,7 @@ function installFakeIndexedDB(): {
         const aborted = mode === "readwrite" && writeAborts;
         if (aborted) writeAborts = false;
         if (takeFailure() || aborted) {
-          tx.error = new Error("AbortError");
+          tx.error = abortsWithError ? new Error("AbortError") : null;
           (tx.onerror as (() => void) | null)?.();
           return;
         }
@@ -237,11 +239,11 @@ function installFakeIndexedDB(): {
   };
   return {
     store,
-    failNext: (times = 1) => { failures = times; },
+    failNext: (times = 1, withError = true) => { failures = times; failsWithError = withError; },
     closeConnection: (as: "domexception" | "untyped" = "domexception") => { closed = as; },
     evict: () => (database as { onclose?: () => void }).onclose?.(),
     failOpen: () => { openFails = true; },
-    abortNextWrite: () => { writeAborts = true; },
+    abortNextWrite: (withError = true) => { writeAborts = true; abortsWithError = withError; },
     opens: () => opens,
   };
 }
@@ -620,6 +622,21 @@ describe("browser store specifics", () => {
     webBoundary!.failNext(1);
     expect(await store.presentAttachments([NAME])).toEqual(new Set());
     expect(webBoundary!.opens()).toBe(opensBefore);
+  });
+
+  it("names a pruning that was aborted with no reason", async () => {
+    const store = await load();
+    await store.writeAttachmentBytes(NAME, bytes(1));
+    logger.devWarning.mockClear();
+    webBoundary!.abortNextWrite(false);
+    expect(await store.pruneOrphanAttachmentFiles(new Set())).toBe(0);
+    expect(logger.devWarning).toHaveBeenCalledWith("attachment.prune", "Error: Attachment prune failed");
+  });
+
+  it("names a refusal that came with no reason", async () => {
+    const store = await load();
+    webBoundary!.failNext(1, false);
+    await expect(store.writeAttachmentBytes(NAME, bytes(1))).rejects.toHaveProperty("message", "Attachment storage failed");
   });
 
   it("opens anew after a close it is told of or an open refused, and claims no aborted deletion", async () => {

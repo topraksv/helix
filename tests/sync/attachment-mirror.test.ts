@@ -9,11 +9,13 @@
  * this one has not pulled yet — a data loss with no error and no undo.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { MAX_ATTACHMENT_BYTES } from "../../src/domain/attachments";
 
 const rows = vi.fn(async (): Promise<unknown[]> => []);
 const bytesFor = vi.fn(async (_name: string): Promise<Uint8Array | null> => null);
 const written = vi.fn(async (_name: string, _bytes: Uint8Array) => {});
 const pruned = vi.fn(async (_live: ReadonlySet<string>) => 0);
+const warned = vi.fn();
 const held = vi.fn(async (_names: readonly string[]) => new Set<string>());
 
 /** `sync_state`, which outlives the module the way the database outlives a launch. */
@@ -31,7 +33,7 @@ vi.mock("../../src/services/attachment-store", () => ({
   pruneOrphanAttachmentFiles: (live: ReadonlySet<string>) => pruned(live),
   presentAttachments: (names: readonly string[]) => held(names),
 }));
-vi.mock("../../src/services/logger", () => ({ devWarning: vi.fn(), devError: vi.fn() }));
+vi.mock("../../src/services/logger", () => ({ devWarning: (...args: unknown[]) => warned(...args), devError: vi.fn() }));
 
 const storage = {
   list: vi.fn(async (_prefix: string, _options?: { limit: number; offset: number }) =>
@@ -44,7 +46,9 @@ const storage = {
 };
 const client = { storage: { from: vi.fn(() => storage) } };
 let configured = true;
-vi.mock("../../src/kit/sync/supabase", () => ({ getSupabase: () => (configured ? client : null) }));
+/** How many times the client is handed out before it is gone, as when the project is unconfigured between two asks. */
+let handedOut = Infinity;
+vi.mock("../../src/kit/sync/supabase", () => ({ getSupabase: () => (configured && handedOut-- > 0 ? client : null) }));
 
 const USER = "11111111-1111-4111-8111-111111111111";
 const OTHER = "22222222-2222-4222-8222-222222222222";
@@ -60,6 +64,8 @@ async function mirror() {
 
 beforeEach(() => {
   configured = true;
+  handedOut = Infinity;
+  warned.mockClear();
   state.clear();
   rows.mockResolvedValue([]);
   bytesFor.mockResolvedValue(null);
@@ -110,21 +116,44 @@ describe("what the mirror sends", () => {
 
   it("refuses a stored name that could not have come from this app", async () => {
     const { reconcileAttachments } = await mirror();
-    rows.mockResolvedValue([live("../../etc/passwd")]);
+    // A tombstoned row with such a name, which the bucket lists, is not removed either.
+    rows.mockResolvedValue([live("../../etc/passwd"), dead("../../etc/shadow")]);
     bytesFor.mockResolvedValue(new Uint8Array([1]));
+    storage.list.mockResolvedValue({ data: [{ name: "../../etc/shadow" }], error: null });
 
     await reconcileAttachments(USER);
     expect(storage.upload).not.toHaveBeenCalled();
+    expect(storage.remove).not.toHaveBeenCalled();
+  });
+
+  it("refuses a file over the size bound, and one the session ended before it was sent", async () => {
+    const { reconcileAttachments } = await mirror();
+    rows.mockResolvedValue([live(NAME)]);
+    bytesFor.mockResolvedValue(new Uint8Array(MAX_ATTACHMENT_BYTES + 1));
+    await reconcileAttachments(USER);
+    expect(storage.upload).not.toHaveBeenCalled();
+    expect(warned).toHaveBeenCalledWith("attachment.mirror", "refusing to upload a file over the size bound");
+
+    const cut = new AbortController();
+    bytesFor.mockImplementation(async () => {
+      cut.abort();
+      return new Uint8Array([1]);
+    });
+    const second = await mirror();
+    await second.reconcileAttachments(USER, cut.signal);
+    expect(storage.upload, "read, then ended, so never sent").not.toHaveBeenCalled();
   });
 
   it("refuses a user id that is not a session id", async () => {
-    const { reconcileAttachments } = await mirror();
+    const { purgeRemoteAttachments, reconcileAttachments } = await mirror();
     rows.mockResolvedValue([live(NAME)]);
     bytesFor.mockResolvedValue(new Uint8Array([1]));
 
     await reconcileAttachments("local-only");
     expect(storage.list).not.toHaveBeenCalled();
     expect(storage.upload).not.toHaveBeenCalled();
+    await expect(purgeRemoteAttachments("local-only"), "nothing of an account that is not one to clear").resolves.toBe(true);
+    expect(storage.list).not.toHaveBeenCalled();
   });
 
   it("refuses a type the bucket would not accept", async () => {
@@ -169,6 +198,34 @@ describe("what the mirror removes", () => {
     await reconcileAttachments(USER);
     expect(storage.remove).not.toHaveBeenCalled();
     expect(storage.upload).not.toHaveBeenCalled();
+
+    storage.list.mockClear();
+    await reconcileAttachments(USER, AbortSignal.abort());
+    expect(storage.list, "a session that ended is not asked about").not.toHaveBeenCalled();
+  });
+
+  it("keeps asking about a removal the bucket refused", async () => {
+    const { reconcileAttachments } = await mirror();
+    rows.mockResolvedValue([dead(NAME)]);
+    storage.list.mockResolvedValue({ data: [{ name: NAME }], error: null });
+    storage.remove.mockResolvedValue({ error: { message: "denied" } });
+
+    await reconcileAttachments(USER);
+    expect(warned).toHaveBeenCalledWith("attachment.mirror", "remove denied");
+    await reconcileAttachments(USER);
+    expect(storage.list, "the object is still up there, so the bucket is asked again").toHaveBeenCalledTimes(2);
+  });
+
+  it("walks the listing a page at a time, passing an entry with no name", async () => {
+    const { purgeRemoteAttachments } = await mirror();
+    const named = Array.from({ length: 99 }, (_, at) => `0198aaaa-bbbb-4ccc-8ddd-${String(at).padStart(12, "0")}.pdf`);
+    storage.list
+      .mockResolvedValueOnce({ data: [...named.map((name) => ({ name })), {} as { name: string }], error: null })
+      .mockResolvedValueOnce({ data: null as never, error: null });
+
+    await expect(purgeRemoteAttachments(USER)).resolves.toBe(true);
+    expect(storage.list.mock.calls.map(([, options]) => options)).toEqual([{ limit: 100, offset: 0 }, { limit: 100, offset: 100 }]);
+    expect(storage.remove).toHaveBeenCalledWith(named.map((name) => `${USER}/${name}`));
   });
 
   it("purges every object under the account before it is deleted", async () => {
@@ -189,6 +246,12 @@ describe("what the mirror removes", () => {
     storage.list.mockResolvedValue({ data: [{ name: NAME }], error: null });
     storage.remove.mockResolvedValue({ error: { message: "denied" } });
     await expect(purgeRemoteAttachments(USER)).resolves.toBe(false);
+
+    // The project gone between the purge's ask and the listing's: nothing is known to be clear.
+    storage.list.mockClear();
+    handedOut = 1;
+    await expect(purgeRemoteAttachments(USER)).resolves.toBe(false);
+    expect(storage.list).not.toHaveBeenCalled();
   });
 
   it("reports an empty folder as clear, without a removal", async () => {
@@ -224,6 +287,10 @@ describe("what the mirror fetches", () => {
 
     expect(await fetchAttachment(USER, NAME)).toBe(false);
     expect(written).not.toHaveBeenCalled();
+
+    storage.download.mockRejectedValue(new Error("network down"));
+    expect(await fetchAttachment(USER, NAME), "a throw is the same answer").toBe(false);
+    expect(warned).toHaveBeenCalledWith("attachment.mirror", "download Error: network down");
   });
 
   it("refuses to write a document larger than the bound", async () => {
@@ -236,12 +303,13 @@ describe("what the mirror fetches", () => {
   });
 
   it("does nothing without a configured project", async () => {
-    const { fetchAttachment, reconcileAttachments } = await mirror();
+    const { fetchAttachment, purgeRemoteAttachments, reconcileAttachments } = await mirror();
     configured = false;
     rows.mockResolvedValue([live(NAME)]);
 
     expect(await fetchAttachment(USER, NAME)).toBe(false);
     await reconcileAttachments(USER);
+    expect(await purgeRemoteAttachments(USER), "no bucket, so nothing of the account's is up there").toBe(true);
     expect(storage.list).not.toHaveBeenCalled();
   });
 });
@@ -268,6 +336,13 @@ describe("when the mirror asks the bucket again", () => {
     await reconcileAttachments(USER);
     expect(storage.list).toHaveBeenCalledTimes(1);
     expect(storage.upload).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not list for an account with no document at all", async () => {
+    const { reconcileAttachments } = await mirror();
+
+    await reconcileAttachments(USER);
+    expect(storage.list).not.toHaveBeenCalled();
   });
 
   it("lists again as soon as a document it has not sent appears", async () => {

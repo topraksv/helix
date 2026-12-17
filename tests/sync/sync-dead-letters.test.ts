@@ -4,7 +4,8 @@ import { DatabaseSync } from "node:sqlite";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { DEAD_LETTER_COUNT_SQL, UNSYNCED_COUNT_SQL } from "../../src/sync/counts";
-import { migrationStatements, required } from "../helpers";
+import { migrationStatements } from "../helpers";
+import { required } from "../ledger";
 
 function freshDatabase(): DatabaseSync {
   const db = new DatabaseSync(":memory:");

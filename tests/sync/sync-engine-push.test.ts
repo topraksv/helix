@@ -39,6 +39,9 @@ const harness = vi.hoisted(() => ({
   sessionUser: "11111111-1111-4111-8111-111111111111" as string | null,
   sessionError: null as { message: string } | null,
   rpcArgs: [] as unknown[],
+  /** Whether the server accepts `record_usage`, and whether the client is gone by the time it is called. */
+  usageAccepted: false,
+  dropClientAfterPurge: false,
   kv: new Map<string, string>(),
   configured: true,
   platform: { OS: "ios" },
@@ -143,7 +146,8 @@ vi.mock("../../src/kit/sync/supabase", () => ({
           harness.rpcs.push(name);
           harness.rpcArgs.push(args);
           if (harness.rpcRejects && name.startsWith("purge_")) return Promise.reject(new Error("offline"));
-          const answer = { data: null, error: { message: "missing", code: "PGRST202" } };
+          if (harness.dropClientAfterPurge && name === "purge_usage_counters") harness.configured = false;
+          const answer = { data: null, error: harness.usageAccepted && name === "record_usage" ? null : { message: "missing", code: "PGRST202" } };
           return Object.assign(Promise.resolve(answer), { abortSignal: async () => answer });
         },
         auth: {
@@ -217,6 +221,8 @@ beforeEach(async () => {
   harness.sessionError = null;
   harness.reads = 0;
   harness.rpcArgs = [];
+  harness.usageAccepted = false;
+  harness.dropClientAfterPurge = false;
   harness.kv = new Map();
   harness.configured = true;
   harness.platform.OS = "ios";
@@ -843,6 +849,24 @@ describe("a completed sync", () => {
     });
     // Refused, so nothing is cleared: the next sync sends the same deltas.
     expect(JSON.parse(harness.kv.get("helix.usage_counters.v1") ?? "{}")).toEqual({ "2026-09-20|tabs.cash-flow": 3 });
+  });
+
+  it("forgets the screens the server accepted, and keeps them when the client is gone before the upload", async () => {
+    const counters = JSON.stringify({ "2026-09-20|tabs.cash-flow": 3 });
+    harness.kv.set("helix.usage_counters.v1", counters);
+    harness.usageAccepted = true;
+    startSyncSession(USER);
+    expect(await syncNow(USER)).toBe(true);
+    await settle();
+    expect(JSON.parse(harness.kv.get("helix.usage_counters.v1") ?? "{}")).toEqual({});
+
+    harness.kv.set("helix.usage_counters.v1", counters);
+    harness.rpcs = [];
+    harness.dropClientAfterPurge = true;
+    expect(await syncNow(USER)).toBe(true);
+    await settle();
+    expect(harness.rpcs).not.toContain("record_usage");
+    expect(harness.kv.get("helix.usage_counters.v1")).toBe(counters);
   });
 
   it("says nothing about screens when nothing was counted", async () => {

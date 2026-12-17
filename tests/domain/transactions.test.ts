@@ -12,7 +12,7 @@ import {
   refundLeftMinor,
   signedBalanceEffectOf,
 } from "../../src/domain/transactions";
-import { required, tx } from "../helpers";
+import { required, tx } from "../ledger";
 import { PAYMENT_SOURCE_TYPES } from "../../src/domain/types";
 import { LOCAL_USER_ID } from "../../src/parts/identity";
 

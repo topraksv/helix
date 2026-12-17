@@ -34,9 +34,9 @@ interface ImportBatch {
   version?: 2;
   transactions: string[];
   cellNotes: string[];
-  installmentPlans?: string[];
+  installmentPlans: string[];
   /** Re-anchor rows written where the workbook restarts its own balance. */
-  adjustments?: string[];
+  adjustments: string[];
 }
 
 export interface ImportRequest {
@@ -148,30 +148,28 @@ async function importBatchMap(userId: string): Promise<ImportBatchIndex> {
       const startYear = yearOf(plan.start_month);
       const endYear = yearOf(addMonthsToKey(plan.start_month, plan.installment_count - 1));
       for (const [year, batch] of result) {
-        if (year >= startYear && year <= endYear) batch.installmentPlans = [...new Set([...(batch.installmentPlans ?? []), plan.id])];
+        if (year >= startYear && year <= endYear) batch.installmentPlans = [...new Set([...batch.installmentPlans, plan.id])];
       }
     });
-    if (importedPlanIds.size > 0) {
-      // The plan's GENERATED instalments, and only those. A refund recorded
-      // against an imported purchase is linked to the same plan but typed by
-      // hand, and replacing a batch leaves what a person entered alone.
-      const generated = await sqlite.getAllAsync<{ id: string; installment_plan_id: string }>(
-        `SELECT id, installment_plan_id FROM transactions
-         WHERE user_id = ? AND installment_plan_id IS NOT NULL AND installment_no IS NOT NULL
-           AND deleted_at IS NULL`,
-        [userId],
-      );
-      const byPlan = new Map<string, string[]>();
-      for (const row of generated) {
-        if (!importedPlanIds.has(row.installment_plan_id)) continue;
-        const ids = byPlan.get(row.installment_plan_id) ?? [];
-        ids.push(row.id);
-        byPlan.set(row.installment_plan_id, ids);
-      }
-      for (const batch of result.values()) {
-        const ids = (batch.installmentPlans ?? []).flatMap((planId) => byPlan.get(planId) ?? []);
-        batch.transactions = [...new Set([...batch.transactions, ...ids])];
-      }
+    // The plan's GENERATED instalments, and only those. A refund recorded
+    // against an imported purchase is linked to the same plan but typed by
+    // hand, and replacing a batch leaves what a person entered alone.
+    const generated = await sqlite.getAllAsync<{ id: string; installment_plan_id: string }>(
+      `SELECT id, installment_plan_id FROM transactions
+       WHERE user_id = ? AND installment_plan_id IS NOT NULL AND installment_no IS NOT NULL
+         AND deleted_at IS NULL`,
+      [userId],
+    );
+    const byPlan = new Map<string, string[]>();
+    for (const row of generated) {
+      if (!importedPlanIds.has(row.installment_plan_id)) continue;
+      const ids = byPlan.get(row.installment_plan_id) ?? [];
+      ids.push(row.id);
+      byPlan.set(row.installment_plan_id, ids);
+    }
+    for (const batch of result.values()) {
+      const ids = batch.installmentPlans.flatMap((planId) => byPlan.get(planId) ?? []);
+      batch.transactions = [...new Set([...batch.transactions, ...ids])];
     }
   }
   return { batches: result, unreadableYears };
@@ -220,7 +218,7 @@ function withinClosure(rows: RowWrite[], closure: ImportedPlanClosure | undefine
 export async function importedYears(userId: string, years: number[]): Promise<number[]> {
   const out: number[] = [];
   for (const year of [...new Set(years)]) {
-    const prev = await readSetting<ImportBatch>(userId, importBatchKey(year));
+    const prev = await readSetting<Partial<ImportBatch>>(userId, importBatchKey(year));
     if (prev && (prev.transactions?.length || prev.cellNotes?.length || prev.installmentPlans?.length || prev.adjustments?.length)) out.push(year);
   }
   return out;
@@ -238,7 +236,7 @@ export async function hasImportedData(userId: string): Promise<boolean> {
     `SELECT COUNT(*) AS n FROM settings WHERE user_id = ? AND key LIKE 'import_batch:%' AND deleted_at IS NULL`,
     [userId],
   );
-  return (row?.n ?? 0) > 0;
+  return row!.n > 0;
 }
 
 type CategoryRow = { id: string; name: string; kind: "expense" | "income"; sort_order: number; is_transfer: number; [key: string]: unknown };
@@ -289,7 +287,7 @@ async function replacedBatchRows(userId: string, affectedYears: number[], priorB
   const writes: RowWrite[] = [];
   const replaced = new Set<string>();
   for (const kind of BATCH_KINDS) {
-    const kept = new Set([...priorBatches].filter(([year]) => !affected.has(year)).flatMap(([, batch]) => batch[kind] ?? []));
+    const kept = new Set([...priorBatches].filter(([year]) => !affected.has(year)).flatMap(([, batch]) => batch[kind]));
     const taken = affectedYears.flatMap((year) => priorBatches.get(year)?.[kind] ?? []).filter((id) => !kept.has(id));
     writes.push(...(await tombstoneImportRows(userId, BATCH_TABLES[kind], taken)));
     if (kind === "transactions") taken.forEach((id) => replaced.add(id));
@@ -303,7 +301,7 @@ function columnCategories(existing: CategoryRow[]) {
   const byId = new Map(existing.map((category) => [category.id, category]));
   const writes: RowWrite[] = [];
   let sortOrder = existing.reduce((highest, category) => Math.max(highest, category.sort_order), -1) + 1;
-  const ensure = (label: string, kind: "expense" | "income", isTransfer: boolean) => {
+  const ensure = (label: string, kind: "expense" | "income", isTransfer: boolean): string => {
     const name = label.trim();
     const key = importCategoryKey(name, kind);
     const id = idByNameAndKind.get(key);
@@ -315,10 +313,13 @@ function columnCategories(existing: CategoryRow[]) {
         table: "categories",
         row: categoryRow(created, { name, kind, icon: suggestCategoryIcon(name, kind), sortOrder: sortOrder++, isColumn: true, isTransfer }),
       });
-    } else if (known && kind === "expense" && isTransfer && known.is_transfer !== 1) {
+      return created;
+    }
+    if (known && kind === "expense" && isTransfer && known.is_transfer !== 1) {
       known.is_transfer = 1;
       writes.push({ table: "categories", row: { ...fromDbShape("categories", known), isTransfer: true } });
     }
+    return id;
   };
   return { ensure, idByNameAndKind, writes };
 }
@@ -465,7 +466,7 @@ async function openingDeclarations(input: {
       // Dated the last day before, so the month opens on the figure; `amountMinor` is for clients older than declarations.
       writes.push({ table: "balance_adjustments", row: { id, date: lastDayOf(addMonthsToKey(month, -1)), amountMinor: target - running, declaredMinor: target, note, deletedAt: null } });
       // The typed balance is the owner's and outlives this file.
-      if (month !== kept?.month) batchFor(yearOf(month)).adjustments!.push(id);
+      if (month !== kept?.month) batchFor(yearOf(month)).adjustments.push(id);
     }
     running = (target ?? running) + (net.get(month) ?? 0);
   }
@@ -482,7 +483,7 @@ async function importMetadata(userId: string, req: ImportRequest, affectedYears:
   for (const year of affectedYears) {
     const batch = batches.get(year) ?? emptyBatch();
     const prior = req.mode === "add" ? priorBatches.get(year) : undefined;
-    const merged = { version: 2, ...Object.fromEntries(BATCH_KINDS.map((kind) => [kind, [...new Set([...(prior?.[kind] ?? []), ...(batch[kind] ?? [])])]])) };
+    const merged = { version: 2, ...Object.fromEntries(BATCH_KINDS.map((kind) => [kind, [...new Set([...(prior?.[kind] ?? []), ...batch[kind]])]])) };
     writes.push(await settingRow(userId, importBatchKey(year), merged));
   }
   return writes;
@@ -511,7 +512,7 @@ function recordPlanRows(planned: Awaited<ReturnType<typeof planRows>>, affectedY
     }
     const [startYear, endYear] = [yearOf(built.spec.startMonth), yearOf(addMonthsToKey(built.spec.startMonth, built.spec.total - 1))];
     for (const year of affectedYears.filter((candidate) => candidate >= startYear && candidate <= endYear)) {
-      if (!built.adopted) batchFor(year).installmentPlans!.push(built.planId);
+      if (!built.adopted) batchFor(year).installmentPlans.push(built.planId);
       batchFor(year).transactions.push(...rows.map((row) => String(row.row.id)));
     }
   }
@@ -585,7 +586,7 @@ export async function importSheets(userId: string, req: ImportRequest): Promise<
   };
   const planSpecs = plans.filter((spec) => openMonths(spec).length > 0);
   const sources = await cardSources(userId, planSpecs, workspace.sources, req.cardCycles, cardOwner);
-  const planned = await planRows({ userId, req, today, specs: planSpecs, workspace, sources, categoryIds: categories.idByNameAndKind, replaced: cleanup.replaced, cardOwner, openMonths });
+  const planned = await planRows({ userId, req, today, specs: planSpecs, workspace, sources, expenseCategory: (label) => categories.ensure(label, "expense", false), replaced: cleanup.replaced, cardOwner, openMonths });
   recordPlanRows(planned, affectedYears, batchFor, cells.net);
 
   const anchor = await anchorFromImport(userId, req.sheets, yearAllowed, req.adoptOpeningBalance === true, req.openingColumnLabel ?? null, priorBatches.size > 0);
@@ -624,6 +625,16 @@ function workbookPlanTarget(spec: PlanSpec, sources: Awaited<ReturnType<typeof c
 }
 
 /**
+ * An instalment is an expense, and the server refuses one with no category or an income one
+ * (enforce_category_kind): a held plan keeps its category only while it is a live expense one (an
+ * older version filed a plan of an income column under the income category), and otherwise the
+ * column's expense category, made on demand so that no empty column appears.
+ */
+function liveExpense(categories: CategoryRow[], id: string | null | undefined): string | null {
+  return categories.some((category) => category.id === id && category.kind === "expense") ? id! : null;
+}
+
+/**
  * Each plan's rows, written into the plan the owner already holds when there is
  * one (`plansAlreadyHeld`), limited to its open months and to what a closure left.
  */
@@ -634,12 +645,12 @@ async function planRows(input: {
   specs: PlanSpec[];
   workspace: Awaited<ReturnType<typeof importWorkspace>>;
   sources: Awaited<ReturnType<typeof cardSources>>;
-  categoryIds: Map<string, string>;
+  expenseCategory: (label: string) => string;
   replaced: ReadonlySet<string>;
   cardOwner: (card: string) => { id: string; isSelf: boolean };
   openMonths: (spec: PlanSpec) => MonthKey[];
 }) {
-  const { userId, req, today, specs, workspace, sources, categoryIds, replaced, cardOwner, openMonths } = input;
+  const { userId, req, today, specs, workspace, sources, expenseCategory, replaced, cardOwner, openMonths } = input;
   const specIds = await Promise.all(specs.map((spec) =>
     deterministicId(naturalKeys.importInstallmentPlan(userId, spec.name, spec.monthlyMinor, spec.total, spec.startMonth))));
   const adoptions = await plansAlreadyHeld(userId, specs, new Set(specIds), replaced);
@@ -652,7 +663,7 @@ async function planRows(input: {
       title: spec.name, kind: "card_installment", totalAmountMinor: null, monthlyAmountMinor: spec.monthlyMinor, installmentCount: spec.total,
       currency: "TRY", fxRate: null, startMonth: spec.startMonth, dueDay: cycle?.dueDay ?? null, paymentSourceId: sourceId,
       personId: owner.id, personIsSelf: owner.isSelf,
-      categoryId: adopted?.plan.category_id ?? categoryIds.get(importCategoryKey(spec.columnLabel, "expense")) ?? categoryIds.get(importCategoryKey(spec.columnLabel, "income")) ?? null,
+      categoryId: liveExpense(workspace.categories, adopted?.plan.category_id) ?? expenseCategory(spec.columnLabel),
       note: null, tryFactor: 1,
     }, today);
     const open = new Set(openMonths(spec));
@@ -667,7 +678,7 @@ async function planRows(input: {
 
 /** Openings the owner declared, by the month each holds, that no import batch owns. */
 async function ownerDeclarations(userId: string, batches: ReadonlyMap<number, ImportBatch>): Promise<Map<MonthKey, Minor>> {
-  const owned = new Set([...batches.values()].flatMap((batch) => batch.adjustments ?? []));
+  const owned = new Set([...batches.values()].flatMap((batch) => batch.adjustments));
   const declared = await (await getSqliteAsync()).getAllAsync<{ id: string; date: ISODate; declared_minor: Minor }>(
     `SELECT id, date, declared_minor FROM balance_adjustments WHERE user_id = ? AND declared_minor IS NOT NULL AND deleted_at IS NULL`,
     [userId],

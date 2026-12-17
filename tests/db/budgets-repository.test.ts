@@ -22,7 +22,7 @@ vi.mock("../../src/kit/db/client", async () => {
 
 vi.mock("../../src/db/ids", async () => ({
   deterministicId: async (key: string) => `det:${key}`,
-  naturalKeys: (await import("../helpers")).naturalKeysProxy(),
+  naturalKeys: (await import("../ledger")).naturalKeysProxy(),
 }));
 
 vi.mock("../../src/sync/engine", () => ({ scheduleSync: vi.fn() }));
@@ -573,6 +573,30 @@ describe("budget repository persistence", () => {
       "cell_notes:target-merge",
       "cell_notes:source-merge",
     ]);
+  });
+
+  it("keeps every note of a month when two of the source's share it, with a target note or none", async () => {
+    seedCategory("source");
+    seedCategory("target");
+    // A legacy random id beside the canonical note: SQLite holds no (month, category) key.
+    seedNote("aug-a", "source", "2026-08", "Ağustos bir");
+    seedNote("aug-b", "source", "2026-08", "Ağustos iki");
+    seedNote("sep-a", "source", "2026-09", "Eylül bir");
+    seedNote("sep-b", "source", "2026-09", "Eylül iki");
+    seedNote("sep-target", "target", "2026-09", "Eylül hedef");
+
+    const snapshot = await deleteCategoryWithBudgets(USER, "source", "target");
+
+    const parts = (id: string) => String(row("cell_notes", id).body).split("\n\n").sort();
+    expect(parts("det:cellNote|budget-user|2026-08|target")).toEqual(["Ağustos bir", "Ağustos iki"]);
+    expect(parts("sep-target")).toEqual(["Eylül bir", "Eylül hedef", "Eylül iki"]);
+
+    // Undo gives every note its own text back, the target's from before the first merge.
+    await restoreCategoryWithBudgets(USER, snapshot!);
+    for (const [id, body] of [["aug-a", "Ağustos bir"], ["aug-b", "Ağustos iki"], ["sep-a", "Eylül bir"], ["sep-b", "Eylül iki"], ["sep-target", "Eylül hedef"]]) {
+      expect(row("cell_notes", id!)).toMatchObject({ body, deleted_at: null });
+    }
+    expect(row("cell_notes", "det:cellNote|budget-user|2026-08|target").deleted_at).not.toBeNull();
   });
 
   it("keeps cross-table same-id references distinct in the undo snapshot", async () => {

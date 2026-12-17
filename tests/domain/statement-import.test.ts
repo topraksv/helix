@@ -108,6 +108,11 @@ describe("refusing what it cannot read", () => {
     expect(result.rejection.reason).toBe("ambiguous_amount");
   });
 
+  it("refuses an amount too large to hold exactly", () => {
+    const result = parse("12.08.2026 MIGROS 99.999.999.999.999.999,00");
+    expect(result.kind).toBe("rejected");
+  });
+
   it("refuses an impossible date instead of shifting it to a real one", () => {
     const result = parse("31.02.2026 MIGROS 100,00");
     expect(result.kind).toBe("rejected");

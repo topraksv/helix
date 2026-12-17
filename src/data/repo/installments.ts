@@ -173,7 +173,7 @@ export async function linkDueRowsToCardStatements(
     ...statementWrites,
     ...rows.map((write, index) => {
       const period = periodOf[index];
-      return period ? { ...write, row: { ...write.row, cardStatementId: idByPeriod.get(period.periodMonth) ?? null } } : write;
+      return period ? { ...write, row: { ...write.row, cardStatementId: idByPeriod.get(period.periodMonth)! } } : write;
     }),
   ];
 }
@@ -401,7 +401,7 @@ export async function countInstallmentsForPlan(userId: string, planId: string): 
     `SELECT COUNT(*) AS n FROM transactions WHERE user_id = ? AND installment_plan_id = ? AND deleted_at IS NULL`,
     [userId, planId],
   );
-  return row?.n ?? 0;
+  return row!.n;
 }
 
 /** Create the plan and materialize one transaction per month (deterministic ids). */
@@ -490,7 +490,7 @@ export async function addInstallmentRefund(userId: string, planId: string, input
     origin: "manual",
   }));
   const source = plan.kind === "card_installment"
-    ? await livePaymentSource(userId, (plan.payment_source_id as string | null) ?? null)
+    ? await livePaymentSource(userId, plan.payment_source_id as string | null)
     : null;
   const cycle = { statementDay: source?.statement_day, dueDay: source?.due_day };
   if (source && isValidCardCycle(cycle)) writes = await linkDueRowsToCardStatements(userId, source.id, cycle, writes);

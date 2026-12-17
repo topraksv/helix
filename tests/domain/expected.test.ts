@@ -12,7 +12,7 @@ import {
   hasAutoPayAmount,
 } from "../../src/domain/expected";
 import type { ExpectedPaymentLike, RecurringIncomeLike, SubscriptionLike } from "../../src/domain/types";
-import { tx } from "../helpers";
+import { tx } from "../ledger";
 
 function sub(overrides: Partial<SubscriptionLike>): SubscriptionLike {
   return {

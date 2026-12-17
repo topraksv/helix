@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as XLSX from "xlsx";
+import { tr } from "../../src/i18n/tr";
 import { buildTemplateBytes, composeWorkbook } from "../../src/services/workbook-export";
 import { collectInstallmentPlans, parseWorkbookBytes } from "../../src/services/spreadsheet-import";
 import {
@@ -72,6 +73,12 @@ describe("workbook round trip", () => {
     expect(parsed.records.investments.map((record) => [record.product, record.kind, record.quantity, record.totalMinor]))
       .toEqual([["Gram Altın", "buy", "12.5", 6000000]]);
     expect(parsed.sheets.length, "and the ledger is still importable").toBeGreaterThan(0);
+  });
+
+  it("writes a year with nothing in it as an empty sheet", async () => {
+    const parsed = await parseWorkbookBytes(await composeWorkbook({ years: [[2026, []]], subscriptions: [], investments: [] }));
+    expect(parsed.sheets).toEqual([]);
+    expect(parsed.unparsed.map((sheet) => [sheet.sheetName, sheet.reason])).toContainEqual([expect.stringContaining("2026"), tr.importer.reasonTooSmall]);
   });
 
   it("still refuses an owner's own investment sheet that only shares the name", async () => {

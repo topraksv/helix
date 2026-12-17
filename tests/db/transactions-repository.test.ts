@@ -15,7 +15,7 @@ vi.mock("../../src/kit/db/client", async () => {
 vi.mock("../../src/db/ids", async () => ({
   newId: () => `transaction-${String(++harness.nextId).padStart(2, "0")}`,
   deterministicId: async (key: string) => `det:${key}`,
-  naturalKeys: (await import("../helpers")).naturalKeysProxy(),
+  naturalKeys: (await import("../ledger")).naturalKeysProxy(),
 }));
 
 vi.mock("../../src/services/fx-fetch", () => ({ lookupRate: vi.fn() }));
@@ -497,6 +497,13 @@ describe("transaction repository persistence", () => {
     expect(rawTransaction(id)).toMatchObject({ effective_date: "2026-08-13", status: "realized" });
   });
 
+  it("edits a row the live query gave no refund link for into an unlinked refund", async () => {
+    const id = await addTransaction(USER, transactionInput());
+    const { refundOfTransactionId: _link, ...existing } = fromDbShape("transactions", rawTransaction(id));
+    await updateTransaction(USER, existing, transactionInput({ amountMinor: -500, amountTryMinor: -500 }));
+    expect(rawTransaction(id)).toMatchObject({ amount_minor: -500, refund_of_transaction_id: null });
+  });
+
   it("updates a cash transaction and its card statement in one real batch", async () => {
     const id = await addTransaction(USER, transactionInput());
     clearOutbox();
@@ -826,6 +833,13 @@ describe("transaction repository persistence", () => {
       await expect(refused).rejects.toBeInstanceOf(StatementPaymentTooLargeError);
       await expect(refused).rejects.toMatchObject({ remainingMinor: 600_00 });
       await addStatementPayment(USER, { statementId, paidOn: "2026-08-12", amountMinor: 600_00, kind: "full", note: null });
+      await expect(addStatementPayment(USER, { statementId, paidOn: "2026-08-13", amountMinor: 1, kind: "full", note: null }))
+        .rejects.toMatchObject({ remainingMinor: 0 });
+    });
+
+    it("owes nothing on a statement whose charges are gone", async () => {
+      const statementId = await cardStatementWithCharge(500_00);
+      harness.db!.prepare("UPDATE transactions SET deleted_at = ?").run(NOW);
       await expect(addStatementPayment(USER, { statementId, paidOn: "2026-08-13", amountMinor: 1, kind: "full", note: null }))
         .rejects.toMatchObject({ remainingMinor: 0 });
     });

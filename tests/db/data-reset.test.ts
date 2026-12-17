@@ -14,7 +14,7 @@ vi.mock("../../src/kit/db/client", async () => {
       return {
         ...sqlite,
         // A tidy-up that fails after the delete has committed: the maintenance pass's own bookkeeping write.
-        runAsync: async (sql: string, args: unknown[] = []) => {
+        runAsync: async (sql: string, args: (string | number | null)[] = []) => {
           if (harness.failMaintenance && args.includes("cc_column_removed")) {
             throw new Error("injected maintenance failure");
           }
@@ -27,7 +27,7 @@ vi.mock("../../src/kit/db/client", async () => {
 
 vi.mock("../../src/db/ids", async () => ({
   deterministicId: async (key: string) => `det:${key}`,
-  naturalKeys: (await import("../helpers")).naturalKeysProxy(),
+  naturalKeys: (await import("../ledger")).naturalKeysProxy(),
 }));
 
 vi.mock("../../src/sync/engine", () => ({ scheduleSync: vi.fn() }));
@@ -1027,6 +1027,9 @@ describe("data reset", () => {
       await expect(performDataReset(USER, chosen)).rejects.toThrow();
       // Refused as one unit: nothing at all was written.
       expect(live("transactions")).toEqual(["funding"]);
+      // A replay that fails for another reason is not read as "nothing blocks this".
+      harness.db!.exec("DROP TABLE investment_profiles");
+      await expect(previewDataReset(USER, chosen)).rejects.toThrow(/no such table/);
     });
 
     it("accepts the same reset when the investments go with it", async () => {

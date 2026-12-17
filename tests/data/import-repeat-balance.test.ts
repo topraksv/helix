@@ -38,7 +38,8 @@ import type { CellData, ParsedSheet } from "../../src/services/spreadsheet-impor
 import type { TxLike } from "../../src/domain/types";
 import type { ISODate, MonthKey } from "../../src/domain/calendar";
 import { tr } from "../../src/i18n/tr";
-import { migrationStatements, required, directBalance } from "../helpers";
+import { migrationStatements } from "../helpers";
+import { required, directBalance } from "../ledger";
 
 const USER = "import-user";
 const NOW = "2026-08-18T09:00:00.000Z";
@@ -189,6 +190,24 @@ describe("importing the same workbook twice", () => {
    * the rows stack (that is what "add" means) while the ANCHOR still does not
    * move, so a second import cannot change what the ledger starts from.
    */
+  it("records a batch for a first add import, and an empty one for a year that wrote nothing", async () => {
+    await importSheets(USER, request("add"));
+    const first = setting("import_batch:2026") as { transactions: string[] };
+    expect(first.transactions).toHaveLength(liveRows().length);
+    const silent: ParsedSheet = { ...sheet(), sheetName: "2027", year: 2027, months: ["2027-01"], cells: [[money(null), money(null)]], openingColumn: null, openingCandidates: [] };
+    await importSheets(USER, { ...request("add"), sheets: [silent] });
+    expect(setting("import_batch:2027")).toEqual({ version: 2, transactions: [], cellNotes: [], installmentPlans: [], adjustments: [] });
+  });
+
+  it("replaces over a record that predates plan lists when the workspace holds no imported plan", async () => {
+    await importSheets(USER, request("replace"));
+    const before = liveRows().map((row) => row.id);
+    harness.db!.prepare(`UPDATE settings SET value = ? WHERE user_id = ? AND key = 'import_batch:2026'`).run(JSON.stringify({ transactions: before, cellNotes: [] }), USER);
+    await importSheets(USER, request("replace"));
+    expect(liveRows()).toHaveLength(before.length);
+    expect(liveRows().map((row) => row.id).some((id) => before.includes(id)), "the old rows were taken back, not kept beside new ones").toBe(false);
+  });
+
   it("stacks rows in add mode but still never moves the anchor", async () => {
     await importSheets(USER, request("replace"));
     const first = liveRows().length;
@@ -604,6 +623,28 @@ describe("importing the same workbook twice", () => {
       expect(own.map((planId) => liveInstalments(planId).length)).toEqual([2, 2]);
     });
 
+    it("takes back a legacy plan even when its instalments are already gone", async () => {
+      await importSheets(USER, planRequest({ [CARD]: { statementDay: 25, dueDay: 10 } }));
+      const imported = harness.db!.prepare(`SELECT id FROM installment_plans WHERE user_id = ?`).get(USER) as { id: string };
+      harness.db!.prepare(`UPDATE transactions SET deleted_at = ? WHERE installment_plan_id = ?`).run(NOW, imported.id);
+      const cellRows = liveRows().filter((row) => row.is_aggregate === 1).map((row) => row.id);
+      harness.db!.prepare(`UPDATE settings SET value = ? WHERE user_id = ? AND key = 'import_batch:2026'`).run(JSON.stringify({ transactions: cellRows, cellNotes: [] }), USER);
+      await importSheets(USER, request("replace"));
+      expect(harness.db!.prepare(`SELECT deleted_at FROM installment_plans WHERE id = ?`).get(imported.id)).toEqual({ deleted_at: expect.any(String) });
+    });
+
+    it("files an instalment plan of an income column, and its instalments, under the column's expense category", async () => {
+      const base = planSheet();
+      const income = { ...base, columns: base.columns.map((column) => (column.label === "KK Taksit" ? { ...column, kindGuess: "income" as const } : column)) };
+      await importSheets(USER, { ...planRequest({ [CARD]: { statementDay: 25, dueDay: 10 } }), sheets: [income] });
+      // The server refuses an instalment with no category or an income one (enforce_category_kind).
+      const kinds = harness.db!.prepare(
+        `SELECT DISTINCT c.kind, c.name FROM installment_plans p JOIN transactions t ON t.installment_plan_id = p.id
+         JOIN categories c ON c.id = p.category_id AND c.id = t.category_id WHERE p.user_id = ?`,
+      ).all(USER);
+      expect(kinds).toEqual([{ kind: "expense", name: "KK Taksit" }]);
+    });
+
     it("gives a card the workspace holds without a cycle the one the owner supplied", async () => {
       harness.db!.prepare(
         `INSERT INTO payment_sources (id, user_id, created_at, updated_at, deleted_at, tombstone_version, name, type, person_id, logo_source, is_active)
@@ -622,11 +663,20 @@ describe("importing the same workbook twice", () => {
       });
       // The month the owner's plan lacks is the one the workbook adds.
       harness.db!.prepare(`UPDATE transactions SET deleted_at = ?, tombstone_version = 1 WHERE installment_plan_id = ? AND installment_no = 5`).run(NOW, own);
+      // An older version filed a plan under an income category, which the server refuses for an instalment.
+      harness.db!.prepare(
+        `INSERT INTO categories (id, user_id, created_at, updated_at, deleted_at, tombstone_version, name, kind, sort_order, is_column, is_transfer)
+         VALUES ('income-cat', ?, ?, ?, NULL, 0, 'Prim', 'income', 99, 1, 0)`,
+      ).run(USER, NOW, NOW);
+      harness.db!.prepare(`UPDATE installment_plans SET category_id = 'income-cat' WHERE id = ?`).run(own);
       await importSheets(USER, planRequest());
       const card = harness.db!.prepare(`SELECT id FROM payment_sources WHERE user_id = ? AND name = ?`).get(USER, CARD) as { id: string };
-      const rows = harness.db!.prepare(`SELECT installment_no, payment_source_id FROM transactions WHERE user_id = ? AND installment_plan_id IS NOT NULL AND deleted_at IS NULL AND payment_source_id IS NOT NULL`).all(USER);
+      const rows = harness.db!.prepare(
+        `SELECT t.installment_no, t.payment_source_id, c.kind FROM transactions t JOIN categories c ON c.id = t.category_id
+         WHERE t.user_id = ? AND t.installment_plan_id IS NOT NULL AND t.deleted_at IS NULL AND t.payment_source_id IS NOT NULL`,
+      ).all(USER);
       expect(harness.db!.prepare(`SELECT title FROM installment_plans WHERE user_id = ? AND deleted_at IS NULL`).all(USER)).toEqual([{ title: "Süpürge" }]);
-      expect(rows).toEqual([{ installment_no: 5, payment_source_id: card.id }]);
+      expect(rows).toEqual([{ installment_no: 5, payment_source_id: card.id, kind: "expense" }]);
     });
 
     /**
@@ -656,15 +706,22 @@ describe("importing the same workbook twice", () => {
            name, type, person_id, due_day, statement_day, color, logo_source, logo_ref, is_active)
          VALUES ('card-a', ?, ?, ?, NULL, 0, ?, 'credit_card', 'person-self', 10, 25, NULL, 'initials', NULL, 1)`,
       ).run(USER, NOW, NOW, CARD);
+      harness.db!.prepare(
+        `INSERT INTO categories (id, user_id, created_at, updated_at, deleted_at, tombstone_version, name, kind, sort_order, is_column, is_transfer)
+         VALUES ('home', ?, ?, ?, NULL, 0, 'Ev', 'expense', 99, 1, 0)`,
+      ).run(USER, NOW, NOW);
       await createInstallmentPlan(USER, {
         title: "Süpürge", kind: "card_installment", totalAmountMinor: null, monthlyAmountMinor: 2_777_67, installmentCount: 9,
         currency: "TRY", fxRate: null, startMonth: "2025-12", dueDay: null, paymentSourceId: "card-a",
-        personId: "person-self", personIsSelf: true, categoryId: null, note: null, tryFactor: 1,
+        personId: "person-self", personIsSelf: true, categoryId: "home", note: null, tryFactor: 1,
       });
       await importSheets(USER, planRequest());
 
       const plans = harness.db!.prepare(`SELECT title FROM installment_plans WHERE user_id = ? AND deleted_at IS NULL`).all(USER);
       expect(plans).toEqual([{ title: "Süpürge" }]);
+      // The owner's category stands: the workbook's column does not take the plan over.
+      expect(harness.db!.prepare(`SELECT DISTINCT category_id FROM transactions WHERE user_id = ? AND installment_plan_id IS NOT NULL AND deleted_at IS NULL`).all(USER))
+        .toEqual([{ category_id: "home" }]);
       expect(liveRows().filter((row) => row.id && (row as unknown as { installment_plan_id: string | null }).installment_plan_id)).toHaveLength(9);
       expect(monthTotal("2026-01")).toBe(-(1_500_00 + 2_777_67));
 
@@ -778,6 +835,18 @@ describe("importing the same workbook twice", () => {
   });
 
   /** An earlier workbook may move the anchor back; a later one may not. */
+  it("repeats an import whose anchor month is stored with no opening figure", async () => {
+    harness.db!.prepare(
+      `INSERT INTO settings (id, user_id, created_at, updated_at, deleted_at, tombstone_version, key, value)
+       VALUES ('start-only', ?, ?, ?, NULL, 0, 'start_month', '"2026-01"')`,
+    ).run(USER, NOW, NOW);
+    const restated: ParsedSheet = { ...sheet(), cells: [[money(1_500_00), money(null)], [money(2_500_00), money(3_000_00)]], openingCandidates: [] };
+    await importSheets(USER, { ...request("replace"), sheets: [restated] });
+    expect(setting("opening_balance_minor")).toBeNull();
+    expect(harness.db!.prepare(`SELECT date, amount_minor, declared_minor FROM balance_adjustments WHERE declared_minor IS NOT NULL`).all())
+      .toEqual([{ date: "2026-01-31", amount_minor: 4_500_00, declared_minor: 3_000_00 }]);
+  });
+
   it("moves the anchor only when the workbook genuinely starts earlier", async () => {
     await importSheets(USER, request("replace"));
     const earlier: ParsedSheet = {
@@ -1016,6 +1085,13 @@ describe("bringing the record sheets back", () => {
       { name: "NETFLIX", cycle: "monthly", amount_minor: 24999, note: "aile paketi", payment_source_id: "card" },
       { name: "Netflix", cycle: "yearly", amount_minor: 22999, note: null, payment_source_id: "card" },
     ]);
+  });
+
+  it("names a row that wants the owner's own person when the workspace has none", async () => {
+    harness.db!.prepare(`UPDATE persons SET is_self = 0`).run();
+    const result = await importWorkbookRecords(USER, records([subscription()]));
+    expect(result.problems).toEqual([{ sheet: "Abonelikler", row: 2, column: "Kişi" }]);
+    expect(liveSubscriptions()).toEqual([]);
   });
 
   it("reads a subscription with no card and no site, and plans it unchanged once it is in", async () => {

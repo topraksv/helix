@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { budgetProgress } from "../../src/domain/budgets";
-import { tx } from "../helpers";
+import { tx } from "../ledger";
 
 describe("budgets", () => {
   it("drops unusable budgets and gives equal ratios deterministic category order", () => {

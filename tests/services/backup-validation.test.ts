@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ExportTextBuilder, isValidImportRow, MAX_BACKUP_BYTES, MAX_BACKUP_ROWS, parseExportBundleText, validateBundleRelationships, validateExportBundle } from "../../src/services/backup-validation";
+import { bundleSourceUserId, ExportTextBuilder, isValidImportRow, MAX_BACKUP_BYTES, MAX_BACKUP_ROWS, parseExportBundleText, validateBundleRelationships, validateExportBundle } from "../../src/services/backup-validation";
 import { SYNCED_TABLES, type SyncedTableName } from "../../src/parts/schema";
 import { LOCAL_USER_ID } from "../../src/parts/identity";
 import { MAX_ABS_AMOUNT_MINOR } from "../../src/domain/money";
@@ -114,6 +114,14 @@ describe("backup validation", () => {
     expect(isValidImportRow("transactions", { ...transaction, type: "refund" })).toBe(false);
     expect(isValidImportRow("transactions", { ...transaction, effective_date: "2026-02-31" })).toBe(false);
     expect(isValidImportRow("transactions", { ...transaction, currency: "NOT-A-CURRENCY" })).toBe(false);
+    // The schema's own column types: a flag is 0, 1 or a boolean; text is text; a timestamp parses.
+    expect(isValidImportRow("transactions", { ...transaction, is_aggregate: 2 })).toBe(false);
+    expect(isValidImportRow("transactions", { ...transaction, note: 5 })).toBe(false);
+    expect(isValidImportRow("transactions", { ...transaction, created_at: "yesterday" })).toBe(false);
+    expect(isValidImportRow("transactions", { ...transaction, import_key: "" })).toBe(false);
+    // Legacy text is restorable up to the column's own ceiling, not the input limit.
+    expect(isValidImportRow("transactions", { ...transaction, note: "x".repeat(50_000) })).toBe(true);
+    expect(isValidImportRow("transactions", { ...transaction, note: "x".repeat(50_001) })).toBe(false);
   });
 
   it("requires UUID-shaped primary, owner and relation ids", () => {
@@ -179,6 +187,13 @@ describe("backup validation", () => {
     expect(isValidImportRow("investment_operations", { ...operation, import_key: "" })).toBe(false);
     expect(isValidImportRow("investment_operations", { ...operation, operation_date: "2999-01-01" })).toBe(false);
     expect(isValidImportRow("investment_operations", { ...operation, total_minor: 900_000 })).toBe(false);
+    // A contribution moves cash and names no quantity; any other kind needs one, with its price.
+    const contribution = { ...operation, kind: "contribution", quantity: null, unit_price_minor: null };
+    expect(isValidImportRow("investment_operations", contribution)).toBe(true);
+    expect(isValidImportRow("investment_operations", { ...contribution, kind: "buy" })).toBe(false);
+    expect(isValidImportRow("investment_operations", { ...contribution, unit_price_minor: 50_000 })).toBe(false);
+    expect(isValidImportRow("investment_operations", { ...operation, quantity: "2.123456789" })).toBe(false);
+    expect(isValidImportRow("investment_operations", { ...operation, unit_price_minor: null })).toBe(false);
     expect(() => validateBundleRelationships(validateExportBundle({
       version: 1,
       exportedAt: timestamp,
@@ -289,6 +304,20 @@ describe("backup validation", () => {
       { enforceInputLimits: true },
     )).toBe(false);
     expect(isValidImportRow("recurring_incomes", { ...income, default_amount_minor: -1 })).toBe(false);
+    // The input limits bind a new write, never a legacy row: each text field is refused only under them.
+    const limited = { enforceInputLimits: true };
+    const tooLong: [SyncedTableName, Record<string, unknown>, Record<string, unknown>][] = [
+      ["subscriptions", subscription, { website_domain: "x".repeat(513) }],
+      ["subscriptions", subscription, { logo_ref: "x".repeat(513) }],
+      ["subscriptions", subscription, { note: "x".repeat(1_001) }],
+      ["recurring_incomes", income, { name: "" }],
+      ["recurring_incomes", income, { note: "x".repeat(1_001) }],
+    ];
+    for (const [table, base, patch] of tooLong) {
+      expect(isValidImportRow(table, base, limited), `${table} base`).toBe(true);
+      expect(isValidImportRow(table, { ...base, ...patch }, limited), `${table} ${Object.keys(patch)[0]}`).toBe(false);
+      expect(isValidImportRow(table, { ...base, ...patch }), `${table} ${Object.keys(patch)[0]} legacy`).toBe(true);
+    }
     expect(isValidImportRow("installment_plans", { ...plan, installment_count: 0 })).toBe(false);
     expect(isValidImportRow("installment_plans", { ...plan, installment_count: 601 })).toBe(false);
     expect(isValidImportRow("installment_plans", { ...plan, start_month: "0000-01" })).toBe(false);
@@ -311,6 +340,18 @@ describe("backup validation", () => {
     expect(isValidImportRow("installment_plans", { ...plan, closed_on: "2026-08-10", original_installment_count: 3 })).toBe(true);
     expect(isValidImportRow("installment_plans", { ...plan, original_installment_count: 0 })).toBe(false);
     expect(isValidImportRow("installment_plans", { ...plan, original_installment_count: 601 })).toBe(false);
+    expect(isValidImportRow("installment_plans", { ...plan, total_amount_minor: 0 })).toBe(false);
+    for (const [table, base, patch] of [
+      ["installment_plans", plan, { title: " " }],
+      ["installment_plans", plan, { note: "x".repeat(1_001) }],
+      ["payment_sources", cardSource, { name: "" }],
+      ["payment_sources", cardSource, { color: "x".repeat(65) }],
+      ["payment_sources", cardSource, { logo_ref: "x".repeat(513) }],
+    ] as [SyncedTableName, Record<string, unknown>, Record<string, unknown>][]) {
+      expect(isValidImportRow(table, base, limited), `${table} base`).toBe(true);
+      expect(isValidImportRow(table, { ...base, ...patch }, limited), `${table} ${Object.keys(patch)[0]}`).toBe(false);
+      expect(isValidImportRow(table, { ...base, ...patch }), `${table} ${Object.keys(patch)[0]} legacy`).toBe(true);
+    }
     // A declared opening is an amount like any other.
     const declaration = {
       id: id(35), user_id: sourceUserId, created_at: timestamp, updated_at: timestamp, deleted_at: null,
@@ -319,6 +360,8 @@ describe("backup validation", () => {
     expect(isValidImportRow("balance_adjustments", declaration)).toBe(true);
     expect(isValidImportRow("balance_adjustments", { ...declaration, declared_minor: null })).toBe(true);
     expect(isValidImportRow("balance_adjustments", { ...declaration, declared_minor: 100_000_000_000_000 })).toBe(false);
+    expect(isValidImportRow("balance_adjustments", declaration, limited)).toBe(true);
+    expect(isValidImportRow("balance_adjustments", { ...declaration, note: "x".repeat(1_001) }, limited)).toBe(false);
   });
 
   it("rejects legacy expected kinds while they are live but keeps their tombstones restorable", () => {
@@ -372,6 +415,25 @@ describe("backup validation", () => {
       exportedAt: timestamp,
       tables: { persons: [person], categories: [{ ...category, user_id: id(99) }] },
     })).toThrow("Geçersiz yedek dosyası");
+    expect(bundleSourceUserId(dangling)).toBe(sourceUserId);
+    expect(bundleSourceUserId({ version: 1, exportedAt: timestamp, tables: { persons: [{ id: personId }] } })).toBeNull();
+    expect(bundleSourceUserId({ version: 1, exportedAt: timestamp, tables: {} })).toBeNull();
+
+    // A live expected payment must point at a parent the file or the account holds; a definition must be readable and name categories it holds.
+    const relate = (tables: Record<string, Record<string, unknown>[]>) => () =>
+      validateBundleRelationships({ version: 1, exportedAt: timestamp, tables });
+    const owed = { id: id(50), kind: "subscription", ref_id: id(51), deleted_at: null };
+    expect(relate({ expected_payments: [owed] })).toThrow(/Beklenen ödemeler bölümündeki 1\. kayıt.*bağlı olduğu kayıt dosyada yok/);
+    expect(relate({ expected_payments: [{ ...owed, kind: "installment" }] })).toThrow(/Beklenen ödemeler bölümündeki 1\. kayıt/);
+    expect(relate({ expected_payments: [owed], subscriptions: [{ id: id(51) }] })).not.toThrow();
+    const column = (definition: unknown) => ({ id: id(52), definition: typeof definition === "string" ? definition : JSON.stringify(definition) });
+    const sum = { op: "sum", categoryIds: [categoryId] };
+    const difference = { op: "difference", plusCategoryIds: [id(60)], minusCategoryIds: [categoryId] };
+    expect(relate({ computed_columns: [column("{")] })).toThrow(/Hesaplanan kolonlar bölümündeki 1\. kayıt.*kolon tanımı okunamıyor/);
+    expect(relate({ computed_columns: [column(sum)] })).toThrow(/Hesaplanan kolonlar bölümündeki 1\. kayıt.*bağlı olduğu kayıt dosyada yok/);
+    expect(relate({ computed_columns: [column(sum)], categories: [category] })).not.toThrow();
+    expect(relate({ computed_columns: [column(difference)], categories: [category] })).toThrow(/bağlı olduğu kayıt dosyada yok/);
+    expect(relate({ computed_columns: [column(difference)], categories: [category, { id: id(60) }] })).not.toThrow();
   });
 
   it("rejects an oversized restore plan before iterating or writing its rows", () => {
@@ -380,6 +442,15 @@ describe("backup validation", () => {
       exportedAt: timestamp,
       tables: { transactions: Array(MAX_BACKUP_ROWS + 1).fill(transaction) },
     })).toThrow("Yedek dosyası güvenli içe aktarma sınırını aşıyor.");
+  });
+
+  it("refuses to write a backup past the row or byte ceiling, and writes one at the row ceiling", () => {
+    const tooLarge = "Yedek dosyası güvenli içe aktarma sınırını aşıyor.";
+    expect(() => new ExportTextBuilder(timestamp).addTable("transactions", Array(MAX_BACKUP_ROWS).fill({}))).not.toThrow();
+    expect(() => new ExportTextBuilder(timestamp).addTable("transactions", Array(MAX_BACKUP_ROWS + 1).fill({}))).toThrow(tooLarge);
+    const bulky = new ExportTextBuilder(timestamp);
+    bulky.addTable("persons", [{ ...person, name: "x".repeat(MAX_BACKUP_BYTES) }]);
+    expect(() => bulky.finish()).toThrow(tooLarge);
   });
 });
 
@@ -442,6 +513,20 @@ describe("per-table restore rules", () => {
       ["an empty owning transaction", { transaction_id: "" }],
       ["a file name that is a path", { file_name: "../../etc/passwd" }],
     ]);
+  });
+
+  it("refuses a setting whose value is not JSON, and a definition naming an id that is not a UUID", () => {
+    const setting = { ...syncRow, id: id(24), key: "theme", value: "{}" };
+    refuses("settings", setting, [["a value that is not JSON", { value: "{" }]]);
+    expect(isValidImportRow("settings", { ...setting, key: "" }, { enforceInputLimits: true })).toBe(false);
+    expect(isValidImportRow("settings", { ...setting, key: "" })).toBe(true);
+
+    const column = { ...syncRow, id: id(25), name: "Toplam", sort_order: 0, definition: JSON.stringify({ op: "sum", categoryIds: [categoryId] }) };
+    refuses("computed_columns", column, [
+      ["a category id that is not a UUID", { definition: JSON.stringify({ op: "sum", categoryIds: ["market"] }) }],
+      ["a minus side id that is not a UUID", { definition: JSON.stringify({ op: "difference", plusCategoryIds: [categoryId], minusCategoryIds: ["market"] }) }],
+    ]);
+    expect(isValidImportRow("computed_columns", { ...column, definition: JSON.stringify({ op: "difference", plusCategoryIds: [categoryId], minusCategoryIds: [id(60)] }) })).toBe(true);
   });
 
   it("refuses a matrix colour whose coordinates do not match its scope", () => {
@@ -540,6 +625,20 @@ describe("backup rejection says where", () => {
   it("says the envelope is unreadable rather than blaming a row", () => {
     expect(() => validateExportBundle({ version: 99, exportedAt: "2026-08-23T00:00:00.000Z", tables: {} }))
       .toThrowError(/dosya başlığı okunamıyor/);
+  });
+
+  it("refuses what is not an object at all, and a section that is not a list", () => {
+    for (const raw of [null, "backup", 0]) {
+      expect(() => validateExportBundle(raw)).toThrowError(/^Geçersiz yedek dosyası$/);
+    }
+    expect(() => validateExportBundle(envelope({ persons: "x" } as unknown as Record<string, unknown[]>)))
+      .toThrowError(/Kişiler bölümündeki 1\. kayıt/);
+  });
+
+  it("names a section by its own key when it has no title of its own", () => {
+    const payment = { ...syncRow, id: id(70), statement_id: id(71), paid_on: "2026-07-20", amount_minor: 0, kind: "partial", note: null };
+    expect(() => validateExportBundle(envelope({ card_statement_payments: [payment] })))
+      .toThrowError(/card_statement_payments bölümündeki 1\. kayıt/);
   });
 
   it("names an unrecognised section", () => {

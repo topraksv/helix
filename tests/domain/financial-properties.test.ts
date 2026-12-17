@@ -7,7 +7,7 @@ import { MAX_ABS_AMOUNT_MINOR, formatMinorInput, parseAmountExpression } from ".
 import { sortTransactions, type TransactionSortMode } from "../../src/domain/transaction-search";
 import { addMonthsToKey, type ISODate, type MonthKey, monthKeyOf, monthRange } from "../../src/domain/calendar";
 import type { TxLike } from "../../src/domain/types";
-import { directBalance } from "../helpers";
+import { directBalance } from "../ledger";
 
 const PROPERTY_SEED = 20_260_812;
 

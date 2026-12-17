@@ -1,8 +1,8 @@
 {
-  "src": 2279475,
-  "srcLines": 61375,
-  "tests": 2124056,
-  "testsLines": 49254,
+  "src": 2278729,
+  "srcLines": 61351,
+  "tests": 2182887,
+  "testsLines": 50241,
   "raised": [
     {
       "on": "2026-12-05",
@@ -275,6 +275,30 @@
       "tests": 2124056,
       "testsLines": 49254,
       "reason": "T4/D13: the kit session test pins Auth's sign-in time, killing session.ts's last_sign_in_at mutant (kit 00bad90)"
+    },
+    {
+      "on": "2026-12-17",
+      "src": 2278657,
+      "srcLines": 61351,
+      "tests": 2182156,
+      "testsLines": 50294,
+      "reason": "Coverage at 100% in every gated file (D4, D13): Helix's own repositories, services and sync mirror, the kit's shared sync engine, and the two data fixes' tests"
+    },
+    {
+      "on": "2026-12-17",
+      "src": 2278710,
+      "srcLines": 61353,
+      "tests": 2182675,
+      "testsLines": 50236,
+      "reason": "D13: Helix takes the kit's repo tests, helpers and identity NAME (the published-surface pins read it)"
+    },
+    {
+      "on": "2026-12-17",
+      "src": 2278729,
+      "srcLines": 61351,
+      "tests": 2182887,
+      "testsLines": 50241,
+      "reason": "D13: Helix takes the kit's repo tests, helpers and identity NAME (the published-surface pins read it)"
     }
   ]
 }

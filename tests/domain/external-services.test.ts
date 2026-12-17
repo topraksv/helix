@@ -48,11 +48,13 @@ import { boundedScheduledNotifications, normalizeReminderDays, privateNotificati
  */
 const proxyCalls: { name: string; body: unknown }[] = [];
 let proxyAnswer: { data: unknown; error: unknown } = { data: null, error: new Error("not deployed") };
+let proxyClient: "ready" | "absent" | "throws" = "ready";
 vi.mock("../../src/kit/sync/supabase", () => ({
-  getSupabase: () => ({
+  getSupabase: () => proxyClient === "absent" ? null : ({
     functions: {
       invoke: async (name: string, options: { body: unknown }) => {
         proxyCalls.push({ name, body: options.body });
+        if (proxyClient === "throws") throw new Error("offline");
         return proxyAnswer;
       },
     },
@@ -86,6 +88,7 @@ import {
 } from "../../src/services/markets";
 
 afterEach(() => {
+  proxyClient = "ready";
   disconnectMarkets();
   kvStore.clear();
   vi.useRealTimers();
@@ -784,6 +787,18 @@ describe("reading the books over the network", () => {
     expect(useMarkets.getState().status, "the same offline state the app already had").not.toBe("live");
   });
 
+  it("reads an unconfigured or throwing proxy as no answer", async () => {
+    withFetch(respond(null, false));
+    for (const client of ["absent", "throws"] as const) {
+      proxyClient = client;
+      proxyCalls.length = 0;
+      disconnectMarkets();
+      await pollMarkets();
+      expect(useMarkets.getState().status, client).toBe("error");
+      expect(await fetchMarketHistory("USDTRY", "month"), client).toBeNull();
+    }
+  });
+
   afterEach(() => {
     vi.unstubAllGlobals();
   });
@@ -830,6 +845,28 @@ describe("reading the books over the network", () => {
     release(null);
     await inFlight;
     expect(useMarkets.getState()).toMatchObject({ prices: {}, status: "idle" });
+
+    // A failure that arrives after the teardown is just as stale as a success.
+    proxyAnswer = { data: null, error: new Error("not deployed") };
+    let fail!: () => void;
+    const refused = new Promise((_, reject) => { fail = () => reject(new Error("offline")); });
+    withFetch(vi.fn(() => refused) as unknown as ReturnType<typeof respond>);
+    const failing = pollMarkets();
+    disconnectMarkets();
+    fail();
+    await failing;
+    expect(useMarkets.getState().status).toBe("idle");
+  });
+
+  it("keeps a feed that resumes inside the grace period", async () => {
+    vi.useFakeTimers();
+    withFetch(respond(bookTicker));
+    connectMarkets();
+    await vi.advanceTimersByTimeAsync(0);
+    suspendMarkets(1_200);
+    connectMarkets();
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(useMarkets.getState().status).toBe("live");
   });
 
   it("starts one poll loop and keeps reading on the interval", async () => {
@@ -885,6 +922,13 @@ describe("reading the books over the network", () => {
     expect(await fetchMarketHistory("BITCOIN", "day")).toBeNull();
     // A response with nothing usable in it is no history, not a flat line.
     expect(await fetchMarketHistory("ALTIN", "day")).toBeNull();
+    // Two books that never share a moment cross into no points at all.
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => ({
+      ok: true,
+      status: 200,
+      json: async () => [[url.includes("EURUSDT") ? 1_000 : 2_000, "0", "0", "0", "1.1"]],
+    }) as unknown as Response));
+    expect(await fetchMarketHistory("EURTRY", "day")).toBeNull();
     withFetch(respond([], false));
     expect(await fetchMarketHistory("ALTIN", "week")).toBeNull();
   });
@@ -924,6 +968,10 @@ describe("live market store", () => {
 
   it("exposes the card's last-known rate with an honest live flag for the converter", () => {
     const now = 10_000;
+    useMarkets.setState({ status: "idle", prices: {}, lastEventAt: null });
+    expect(marketLastKnownRateTry("USD", now), "nothing on the card").toBeNull();
+    useMarkets.setState({ prices: { USDTRY: { code: "USDTRY", buyTry: 0, sellTry: 0, direction: "", at: "", receivedAt: now } } });
+    expect(marketLastKnownRateTry("USD", now), "a quote that is no price").toBeNull();
     useMarkets.setState({
       status: "stale",
       prices: {
@@ -1015,6 +1063,19 @@ describe("live market store", () => {
   // A poll reports the same interruption every ten seconds for as long as the
   // network is away. Both states have to settle, or the markets card re-renders
   // six times a minute to say exactly what it already said.
+  it("reports an error, not a stale card, when the quotes are gone by the end of the silence", () => {
+    vi.useFakeTimers();
+    useMarkets.setState({
+      status: "live",
+      prices: { USDTRY: { code: "USDTRY", buyTry: 40, sellTry: 40.5, direction: "", at: "", receivedAt: 1_000 } },
+      lastEventAt: 1_000,
+    });
+    markMarketConnectionInterrupted();
+    useMarkets.setState({ prices: {} });
+    vi.advanceTimersByTime(60_000);
+    expect(useMarkets.getState().status).toBe("error");
+  });
+
   it("stops notifying once an empty-feed interruption has been reported", () => {
     vi.useFakeTimers();
     useMarkets.setState({ status: "connecting", prices: {}, lastEventAt: null });
@@ -1069,6 +1130,21 @@ describe("live market store", () => {
     expect(state.lastEventAt).toBe(5_000);
     // The snapshot keeps its original receipt time: conversion stays blocked.
     expect(marketSellRateTry("USD", 5_000 + 60_001)).toBeNull();
+  });
+
+  it("hydrates only a feed still waiting for its first quote, and drops an unreadable time", async () => {
+    const snapshot = (lastEventAt: unknown) => JSON.stringify({
+      lastEventAt,
+      prices: { USDTRY: { code: "USDTRY", buyTry: 40, sellTry: 40.5, direction: "", at: 7, receivedAt: 5_000 } },
+    });
+    kvStore.set("helix.markets.snapshot", snapshot("later"));
+    useMarkets.setState({ status: "idle", prices: {}, lastEventAt: null });
+    await hydrateSnapshot();
+    expect(useMarkets.getState().prices, "a feed that was torn down stays empty").toEqual({});
+    useMarkets.setState({ status: "error" });
+    await hydrateSnapshot();
+    expect(useMarkets.getState().prices.USDTRY).toMatchObject({ sellTry: 40.5, at: "", fromSnapshot: true });
+    expect(useMarkets.getState().lastEventAt).toBeNull();
   });
 
   it("shows no arrow on the first live price after a restart", async () => {

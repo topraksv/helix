@@ -145,11 +145,11 @@ describe("release contract", () => {
    * call. Scoped to release builds: the SQLite inspector keeps working in dev.
    */
   it("keeps the SQLite devtools client out of release bundles only", () => {
-    const stub = read("src/db/devtools-absent.js");
+    const stub = read("src/kit/db/devtools-absent.js");
     const client = read("node_modules/expo-sqlite/build/SQLiteDevToolsClient.js");
 
     expect(metro).toContain('moduleName === "expo/devtools" && !context.dev');
-    expect(metro).toContain("src/db/devtools-absent.js");
+    expect(metro).toContain("src/kit/db/devtools-absent.js");
     expect(stryker).toContain("devtools-absent\\.js");
     // The premise: the package calls it only behind the dev guard.
     expect(client).toMatch(/if \(!__DEV__ \|\| client != null\) \{\s*return;\s*\}[\s\S]*require\('expo\/devtools'\)/);
@@ -192,7 +192,7 @@ describe("release contract", () => {
     expect(html).toContain("trustedSupabaseOrigin(process.env.EXPO_PUBLIC_SUPABASE_URL)");
     expect(html).not.toContain("https://*.supabase.co");
     expect(html).toContain('"frame-src \'none\'"');
-    expect(serviceWorker).toContain('const CACHE = "helix-v3"');
+    expect(serviceWorker).toContain("const CACHE = `${APP}-v2`");
     expect(serviceWorker).toContain('res.ok && contentType.startsWith("text/html")');
     expect(serviceWorker.indexOf('contentType.startsWith("text/html")'))
       .toBeLessThan(serviceWorker.indexOf("cache.put(SHELL, res.clone())"));
@@ -200,7 +200,7 @@ describe("release contract", () => {
 
   // A file whose name never changes, served cache-first, is the first copy forever.
   it("serves from the offline cache first only what a build names by its content", () => {
-    const context: Record<string, unknown> = { self: { addEventListener: () => {} } };
+    const context: Record<string, unknown> = { URL, self: { addEventListener: () => {}, registration: { scope: "https://topraksv.github.io/helix/" } } };
     runInNewContext(read("public/sw.js"), context);
     const hashed = context.hashed as (path: string) => boolean;
     expect(hashed("/helix/_expo/static/js/web/entry-0f1e2d3c4b5a69788796a5b4c3d2e1f0.js")).toBe(true);

@@ -194,12 +194,12 @@ function readCellReference(formula: string, start: number): { letters: string; e
   let at = start;
   if (formula[at] === "$") at += 1;
   const lettersFrom = at;
-  while (at < formula.length && at - lettersFrom < 3 && /[A-Z]/.test(formula[at] ?? "")) at += 1;
+  while (at < formula.length && at - lettersFrom < 3 && /[A-Z]/.test(formula[at]!)) at += 1;
   if (at === lettersFrom) return null;
   const letters = formula.slice(lettersFrom, at);
   if (formula[at] === "$") at += 1;
   const digitsFrom = at;
-  while (at < formula.length && /\d/.test(formula[at] ?? "")) at += 1;
+  while (at < formula.length && /\d/.test(formula[at]!)) at += 1;
   if (at === digitsFrom) return null;
   return { letters, end: at };
 }
@@ -634,7 +634,7 @@ function skipWhitespaceBack(line: string, from: number): number {
 function readOneToThreeDigitsBack(line: string, from: number): { start: number; value: number } | null {
   let start = from;
   while (start > 0 && start > from - 3 && /\d/.test(line[start - 1]!)) start -= 1;
-  if (start === from || (start > 0 && /\d/.test(line[start - 1] ?? ""))) return null;
+  if (start === from || (start > 0 && /\d/.test(line[start - 1]!))) return null;
   return { start, value: Number(line.slice(start, from)) };
 }
 

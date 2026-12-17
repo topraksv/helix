@@ -10,11 +10,13 @@ export default defineConfig({
       // Instrumentation turns the 100k-row release-budget suite into a
       // benchmark that exhausts the test timeout. It stays in the normal gate.
       "tests/domain/performance.test.ts",
-      // Asserts the exact source text of `parts/reminder-parts.ts` and
-      // `auth/session.ts`; Stryker's instrumented copy never matches, so the
-      // dry run dies. Only this wiring half is excluded, not the behavioural
-      // tests for `domain/privacy.ts`. It stays in the normal gate.
+      // Both assert the exact source text of `src/`: the kit's reads every
+      // key-value write, Helix's `parts/reminder-parts.ts` and
+      // `auth/session.ts`. Stryker's instrumented copy never matches, so the
+      // dry run dies. Only these wiring halves are excluded, not the behavioural
+      // tests for `domain/privacy.ts`. They stay in the normal gate.
       "tests/repo/privacy-wiring.test.ts",
+      "tests/repo/account-wiring.test.ts",
     ],
     environment: "node",
     // Instrumentation, not the tests, makes Vitest's 5-second default too

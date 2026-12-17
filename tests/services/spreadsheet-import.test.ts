@@ -22,7 +22,7 @@ import {
 import * as XLSX from "xlsx";
 import { SUBSCRIPTION_HEADERS, WORKBOOK_COLUMNS, WORKBOOK_SHEETS, type SubscriptionRow } from "../../src/domain/workbook-format";
 import { tr } from "../../src/i18n/tr";
-import { required } from "../helpers";
+import { required } from "../ledger";
 
 // --- helpers ---------------------------------------------------------------
 const c = (v: unknown, opts?: { f?: string; note?: string }): RawCell => ({
@@ -161,6 +161,7 @@ describe("parseFormulaLiterals", () => {
     expect(parseFormulaLiterals("6082.59+15840.6-C5")).toBeNull(); // cell ref
     expect(parseFormulaLiterals("SUM(A1:A3)")).toBeNull();
     expect(parseFormulaLiterals("1500")).toBeNull(); // single term, nothing to split
+    expect(parseFormulaLiterals("=1000000000000+1"), "a term past the supported amount").toBeNull();
   });
 });
 
@@ -245,6 +246,27 @@ describe("parseSheet — roles taken from the balance formula", () => {
    * would throw the whole breakdown away. Below half the named columns the
    * headings keep their say.
    */
+  it("counts only the named columns a formula reaches, not blank, off-sheet or column A references", () => {
+    const rows: RawCell[][] = [
+      row("", "Kira", "", "Maaş", "Ek", "Kalan"),
+      row("2026 Ocak", 850, 1, 40_000, 5_000, c(44_150, { f: "B2-A2-C2-Z2" })),
+    ];
+    const byLabel = new Map(asSheet(parseSheet(rows, "2026")).columns.map((column) => [column.label, column]));
+    expect([...byLabel.keys()]).toEqual(["Kira", "Maaş", "Ek", "Kalan"]);
+    expect(required(byLabel.get("Maaş")).balanceLike, "one of four named columns is below half: headings keep their say").toBe(false);
+
+    const half: RawCell[][] = [rows[0]!, row("2026 Ocak", 850, 1, 40_000, 5_000, c(44_150, { f: "D2-B2" }))];
+    const named = new Map(asSheet(parseSheet(half, "2026")).columns.map((column) => [column.label, column]));
+    expect(required(named.get("Ek")).balanceLike, "two of four named columns is half: the blank heading does not count").toBe(true);
+  });
+
+  it("ignores a header cell with no value, and a comment entry with no text", () => {
+    const rows: RawCell[][] = [row("", "Kira", null), [{ v: "2026 Ocak" }, { v: 100, c: [{}, { t: "not" }] }]];
+    const parsed = asSheet(parseSheet(rows, "2026"));
+    expect(parsed.columns.map((column) => column.label)).toEqual(["Kira"]);
+    expect(sheetCell(parsed, 0, 0).comment).toBe("not");
+  });
+
   it("leaves the headings alone when the formula speaks for too little", () => {
     const s = asSheet(parseSheet(grid("C2-B2"), "2026"));
     const byLabel = new Map(s.columns.map((column) => [column.label, column]));
@@ -284,6 +306,8 @@ describe("formulaColumnSigns", () => {
 
   it("finds nothing in a formula that references no cell", () => {
     expect(signs("=500+300+700")).toEqual({});
+    expect(signs('="B2 C2'), "an unterminated quote swallows the rest").toEqual({});
+    expect(signs("=B2)+C2"), "a stray closing bracket leaves the sign positive").toEqual({ 1: 1, 2: 1 });
   });
 
   it("reads absolute and two-letter references, and skips another sheet's", () => {
@@ -432,6 +456,14 @@ describe("planImportCell", () => {
     expect(plan!.items.every((i) => i.note === null && !i.isAggregate)).toBe(true);
   });
 
+  it("keeps the cell total when the formula parts add up past the supported amount", () => {
+    const big = 99_999_999_999_999;
+    for (const [value, parts] of [[2 * big, [big, big]], [1, [big, big, 1]]] as const) {
+      const plan = planImportCell(cd({ valueMinor: value, formulaParts: [...parts] }));
+      expect(plan!.items, `parts ${parts.join("+")}`).toEqual([{ amountMinor: value, note: null, isAggregate: true }]);
+    }
+  });
+
   it("keeps the cell total when formula parts do not reconcile", () => {
     const plan = planImportCell(
       cd({
@@ -515,6 +547,16 @@ describe("parseWorkbook — what a file may not make the reader do", () => {
     expect(() => parseWorkbook(book({ A: { "!ref": "A1:KN2000" }, B: { "!ref": "A1:KN2000" } }), XLSX), "cells across sheets").toThrow(tooComplex);
   });
 
+  it("reads a comment with no text and a formula with no cached value as empty", () => {
+    const grid: XLSX.WorkSheet = {
+      "!ref": "A1:B3", B1: { t: "s", v: "Kira" }, A2: { t: "s", v: "Ocak 2026" }, B2: { t: "n", v: 100, c: [{}] } as XLSX.CellObject,
+      A3: { t: "s", v: "Şubat 2026" }, B3: { t: "n", f: "B2+1" },
+    };
+    const [sheet] = parseWorkbook(book({ S: grid }), XLSX).sheets;
+    expect([sheetCell(required(sheet), 0, 0).valueMinor, sheetCell(required(sheet), 0, 0).comment]).toEqual([10000, null]);
+    expect(sheetCell(required(sheet), 1, 0).valueMinor).toBeNull();
+  });
+
   it("refuses a cell whose text, formula or comment is too long to read safely", () => {
     const long = "x".repeat(20_001);
     for (const cell of [{ v: long, t: "s" }, { v: 1, t: "n", f: long }, { v: 1, t: "n", c: [{ t: long }] }]) {
@@ -541,6 +583,11 @@ describe("parseWorkbook — what a file may not make the reader do", () => {
     const subscriptions = XLSX.utils.aoa_to_sheet([columns.map((column) => column.header), cells], { cellDates: true });
     const parsed = parseWorkbook(book({ [WORKBOOK_SHEETS.subscriptions]: subscriptions }), XLSX);
     expect(parsed.records.subscriptions.map((record) => [record.name, record.nextDueDate])).toEqual([["Netflix", "2026-04-12"]]);
+    const categoryAt = columns.findIndex((column) => column.header === SUBSCRIPTION_HEADERS.category);
+    const sparseCells = cells.map((cell, index) => (index === categoryAt ? undefined : cell));
+    const sparse = XLSX.utils.aoa_to_sheet([columns.map((column) => column.header), sparseCells], { cellDates: true });
+    const withoutCategory = parseWorkbook(book({ [WORKBOOK_SHEETS.subscriptions]: sparse }), XLSX);
+    expect(withoutCategory.records.subscriptions.map((record) => [record.name, record.category])).toEqual([["Netflix", ""]]);
     const stranger = parseWorkbook(book({ [WORKBOOK_SHEETS.subscriptions]: XLSX.utils.aoa_to_sheet([["Ad"], ["x"]]) }), XLSX);
     expect(stranger.records.subscriptions).toEqual([]);
     expect(stranger.unparsed.map((sheet) => sheet.sheetName)).toEqual([WORKBOOK_SHEETS.subscriptions]);
@@ -648,6 +695,17 @@ describe("parseInstallmentComment", () => {
   it("strips the ℹ️ marker from an informational card banner", () => {
     const comment = ["══════ Aile Kartı ℹ️ ══════", "Spor Mont          2.000,00   (5/9)"].join("\n");
     expect(required(parseInstallmentComment(comment)[0]).card).toBe("Aile Kartı");
+  });
+
+  it("reads a note with a trailing dot, and drops lines whose marker is malformed", () => {
+    expect(parseInstallmentComment("Mont 100,00 1/3.")).toEqual([{ card: "", name: "Mont", monthlyMinor: 10000, paidNo: 1, total: 3 }]);
+    for (const line of ["Mont 100,00 1/3)", "Mont 100,00 (1/3", "Mont/3", "Mont 100,00 5/3", "1/3"]) {
+      expect(parseInstallmentComment(line), line).toEqual([]);
+    }
+  });
+
+  it("keeps the card when a banner holds no label", () => {
+    expect(parseInstallmentComment(["══ Kart A ══", "══  ══", "Mont 100,00 1/3"].join("\n"))[0]?.card).toBe("Kart A");
   });
 
   it("rejects a long malformed banner without regex backtracking", () => {

@@ -104,7 +104,7 @@ export async function categoryReferenceUsage(userId: string, categoryId: string)
       `SELECT COUNT(*) AS n FROM ${table} WHERE user_id = ? AND category_id = ? AND deleted_at IS NULL`,
       [userId, categoryId],
     );
-    const count = Number(row?.n ?? 0);
+    const count = row!.n;
     usage[field[table]] += count;
     usage.total += count;
   }));
@@ -199,6 +199,9 @@ export async function deleteCategoryWithBudgets(
           writes.push({ table: "cell_notes", row: { ...original, deletedAt } });
           writes.push({ table: "cell_notes", row: movedNote });
           snapshot.created.push({ table: "cell_notes", row: movedNote });
+          // A second note of this month (a legacy random id beside a canonical one) merges into this one.
+          targetNoteByMonth.set(String(original.month), movedNote);
+          referenceIds.add(`cell_notes:${targetId}`);
           continue;
         }
         const mergedBody = `${String(targetNote.body)}\n\n${String(original.body)}`;
@@ -208,7 +211,10 @@ export async function deleteCategoryWithBudgets(
           snapshot.reassigned.push({ table: "cell_notes", row: targetNote });
           referenceIds.add(targetKey);
         }
-        writes.push({ table: "cell_notes", row: { ...targetNote, body: mergedBody } });
+        const merged = { ...targetNote, body: mergedBody };
+        // The next note of the month adds to this body, not to the one read before the merge.
+        targetNoteByMonth.set(String(original.month), merged);
+        writes.push({ table: "cell_notes", row: merged });
         writes.push({ table: "cell_notes", row: { ...original, deletedAt } });
       }
     } else {

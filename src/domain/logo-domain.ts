@@ -16,7 +16,7 @@ const TURKISH_FOLD: Record<string, string> = {
 export function foldForMatch(value: string): string {
   return value
     .trim()
-    .replace(/[ıİşŞğĞüÜöÖçÇ]/g, (character) => TURKISH_FOLD[character] ?? character)
+    .replace(/[ıİşŞğĞüÜöÖçÇ]/g, (character) => TURKISH_FOLD[character]!)
     .toLowerCase();
 }
 

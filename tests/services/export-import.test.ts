@@ -140,6 +140,21 @@ describe("backup import result counts", () => {
     expect(dependencies.writeRowBatchesAtomically).not.toHaveBeenCalled();
   });
 
+  it("a cancel that lands as the catch-up pull begins is not waited out, with a reason or without one", async () => {
+    // A runtime whose AbortSignal has no `reason` (older React Native) still cancels with an error of our own.
+    for (const reason of [new Error("cancelled"), undefined]) {
+      const controller = new AbortController();
+      dependencies.syncNow.mockImplementationOnce(() => {
+        controller.abort(reason);
+        if (reason === undefined) Object.defineProperty(controller.signal, "reason", { value: undefined });
+        return new Promise<boolean>(() => {});
+      });
+      await expect(importBundle(targetUserId, { version: 1, exportedAt: timestamp, tables: {} }, { signal: controller.signal }))
+        .rejects.toThrow(reason?.message ?? "Operation cancelled");
+    }
+    expect(dependencies.writeRowBatchesAtomically).not.toHaveBeenCalled();
+  });
+
   it("honours cancellation before restore planning or writes", async () => {
     const controller = new AbortController();
     const reason = new Error("cancelled");
@@ -389,6 +404,12 @@ describe("building what leaves the device", () => {
     controller.abort(new Error("cancelled"));
     await expect(buildExportText(userId, controller.signal)).rejects.toThrow("cancelled");
     await expect(buildWorkbookBytes(userId, controller.signal)).rejects.toThrow("cancelled");
+    expect(dependencies.getAllAsync).not.toHaveBeenCalled();
+
+    const reasonless = new AbortController();
+    reasonless.abort();
+    Object.defineProperty(reasonless.signal, "reason", { value: undefined });
+    await expect(buildExportText(userId, reasonless.signal)).rejects.toThrow("Operation cancelled");
     expect(dependencies.getAllAsync).not.toHaveBeenCalled();
   });
 

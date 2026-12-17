@@ -214,6 +214,12 @@ describe("committing accepted statement rows", () => {
     expect(liveRows()).toEqual([]);
   });
 
+  it("refuses a period that is not a month", async () => {
+    await expect(commitStatementRows(USER, { personId: "person-self", period: "2026-7" as never, paymentSourceId: null, rows: [row()] }))
+      .rejects.toThrow("Invalid statement period");
+    expect(liveRows()).toEqual([]);
+  });
+
   it("does nothing, successfully, when nothing was accepted", async () => {
     await expect(commitStatementRows(USER, { personId: "person-self", period: PERIOD, paymentSourceId: null, rows: [] }))
       .resolves.toEqual({ writtenIds: [], skipped: 0, plansWritten: 0 });
@@ -260,6 +266,13 @@ describe("a statement reaches exactly one month", () => {
     expect(statements).toHaveLength(1);
     expect(statements[0]).toMatchObject({ period_month: "2026-07", payment_source_id: "card" });
     expect(liveRows()[0]?.card_statement_id).toBe(statements[0]?.id);
+  });
+
+  it("settles on the period's last day, with no statement behind it, for a card with no cycle", async () => {
+    harness.db!.prepare(`UPDATE payment_sources SET statement_day = NULL, due_day = NULL WHERE id = 'card'`).run();
+    await commitStatementRows(USER, { personId: "person-self", period: "2026-07", paymentSourceId: "card", rows: [row()] });
+    expect(liveRows().map((written) => [written.effective_date, written.card_statement_id])).toEqual([["2026-07-31", null]]);
+    expect(harness.db!.prepare(`SELECT COUNT(*) AS n FROM credit_card_statements`).get()).toEqual({ n: 0 });
   });
 
   it("refuses a card that is not a live card of this account", async () => {

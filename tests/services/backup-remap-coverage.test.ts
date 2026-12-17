@@ -26,7 +26,8 @@ async function coverageBundle(): Promise<ExportBundle> {
         { id: await deterministicId(naturalKeys.selfPerson(SOURCE_USER)) },
         { id: await deterministicId(naturalKeys.onboardingPerson(SOURCE_USER, 1)) },
       ],
-      categories: [{ id: categoryId, name: "Market" }],
+      // A column the row lacks reads as empty, the way the id was derived from it.
+      categories: [{ id: categoryId, name: "Market" }, { id: await deterministicId(naturalKeys.seedCategory(SOURCE_USER, "")) }],
       payment_sources: [
         { id: importedSourceId, name: "Visa" },
         { id: onboardingSourceId, name: "Cash" },
@@ -40,7 +41,7 @@ async function coverageBundle(): Promise<ExportBundle> {
         monthly_amount_minor: 1000,
         installment_count: 3,
         start_month: "2026-08",
-      }],
+      }, { id: await deterministicId(naturalKeys.importInstallmentPlan(SOURCE_USER, "", NaN, NaN, "")) }],
       computed_columns: [{ id: await deterministicId(naturalKeys.ccColumn(SOURCE_USER)) }],
       balance_adjustments: [
         { id: await deterministicId(naturalKeys.balanceAdjustment(SOURCE_USER, "2026-08-10")), date: "2026-08-10" },
@@ -89,7 +90,7 @@ async function coverageBundle(): Promise<ExportBundle> {
         item_key: categoryId,
         month: "2026-08",
         token: "warning",
-      }],
+      }, { id: await deterministicId(naturalKeys.matrixColor(SOURCE_USER, "", "", "")) }],
     },
   };
 }
@@ -119,6 +120,23 @@ describe("cross-account backup remap coverage", () => {
     expect(idMap.get(await deterministicId(`planpayoff:${planId}`))).toBe(await deterministicId(`planpayoff:${idMap.get(planId)}`));
   });
 
+  it("leaves a row that proves no natural key on the id it has", async () => {
+    const { declaredMonthOf } = await import("../../src/domain/balance-declaration");
+    const bundle: ExportBundle = {
+      version: 1,
+      exportedAt: "2026-08-10T12:00:00.000Z",
+      tables: {
+        persons: [{ id: await deterministicId("stranger") }],
+        // A date that is no date names no month, even when the hash of the garbage it yields would match the id.
+        balance_adjustments: [{
+          id: await deterministicId(naturalKeys.monthOpeningDeclaration(SOURCE_USER, declaredMonthOf("soon" as never))),
+          date: "soon",
+        }],
+      },
+    };
+    expect((await buildIdRemap(bundle, SOURCE_USER, TARGET_USER)).size).toBe(0);
+  });
+
   // A value of the wrong shape is the validator's to refuse, so the remap passes it through as it came.
   it("remaps every id a setting or definition embeds, and leaves one it cannot read as it was", () => {
     const [from, to] = [SUBSCRIPTION_ID, "00000000-0000-7000-8000-000000000002"];
@@ -126,20 +144,22 @@ describe("cross-account backup remap coverage", () => {
     const settings: [key: string, value: string, remapped: string][] = [
       ["column_years", "[1]", "[1]"],
       ["column_years", "{bad", "{bad"],
-      ["year_layouts", json({ 2026: null, 2027: { order: [from, 7], hidden: "x" } }), json({ 2026: null, 2027: { order: [to, 7], hidden: "x" } })],
+      ["year_layouts", json({ 2026: null, 2027: { order: [from, "kept", 7], hidden: "x" }, 2028: { width: 1 } }), json({ 2026: null, 2027: { order: [to, "kept", 7], hidden: "x" }, 2028: { width: 1 } })],
       ["wallet_balances", json({ [from]: 5, other: 1 }), json({ [to]: 5, other: 1 })],
       ["computed_columns_hidden", "{}", "{}"],
       ["computed_columns_hidden", json([from]), json([to])],
       ["import_batch:2026", "[]", "[]"],
-      ["import_batch:2026", json({ transactions: [from], cellNotes: "x" }), json({ transactions: [to], cellNotes: "x" })],
+      ["import_batch:2026", json({ transactions: [from], cellNotes: "x", adjustments: [from] }), json({ transactions: [to], cellNotes: "x", adjustments: [to] })],
       ["theme", json([from]), json([from])],
     ];
     const definitions: [string, string][] = [["null", "null"], ["{bad", "{bad"], [json({ categoryIds: [from] }), json({ categoryIds: [to] })]];
+    // A setting with no key is no setting this module knows, whatever its value holds.
+    const keyless = json({ 2026: [from] });
     const out = applyIdRemap({ version: 1, exportedAt: "2026-08-10T12:00:00.000Z", tables: {
-      settings: settings.map(([key, value]) => ({ key, value })),
+      settings: [...settings.map(([key, value]) => ({ key, value })), { value: keyless }],
       computed_columns: definitions.map(([definition]) => ({ definition })),
     } } as ExportBundle, new Map([[from, to]]));
-    expect(out.tables.settings!.map((row) => row.value)).toEqual(settings.map(([, , remapped]) => remapped));
+    expect(out.tables.settings!.map((row) => row.value)).toEqual([...settings.map(([, , remapped]) => remapped), keyless]);
     expect(out.tables.computed_columns!.map((row) => row.definition)).toEqual(definitions.map(([, remapped]) => remapped));
   });
 });

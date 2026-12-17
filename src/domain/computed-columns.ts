@@ -37,15 +37,15 @@ interface DefinitionIssue {
  */
 class ComputedColumnError extends Error {
   readonly issues: DefinitionIssue[];
-  constructor(issues: DefinitionIssue[]) {
-    super(issues[0]?.message ?? "Invalid computed column definition");
+  constructor(issue: DefinitionIssue) {
+    super(issue.message);
     this.name = "ComputedColumnError";
-    this.issues = issues;
+    this.issues = [issue];
   }
 }
 
 const fail = (code: string, message: string, path: string[] = []): never => {
-  throw new ComputedColumnError([{ code, message, path }]);
+  throw new ComputedColumnError({ code, message, path });
 };
 
 /** A plain object. An array is `typeof "object"` and is not one. */

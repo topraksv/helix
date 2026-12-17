@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { previewTryMinor, resolveTransactionSave, type TransactionDraft } from "../../src/domain/transaction-draft";
 import { MAX_ABS_AMOUNT_MINOR } from "../../src/domain/money";
-import { required } from "../helpers";
+import { required } from "../ledger";
 
 const complete: TransactionDraft = {
   dataReady: true,

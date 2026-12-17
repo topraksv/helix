@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { MARKET_DATA_HOST, MARKET_PAIRS, MARKET_RANGES } from "../../src/domain/market";
+import { files, graph, layerOf, show } from "../module-graph";
 import { sourceFiles } from "../source-corpus";
-import { dirname, join, relative, resolve } from "node:path";
+import { join } from "node:path";
 
 /**
  * The module graph, asserted rather than described.
@@ -15,55 +16,6 @@ import { dirname, join, relative, resolve } from "node:path";
  */
 
 const ROOT = process.cwd();
-const SRC = join(ROOT, "src");
-
-/**
- * Static, side-effect and dynamic specifiers alike. A lazy `import()` is still
- * a dependency, and so is a bare `import "./x"` — which is exactly the shape
- * that would slip past a `from`-only reader.
- */
-function importSpecifiers(source: string, typesToo = true): string[] {
-  return [
-    ...[...source.matchAll(typesToo ? /(?:^|\n)\s*(?:import|export)[\s\S]*?from\s*["']([^"']+)["']/g : /(?:^|\n)\s*(?:import|export)(?!\s+type\b)[\s\S]*?from\s*["']([^"']+)["']/g)],
-    ...[...source.matchAll(/(?:^|\n)\s*import\s*["']([^"']+)["']/g)],
-    ...[...source.matchAll(/\bimport\(\s*["']([^"']+)["']\s*\)/g)],
-  ].map((match) => match[1] ?? "");
-}
-
-function resolveLocal(fromFile: string, specifier: string): string | null {
-  if (!specifier.startsWith(".")) return null;
-  const base = resolve(dirname(fromFile), specifier);
-  for (const candidate of [`${base}.ts`, `${base}.tsx`, join(base, "index.ts"), join(base, "index.tsx"), base]) {
-    try {
-      if (statSync(candidate).isFile()) return candidate;
-    } catch {
-      // Not this extension; keep looking.
-    }
-  }
-  return null;
-}
-
-// One floor for the whole graph: `src` is ~200 modules, so anything near
-// zero means the walk, not the codebase, changed.
-const files = sourceFiles("src", { atLeast: 150 }).map((path) => join(ROOT, path));
-const graphOf = (typesToo: boolean) =>
-  new Map<string, string[]>(
-    files.map((file) => [
-      file,
-      importSpecifiers(readFileSync(file, "utf8"), typesToo)
-        .flatMap((specifier) => {
-          const target = resolveLocal(file, specifier);
-          return target ? [target] : [];
-        }),
-    ]),
-  );
-/** Every import, types included: a layer is crossed by a type as by a value. */
-const graph = graphOf(true);
-/** What runs: a cycle only of types decides no load order (the kit's `tests/module-graph.ts` rule). */
-const runtime = graphOf(false);
-// A kit file belongs to the layer it mirrors: `src/kit/domain` is domain.
-const layerOf = (file: string): string => relative(SRC, file).replace(/^kit\//, "").split("/")[0] ?? "";
-const show = (file: string): string => relative(ROOT, file);
 
 /**
  * The guard the other contract tests now stand on. If it can be satisfied by
@@ -84,47 +36,8 @@ describe("source corpus", () => {
 });
 
 describe("module graph", () => {
-  it("has no import cycles", () => {
-    const state = new Map<string, 1 | 2>();
-    const stack: string[] = [];
-    const cycles: string[] = [];
-    const visit = (node: string): void => {
-      state.set(node, 1);
-      stack.push(node);
-      for (const next of runtime.get(node) ?? []) {
-        if (!runtime.has(next)) continue;
-        if (state.get(next) === 1) {
-          cycles.push([...stack.slice(stack.indexOf(next)), next].map(show).join(" → "));
-        } else if (!state.has(next)) visit(next);
-      }
-      stack.pop();
-      state.set(node, 2);
-    };
-    for (const file of files) if (!state.has(file)) visit(file);
-    expect(cycles).toEqual([]);
-  });
-
-  it("keeps the domain layer pure", () => {
-    // The financial core is the one part of this codebase that must stay
-    // testable without a database, a renderer or a network — every rule in it
-    // is verified by a plain function call.
-    const offenders = files
-      .filter((file) => layerOf(file) === "domain")
-      .flatMap((file) => (graph.get(file) ?? [])
-        .filter((target) => !["domain", "i18n"].includes(layerOf(target)))
-        .map((target) => `${show(file)} → ${show(target)}`));
-    expect(offenders).toEqual([]);
-  });
-
-  it("keeps routes as leaves nothing else imports", () => {
-    // Expo Router owns `src/app`. A shared thing living in a route file is a
-    // shared thing that cannot move without breaking a URL.
-    const offenders = files
-      .filter((file) => layerOf(file) !== "app")
-      .flatMap((file) => (graph.get(file) ?? [])
-        .filter((target) => layerOf(target) === "app")
-        .map((target) => `${show(file)} → ${show(target)}`));
-    expect(offenders).toEqual([]);
+  it("walks the whole of src: Helix holds ~200 modules, where the shared walk refuses only near zero", () => {
+    expect(files.length).toBeGreaterThanOrEqual(150);
   });
 
   it("routes persistence through the data layer instead of the database", () => {

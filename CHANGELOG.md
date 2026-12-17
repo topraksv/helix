@@ -14,6 +14,8 @@ Notlar kısa tutulur: ne değişti, tek cümle. Sebebi ve ölçümü commit'te.
 - Hesap silinirken buluttaki belgeler silinemezse artık "yine de sil" seçeneği yok; hesap silinmiyor ve işlem yeniden denenebiliyor.
 - Sunucu oturumu kabul etmezse uygulama çevrimdışı açılmak yerine giriş ekranını açıyor.
 - Hatırlatıcılar arka planda yenilenirken kapatılırsa artık hemen iptal ediliyor; yenileme bitince yeniden kurulmuyor.
+- Bir kategori silinip notları başka kategoriye taşınırken aynı aya ait iki not varsa biri kayboluyordu; artık ikisi de korunuyor.
+- Tablodan aktarılan bir taksit gelir sütunundaysa eşitlenemiyordu; artık aynı adlı gider kategorisine yazılıyor ve eşitleniyor.
 
 ## 2.0.7
 

@@ -154,6 +154,7 @@ describe("outbound row conversion", () => {
     const buyId = "0198b3f5-0e39-7b76-8f95-f7679d6b7202";
     const saleId = "0198b3f5-0e39-7b76-8f95-f7679d6b7201";
     const earlierId = "0198b3f5-0e39-7b76-8f95-f7679d6b7209";
+    const laterBuyId = "0198b3f5-0e39-7b76-8f95-f7679d6b7210";
     const row = (id: string, kind: string, date: string) => ({
       ...common,
       id,
@@ -170,12 +171,13 @@ describe("outbound row conversion", () => {
     });
     const rows = [
       row(saleId, "sell", "2026-07-03"),
+      row(laterBuyId, "buy", "2026-07-03"),
       row(buyId, "buy", "2026-07-03"),
       row(existingId, "existing", "2026-07-03"),
       row(earlierId, "buy", "2026-07-01"),
     ].sort((a, b) => RULES.order!("investment_operations", a, b));
 
-    expect(rows.map((candidate) => candidate.id)).toEqual([earlierId, existingId, buyId, saleId]);
+    expect(rows.map((candidate) => candidate.id), "two buys of one day by id").toEqual([earlierId, existingId, buyId, laterBuyId, saleId]);
   });
 });
 

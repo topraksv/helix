@@ -30,7 +30,7 @@ import { buildDashboardModel } from "../../src/domain/dashboard";
 import { firstDayOf, lastDayOf, monthKeyOf } from "../../src/domain/calendar";
 import { plannedExpectations } from "../../src/domain/expected";
 import type { ExpectedPaymentLike, TxLike } from "../../src/domain/types";
-import { required, tl, tx, directBalance } from "../helpers";
+import { required, tl, tx, directBalance } from "../ledger";
 
 const TODAY = "2026-07-25";
 const CONFIGURED_START = "2026-03";

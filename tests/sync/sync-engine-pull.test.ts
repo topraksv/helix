@@ -186,6 +186,20 @@ describe("which tables a probe answer may skip", () => {
     expect(pulled).not.toContain("transactions");
   });
 
+  it("pulls every table when the probe answers nothing, and ignores entries that name no table", async () => {
+    setCursor("transactions", TS, ID);
+    heads = null as unknown as typeof heads;
+    let { syncNow } = await engine();
+    await syncNow(USER, false);
+    expect(pulled, "no answer, no skipping").toContain("transactions");
+
+    pulled = [];
+    heads = [null, { table_name: 7, max_updated_at: null, max_id: null }, { table_name: "transactions", max_updated_at: TS, max_id: ID }] as unknown as typeof heads;
+    ({ syncNow } = await engine());
+    await syncNow(USER, false);
+    expect(pulled).not.toContain("transactions");
+  });
+
   it("skips a table the server reports as empty", async () => {
     setCursor("transactions", TS, ID);
     heads = [{ table_name: "transactions", max_updated_at: null, max_id: null }];

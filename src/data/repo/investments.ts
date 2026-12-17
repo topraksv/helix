@@ -367,8 +367,8 @@ async function applySaleResults(
       pending.row.realizedProfitLossMinor = result.realizedProfitLossMinor;
       continue;
     }
-    const row = existing.find((candidate) => candidate.id === id);
-    if (!row) continue;
+    // Not a pending write, so a live operation `existing` read in this transaction.
+    const row = existing.find((candidate) => candidate.id === id)!;
     const currentCost = Number(row.cost_basis_minor);
     const currentResult = Number(row.realized_profit_loss_minor);
     if (currentCost === result.costBasisMinor && currentResult === result.realizedProfitLossMinor) continue;
@@ -392,8 +392,7 @@ async function validateInvestmentMutation(
   restoring = false,
 ): Promise<void> {
   if (restoring) await assertRestorableRows(sqlite, userId, writes);
-  const projected = await projectInvestmentWrites(sqlite, userId, writes);
-  if (!projected) throw new InvestmentDomainError("unknown_product");
+  const projected = (await projectInvestmentWrites(sqlite, userId, writes))!;
   await applySaleResults(sqlite, userId, writes, projected.operationResults);
   await assertInvestmentWrites(sqlite, userId, writes);
 }

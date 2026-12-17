@@ -8,7 +8,7 @@ import {
   monthlySeries,
   normalizedMonthlyLoadMinor,
 } from "../../src/domain/analytics";
-import { tx } from "../helpers";
+import { tx } from "../ledger";
 
 const TODAY = "2026-07-05";
 

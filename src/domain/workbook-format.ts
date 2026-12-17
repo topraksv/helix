@@ -279,7 +279,7 @@ export function buildLedgerGrids(totals: readonly LedgerTotal[], instalments: re
         // months, so a label there would become an extra item column.
         ["", ...items.map(neutralizeFormula)],
         ...months.map((month) => [
-          `${tr.months[monthOf(month) - 1] ?? month} ${year}`,
+          `${tr.months[monthOf(month) - 1]!} ${year}`,
           ...items.map((item) => {
             const value = bucket.items.get(item)?.get(month);
             return value == null ? "" : writeMoney(value);

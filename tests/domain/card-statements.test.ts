@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDaysISO, MONTH_END_DAY } from "../../src/domain/calendar";
-import { tx } from "../helpers";
+import { tx } from "../ledger";
 import {
   CARD_CYCLE_GRACE,
   cardCycleGraceDays,
@@ -301,6 +301,15 @@ describe("settleCardStatements", () => {
     expect(settled.byStatement.get("sep")).toMatchObject({ remainingMinor: 8_000_00, state: "minimum", paidInFullOn: null });
     const partial = settleCardStatements(transactions, [pay("min", "2026-09-10", 4_000_00, "partial")], today);
     expect(partial.byStatement.get("sep")?.state).toBe("partial");
+  });
+
+  it("owes a part-paid statement on the latest due date among its charges", () => {
+    const settled = settleCardStatements(
+      [charge("a", 600_00), charge("b", 600_00, { effectiveDate: "2026-10-09" }), charge("c", 100_00, { effectiveDate: "2026-10-02" })],
+      [pay("p", "2026-09-10", 400_00, "partial")],
+      today,
+    );
+    expect(settled.flows.find((flow) => flow.kind === "owed")?.date).toBe("2026-10-09");
   });
 
   it("settles the owed part beside charges that are already in the balance", () => {

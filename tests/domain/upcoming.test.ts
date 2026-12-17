@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildUpcomingTimeline, standaloneUpcomingTransactions, upcomingCardStatements } from "../../src/domain/upcoming";
-import { tx } from "../helpers";
+import { tx } from "../ledger";
 
 const TODAY = "2026-07-15";
 

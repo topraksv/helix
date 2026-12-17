@@ -15,7 +15,7 @@ vi.mock("../../src/kit/db/client", async () => {
 vi.mock("../../src/db/ids", async () => ({
   newId: () => `computed-${String(++harness.nextId).padStart(2, "0")}`,
   deterministicId: async (key: string) => `det:${key}`,
-  naturalKeys: (await import("../helpers")).naturalKeysProxy(":"),
+  naturalKeys: (await import("../ledger")).naturalKeysProxy(":"),
 }));
 
 import {

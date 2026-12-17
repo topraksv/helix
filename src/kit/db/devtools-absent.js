@@ -9,6 +9,6 @@
 export async function getDevToolsPluginClientAsync() {
   throw new Error(
     "expo/devtools is not bundled in release builds: metro.config.js substitutes " +
-      "src/db/devtools-absent.js, and expo-sqlite calls it only under __DEV__.",
+      "src/kit/db/devtools-absent.js, and expo-sqlite calls it only under __DEV__.",
   );
 }

@@ -27,7 +27,8 @@ import { runMaintenance } from "../../src/data/repo/maintenance";
 import { confirmExpected, revertExpected, setExpectedAmount } from "../../src/data/repo/expected";
 import { todayISO } from "../../src/domain/calendar";
 import type { TxLike } from "../../src/domain/types";
-import { migrationStatements, directBalance } from "../helpers";
+import { migrationStatements } from "../helpers";
+import { directBalance } from "../ledger";
 
 const USER = "subscription-balance-user";
 const SEEDED_AT = "2020-01-01T09:00:00.000Z";

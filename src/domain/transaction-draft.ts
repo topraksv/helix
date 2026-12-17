@@ -67,8 +67,7 @@ export function resolveTransactionSave(draft: TransactionDraft): TransactionSave
   // refund of one, so the two cannot describe the same row.
   if (draft.installment && draft.isReversal) return null;
 
-  const tryMinor = previewTryMinor(amountMinor, draft.isReversal, rateTry);
-  if (tryMinor == null) return null;
+  const tryMinor = previewTryMinor(amountMinor, draft.isReversal, rateTry)!;
   // The ceiling applies to the TRY figure, because that is what the ledger
   // chains — a large foreign amount can cross it while its own figure does not.
   if (!isSupportedMinorAmount(tryMinor, false)) return null;
