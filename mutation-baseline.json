@@ -540,14 +540,14 @@
       "measuredDate": "2026-10-19"
     },
     "src/domain/notifications.ts": {
-      "score": 98.92,
-      "killed": 92,
+      "score": 98.9,
+      "killed": 90,
       "timeout": 0,
       "survived": 1,
       "noCoverage": 0,
-      "cost": 1650,
-      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
-      "measuredDate": "2026-10-19"
+      "cost": 582,
+      "measuredOn": "dbc4aabdf33563f428324da922dd844effa98a1e",
+      "measuredDate": "2026-12-17"
     },
     "src/domain/onboarding.ts": {
       "score": 88.89,
@@ -949,6 +949,36 @@
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
+    "src/kit/services/reminder-switch.ts": {
+      "score": 100,
+      "killed": 6,
+      "timeout": 0,
+      "survived": 0,
+      "noCoverage": 0,
+      "cost": 10,
+      "measuredOn": "dbc4aabdf33563f428324da922dd844effa98a1e",
+      "measuredDate": "2026-12-17"
+    },
+    "src/kit/services/reminders.native.ts": {
+      "score": 100,
+      "killed": 98,
+      "timeout": 0,
+      "survived": 0,
+      "noCoverage": 0,
+      "cost": 403,
+      "measuredOn": "dbc4aabdf33563f428324da922dd844effa98a1e",
+      "measuredDate": "2026-12-17"
+    },
+    "src/kit/services/reminders.ts": {
+      "score": 100,
+      "killed": 6,
+      "timeout": 0,
+      "survived": 0,
+      "noCoverage": 0,
+      "cost": 60,
+      "measuredOn": "dbc4aabdf33563f428324da922dd844effa98a1e",
+      "measuredDate": "2026-12-17"
+    },
     "src/kit/sync/engine.ts": {
       "score": 90.05,
       "killed": 343,
@@ -1039,15 +1069,25 @@
       "measuredOn": "09a97adaa274d550f25e606b9a9e8bac02c6e906",
       "measuredDate": "2026-12-15"
     },
+    "src/parts/reminder-parts.ts": {
+      "score": 98.53,
+      "killed": 67,
+      "timeout": 0,
+      "survived": 1,
+      "noCoverage": 0,
+      "cost": 95,
+      "measuredOn": "dbc4aabdf33563f428324da922dd844effa98a1e",
+      "measuredDate": "2026-12-17"
+    },
     "src/parts/session-parts.ts": {
       "score": 100,
-      "killed": 39,
+      "killed": 37,
       "timeout": 0,
       "survived": 0,
       "noCoverage": 0,
-      "cost": 550,
-      "measuredOn": "23cbb674058dfba585ec88201eaf65ec383b1ea3",
-      "measuredDate": "2026-12-16"
+      "cost": 100,
+      "measuredOn": "dbc4aabdf33563f428324da922dd844effa98a1e",
+      "measuredDate": "2026-12-17"
     },
     "src/parts/sync-parts.ts": {
       "score": 92.86,
@@ -1101,13 +1141,13 @@
     },
     "src/services/device-preferences.ts": {
       "score": 100,
-      "killed": 43,
-      "timeout": 0,
+      "killed": 31,
+      "timeout": 1,
       "survived": 0,
       "noCoverage": 0,
-      "cost": 9301,
-      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
-      "measuredDate": "2026-10-19"
+      "cost": 171,
+      "measuredOn": "dbc4aabdf33563f428324da922dd844effa98a1e",
+      "measuredDate": "2026-12-17"
     },
     "src/services/diagnostics.ts": {
       "score": 94.85,
@@ -1160,14 +1200,14 @@
       "measuredDate": "2026-10-19"
     },
     "src/services/notifications.ts": {
-      "score": 98.15,
-      "killed": 159,
+      "score": 100,
+      "killed": 19,
       "timeout": 0,
-      "survived": 3,
+      "survived": 0,
       "noCoverage": 0,
-      "cost": 849,
-      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
-      "measuredDate": "2026-10-19"
+      "cost": 161,
+      "measuredOn": "dbc4aabdf33563f428324da922dd844effa98a1e",
+      "measuredDate": "2026-12-17"
     },
     "src/services/session-keys.ts": {
       "score": 100,

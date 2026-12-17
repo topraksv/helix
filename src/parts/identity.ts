@@ -8,3 +8,6 @@ export const LOCAL_USER_ID = "00000000-0000-0000-0000-000000000001";
 
 /** The key of the app lock's on/off choice, as stored on phones today: changing it turns every lock off. */
 export const LOCK_KEY = "helix.biometric";
+
+/** The key of the reminders' on/off choice, as stored on phones today: changing it turns every phone's reminders off. */
+export const REMINDERS_KEY = "helix.notifications";

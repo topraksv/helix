@@ -50,7 +50,7 @@ import { DelayedLoadingIndicator } from "../ui/loading-indicator";
 import { isSupabaseConfigured } from "../kit/sync/supabase";
 import { scheduleSync } from "../sync/engine";
 import { devWarning } from "../services/logger";
-import { rescheduleAll } from "../services/notifications";
+import { replanReminders } from "../kit/services/reminders";
 
 const EMPTY_RANGE: ResetRange = { from: null, to: null };
 
@@ -180,7 +180,7 @@ function CloudDataResetScreen() {
       );
       // The OS keeps its own copy of every reminder and survives the rows that justified it, so they are replanned here. A try statement, not `.catch`: a throw before the promise exists would escape to the handler below.
       try {
-        await rescheduleAll(userId);
+        await replanReminders(userId);
       } catch (error) {
         devWarning("data-reset.reschedule", String(error));
       }

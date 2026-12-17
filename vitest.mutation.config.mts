@@ -10,7 +10,7 @@ export default defineConfig({
       // Instrumentation turns the 100k-row release-budget suite into a
       // benchmark that exhausts the test timeout. It stays in the normal gate.
       "tests/domain/performance.test.ts",
-      // Asserts the exact source text of `services/notifications.ts` and
+      // Asserts the exact source text of `parts/reminder-parts.ts` and
       // `auth/session.ts`; Stryker's instrumented copy never matches, so the
       // dry run dies. Only this wiring half is excluded, not the behavioural
       // tests for `domain/privacy.ts`. It stays in the normal gate.

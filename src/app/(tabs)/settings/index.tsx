@@ -45,7 +45,9 @@ import { pendingSyncChangeCount, setPendingTableVisibility, setReminderDays } fr
 import { buildExportText, buildWorkbookBytes, importBundle, saveFile } from "../../../services/export-import";
 import { MAX_BACKUP_BYTES, parseExportBundleText } from "../../../services/backup-validation";
 import { WORKBOOK_MIME } from "../../../services/workbook-export";
-import { disableNotifications, enableNotifications, rescheduleAll, updateNotificationDetails } from "../../../services/notifications";
+import { replanReminders } from "../../../kit/services/reminders";
+import { readRemindersOn } from "../../../kit/services/reminder-switch";
+import { disableNotifications, enableNotifications, updateNotificationDetails } from "../../../services/notifications";
 import { scheduleSync, syncNow, unsentAttachments } from "../../../sync/engine";
 import { useSyncStatus } from "../../../kit/sync/status";
 import { isSupabaseConfigured } from "../../../kit/sync/supabase";
@@ -332,7 +334,7 @@ export default function SettingsScreen() {
   const biometricLabel = useBiometricLabel();
   const [localPreferencesLoaded, setLocalPreferencesLoaded] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
-  const notifications = useDevicePreferences((state) => state.notifications);
+  const [notifications, setNotifications] = useState(false);
   const notificationDetails = useDevicePreferences((state) => state.notificationDetails);
   const devicePreferencesLoaded = useDevicePreferences((state) => state.loaded);
   const [notificationBusy, setNotificationBusy] = useState(false);
@@ -346,9 +348,10 @@ export default function SettingsScreen() {
   const reminderStr = reminderField.value;
 
   React.useEffect(() => {
-    void Promise.all([kv.get("helix.theme"), kv.get(LOCK_KEY)]).then(([theme, biometricValue]) => {
+    void Promise.all([kv.get("helix.theme"), kv.get(LOCK_KEY), readRemindersOn()]).then(([theme, biometricValue, remindersOn]) => {
       setThemePref(resolveThemePreference(theme));
       setBiometric(biometricValue === "true");
+      setNotifications(remindersOn);
     }).finally(() => setLocalPreferencesLoaded(true));
   }, []);
 
@@ -624,7 +627,7 @@ export default function SettingsScreen() {
                 .then(() => {
                   setReminderDraft(null);
                   scheduleSync(userId);
-                  return rescheduleAll(userId);
+                  return replanReminders(userId);
                 })
                 .catch(() => void appAlert(tr.errors.saveFailed, tr.errors.title));
             }}
@@ -655,15 +658,20 @@ export default function SettingsScreen() {
                 <Toggle
                   label={tr.settings.notifications}
                   value={notifications}
-                  disabled={notificationBusy || !devicePreferencesLoaded}
+                  disabled={notificationBusy || !localPreferencesLoaded}
                   onValueChange={(enabled) => {
                     if (notificationBusy) return;
                     setNotificationBusy(true);
                     void (enabled ? enableNotifications(userId) : disableNotifications())
                       .then((granted) => {
+                        setNotifications(enabled && granted === true);
                         if (enabled && granted === false) void appAlert(tr.settings.notificationsDenied, tr.errors.title);
                       })
-                      .catch(() => void appAlert(tr.errors.saveFailed, tr.errors.title))
+                      .catch(() => {
+                        // Put back to what the phone ended with: a failure can land after the switch was stored.
+                        void readRemindersOn().then(setNotifications, () => {});
+                        void appAlert(tr.errors.saveFailed, tr.errors.title);
+                      })
                       .finally(() => setNotificationBusy(false));
                   }}
                 />

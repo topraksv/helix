@@ -18,7 +18,7 @@ vi.mock("../../src/data/repo/settings", () => ({ setAccountFrozen: async () => {
 vi.mock("../../src/services/diagnostics", () => ({ resetDiagnosticUploads: async () => void mocks.calls.push("diagnostics") }));
 vi.mock("../../src/services/fx-fetch", () => ({ clearRateCache: () => void mocks.calls.push("rates") }));
 vi.mock("../../src/services/markets", () => ({ disconnectMarkets: () => void mocks.calls.push("markets") }));
-vi.mock("../../src/services/notifications", () => ({ clearAccountNotifications: async (details: boolean) => void mocks.calls.push(`notifications:${details}`) }));
+vi.mock("../../src/services/notifications", () => ({ clearAccountNotifications: async () => void mocks.calls.push("notifications") }));
 vi.mock("../../src/sync/engine", () => ({
   unsentAttachments: async (owner: string) => ({ count: mocks.unsent[owner] ?? 0, verified: true }),
   purgeRemoteAttachments: async () => {
@@ -56,7 +56,7 @@ describe("Helix's session parts", () => {
   it("closes the account's streams and notifications, and sends its documents before a sign-out counts them", async () => {
     for (const close of SESSION_PARTS.close) await close();
     for (const flush of SESSION_PARTS.flush) await flush("user-a");
-    expect(mocks.calls).toEqual(["markets", "rates", "notifications:true", "reconcile:user-a"]);
+    expect(mocks.calls).toEqual(["markets", "rates", "notifications", "reconcile:user-a"]);
   });
 
   it("empties the documents and the state that names the workspace's rows", async () => {

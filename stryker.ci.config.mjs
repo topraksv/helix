@@ -41,13 +41,13 @@ const SENTINEL_SCOPE = [
 // hooks and live state are React glue over the repository and stay out.
 // `parts/db-parts.ts` keeps a corrupt copy whose rows may exist nowhere else;
 // `data/write.ts` stamps whose each row is.
-const MUTATION_RELEVANT = /^src\/(?:(?:(?:kit\/)?(?:domain|db|sync|auth|services)|data\/repo)\/.*\.(?:[cm]?js|tsx?)|parts\/(?:db|session|sync)-parts\.ts|data\/write\.ts)$/;
+const MUTATION_RELEVANT = /^src\/(?:(?:(?:kit\/)?(?:domain|db|sync|auth|services)|data\/repo)\/.*\.(?:[cm]?js|tsx?)|parts\/(?:db|session|sync|reminder)-parts\.ts|data\/write\.ts)$/;
 
 // Files in that scope with no logic to mutate: generated migrations; the schema,
 // whose mutants are all static and test a mirror of what Postgres enforces;
 // generated Supabase types; server and web stand-ins that only throw; the kit's
 // photo sending and dead letters, which Helix loads and runs only through its retry (gital and fiala hold the rest).
-const MUTATION_EXCLUDED = /^src\/(?:db\/(?:migrations\/|devtools-absent\.js$)|kit\/sync\/(?:photos|dead-letters)\.ts$|kit\/db\/expo-sqlite\.server\.js$|services\/notifications-absent\.js$|sync\/database\.types\.ts$|kit\/sync\/realtime-absent\.js$)/;
+const MUTATION_EXCLUDED = /^src\/(?:db\/(?:migrations\/|devtools-absent\.js$)|kit\/sync\/(?:photos|dead-letters)\.ts$|kit\/db\/expo-sqlite\.server\.js$|sync\/database\.types\.ts$|kit\/sync\/realtime-absent\.js$)/;
 
 // Everything below is the same file in both repositories.
 

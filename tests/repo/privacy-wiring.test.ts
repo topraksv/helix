@@ -125,7 +125,7 @@ describe("account-scoped state and redaction wiring", () => {
    * in the body, which `privateNotificationContent` already neutralizes.
    */
   it("keeps the notification tap payload to identity, never financial detail", () => {
-    const notifications = read("src/services/notifications.ts");
+    const notifications = read("src/parts/reminder-parts.ts");
     expect(notifications).toContain("data: notificationTargetPayload(n.target)");
     expect(notifications).toContain("privateNotificationTarget(detailsEnabled, notification.target)");
     // No planned target may be built from a name or an amount.

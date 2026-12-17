@@ -1,14 +1,12 @@
 /** Focused root hooks for first-pull grace and background work. */
 
 import { useEffect, useRef, useState } from "react";
-import { AppState, Platform } from "react-native";
-import * as Notifications from "expo-notifications";
+import { AppState } from "react-native";
 import { liveAttachmentNames, runMaintenance } from "../data/repo";
 import { loadRateCache, refreshRates } from "../services/fx-fetch";
 import { connectMarkets, disconnectMarkets, suspendMarkets } from "../services/markets";
-import { rescheduleAll } from "../services/notifications";
+import { followReminderTaps, replanReminders } from "../kit/services/reminders";
 import { pruneOrphanAttachmentFiles } from "../services/attachment-store";
-import { notificationTapRoute } from "../domain/notifications";
 import { devWarning } from "../services/logger";
 import { runSyncSessionTask, startSyncSession, syncNow } from "../sync/engine";
 import { isSupabaseConfigured } from "../kit/sync/supabase";
@@ -72,7 +70,7 @@ export function useWorkspaceMaintenance(ready: boolean, userId: string | null, u
       void runSyncSessionTask(userId, async (signal) => {
         await runMaintenance(userId);
         if (signal.aborted) return;
-        await rescheduleAll(userId);
+        await replanReminders(userId);
         if (signal.aborted) return;
         // Attachment files can outlive their rows: an add interrupted after the
         // copy, a delete the owner did not undo, a restore that brought rows
@@ -141,31 +139,12 @@ export function useMarketLifecycle(ready: boolean, userId: string | null, unlock
 }
 
 /**
- * Open what a tapped reminder was about.
+ * Open what a tapped reminder was about (`followReminderTaps` reads the launch tap and the running ones, and clears
+ * a handled launch response; `domain/notifications.ts` decides where, the pathname never comes from the payload).
  *
- * A notification carrying only words would resume the app wherever it had been
- * left, and the payment it named would still have to be hunted for. Each
- * scheduled notification carries an identity payload and this routes it (`domain/notifications.ts` decides where; the pathname never comes
- * from the payload itself).
- *
- * Both entry points are covered because they are genuinely different events:
- * `getLastNotificationResponse` is the tap that LAUNCHED a cold app and has
- * already happened before any listener could exist, while the subscription
- * catches taps that arrive while the app is running. Expo's docs pair them for
- * exactly this reason.
- *
- * Gated on an unlocked, signed-in session, so a tap can never route around the
- * biometric lock. A cold-start tap that arrives locked is still honoured once
- * `unlocked` turns true — the OS keeps the last response, and this effect
- * re-runs.
- *
- * A handled launch response is then CLEARED. The payload deliberately carries
- * no user id (it would be an account identifier sitting in OS storage), so a
- * response the OS keeps replaying is one this hook cannot attribute; clearing
- * it is what stops a reminder raised under one account from being re-read
- * after a switch to another. The target screens are user-scoped and redirect
- * to their list when an id names no live row, so the worst remaining case is a
- * list screen rather than another account's record.
+ * Gated on an unlocked, signed-in session, so a tap can never route around the biometric lock. A cold-start tap
+ * that arrives locked is still honoured once `unlocked` turns true: the OS keeps the last response, and this
+ * effect re-runs.
  */
 export function useNotificationTapRouting(
   ready: boolean,
@@ -177,37 +156,9 @@ export function useNotificationTapRouting(
   // cannot re-subscribe (and re-deliver) the listener.
   const navigateRef = useRef(navigate);
   navigateRef.current = navigate;
-  /** One route per response, however many times the effect re-runs. */
-  const handled = useRef<string | null>(null);
 
   useEffect(() => {
-    if (Platform.OS === "web" || !ready || !userId || !unlocked) return;
-    const open = (response: Notifications.NotificationResponse | null, key: string) => {
-      if (!response || handled.current === key) return;
-      // A tap on a custom action button is not a request to open the record.
-      if (response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
-      const route = notificationTapRoute(response.notification.request.content.data);
-      if (!route) return;
-      handled.current = key;
-      // Consume it: an unconsumed launch response is replayed on every later
-      // read, including after an account switch.
-      try {
-        Notifications.clearLastNotificationResponse();
-      } catch (error) {
-        devWarning("notification.clear", String(error));
-      }
-      navigateRef.current(route);
-    };
-
-    try {
-      const launch = Notifications.getLastNotificationResponse();
-      if (launch) open(launch, launch.notification.request.identifier);
-    } catch (error) {
-      devWarning("notification.launch", String(error));
-    }
-    const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
-      open(response, response.notification.request.identifier);
-    });
-    return () => subscription.remove();
+    if (!ready || !userId || !unlocked) return;
+    return followReminderTaps((route) => navigateRef.current(route));
   }, [ready, userId, unlocked]);
 }

@@ -49,7 +49,7 @@ export const SESSION_PARTS: SessionParts = {
   unsent: [unsentDocuments],
   purge: [(_supabase, owner) => purgeDocuments(owner)],
   forget: [],
-  close: [async () => disconnectMarkets(), async () => clearRateCache(), () => clearAccountNotifications(true)],
+  close: [async () => disconnectMarkets(), async () => clearRateCache(), clearAccountNotifications],
   erase: [async () => void (await eraseDeviceAttachments()), eraseWorkspaceState],
   flush: [(owner) => reconcileAttachments(owner)],
   frozen: setAccountFrozen,

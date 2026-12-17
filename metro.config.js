@@ -22,9 +22,6 @@ const SERVER_SQLITE_STUB = path.resolve(__dirname, "src/kit/db/expo-sqlite.serve
  */
 const REALTIME_STUB = path.resolve(__dirname, "src/kit/sync/realtime-absent.js");
 
-/** Local reminders do not exist on the web; the phone uses the real module. */
-const NOTIFICATIONS_STUB = path.resolve(__dirname, "src/services/notifications-absent.js");
-
 /** `expo-sqlite` requires the devtools client behind `__DEV__`; a release need not carry it. */
 const DEVTOOLS_STUB = path.resolve(__dirname, "src/db/devtools-absent.js");
 
@@ -46,9 +43,6 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   }
   if (moduleName === "expo/devtools" && !context.dev) {
     return { type: "sourceFile", filePath: DEVTOOLS_STUB };
-  }
-  if (moduleName === "expo-notifications" && platform === "web") {
-    return { type: "sourceFile", filePath: NOTIFICATIONS_STUB };
   }
   return (defaultResolveRequest ?? context.resolveRequest)(context, moduleName, platform);
 };

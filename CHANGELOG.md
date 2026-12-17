@@ -13,6 +13,7 @@ Notlar kısa tutulur: ne değişti, tek cümle. Sebebi ve ölçümü commit'te.
 - Aynı hesap farklı saat dilimlerindeki iki cihazda kullanılırken, birinde bugünün tarihiyle girilen yatırım kaydı diğerinde eşitlemeyi gece yarısına kadar durduruyordu; artık durdurmuyor.
 - Hesap silinirken buluttaki belgeler silinemezse artık "yine de sil" seçeneği yok; hesap silinmiyor ve işlem yeniden denenebiliyor.
 - Sunucu oturumu kabul etmezse uygulama çevrimdışı açılmak yerine giriş ekranını açıyor.
+- Hatırlatıcılar arka planda yenilenirken kapatılırsa artık hemen iptal ediliyor; yenileme bitince yeniden kurulmuyor.
 
 ## 2.0.7
 

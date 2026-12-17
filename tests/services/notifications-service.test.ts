@@ -1,62 +1,36 @@
-// The real module runs over the real schema; only the OS notification API and the key-value store are stand-ins.
+// The real plan runs over the real schema; the kit's reminders and the key-value store are stand-ins, so what is held here is Helix's own: what rings, what the lock screen shows, and what turning it off takes with it.
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-interface ScheduledRequest {
-  content: { title: string; body: string; data: Record<string, unknown> };
-  trigger: { type: string; date: Date; channelId?: string };
-}
-
 const os = vi.hoisted(() => ({
-  platform: { OS: "ios" as "ios" | "android" | "web" },
-  permission: {} as Record<string, unknown>,
-  requested: {} as Record<string, unknown>,
-  scheduled: [] as ScheduledRequest[],
   calls: [] as string[],
   store: new Map<string, string>(),
-  refuseWrites: false,
+  enableAnswer: true,
+  failing: null as null | "disable" | "cancel",
   db: null as DatabaseSync | null,
-  handler: null as { handleNotification: () => Promise<unknown> } | null,
-  channels: [] as unknown[],
 }));
 
-vi.mock("react-native", () => ({ Platform: os.platform }));
-vi.mock("expo-notifications", () => ({
-  IosAuthorizationStatus: { NOT_DETERMINED: 0, DENIED: 1, AUTHORIZED: 2, PROVISIONAL: 3, EPHEMERAL: 4 },
-  AndroidImportance: { DEFAULT: 3 },
-  SchedulableTriggerInputTypes: { DATE: "date" },
-  setNotificationHandler: (handler: { handleNotification: () => Promise<unknown> }) => {
-    os.handler = handler;
+vi.mock("../../src/kit/services/reminders", () => ({
+  enableReminders: async (me: string) => {
+    os.calls.push(`enable:${me}`);
+    return os.enableAnswer;
   },
-  getPermissionsAsync: async () => os.permission,
-  requestPermissionsAsync: async () => {
-    os.calls.push("request");
-    os.permission = os.requested;
-    return os.requested;
+  disableReminders: async () => {
+    os.calls.push("disable");
+    if (os.failing === "disable") throw new Error("storage refused");
   },
-  setNotificationChannelAsync: async (id: string, options: unknown) => {
-    os.calls.push(`channel:${id}`);
-    os.channels.push(options);
+  cancelReminders: async () => {
+    os.calls.push(`cancel:${os.store.get(DETAILS)}`);
+    if (os.failing === "cancel") throw new Error("cancel failed");
   },
-  cancelAllScheduledNotificationsAsync: async () => {
-    os.calls.push("cancel");
-    os.scheduled.length = 0;
-  },
-  dismissAllNotificationsAsync: async () => {
-    os.calls.push("dismiss");
-  },
-  scheduleNotificationAsync: async (request: ScheduledRequest) => {
-    os.scheduled.push(request);
-    return String(os.scheduled.length);
+  replanReminders: async (me: string) => {
+    os.calls.push(`replan:${me}:${os.store.get(DETAILS)}`);
   },
 }));
 vi.mock("../../src/kit/services/kv", () => ({
   kv: {
     get: async (key: string) => os.store.get(key) ?? null,
-    set: async (key: string, value: string) => {
-      if (os.refuseWrites) throw new Error("storage refused");
-      os.store.set(key, value);
-    },
+    set: async (key: string, value: string) => void os.store.set(key, value),
   },
 }));
 vi.mock("../../src/kit/db/client", async () => {
@@ -72,16 +46,12 @@ import { dateLabel, tr } from "../../src/i18n/tr";
 import { migrationStatements } from "../helpers";
 
 type Service = typeof import("../../src/services/notifications");
+type Parts = typeof import("../../src/parts/reminder-parts");
 
 const USER = "notify-user";
 const STAMP = "2026-08-01T00:00:00.000Z";
-const NOTIFICATIONS = "helix.notifications";
 const DETAILS = "helix.notification-details";
-const enable = (details = false) => {
-  os.store.set(NOTIFICATIONS, "true");
-  if (details) os.store.set(DETAILS, "true");
-};
-const AUTHORIZED = { granted: true, ios: { status: 2 } };
+const details = (on = true) => os.store.set(DETAILS, String(on));
 
 function run(sql: string, ...args: unknown[]): void {
   os.db!.prepare(sql).run(...(args as never[]));
@@ -153,33 +123,25 @@ const DETAILED = [
   ["2026-09-09", tr.notif.dueTitle, tr.notif.dueBody("Netflix", amount(22999)), target({ kind: "expected" })],
 ];
 
-const scheduled = () => os.scheduled.map((request) => [
-  todayISO(request.trigger.date),
-  request.content.title,
-  request.content.body,
-  request.content.data,
-]);
-
-describe("local notification scheduling", () => {
-  let service: Service;
+describe("what rings", () => {
+  let parts: Parts;
+  const plan = async () => (await parts.REMINDER_PARTS.plan(USER)).map((notice) => [
+    todayISO(notice.at),
+    notice.title,
+    notice.body,
+    notice.data,
+  ]);
 
   beforeEach(async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2026, 7, 10, 0, 30));
-    os.platform.OS = "ios";
-    os.permission = AUTHORIZED;
-    os.requested = AUTHORIZED;
-    os.scheduled.length = 0;
-    os.calls.length = 0;
-    os.channels.length = 0;
     os.store.clear();
-    os.refuseWrites = false;
     os.db = new DatabaseSync(":memory:");
     for (const statement of migrationStatements) os.db.exec(statement);
     seed();
     // Device preferences are held per process, so every case starts a fresh one.
     vi.resetModules();
-    service = await import("../../src/services/notifications");
+    parts = await import("../../src/parts/reminder-parts");
   });
 
   afterEach(() => {
@@ -187,196 +149,115 @@ describe("local notification scheduling", () => {
     vi.useRealTimers();
   });
 
-  it("plans every reminder due within thirty days, soonest first, and only those", async () => {
-    enable(true);
+  it("plans every reminder due within thirty days, soonest first, at nine, and only those", async () => {
+    details();
 
-    await service.rescheduleAll(USER);
-
-    expect(scheduled()).toEqual(DETAILED);
-    expect(os.calls).toEqual(["cancel"]);
-    expect(os.scheduled.every((request) => request.trigger.type === "date" && request.trigger.channelId === undefined)).toBe(true);
-    expect(os.scheduled[0]!.trigger.date.getHours()).toBe(9);
+    expect(await plan()).toEqual(DETAILED);
+    expect((await parts.REMINDER_PARTS.plan(USER))[0]!.at.getHours()).toBe(9);
+    const open = os.db;
+    os.db = null;
+    expect(await parts.REMINDER_PARTS.plan(null)).toEqual([]);
+    os.db = open;
   });
 
   it("keeps names and amounts off the lock screen unless details were chosen, one reminder a day", async () => {
-    enable();
     expected("same-day", "out", "ghost", "2026-08-15", 5000);
 
-    await service.rescheduleAll(USER);
-
-    expect(scheduled()).toEqual(DETAILED.map(([date]) => [date, tr.notif.privateTitle, tr.notif.privateBody, target({ kind: "expected" })]));
+    expect(await plan()).toEqual(DETAILED.map(([date]) => [date, tr.notif.privateTitle, tr.notif.privateBody, target({ kind: "expected" })]));
   });
 
   it("schedules at most sixty, soonest first", async () => {
-    enable(true);
+    details();
     for (let index = 0; index < 40; index += 1) {
       expected(`bulk-${index}`, "out", "ghost", `2026-09-0${1 + (index % 8)}`, 100 + index);
     }
 
-    await service.rescheduleAll(USER);
-
-    const dates = scheduled().map(([date]) => date as string);
+    const dates = (await plan()).map(([date]) => date as string);
     expect(dates).toHaveLength(60);
     expect(dates[0]).toBe("2026-08-10");
     expect([...dates].sort()).toEqual(dates);
   });
 
-  it("clears the queue and schedules nothing while notifications are off", async () => {
-    await service.rescheduleAll(USER);
-
-    expect(os.calls).toEqual(["cancel", "dismiss"]);
-    expect(os.scheduled).toEqual([]);
-  });
-
-  it("clears the queue when the operating system permission was withdrawn", async () => {
-    enable();
-    os.permission = { granted: false, ios: { status: 1 } };
-
-    await service.rescheduleAll(USER);
-
-    expect(os.calls).toEqual(["cancel", "dismiss"]);
-    expect(os.scheduled).toEqual([]);
-  });
-
-  it("accepts provisional and ephemeral iOS permission as granted, and only those beside authorised", async () => {
-    enable();
-    for (const [status, granted] of [[3, true], [4, true], [0, false]] as const) {
-      os.permission = { granted: !granted, ios: { status } };
-      os.scheduled.length = 0;
-      await service.rescheduleAll(USER);
-      expect(os.scheduled.length > 0).toBe(granted);
-    }
-  });
-
-  it("asks the operating system only when permission is not already granted", async () => {
-    expect(await service.enableNotifications(USER)).toBe(true);
-    expect(os.calls).not.toContain("request");
-
-    os.permission = { granted: false, ios: { status: 0 } };
-    os.calls.length = 0;
-    expect(await service.enableNotifications(USER)).toBe(true);
-    expect(os.calls[0]).toBe("request");
-    expect(os.store.get(NOTIFICATIONS)).toBe("true");
-    expect(os.scheduled).toHaveLength(DETAILED.length);
-  });
-
-  it("turns notifications off and clears everything when permission is refused", async () => {
-    os.store.set(DETAILS, "true");
-    os.permission = { granted: false, ios: { status: 0 } };
-    os.requested = { granted: false, ios: { status: 1 } };
-
-    expect(await service.enableNotifications(USER)).toBe(false);
-
-    expect(os.store.get(NOTIFICATIONS)).toBe("false");
-    expect(os.store.get(DETAILS)).toBe("false");
-    expect(os.calls).toEqual(["request", "cancel", "dismiss"]);
-    expect(os.scheduled).toEqual([]);
-  });
-
-  it("schedules on Android through its own channel, reading the plain granted flag", async () => {
-    os.platform.OS = "android";
-    os.permission = { granted: true };
-    os.requested = { granted: true };
-
-    expect(await service.enableNotifications(USER)).toBe(true);
-
-    expect(os.calls[0]).toBe("channel:helix-reminders");
-    expect(os.calls).not.toContain("request");
-    expect(os.channels[0]).toEqual({ name: tr.settings.notifications, importance: 3 });
-    expect(os.scheduled.length).toBeGreaterThan(0);
-    expect(os.scheduled.every((request) => request.trigger.channelId === "helix-reminders")).toBe(true);
-  });
-
-  it("does nothing at all on the web", async () => {
-    os.platform.OS = "web";
-    enable();
-
-    expect(await service.enableNotifications(USER)).toBe(false);
-    await service.rescheduleAll(USER);
-    await service.clearAccountNotifications();
-
-    expect(os.calls).toEqual([]);
-  });
-
-  it("clears what is already on the lock screen before a rebuild without details", async () => {
-    enable(true);
-
-    await service.updateNotificationDetails(USER, false);
-
-    expect(os.calls).toEqual(["cancel", "dismiss", "cancel"]);
-    expect(os.store.get(DETAILS)).toBe("false");
-    expect(os.scheduled[0]!.content.title).toBe(tr.notif.privateTitle);
-
-    os.calls.length = 0;
-    await service.updateNotificationDetails(USER, true);
-    expect(os.calls).toEqual(["cancel"]);
-    expect(os.store.get(DETAILS)).toBe("true");
-    expect(scheduled()).toEqual(DETAILED);
-  });
-
-  it("still clears the queue when the device refuses to store the choice to turn off", async () => {
-    enable();
-    os.refuseWrites = true;
-
-    await expect(service.disableNotifications()).rejects.toThrow("storage refused");
-
-    expect(os.calls).toEqual(["cancel", "dismiss"]);
-  });
-
-  it("shows a reminder in the banner and the list, silently and without a badge", async () => {
-    await expect(os.handler!.handleNotification()).resolves.toEqual({
-      shouldShowBanner: true,
-      shouldShowList: true,
-      shouldPlaySound: false,
-      shouldSetBadge: false,
-    });
-  });
-
-  it("reads an iOS permission that carries no iOS status as not granted", async () => {
-    enable();
-    os.permission = { granted: true };
-
-    await service.rescheduleAll(USER);
-
-    expect(os.scheduled).toEqual([]);
-  });
-
-  it("keeps the detail choice unless the caller asks to reset it", async () => {
-    os.store.set(DETAILS, "true");
-    await service.clearAccountNotifications();
-    expect(os.store.get(DETAILS)).toBe("true");
-    await service.clearAccountNotifications(true);
-    expect(os.store.get(DETAILS)).toBe("false");
-  });
-
   it("warns as many days ahead as the owner chose", async () => {
-    enable(true);
+    details();
     run(`UPDATE settings SET value = '5' WHERE key = 'reminder_days'`);
 
-    await service.rescheduleAll(USER);
-
-    const upcoming = scheduled().filter(([, title]) => title === tr.notif.upcomingTitle).map(([date]) => date);
+    const upcoming = (await plan()).filter(([, title]) => title === tr.notif.upcomingTitle).map(([date]) => date);
     expect(upcoming).toEqual(["2026-08-25", "2026-09-04"]);
   });
 
   it("reminds of today's income, but not ahead of a bill whose warning day is today", async () => {
-    enable(true);
+    details();
     expected("salary-today", "in", "salary", "2026-08-10", 4000000);
     expected("warned-today", "out", "ghost", "2026-08-13", 7000);
 
-    await service.rescheduleAll(USER);
-
-    expect(scheduled()).toContainEqual(["2026-08-10", tr.notif.salaryTitle, tr.notif.salaryBody("Maaş", amount(4000000)), target({ kind: "expected" })]);
-    expect(scheduled().filter(([, , body]) => body === tr.notif.upcoming(tr.common.paymentFallback, dateLabel("2026-08-13"), amount(7000))))
+    const planned = await plan();
+    expect(planned).toContainEqual(["2026-08-10", tr.notif.salaryTitle, tr.notif.salaryBody("Maaş", amount(4000000)), target({ kind: "expected" })]);
+    expect(planned.filter(([, , body]) => body === tr.notif.upcoming(tr.common.paymentFallback, dateLabel("2026-08-13"), amount(7000))))
       .toEqual([]);
   });
 
   it("skips a reminder due at this very minute", async () => {
-    enable(true);
+    details();
     vi.setSystemTime(new Date(2026, 7, 10, 9, 0, 0, 0));
 
-    await service.rescheduleAll(USER);
+    expect(await plan()).toEqual(DETAILED.slice(1));
+  });
+});
 
-    expect(scheduled()).toEqual(DETAILED.slice(1));
+describe("what turning reminders off, or the details, takes with it", () => {
+  let service: Service;
+
+  beforeEach(async () => {
+    os.calls.length = 0;
+    os.store.clear();
+    os.enableAnswer = true;
+    os.failing = null;
+    vi.resetModules();
+    service = await import("../../src/services/notifications");
+  });
+
+  it("keeps the detail choice when permission is granted, and takes it back when it is refused", async () => {
+    details();
+    expect(await service.enableNotifications(USER)).toBe(true);
+    expect(os.store.get(DETAILS)).toBe("true");
+
+    os.enableAnswer = false;
+    expect(await service.enableNotifications(USER)).toBe(false);
+    expect(os.store.get(DETAILS)).toBe("false");
+    expect(os.calls).toEqual([`enable:${USER}`, `enable:${USER}`]);
+  });
+
+  it("turns the details off with the reminders, even when the device refuses to store the choice", async () => {
+    details();
+    os.failing = "disable";
+
+    await expect(service.disableNotifications()).rejects.toThrow("storage refused");
+
+    expect(os.calls).toEqual(["disable"]);
+    expect(os.store.get(DETAILS)).toBe("false");
+  });
+
+  it("clears what is already on the lock screen before a rebuild without details", async () => {
+    details();
+
+    await service.updateNotificationDetails(USER, false);
+
+    expect(os.calls, "cancelled while the old choice still stands, replanned under the new one").toEqual(["cancel:true", `replan:${USER}:false`]);
+
+    os.calls.length = 0;
+    await service.updateNotificationDetails(USER, true);
+    expect(os.calls).toEqual([`replan:${USER}:true`]);
+  });
+
+  it("resets the detail choice at an account's close, also when the clear fails", async () => {
+    details();
+    await service.clearAccountNotifications();
+    expect(os.store.get(DETAILS)).toBe("false");
+
+    details();
+    os.failing = "cancel";
+    await expect(service.clearAccountNotifications()).rejects.toThrow("cancel failed");
+    expect(os.store.get(DETAILS)).toBe("false");
   });
 });

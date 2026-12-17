@@ -156,26 +156,6 @@ describe("release contract", () => {
     expect(stub).toMatch(/export (async )?function getDevToolsPluginClientAsync\b/);
   });
 
-  it("keeps local reminders out of the web bundle, and answers every call the app makes", () => {
-    const stub = read("src/services/notifications-absent.js");
-
-    // Web only: the phone schedules through the real module.
-    expect(metro).toContain('moduleName === "expo-notifications" && platform === "web"');
-    expect(metro).toContain("src/services/notifications-absent.js");
-    expect(stryker).toContain("notifications-absent\\.js");
-
-    const importers = sourceFiles("src", { atLeast: 100 }).map(read).filter((source) => source.includes('from "expo-notifications"'));
-    expect(importers.length).toBeGreaterThan(0);
-    const called = new Set(importers.flatMap((source) => [...source.matchAll(/Notifications\.(\w+)\(/g)].map((match) => match[1]!)));
-    // A floor, because a pattern that matched nothing would pass silently.
-    expect(called.size).toBeGreaterThan(5);
-    for (const name of called) {
-      expect(stub, `${name} must be answered on the web`).toMatch(new RegExp(`export (const|function) ${name}\\b`));
-    }
-    // The one call that runs on the web, at module scope, must not throw there.
-    expect(stub).toMatch(/export function setNotificationHandler\(\) \{\}/);
-  });
-
   /**
    * A server render has no database, and three files have to agree on that.
    *
