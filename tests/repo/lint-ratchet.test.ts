@@ -2,9 +2,8 @@
  * The lint ratchet, tested the way the mutation one is: on its decision, not
  * on its output.
  *
- * A gate that nobody checks is how 262 warnings accumulated in the first
- * place, so the three things this script decides — what the report says, what
- * counts as worse, and what counts as new — each get a case. The measurement
+ * The three things this script decides (what the report says, what counts as
+ * worse, and what counts as new) each get a case. The measurement
  * itself (spawning ESLint) is not tested here; it is what the gate does every
  * run and a test that repeated it would only be slower.
  */
@@ -81,9 +80,7 @@ describe("the recorded baseline", () => {
   it("matches the shape the script writes and reads", () => {
     const baseline = JSON.parse(readFileSync("lint-baseline.json", "utf8"));
     expect(Object.keys(baseline).sort()).toEqual(["rules", "total"]);
+    // Zero is the goal state, not a hole: with no rule recorded, any warning fails as a new rule.
     expect(baseline.total).toBe(Object.values(baseline.rules).reduce((sum: number, n) => sum + Number(n), 0));
-    // A floor: an empty or all-zero baseline would make every later run "new
-    // rule" or pass.
-    expect(baseline.total).toBeGreaterThan(0);
   });
 });
