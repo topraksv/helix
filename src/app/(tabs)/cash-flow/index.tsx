@@ -28,7 +28,7 @@ import TriangleAlert from "lucide-react-native/icons/triangle-alert";
 import { monthFlowTotals, type LedgerBundle } from "../../../domain/balance";
 import { buildCashFlowMatrixModel, type CashFlowMatrixColumn } from "../../../domain/cash-flow-matrix";
 import { orderLedgerCategories, resolveYearColumns, type YearLayouts } from "../../../domain/year-columns";
-import { makeMonthKey, type MonthKey, monthKeyOf, monthOf, todayISO, yearOf } from "../../../domain/calendar";
+import { addMonthsToKey, makeMonthKey, type MonthKey, monthKeyOf, monthOf, todayISO, yearOf } from "../../../domain/calendar";
 import { resolveMatrixMode, type MatrixMode } from "../../../domain/matrix-preferences";
 import { formatMinorCompact } from "../../../domain/money";
 import { dateLabel, monthLabel, monthName, shortMonthLabel, tr } from "../../../i18n/tr";
@@ -459,7 +459,11 @@ export default function CashflowScreen() {
               <MonthFocusTable
                 year={year}
                 month={focusMonth}
-                onMonthChange={setFocusMonthNumber}
+                years={[minYear, maxYear]}
+                onMonthChange={(key) => {
+                  setYear(yearOf(key));
+                  setFocusMonthNumber(monthOf(key));
+                }}
                 bundle={bundle}
                 matrix={tableMatrix!}
                 columnCategories={columnCategories}
@@ -477,6 +481,7 @@ export default function CashflowScreen() {
 function MonthFocusTable({
   year,
   month,
+  years,
   onMonthChange,
   bundle,
   matrix,
@@ -485,7 +490,8 @@ function MonthFocusTable({
 }: {
   year: number;
   month: MonthKey;
-  onMonthChange: (monthNumber: number) => void;
+  years: readonly [number, number];
+  onMonthChange: (month: MonthKey) => void;
   bundle: LedgerBundle;
   matrix: MatrixModel;
   columnCategories: ReturnType<typeof useCategoriesState>["data"];
@@ -495,7 +501,7 @@ function MonthFocusTable({
   const router = useRouter();
   const today = todayISO();
   const balanceColumns = useBalanceColumns();
-  const monthNumber = monthOf(month);
+  const [previous, next] = [addMonthsToKey(month, -1), addMonthsToKey(month, 1)];
   const monthData = bundle.yearMonths.find((item) => item.month === month);
   const flows = monthData ? monthFlowTotals(monthData) : null;
   const noteByCategory = new Map(
@@ -537,21 +543,11 @@ function MonthFocusTable({
           marginBottom: spacing.sm,
         }}
       >
-        <IconButton
-          icon={ChevronLeft}
-          label={monthLabel(makeMonthKey(year, Math.max(1, monthNumber - 1)))}
-          disabled={monthNumber <= 1}
-          onPress={() => onMonthChange(monthNumber - 1)}
-        />
+        <IconButton icon={ChevronLeft} label={monthLabel(previous)} disabled={yearOf(previous) < years[0]} onPress={() => onMonthChange(previous)} />
         <Text accessibilityRole="header" style={[type.heading, { color: month === monthKeyOf(today) ? palette.primaryText : palette.text }]}>
           {monthLabel(month)}
         </Text>
-        <IconButton
-          icon={ChevronRight}
-          label={monthLabel(makeMonthKey(year, Math.min(12, monthNumber + 1)))}
-          disabled={monthNumber >= 12}
-          onPress={() => onMonthChange(monthNumber + 1)}
-        />
+        <IconButton icon={ChevronRight} label={monthLabel(next)} disabled={yearOf(next) > years[1]} onPress={() => onMonthChange(next)} />
       </View>
 
       {flows ? (

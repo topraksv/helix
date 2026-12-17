@@ -692,6 +692,30 @@ describe("importing the same workbook twice", () => {
         .prepare(`SELECT COUNT(*) AS n FROM installment_plans WHERE user_id = ? AND deleted_at IS NULL`)
         .get(USER) as { n: number };
       expect(plans.n).toBe(1);
+      const { id } = harness.db!.prepare(`SELECT id FROM installment_plans WHERE user_id = ? AND deleted_at IS NULL`).get(USER) as { id: string };
+
+      // A rename is the same purchase by its schedule: the plan over its instalments stays live.
+      const renamed = planSheet();
+      renamed.cells = renamed.cells.map((row) => row.map((cell) => (cell.comment ? { ...cell, comment: cell.comment.replace("Robot Süpürge", "Robot Supurge") } : cell)));
+      await importSheets(USER, { ...req, sheets: [renamed] });
+      expect(harness.db!.prepare(`SELECT id, title FROM installment_plans WHERE user_id = ? AND deleted_at IS NULL`).all(USER)).toEqual([{ id, title: "Robot Supurge" }]);
+      expect(harness.db!.prepare(
+        `SELECT COUNT(*) AS n FROM transactions t JOIN installment_plans p ON p.id = t.installment_plan_id WHERE t.user_id = ? AND t.deleted_at IS NULL AND p.deleted_at IS NOT NULL`,
+      ).get(USER)).toEqual({ n: 0 });
+    });
+
+    it("keeps the survivor of two same-schedule purchases under its own plan", async () => {
+      const twins = planSheet();
+      twins.cells = twins.cells.map((row) => row.map((cell) => (cell.comment ? { ...cell, valueMinor: 5_555_34, comment: `${cell.comment}\nKahve Makinesi    2.777,67   3/9` } : cell)));
+      const req = { ...planRequest(), sheets: [twins] };
+      await importSheets(USER, req);
+      const before = harness.db!.prepare(`SELECT id, title FROM installment_plans WHERE user_id = ? AND deleted_at IS NULL ORDER BY title`).all(USER);
+      await importSheets(USER, planRequest());
+      const after = harness.db!.prepare(`SELECT id, title FROM installment_plans WHERE user_id = ? AND deleted_at IS NULL ORDER BY title`).all(USER);
+      expect(after).toEqual(before.filter((plan) => (plan as { title: string }).title === "Robot Süpürge"));
+      expect(harness.db!.prepare(
+        `SELECT COUNT(*) AS n FROM transactions t JOIN installment_plans p ON p.id = t.installment_plan_id WHERE t.user_id = ? AND t.deleted_at IS NULL AND p.deleted_at IS NOT NULL`,
+      ).get(USER)).toEqual({ n: 0 });
     });
 
     /**
@@ -755,6 +779,12 @@ describe("importing the same workbook twice", () => {
       expect(instalments()).toEqual(closed);
       expect(harness.db!.prepare(`SELECT kind, installment_count, original_installment_count, closed_on FROM installment_plans WHERE id = ?`).get(plan.id))
         .toEqual({ kind: "loan", installment_count: closed.at(-1), original_installment_count: 9, closed_on: "2026-02-15" });
+      // Renamed in the workbook, it is still the loan the owner closed.
+      const renamed = planSheet();
+      renamed.cells = renamed.cells.map((row) => row.map((cell) => (cell.comment ? { ...cell, comment: cell.comment.replace("Robot Süpürge", "Robot Supurge") } : cell)));
+      await importSheets(USER, { ...req, sheets: [renamed] });
+      expect(harness.db!.prepare(`SELECT id, closed_on FROM installment_plans WHERE user_id = ? AND deleted_at IS NULL`).all(USER)).toEqual([{ id: plan.id, closed_on: "2026-02-15" }]);
+      expect(instalments()).toEqual(closed);
 
       await reopenInstallmentPlan(USER, plan.id);
       expect(instalments()).toEqual([1, 2, 3, 4, 5, 7, 8, 9]);

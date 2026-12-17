@@ -290,7 +290,7 @@ async function replacedBatchRows(userId: string, affectedYears: number[], priorB
     const kept = new Set([...priorBatches].filter(([year]) => !affected.has(year)).flatMap(([, batch]) => batch[kind]));
     const taken = affectedYears.flatMap((year) => priorBatches.get(year)?.[kind] ?? []).filter((id) => !kept.has(id));
     writes.push(...(await tombstoneImportRows(userId, BATCH_TABLES[kind], taken)));
-    if (kind === "transactions") taken.forEach((id) => replaced.add(id));
+    taken.forEach((id) => replaced.add(id));
   }
   return { writes, replaced };
 }
@@ -653,10 +653,12 @@ async function planRows(input: {
   const { userId, req, today, specs, workspace, sources, expenseCategory, replaced, cardOwner, openMonths } = input;
   const specIds = await Promise.all(specs.map((spec) =>
     deterministicId(naturalKeys.importInstallmentPlan(userId, spec.name, spec.monthlyMinor, spec.total, spec.startMonth))));
-  const adoptions = await plansAlreadyHeld(userId, specs, new Set(specIds), replaced);
+  const adoptions = await plansAlreadyHeld(userId, specs, specIds, replaced);
   return Promise.all(specs.map(async (spec, index) => {
-    const adopted = adoptions[index];
-    const planId = adopted?.plan.id ?? specIds[index]!;
+    const match = adoptions[index];
+    const planId = match?.plan.id ?? specIds[index]!;
+    // One this replace takes back was the workbook's own: it is rewritten under its id, so a refund on it holds.
+    const adopted = match && !replaced.has(match.plan.id) ? match : null;
     const workbook = workbookPlanTarget(spec, sources, cardOwner);
     const { owner, sourceId, cycle } = adopted ? heldPlanTarget(adopted.plan, req.selfId, workspace.sources, workbook) : workbook;
     const built = await buildPlanRows(planId, {
@@ -695,19 +697,22 @@ async function ownerDeclarations(userId: string, batches: ReadonlyMap<number, Im
 async function plansAlreadyHeld(
   userId: string,
   specs: ReturnType<typeof collectInstallmentPlans>,
-  workbookIds: ReadonlySet<string>,
+  specIds: readonly string[],
   replaced: ReadonlySet<string>,
 ) {
   const sqlite = await getSqliteAsync();
-  const plans = (await sqlite.getAllAsync<{
-    id: string; start_month: MonthKey; installment_count: number; total_amount_minor: number | null; monthly_amount_minor: number | null;
+  const held = await sqlite.getAllAsync<{
+    id: string; start_month: MonthKey; installment_count: number; original_installment_count: number | null; total_amount_minor: number | null; monthly_amount_minor: number | null;
     currency: string; payment_source_id: string | null; person_id: string; category_id: string | null;
-  }>(`SELECT * FROM installment_plans WHERE user_id = ? AND deleted_at IS NULL`, [userId]))
-    .filter((plan) => !workbookIds.has(plan.id))
+  }>(`SELECT * FROM installment_plans WHERE user_id = ? AND deleted_at IS NULL`, [userId]);
+  const live = new Set(held.map((plan) => plan.id));
+  const plans = held
+    .filter((plan) => !specIds.includes(plan.id))
     .map((plan) => ({
       ...plan,
       startMonth: plan.start_month,
-      installmentCount: plan.installment_count,
+      // A loan closed early is still sighted by the schedule it was opened with (§3.1).
+      installmentCount: plan.original_installment_count ?? plan.installment_count,
       totalAmountMinor: plan.total_amount_minor,
       monthlyAmountMinor: plan.monthly_amount_minor,
       paymentSourceId: plan.payment_source_id,
@@ -718,7 +723,9 @@ async function plansAlreadyHeld(
     [userId],
   );
   const claimed = new Set<string>();
-  return specs.map((spec) => {
+  return specs.map((spec, index) => {
+    // A plan this workbook already wrote under the spec's own id is that purchase; another by schedule would be its twin.
+    if (live.has(specIds[index]!)) return null;
     const endMonth = addMonthsToKey(spec.startMonth, spec.total - 1);
     const match = planForSighting({ month: spec.startMonth, amountMinor: spec.monthlyMinor, endMonth, startMonth: spec.startMonth, paymentSourceId: null }, plans, claimed);
     if (!match) return null;

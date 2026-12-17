@@ -1,8 +1,8 @@
 {
-  "src": 2278742,
-  "srcLines": 61352,
-  "tests": 2182950,
-  "testsLines": 50242,
+  "src": 2278772,
+  "srcLines": 61340,
+  "tests": 2183298,
+  "testsLines": 50233,
   "raised": [
     {
       "on": "2026-12-05",
@@ -307,6 +307,14 @@
       "tests": 2182950,
       "testsLines": 50242,
       "reason": "D13: a refused photo is marked again after a relaunch and its mark clears when given up (fiala SPEC 11.1a), held by the shared sync test"
+    },
+    {
+      "on": "2026-12-17",
+      "src": 2278772,
+      "srcLines": 61340,
+      "tests": 2183298,
+      "testsLines": 50233,
+      "reason": "D13 devil round fixes: a renamed or closed instalment plan keeps its plan through a replace import (two proving tests), onboarding refuses an unadded draft, subscription category red line, month stepper across the year"
     }
   ]
 }

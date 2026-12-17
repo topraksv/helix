@@ -350,6 +350,7 @@ function useSubscriptionForm(existing: ExistingSubscription | undefined) {
       return;
     }
     if (!selectedCategoryId) {
+      setAttempted(true);
       setShowCategoryOffer(true);
       return;
     }
@@ -494,6 +495,7 @@ function SubscriptionScheduleCard({ form }: { form: SubscriptionFormModel }) {
         placeholder={form.expenseCategories.length > 0 ? tr.tx.categoryPlaceholder : tr.tx.categoryRequiredEmpty}
         options={form.yearCategories.filter((category) => category.kind === "expense").map((category) => ({ value: category.id, label: category.name, icon: categoryIconComponent(category) }))}
         value={form.selectedCategoryId}
+        error={form.attempted && !form.selectedCategoryId ? tr.required.category : null}
         onChange={(categoryId) => {
           patch({ categoryId });
           form.setShowCategoryOffer(false);

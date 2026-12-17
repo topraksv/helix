@@ -101,13 +101,13 @@
       "measuredDate": "2026-10-19"
     },
     "src/data/repo/imports.ts": {
-      "score": 75.65,
-      "killed": 725,
+      "score": 78.45,
+      "killed": 755,
       "timeout": 2,
-      "survived": 234,
+      "survived": 208,
       "noCoverage": 0,
-      "cost": 46285,
-      "measuredOn": "315fca607ae8a233c372a3d4c764876e40ba2c8d",
+      "cost": 46615,
+      "measuredOn": "ce12c0dff57aa2c5de7598c8cba7027a45625051",
       "measuredDate": "2026-12-17"
     },
     "src/data/repo/installments.ts": {
@@ -1258,16 +1258,6 @@
       "cost": 2932,
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
-    },
-    "src/sync/counts.ts": {
-      "score": 100,
-      "killed": 2,
-      "timeout": 0,
-      "survived": 0,
-      "noCoverage": 0,
-      "cost": 1041,
-      "measuredOn": "be3e239ecb50a658744c69e77eab20546ec50845",
-      "measuredDate": "2026-12-15"
     },
     "src/sync/dead-letter-retry.ts": {
       "score": 92.59,

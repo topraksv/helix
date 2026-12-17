@@ -625,6 +625,7 @@ export const tr = {
     importedTemplateNote: "Kalemlerin Excel'den geldiği için hazır kalemler otomatik kapatıldı. İstersen aşağıdan ek kalem seçebilirsin.",
     importedOpeningNote: "Açılış bakiyen Excel'deki en erken aydan alındı; bu alan kilitli. Güncel bakiyeni sonradan Ayarlar'dan düzeltebilirsin.",
     finishStart: "Kaydet ve Kullanmaya Başla",
+    finishAdding: "Yazdığın kişiyi ya da ödeme yöntemini önce listeye ekle ya da alanını boşalt.",
   },
   dashboard: {
     firstExpense: "İlk harcamanı ekle",

@@ -403,6 +403,8 @@ export default function SetupScreen() {
 
   const commit = () => operationGuard.run(async () => {
     if (!userId) return;
+    const open = sourceDrafts.form.name.trim() !== "" || sourceDrafts.editing != null || personDrafts.newPerson.trim() !== "" || personDrafts.editing != null;
+    if (advancedSetup && open) return void appAlert(tr.onboarding.finishAdding, tr.errors.title);
     setBusy(true);
     try {
       await ensureSeeded();

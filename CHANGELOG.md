@@ -8,6 +8,11 @@ Notlar kısa tutulur: ne değişti, tek cümle. Sebebi ve ölçümü commit'te.
 
 ## Sonraki sürüm
 
+- Adı değişen, erken kapatılmış bir kredi tablo yeniden içe aktarılınca açık bir plan olarak geri geliyordu; artık kapalı kalıyor.
+- Yeni abonelikte kalem seçmeden Kaydet'e basınca alanın altında "Bir kalem seç." uyarısı çıkıyor; ekran tepkisiz kalmıyor.
+- Telefonda Mali Tablo'da Ocak'tan önceki aya, Aralık'tan sonraki aya oklarla geçilebiliyor.
+- Kurulumda yazılıp listeye eklenmemiş bir kişi ya da ödeme yöntemi, "Kaydet ve Kullanmaya Başla"da sessizce kaybolmuyor; önce eklemen isteniyor.
+- Tablo yeniden içe aktarılırken bir taksitli alımın adı ya da aylık tutarı değiştiyse, ya da aynı takvimli iki alımdan biri tablodan çıkarıldıysa, alım Taksitler'den kayboluyordu; artık plan yerinde kalıyor.
 - Sunucu bir eşitlemeyi yetki hatasıyla reddettiğinde uygulama önce oturumu yeniliyor, olmazsa yeniden giriş istiyor.
 - Cihazdaki oturum başka bir hesaba aitse eşitleme boşuna yeniden denemiyor, doğrudan giriş istiyor.
 - Aynı hesap farklı saat dilimlerindeki iki cihazda kullanılırken, birinde bugünün tarihiyle girilen yatırım kaydı diğerinde eşitlemeyi gece yarısına kadar durduruyordu; artık durdurmuyor.
