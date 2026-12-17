@@ -1,8 +1,8 @@
 {
-  "src": 2279524,
-  "srcLines": 61406,
-  "tests": 2117990,
-  "testsLines": 49031,
+  "src": 2279850,
+  "srcLines": 61409,
+  "tests": 2118869,
+  "testsLines": 49048,
   "raised": [
     {
       "on": "2026-12-05",
@@ -211,6 +211,14 @@
       "tests": 2117990,
       "testsLines": 49031,
       "reason": "Helix stage 2 step 20b-2: Helix takes the kit's session; session-parts and session-keys tests pin every removed key and the whole migrated map (mutation 73.17 and 90.63 to 100)"
+    },
+    {
+      "on": "2026-12-17",
+      "src": 2279850,
+      "srcLines": 61409,
+      "tests": 2118869,
+      "testsLines": 49048,
+      "reason": "owner answer 6: local mode marks the device as its own; the test red without it"
     }
   ]
 }
