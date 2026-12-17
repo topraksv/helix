@@ -770,14 +770,14 @@
       "measuredDate": "2026-12-15"
     },
     "src/kit/auth/session.ts": {
-      "score": 89.11,
-      "killed": 450,
+      "score": 88.87,
+      "killed": 455,
       "timeout": 0,
       "survived": 50,
-      "noCoverage": 5,
-      "cost": 13242,
-      "measuredOn": "23cbb674058dfba585ec88201eaf65ec383b1ea3",
-      "measuredDate": "2026-12-16"
+      "noCoverage": 7,
+      "cost": 13615,
+      "measuredOn": "9a4c6a213cf84628574453ee3b99a42fe2b81a13",
+      "measuredDate": "2026-12-17"
     },
     "src/kit/auth/verification-brake.ts": {
       "score": 100,
