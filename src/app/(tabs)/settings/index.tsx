@@ -53,7 +53,8 @@ import { setGlobalPalettePreference, setGlobalThemePreference } from "../../_lay
 import { userMessage } from "../../../kit/domain/user-error";
 import { devError } from "../../../services/logger";
 import { TourModal } from "../../../kit/ui/tour";
-import { BIOMETRIC_KEY, biometricName } from "../../../ui/biometric-name";
+import { lockName } from "../../../kit/services/app-lock";
+import { LOCK_KEY } from "../../../parts/identity";
 import { kv } from "../../../kit/services/kv";
 import { useDevicePreferences } from "../../../services/device-preferences";
 import { dateLabel, dateTimeLabel, tr } from "../../../i18n/tr";
@@ -76,7 +77,7 @@ import { clearLifecycleIntent, setLifecycleIntent, useAccountDeletion } from "..
  * renders empty and never claims a sensor before the device has answered.
  */
 function useBiometricLabel(): string {
-  const [label, setLabel] = useState<string>(tr.settings.biometric);
+  const [label, setLabel] = useState<string>(tr.lock.name);
   React.useEffect(() => {
     if (Platform.OS === "web") return;
     let alive = true;
@@ -84,7 +85,7 @@ function useBiometricLabel(): string {
       .then((types) => {
         if (!alive) return;
         setLabel(
-          biometricName({
+          lockName({
             ios: Platform.OS === "ios",
             facial: types.includes(LocalAuthentication.AuthenticationType.FACIAL_RECOGNITION),
             fingerprint: types.includes(LocalAuthentication.AuthenticationType.FINGERPRINT),
@@ -345,7 +346,7 @@ export default function SettingsScreen() {
   const reminderStr = reminderField.value;
 
   React.useEffect(() => {
-    void Promise.all([kv.get("helix.theme"), kv.get(BIOMETRIC_KEY)]).then(([theme, biometricValue]) => {
+    void Promise.all([kv.get("helix.theme"), kv.get(LOCK_KEY)]).then(([theme, biometricValue]) => {
       setThemePref(resolveThemePreference(theme));
       setBiometric(biometricValue === "true");
     }).finally(() => setLocalPreferencesLoaded(true));
@@ -641,7 +642,7 @@ export default function SettingsScreen() {
                   disabled={!localPreferencesLoaded}
                   onValueChange={(v) => {
                     setBiometric(v);
-                    void kv.set(BIOMETRIC_KEY, String(v));
+                    void kv.set(LOCK_KEY, String(v));
                   }}
                 />
               }

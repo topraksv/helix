@@ -117,7 +117,7 @@ return path.
 
 Face ID, notification permission and the share sheet raise OS-owned UI a
 simulator cannot answer deterministically. Their pure logic is unit-tested
-(`biometric-name.ts`, `domain/notifications.ts`); the prompts stay a manual
+(`kit/services/app-lock.ts`, `domain/notifications.ts`); the prompts stay a manual
 check before a store build. To reproduce a lock bug by hand: enrol Face ID with
 `notifyutil -s com.apple.BiometricKit.enrollmentChanged 1` then `-p`, match
 with `notifyutil -p com.apple.BiometricKit_Sim.pearl.match`, and tap the

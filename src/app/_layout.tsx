@@ -61,15 +61,14 @@ import { pageScreenOptions } from "../ui/header-bar";
 
 import { devError, installCrashHandlers } from "../services/logger";
 import { moveSessionKeys } from "../services/session-keys";
+import { useAppLock, useNavigationAcrossLock } from "../kit/ui/app-lock";
 import { useDatabaseHandoff } from "../kit/ui/database-handoff";
 import { KeyboardSafeRoot } from "../kit/ui/keyboard-safe";
 import { PrivacyCover } from "../ui/privacy-cover";
 import {
-  useBiometricLock,
   useFirstPullGrace,
   useForegroundSync,
   useMarketLifecycle,
-  useNavigationAcrossLock,
   useNotificationTapRouting,
   useWorkspaceMaintenance,
 } from "../ui/root-lifecycle";
@@ -418,7 +417,7 @@ function RootLayoutInner({ launching, onSettled }: { launching: boolean; onSettl
   const [palettePref, setPalettePref] = useState<PaletteId>(DEFAULT_PALETTE_ID);
   const { userId, ready, bootstrap, isOnlineSession, isNewSignup, operation } = useSession();
   const lifecycle = useLifecycleIntent();
-  const { locked, unlock } = useBiometricLock(ready, userId);
+  const { locked, unlock } = useAppLock(ready, userId);
   const onboardedState = useOnboardedState(userId);
   const frozenState = useAccountFrozenState(userId);
   const onboarded = onboardedState.data;

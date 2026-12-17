@@ -552,7 +552,6 @@ export const tr = {
     failed: "Kayıtlar silinemedi. Hiçbir şey silinmedi; tekrar dene.",
     action: "Seçilenleri Sıfırla",
   },
-  lock: { title: "Helix kilitli", prompt: "Devam etmek için kimliğini doğrula", button: "Kilidi Aç" },
   /** One line under a field after a refused save; the button itself never greys out (docs/UI.md). */
   required: {
     amount: "Tutarı yaz.",
@@ -564,6 +563,16 @@ export const tr = {
     product: "Bir ürün seç.",
     pick: "En az birini seç.",
     general: "Kaydetmek için işaretli alanları tamamla.",
+  },
+  lock: {
+    title: "Helix kilitli",
+    prompt: "Devam etmek için kimliğini doğrula",
+    button: "Kilidi Aç",
+    name: "Biyometrik Kilit",
+    faceId: "Face ID Kilidi",
+    touchId: "Touch ID Kilidi",
+    face: "Yüz Tanıma Kilidi",
+    fingerprint: "Parmak İzi Kilidi",
   },
   inlineCreate: {
     categoryTitle: "Yeni kalem",
@@ -1450,11 +1459,6 @@ export const tr = {
     notificationPreview: "Telefonun kilit ekranında böyle görünür:",
     notificationSampleName: "Örnek abonelik",
     reminderDays: "Hatırlatma: kaç gün önce",
-    biometric: "Biyometrik Kilit",
-    biometricFaceId: "Face ID Kilidi",
-    biometricTouchId: "Touch ID Kilidi",
-    biometricFace: "Yüz Tanıma Kilidi",
-    biometricFingerprint: "Parmak İzi Kilidi",
     theme: "Tema", themeSystem: "Sistem", themeLight: "Açık", themeDark: "Koyu",
     palette: "Renk Paleti",
     paletteClay: "Amber",

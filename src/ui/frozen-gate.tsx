@@ -16,7 +16,7 @@ import { useSession } from "../kit/auth/session";
 import { useUserId } from "../data/hooks";
 import { kv } from "../kit/services/kv";
 import { tr } from "../i18n/tr";
-import { BIOMETRIC_KEY } from "./biometric-name";
+import { LOCK_KEY } from "../parts/identity";
 import { Body, Button, Screen, Title } from "./components";
 import { appAlert } from "../kit/ui/dialog";
 import { spacing, useTheme } from "./theme";
@@ -33,7 +33,7 @@ export function FrozenGate() {
   const useBiometric = Platform.OS !== "web" && biometricEnabled;
 
   useEffect(() => {
-    void kv.get(BIOMETRIC_KEY).then((v) => setBiometricEnabled(v === "true"));
+    void kv.get(LOCK_KEY).then((v) => setBiometricEnabled(v === "true"));
   }, []);
 
   const reactivate = async (biometric: boolean) => {

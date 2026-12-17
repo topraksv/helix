@@ -1,9 +1,9 @@
 {
-  "total": 158,
+  "total": 156,
   "rules": {
     "complexity": 68,
     "react-hooks/refs": 69,
-    "react-hooks/set-state-in-effect": 16,
+    "react-hooks/set-state-in-effect": 14,
     "react-hooks/preserve-manual-memoization": 3,
     "react-hooks/globals": 1,
     "react-hooks/static-components": 1

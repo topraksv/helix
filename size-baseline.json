@@ -1,8 +1,8 @@
 {
-  "src": 2279844,
-  "srcLines": 61409,
-  "tests": 2111700,
-  "testsLines": 48872,
+  "src": 2279649,
+  "srcLines": 61391,
+  "tests": 2121073,
+  "testsLines": 49202,
   "raised": [
     {
       "on": "2026-12-05",
@@ -219,6 +219,30 @@
       "tests": 2118869,
       "testsLines": 49048,
       "reason": "owner answer 6: local mode marks the device as its own; the test red without it"
+    },
+    {
+      "on": "2026-12-17",
+      "src": 2279568,
+      "srcLines": 61390,
+      "tests": 2120481,
+      "testsLines": 49183,
+      "reason": "C4 app lock: one kit copy for fiala and helix"
+    },
+    {
+      "on": "2026-12-17",
+      "src": 2279649,
+      "srcLines": 61391,
+      "tests": 2120553,
+      "testsLines": 49186,
+      "reason": "C4 app lock: one kit copy for fiala and helix; an unknown session does not open a rejected first read"
+    },
+    {
+      "on": "2026-12-17",
+      "src": 2279649,
+      "srcLines": 61391,
+      "tests": 2121073,
+      "testsLines": 49202,
+      "reason": "C4 app lock: one kit copy for fiala and helix; an unknown session does not open a rejected first read"
     }
   ]
 }
