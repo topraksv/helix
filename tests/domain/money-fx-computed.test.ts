@@ -372,39 +372,54 @@ describe("computed columns", () => {
     expect(evaluateComputedColumn(parseDefinition({ op: "cc_split", part: "installment" }), data)).toBe(1_882_292);
   });
 
+  // Every caller shows one generic error; the issue is what makes a refusal debuggable, so each one is pinned.
+  const refusal = (raw: unknown) => {
+    try {
+      parseDefinition(raw);
+    } catch (error) {
+      const { name, message, issues } = error as Error & { issues: unknown };
+      return { name, message, issues };
+    }
+    throw new Error("accepted");
+  };
+  const issue = (code: string, message: string, path: string[]) => ({ name: "ComputedColumnError", message, issues: [{ code, message, path }] });
+
   it("rejects unknown ops and malformed definitions (no formula engine)", () => {
-    expect(() => parseDefinition({ op: "eval", code: "1+1" })).toThrow();
-    expect(() => parseDefinition({ op: "sum", categoryIds: [] })).toThrow();
-    expect(() => parseDefinition({ op: "difference", plusCategoryIds: ["a"] })).toThrow();
-    expect(() => parseDefinition({ op: "income_minus_expense", code: "1+1" })).toThrow();
-    expect(() => parseDefinition({ op: "sum", categoryIds: ["a", "a"] })).toThrow();
-    expect(() => parseDefinition({
-      op: "sum",
-      categoryIds: Array.from({ length: MAX_COMPUTED_CATEGORY_IDS + 1 }, (_, index) => String(index)),
-    })).toThrow();
+    expect(refusal({ op: "eval", code: "1+1" })).toEqual(issue("invalid_union_discriminator", "Unknown computed column op", ["op"]));
+    expect(refusal({ op: "sum", categoryIds: [] })).toEqual(issue("too_small", "At least one category is required", ["categoryIds"]));
+    expect(refusal({ op: "difference", plusCategoryIds: ["a"] })).toEqual(issue("invalid_type", "Expected an array", ["minusCategoryIds"]));
+    expect(refusal({ op: "income_minus_expense", code: "1+1" })).toEqual(issue("unrecognized_keys", "Unrecognized key: code", ["code"]));
+    expect(refusal({ op: "sum", categoryIds: ["a", "a"] })).toEqual(issue("custom", "Computed categories must be unique", []));
+    expect(refusal({ op: "sum", categoryIds: Array.from({ length: MAX_COMPUTED_CATEGORY_IDS + 1 }, (_, index) => String(index)) }))
+      .toEqual(issue("too_big", `At most ${MAX_COMPUTED_CATEGORY_IDS} categories are allowed`, ["categoryIds"]));
+    const full = Array.from({ length: MAX_COMPUTED_CATEGORY_IDS }, (_, index) => String(index));
+    expect(parseDefinition({ op: "sum", categoryIds: full }), "the bound itself is allowed").toEqual({ op: "sum", categoryIds: full });
   });
 
   // The validator is hand-written and reached from JSON.parse of synced rows, so these shapes are real inputs.
   it("refuses definitions that are not an object of the declared shape", () => {
     for (const raw of [null, undefined, 42, "sum", true, [], [{ op: "sum" }]]) {
-      expect(() => parseDefinition(raw)).toThrow();
+      expect(refusal(raw)).toEqual(issue("invalid_type", "Expected an object", []));
     }
-    expect(() => parseDefinition({})).toThrow();
-    expect(() => parseDefinition({ op: null })).toThrow();
-    expect(() => parseDefinition({ op: { toString: () => "sum" } })).toThrow();
+    for (const raw of [{}, { op: null }, { op: { toString: () => "sum" } }]) {
+      expect(refusal(raw)).toEqual(issue("invalid_union_discriminator", "Unknown computed column op", ["op"]));
+    }
   });
 
   it("refuses category lists that are not lists of non-empty strings", () => {
-    expect(() => parseDefinition({ op: "sum", categoryIds: "a" })).toThrow();
-    expect(() => parseDefinition({ op: "sum", categoryIds: [1] })).toThrow();
-    expect(() => parseDefinition({ op: "sum", categoryIds: [""] })).toThrow();
-    expect(() => parseDefinition({ op: "sum", categoryIds: [null] })).toThrow();
-    expect(() => parseDefinition({ op: "difference", plusCategoryIds: ["a"], minusCategoryIds: [] })).toThrow();
+    expect(refusal({ op: "sum", categoryIds: "a" })).toEqual(issue("invalid_type", "Expected an array", ["categoryIds"]));
+    expect(refusal({ op: "sum", categoryIds: ["a", 1] })).toEqual(issue("invalid_type", "Expected a string", ["categoryIds", "1"]));
+    expect(refusal({ op: "sum", categoryIds: ["a", ""] })).toEqual(issue("too_small", "Expected a non-empty string", ["categoryIds", "1"]));
+    expect(refusal({ op: "sum", categoryIds: [null] })).toEqual(issue("invalid_type", "Expected a string", ["categoryIds", "0"]));
+    expect(refusal({ op: "difference", plusCategoryIds: ["a"], minusCategoryIds: [] }))
+      .toEqual(issue("too_small", "At least one category is required", ["minusCategoryIds"]));
+    expect(refusal({ op: "difference", plusCategoryIds: [], minusCategoryIds: ["a"] }))
+      .toEqual(issue("too_small", "At least one category is required", ["plusCategoryIds"]));
   });
 
   it("refuses a key the branch did not declare, including one JSON can smuggle", () => {
-    expect(() => parseDefinition({ op: "cc_split", part: "single", extra: 1 })).toThrow();
-    expect(() => parseDefinition({ op: "cc_split", part: "both" })).toThrow();
+    expect(refusal({ op: "cc_split", part: "single", extra: 1 })).toEqual(issue("unrecognized_keys", "Unrecognized key: extra", ["extra"]));
+    expect(refusal({ op: "cc_split", part: "both" })).toEqual(issue("invalid_value", "Expected 'single' or 'installment'", ["part"]));
     // `JSON.parse` makes `__proto__` an OWN property, so strict keys are what
     // stop it rather than any prototype check.
     expect(() => parseDefinition(JSON.parse('{"op":"income_minus_expense","__proto__":{"x":1}}'))).toThrow();

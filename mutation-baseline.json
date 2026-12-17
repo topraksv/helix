@@ -370,13 +370,13 @@
       "measuredDate": "2026-10-19"
     },
     "src/domain/computed-columns.ts": {
-      "score": 80.12,
-      "killed": 108,
-      "timeout": 21,
-      "survived": 32,
+      "score": 100,
+      "killed": 161,
+      "timeout": 0,
+      "survived": 0,
       "noCoverage": 0,
-      "cost": 5306,
-      "measuredOn": "315fca607ae8a233c372a3d4c764876e40ba2c8d",
+      "cost": 5599,
+      "measuredOn": "2fee71fe574d077607d62fc6971567c0615f5ddf",
       "measuredDate": "2026-12-17"
     },
     "src/domain/dashboard.ts": {
