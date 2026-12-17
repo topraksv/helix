@@ -1,8 +1,8 @@
 {
   "src": 2279475,
   "srcLines": 61375,
-  "tests": 2123505,
-  "testsLines": 49251,
+  "tests": 2123928,
+  "testsLines": 49253,
   "raised": [
     {
       "on": "2026-12-05",
@@ -259,6 +259,14 @@
       "tests": 2123505,
       "testsLines": 49251,
       "reason": "C4 reminders: helix takes the kit's reminders; the switch key is each app's part"
+    },
+    {
+      "on": "2026-12-17",
+      "src": 2279475,
+      "srcLines": 61375,
+      "tests": 2123928,
+      "testsLines": 49253,
+      "reason": "T7 B: helix takes the kit's account test; the template name guard knows its own app"
     }
   ]
 }
