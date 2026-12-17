@@ -371,12 +371,13 @@
     },
     "src/domain/computed-columns.ts": {
       "score": 100,
-      "killed": 161,
+      "killed": 133,
       "timeout": 0,
       "survived": 0,
       "noCoverage": 0,
-      "cost": 5599,
-      "measuredOn": "2fee71fe574d077607d62fc6971567c0615f5ddf",
+      "cost": 4652,
+      "ms": 6540,
+      "measuredOn": "379f05d1ead802aa26a7d73fb5edddb7f9500f79",
       "measuredDate": "2026-12-17"
     },
     "src/domain/dashboard.ts": {
@@ -435,9 +436,10 @@
       "timeout": 0,
       "survived": 0,
       "noCoverage": 0,
-      "cost": 2500,
-      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
-      "measuredDate": "2026-10-19"
+      "cost": 2414,
+      "ms": 1610,
+      "measuredOn": "379f05d1ead802aa26a7d73fb5edddb7f9500f79",
+      "measuredDate": "2026-12-17"
     },
     "src/domain/input.ts": {
       "score": 100,
@@ -530,14 +532,15 @@
       "measuredDate": "2026-10-19"
     },
     "src/domain/money.ts": {
-      "score": 93.91,
-      "killed": 339,
+      "score": 94.04,
+      "killed": 347,
       "timeout": 0,
       "survived": 22,
       "noCoverage": 0,
-      "cost": 25833,
-      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
-      "measuredDate": "2026-10-19"
+      "cost": 23034,
+      "ms": 238579,
+      "measuredOn": "379f05d1ead802aa26a7d73fb5edddb7f9500f79",
+      "measuredDate": "2026-12-17"
     },
     "src/domain/notifications.ts": {
       "score": 98.9,
@@ -961,22 +964,24 @@
     },
     "src/kit/services/reminders.native.ts": {
       "score": 100,
-      "killed": 98,
+      "killed": 102,
       "timeout": 0,
       "survived": 0,
       "noCoverage": 0,
-      "cost": 403,
-      "measuredOn": "dbc4aabdf33563f428324da922dd844effa98a1e",
+      "cost": 3755,
+      "ms": 59625,
+      "measuredOn": "379f05d1ead802aa26a7d73fb5edddb7f9500f79",
       "measuredDate": "2026-12-17"
     },
     "src/kit/services/reminders.ts": {
       "score": 100,
-      "killed": 6,
+      "killed": 7,
       "timeout": 0,
       "survived": 0,
       "noCoverage": 0,
-      "cost": 60,
-      "measuredOn": "dbc4aabdf33563f428324da922dd844effa98a1e",
+      "cost": 77,
+      "ms": 127,
+      "measuredOn": "379f05d1ead802aa26a7d73fb5edddb7f9500f79",
       "measuredDate": "2026-12-17"
     },
     "src/kit/sync/engine.ts": {
@@ -1201,12 +1206,13 @@
     },
     "src/services/notifications.ts": {
       "score": 100,
-      "killed": 19,
+      "killed": 16,
       "timeout": 0,
       "survived": 0,
       "noCoverage": 0,
-      "cost": 161,
-      "measuredOn": "dbc4aabdf33563f428324da922dd844effa98a1e",
+      "cost": 134,
+      "ms": 2857,
+      "measuredOn": "379f05d1ead802aa26a7d73fb5edddb7f9500f79",
       "measuredDate": "2026-12-17"
     },
     "src/services/session-keys.ts": {
