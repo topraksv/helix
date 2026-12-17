@@ -1382,7 +1382,6 @@ test("investment setup, weighted sale, BES contribution and wallet refund form o
 
   await page.getByRole("button", { name: "Satış Yap" }).click();
   await enterValue(page.getByRole("textbox", { name: "Miktar / adet · zorunlu", exact: true }), "4");
-  // Quantity is a plain numeric field and stays a `fill`; the price is a MoneyField.
   await enterAmountViaCalculator(
     page,
     page.getByRole("textbox", { name: "Birim fiyat", exact: true }),
@@ -1390,7 +1389,7 @@ test("investment setup, weighted sale, BES contribution and wallet refund form o
     "150,00",
   );
   await page.getByRole("button", { name: "Satış yap", exact: true }).click();
-  await expect(page.getByText("₺200,00", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("₺200,00", { exact: true }).filter({ visible: true }).first()).toBeVisible();
 
   await defineProduct(page, "BES", "Emeklilik Planım");
   await page.getByTestId("screen-header").getByRole("button", { name: "İşlem Ekle", exact: true }).click();
