@@ -1,8 +1,8 @@
 {
-  "src": 2278729,
-  "srcLines": 61351,
-  "tests": 2182887,
-  "testsLines": 50241,
+  "src": 2278742,
+  "srcLines": 61352,
+  "tests": 2182950,
+  "testsLines": 50242,
   "raised": [
     {
       "on": "2026-12-05",
@@ -299,6 +299,14 @@
       "tests": 2182887,
       "testsLines": 50241,
       "reason": "D13: Helix takes the kit's repo tests, helpers and identity NAME (the published-surface pins read it)"
+    },
+    {
+      "on": "2026-12-17",
+      "src": 2278742,
+      "srcLines": 61352,
+      "tests": 2182950,
+      "testsLines": 50242,
+      "reason": "D13: a refused photo is marked again after a relaunch and its mark clears when given up (fiala SPEC 11.1a), held by the shared sync test"
     }
   ]
 }

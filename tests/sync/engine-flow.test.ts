@@ -901,6 +901,7 @@ describe("photos", () => {
       const [clue] = await readDeadLetters();
       expect(await dismissDeadLetter(clue!.id)).toBe(true);
       expect(uploaded(given)).not.toBeNull();
+      expect(refusedFiles.has(given), "its row says no more").toBe(false);
       expect(photosHeld().some((held) => held.id === given), "kept on the device").toBe(true);
       cloud.failOn.delete("upload");
       const after = cloud.requests.length;
