@@ -899,6 +899,16 @@
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
+    "src/kit/services/app-lock.ts": {
+      "score": 95.21,
+      "killed": 159,
+      "timeout": 0,
+      "survived": 8,
+      "noCoverage": 0,
+      "cost": 1290,
+      "measuredOn": "d12a211bab2acebfafa4f3e0fe040f901b1fa74a",
+      "measuredDate": "2026-12-17"
+    },
     "src/kit/services/feedback.ts": {
       "score": 100,
       "killed": 92,
