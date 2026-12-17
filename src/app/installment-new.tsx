@@ -40,8 +40,6 @@ import { showSaveResult } from "../ui/save-result";
 import { assignedPersonId, PersonAssignment } from "../ui/person-assignment";
 import { categoryCreateAction, sourceCreateActions } from "../ui/inline-create";
 
-/** The Select's own icon column, so a source mark fits it exactly. */
-
 function InstallmentTimeline({ count, startMonth }: { count: number; startMonth: MonthKey }) {
   const { palette } = useTheme();
   const safeCount = Number.isInteger(count) && count > 0 ? count : 1;

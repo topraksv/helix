@@ -67,8 +67,6 @@ import { WorkspaceSplit } from "../ui/workspace-layout";
 import { assignedPersonId, PersonAssignment } from "../ui/person-assignment";
 import { categoryCreateAction, sourceCreateActions } from "../ui/inline-create";
 
-/** The Select's own icon column, so a source mark fits it exactly. */
-
 /** What an expense paid from an account says when it is a card bill. */
 const CARD_BILL = /kredi\s*kart|kart\s*(borc|borç|ekstre|ödeme|odeme)|ekstre/i;
 

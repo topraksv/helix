@@ -29,8 +29,6 @@ import { font, radius, segmentedMaxWidth, spacing, type, useTheme } from "../../
 import { WorkspaceSplit } from "../../../ui/workspace-layout";
 import { shouldUseCompactInstallmentCard, shouldUseWideWorkspace } from "../../../kit/ui/responsive";
 
-/** The Select's own icon column, so a source mark fits it exactly. */
-
 /** The viewed month's instalments by category; same month and filter as the header total, in Analiz's chart language so the two screens read alike. */
 function InstallmentCategoryChart({
   items,

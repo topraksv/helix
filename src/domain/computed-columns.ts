@@ -23,35 +23,14 @@ export type ComputedColumnDefinition =
   | { op: "income_minus_expense" }
   | { op: "cc_split"; part: "single" | "installment" };
 
-/** One reason a definition was refused: a rule and where it applies. */
-interface DefinitionIssue {
-  code: string;
-  message: string;
-  path: string[];
-}
-
-/**
- * The refusal. Not exported: every caller catches generically and shows
- * `tr.errors.saveFailed`. `issues` exists to make a refusal debuggable, and a
- * path names a FIELD, never a value.
- */
-class ComputedColumnError extends Error {
-  readonly issues: DefinitionIssue[];
-  constructor(issue: DefinitionIssue) {
-    super(issue.message);
-    this.name = "ComputedColumnError";
-    this.issues = [issue];
-  }
-}
-
-const fail = (code: string, message: string, path: string[] = []): never => {
-  throw new ComputedColumnError({ code, message, path });
+const fail = (message: string): never => {
+  throw new Error(message);
 };
 
 /** A plain object. An array is `typeof "object"` and is not one. */
-function asRecord(raw: unknown, path: string[]): Record<string, unknown> {
+function asRecord(raw: unknown): Record<string, unknown> {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
-    fail("invalid_type", "Expected an object", path);
+    fail("Expected an object");
   }
   return raw as Record<string, unknown>;
 }
@@ -59,21 +38,21 @@ function asRecord(raw: unknown, path: string[]): Record<string, unknown> {
 /** Refuse any key the branch did not declare, so an unknown op's payload cannot ride along inside a known one. */
 function rejectUnknownKeys(value: Record<string, unknown>, allowed: readonly string[]): void {
   for (const key of Object.keys(value)) {
-    if (!allowed.includes(key)) fail("unrecognized_keys", `Unrecognized key: ${key}`, [key]);
+    if (!allowed.includes(key)) fail(`Unrecognized key: ${key}`);
   }
 }
 
 /** A non-empty list of non-empty strings, bounded at both ends. */
-function categoryIdList(raw: unknown, field: string): string[] {
-  if (!Array.isArray(raw)) fail("invalid_type", "Expected an array", [field]);
+function categoryIdList(raw: unknown): string[] {
+  if (!Array.isArray(raw)) fail("Expected an array");
   const list = raw as unknown[];
-  if (list.length < 1) fail("too_small", "At least one category is required", [field]);
+  if (list.length < 1) fail("At least one category is required");
   if (list.length > MAX_COMPUTED_CATEGORY_IDS) {
-    fail("too_big", `At most ${MAX_COMPUTED_CATEGORY_IDS} categories are allowed`, [field]);
+    fail(`At most ${MAX_COMPUTED_CATEGORY_IDS} categories are allowed`);
   }
-  return list.map((entry, index) => {
-    if (typeof entry !== "string") fail("invalid_type", "Expected a string", [field, String(index)]);
-    if ((entry as string).length < 1) fail("too_small", "Expected a non-empty string", [field, String(index)]);
+  return list.map((entry) => {
+    if (typeof entry !== "string") fail("Expected a string");
+    if ((entry as string).length < 1) fail("Expected a non-empty string");
     return entry as string;
   });
 }
@@ -81,23 +60,23 @@ function categoryIdList(raw: unknown, field: string): string[] {
 /** Checked after the shape: a duplicate only means something once both sides are lists of ids. */
 function requireUniqueIds(ids: readonly string[]): void {
   if (new Set(ids).size !== ids.length) {
-    fail("custom", "Computed categories must be unique");
+    fail("Computed categories must be unique");
   }
 }
 
 export function parseDefinition(raw: unknown): ComputedColumnDefinition {
-  const value = asRecord(raw, []);
+  const value = asRecord(raw);
   switch (value.op) {
     case "sum": {
       rejectUnknownKeys(value, ["op", "categoryIds"]);
-      const categoryIds = categoryIdList(value.categoryIds, "categoryIds");
+      const categoryIds = categoryIdList(value.categoryIds);
       requireUniqueIds(categoryIds);
       return { op: "sum", categoryIds };
     }
     case "difference": {
       rejectUnknownKeys(value, ["op", "plusCategoryIds", "minusCategoryIds"]);
-      const plusCategoryIds = categoryIdList(value.plusCategoryIds, "plusCategoryIds");
-      const minusCategoryIds = categoryIdList(value.minusCategoryIds, "minusCategoryIds");
+      const plusCategoryIds = categoryIdList(value.plusCategoryIds);
+      const minusCategoryIds = categoryIdList(value.minusCategoryIds);
       requireUniqueIds([...plusCategoryIds, ...minusCategoryIds]);
       return { op: "difference", plusCategoryIds, minusCategoryIds };
     }
@@ -108,12 +87,12 @@ export function parseDefinition(raw: unknown): ComputedColumnDefinition {
     case "cc_split": {
       rejectUnknownKeys(value, ["op", "part"]);
       if (value.part !== "single" && value.part !== "installment") {
-        fail("invalid_value", "Expected 'single' or 'installment'", ["part"]);
+        fail("Expected 'single' or 'installment'");
       }
       return { op: "cc_split", part: value.part as "single" | "installment" };
     }
     default:
-      return fail("invalid_union_discriminator", "Unknown computed column op", ["op"]);
+      return fail("Unknown computed column op");
   }
 }
 

@@ -272,7 +272,7 @@ function SourcesStep({ drafts, persons }: { drafts: SourceDrafts; persons: strin
         </Spread>
       ))}
       <Field accessibilityLabel={tr.onboarding.addSource} value={form.name} onChangeText={(name) => drafts.patch({ name })} placeholder={placeholder} error={drafts.attempted && !form.name.trim() ? tr.required.name : null} />
-      <ChipPicker options={SOURCE_TYPES.map((t) => ({ value: t.value, label: t.label }))} value={form.type} onChange={(type) => drafts.patch({ type })} />
+      <ChipPicker options={SOURCE_TYPES} value={form.type} onChange={(type) => drafts.patch({ type })} />
       {form.type === "credit_card" ? (
         <CardCycleFields
           statementDayValue={form.statementDay}
@@ -364,7 +364,7 @@ export default function SetupScreen() {
       startMonth,
       openingBalanceMinor: opening.minor ?? 0,
       persons: persons.map((name, i) => ({ name, isSelf: i === 0 })),
-      sources: sourceDrafts.sources.map(({ name, type, personIndex, statementDay, dueDay }) => ({ name, type, personIndex, statementDay, dueDay })),
+      sources: sourceDrafts.sources,
     });
     setSeeded(true);
     return true;

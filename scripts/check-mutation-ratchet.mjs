@@ -32,15 +32,66 @@ export function scoresFromReport(report) {
  * The entries `--record` writes: the counts behind each score, so a number can
  * be re-derived, and the tree it was measured on, per file, because a run
  * covers only its scope and one stamp for the document would claim the rest.
- * `cost` is the test runs the file's mutants took, which deals the CI shards
- * (`stryker.ci.config.mjs`).
+ * `cost` is the test runs the file's mutants took and `ms` the time they took;
+ * `weigherOf` deals the CI shards by them.
  */
 export function recordedFrom(report, measuredOn, measuredDate) {
   return Object.fromEntries(Object.entries(report.files ?? {}).map(([file, entry]) => {
     const mutants = entry.mutants ?? [];
     const cost = mutants.reduce((sum, mutant) => sum + (mutant.testsCompleted ?? 0), 0);
-    return [file, { score: scoreOf(mutants), ...countsOf(mutants), cost, measuredOn, measuredDate }];
+    const ms = Math.round(mutants.reduce((sum, mutant) => sum + (mutant.duration ?? 0), 0));
+    return [file, { score: scoreOf(mutants), ...countsOf(mutants), cost, ms, measuredOn, measuredDate }];
   }));
+}
+
+/**
+ * What a file costs one runner, in the milliseconds its mutants took when its
+ * floor was last recorded. Test runs (`cost`) were the weight before `ms` was
+ * recorded, and they predicted time badly: one wide Helix push dealt six equal
+ * shards by them, which ran 1000 to 2645 s, because a test run costs 1 ms in
+ * one file and 360 ms in another. An entry with only `cost` is converted at the
+ * rate of the entries that carry both, so older floors keep their order among
+ * themselves until a record replaces them. A file with neither is weighed by
+ * its bytes at the rate the recorded files cost, so a new file lands near its
+ * peers rather than at zero.
+ */
+export function weigherOf(recorded, sizeOf) {
+  const size = (file) => {
+    try {
+      return sizeOf(file);
+    } catch {
+      return 0;
+    }
+  };
+  const sum = (entries, read) => entries.reduce((total, entry) => total + read(entry), 0);
+  const timed = Object.values(recorded).filter((entry) => entry?.ms > 0 && entry?.cost > 0);
+  const perRun = timed.length > 0 ? sum(timed, (entry) => entry.ms) / sum(timed, (entry) => entry.cost) : 1;
+  const weight = (entry) => (entry?.ms > 0 ? entry.ms : entry?.cost > 0 ? entry.cost * perRun : undefined);
+  const weighed = Object.entries(recorded).filter(([file, entry]) => weight(entry) !== undefined && size(file) > 0);
+  const bytes = sum(weighed, ([file]) => size(file));
+  const rate = bytes > 0 ? sum(weighed, ([, entry]) => weight(entry)) / bytes : 1;
+  return (file) => weight(recorded[file]) ?? size(file) * rate;
+}
+
+/**
+ * The part of the scope one runner mutates, when `MUTATION_SHARD` is `k/n`.
+ * Files are dealt heaviest first to the lightest shard, by `weigherOf`, known
+ * to every runner from the checkout alone, so each deals the same hand and the
+ * shards together are the scope.
+ */
+export function shardOfScope(files, spec, weightOf) {
+  if (!spec) return files;
+  const match = /^(\d+)\/(\d+)$/.exec(spec);
+  const index = Number(match?.[1]) - 1;
+  const count = Number(match?.[2]);
+  if (!match || index < 0 || index >= count) throw new Error(`MUTATION_SHARD must be k/n with 1 <= k <= n, got "${spec}".`);
+  const shards = Array.from({ length: count }, () => ({ files: [], weight: 0 }));
+  for (const file of [...files].sort((a, b) => weightOf(b) - weightOf(a) || a.localeCompare(b))) {
+    const lightest = shards.reduce((best, shard) => (shard.weight < best.weight ? shard : best));
+    lightest.files.push(file);
+    lightest.weight += weightOf(file);
+  }
+  return shards[index].files.sort();
 }
 
 /** Read whole, with no existence check first (TOCTOU). */

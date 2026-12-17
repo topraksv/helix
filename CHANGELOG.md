@@ -8,6 +8,9 @@ Notlar kısa tutulur: ne değişti, tek cümle. Sebebi ve ölçümü commit'te.
 
 ## Sonraki sürüm
 
+- Henüz gönderilmemiş bir değişikliğin, aynı kayda başka cihazdan gelen değişiklikle ekranda artık geçici olarak değişmiyor; senin değişikliğin gönderilene kadar ekranda kalıyor.
+- İnternet yokken şifre doğrulaması artık deneme sayılmıyor; bağlantı gelince doğru şifre beklemeden kabul ediliyor.
+- Şifre doğrulamasında giriş başka bir hesaba düşerse uygulama artık çevrimdışı sürmüyor; oturum kapanıyor ve yeniden giriş istiyor.
 - Adı değişen, erken kapatılmış bir kredi tablo yeniden içe aktarılınca açık bir plan olarak geri geliyordu; artık kapalı kalıyor.
 - Yeni abonelikte kalem seçmeden Kaydet'e basınca alanın altında "Bir kalem seç." uyarısı çıkıyor; ekran tepkisiz kalmıyor.
 - Telefonda Mali Tablo'da Ocak'tan önceki aya, Aralık'tan sonraki aya oklarla geçilebiliyor.

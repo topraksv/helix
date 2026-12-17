@@ -42,8 +42,6 @@ import { interactionBleed, interactionSurface } from "../../../kit/ui/interactio
 import { radius, segmentedMaxWidth, spacing, type, useTheme } from "../../../ui/theme";
 import { renderKeyboardSafeListScroll } from "../../../kit/ui/keyboard-safe";
 
-/** The Select's own icon column, so a source mark fits it exactly. */
-
 type Period = "1m" | "3m" | "6m" | "12m" | "year" | "custom";
 
 /** Results shown before the user asks for the rest. */

@@ -517,6 +517,7 @@ export function PaymentSourceLogo({
   name: string;
   type: PaymentSourceType;
   logoRef?: string | null;
+  /** Defaults to the Select's own icon column (`SELECT_ICON_W`), so a source mark fits it exactly. */
   size?: number;
 }) {
   return (

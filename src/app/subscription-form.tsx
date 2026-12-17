@@ -37,11 +37,6 @@ import { categoryCreateAction, sourceCreateActions } from "../ui/inline-create";
 import { showSaveResult } from "../ui/save-result";
 import { useUndo } from "../kit/ui/undo";
 
-/** The Select's own icon column, so a source mark fits it exactly. */
-
-// Same quick-day set as the recurring-income form (no "20"; six chips fit one
-// row on a phone).
-
 function EquivalentColumn({ label, minor, currency }: { label: string; minor: number | null; currency: string }) {
   const { palette } = useTheme();
   return (
