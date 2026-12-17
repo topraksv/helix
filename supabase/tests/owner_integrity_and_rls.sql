@@ -11,7 +11,7 @@ set local role postgres;
 -- first for the assertion helpers.
 set local search_path = extensions, public, pg_catalog;
 
-select extensions.plan(183);
+select extensions.plan(186);
 
 -- A small invoker-rights helper lets tests assert SQLSTATE without coupling to
 -- PostgreSQL's localized/full error text. The dynamic statement still runs as
@@ -231,6 +231,31 @@ select is(
   ),
   1::bigint,
   'keepalive declares its service-role-only RLS contract'
+);
+
+-- keepalive.yml beats with the publishable key (migration 49): anon alone may
+-- call it, and it moves the row only once an hour.
+select ok(
+  has_function_privilege('anon', 'public.keep_alive_beat()', 'EXECUTE')
+    and not has_function_privilege('authenticated', 'public.keep_alive_beat()', 'EXECUTE'),
+  'only a signed-out request may beat'
+);
+delete from public.keep_alive;
+insert into public.keep_alive (id, pinged_at) values (1, now() - interval '2 hours');
+set local role anon;
+select public.keep_alive_beat();
+set local role postgres;
+select ok(
+  (select pinged_at > now() - interval '1 minute' from public.keep_alive where id = 1),
+  'a two-hour-old beat moves'
+);
+update public.keep_alive set pinged_at = now() - interval '10 minutes' where id = 1;
+set local role anon;
+select public.keep_alive_beat();
+set local role postgres;
+select ok(
+  (select pinged_at < now() - interval '9 minutes' from public.keep_alive where id = 1),
+  'a ten-minute-old beat stays'
 );
 
 -- The Security Advisor's duplicate-index lint, run here because the advisor
