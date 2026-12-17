@@ -1,6 +1,7 @@
 // Fails when a mutated file detects fewer mutants than recorded, or has no recorded score; `--record` adopts the last run by hand.
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
 
 const REPORT = "reports/mutation/mutation.json";
 const BASELINE = "mutation-baseline.json";
@@ -92,6 +93,72 @@ export function shardOfScope(files, spec, weightOf) {
     lightest.weight += weightOf(file);
   }
   return shards[index].files.sort();
+}
+
+/**
+ * The delivery gate's scope for one repository (`stryker.ci.config.mjs` holds its three constants): what a push
+ * changed in source, in a test that imports it, or in its recorded floor, measured from the last green run so a
+ * failed run's changes are mutated again. A push that changed none of them mutates the sentinels, so a dependency or
+ * config change that breaks the runner (Vitest 5 did, silently) is still found by the push that made it.
+ */
+export function mutationScope(sentinels, relevant, excluded) {
+  /** Exported by the config so the rule can be asked about a file a change adds, which no committed diff shows yet. */
+  const isMutationScoped = (file) => relevant.test(file) && !excluded.test(file);
+
+  /**
+   * The `src/` modules a test imports (not those it mocks, which it does not test), by path as written: a test is
+   * named for a behaviour, not for its source, and a deleted test has none. Read from the checkout, which is `head`
+   * on a runner: a `git show` per test made a long range take seconds.
+   */
+  const importedSources = (test, cwd) => {
+    try {
+      return [...readFileSync(resolve(cwd, test), "utf8").matchAll(/(?:from\s+|import\(\s*)["'](?:\.\.\/)+(src\/[\w./-]+?)["']/g)].map((match) => match[1]);
+    } catch {
+      return [];
+    }
+  };
+
+  function selectMutationScope({ base, head, eventName = "local", cwd = process.cwd() }) {
+    if (!base || !head) {
+      if (eventName === "push") throw new Error("Missing mutation diff base or head for a push event.");
+      return sentinels;
+    }
+    if (/^0+$/.test(base)) throw new Error("Mutation diff base is the zero SHA; refusing a sentinel-only push gate.");
+    try {
+      const git = (...args) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+      const paths = git("diff", "--no-renames", "--name-only", `${base}..${head}`).split("\n").filter(Boolean);
+      const tested = paths
+        .filter((file) => file.startsWith("tests/"))
+        .flatMap((file) => importedSources(file, cwd))
+        .flatMap((source) => [source, `${source}.ts`, `${source}.tsx`]);
+      // A raised floor is a claim about a file's tests, so the file is mutated.
+      const floors = (ref) => {
+        try {
+          return JSON.parse(git("show", `${ref}:${BASELINE}`)).files ?? {};
+        } catch {
+          return {};
+        }
+      };
+      const [before, after] = paths.includes(BASELINE) ? [floors(base), floors(head)] : [{}, {}];
+      const refloored = Object.keys(after).filter((file) => before[file]?.score !== after[file]?.score);
+      const changed = [...paths, ...tested, ...refloored].filter(isMutationScoped).filter((file) => existsSync(resolve(cwd, file)));
+      return changed.length > 0 ? [...new Set(changed)].sort() : sentinels;
+    } catch (error) {
+      throw new Error(`Mutation diff base could not be resolved; refusing a sentinel-only push gate: ${error}`);
+    }
+  }
+
+  /** This runner's part of the push's scope, from the environment `ci.yml` sets. Unreadable floors weigh by bytes. */
+  const shard = () => {
+    let recorded = {};
+    try {
+      recorded = JSON.parse(readFileSync(resolve(process.cwd(), BASELINE), "utf8")).files ?? {};
+    } catch {}
+    const { MUTATION_BASE_SHA: base, MUTATION_HEAD_SHA: head, MUTATION_EVENT_NAME: eventName, MUTATION_SHARD } = process.env;
+    return shardOfScope(selectMutationScope({ base, head, eventName }), MUTATION_SHARD, weigherOf(recorded, (file) => statSync(resolve(process.cwd(), file)).size));
+  };
+
+  return { isMutationScoped, selectMutationScope, shard };
 }
 
 /** Read whole, with no existence check first (TOCTOU). */

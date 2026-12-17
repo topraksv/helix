@@ -246,7 +246,8 @@ jobs:
     timeout-minutes: 90
     # Divided across runners rather than given a longer limit: a release scope
     # outruns one runner's 90 minutes. Each shard's part is dealt by the time
-    # its files took when last recorded (`weigherOf`).
+    # its files took when last recorded, test runs where a floor predates that
+    # (`weigherOf`).
     strategy:
       fail-fast: false
       matrix:

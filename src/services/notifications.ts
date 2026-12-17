@@ -4,7 +4,7 @@
  * and the plan is `src/parts/reminder-parts.ts`.
  */
 
-import { cancelReminders, disableReminders, enableReminders, replanReminders } from "../kit/services/reminders";
+import { cancelReminders, disableReminders, enableReminders, replanReminders, savePrivacy } from "../kit/services/reminders";
 import { setNotificationDetailsEnabled } from "./device-preferences";
 
 /** Request permission only from an explicit settings action. */
@@ -27,11 +27,7 @@ export async function disableNotifications(): Promise<void> {
 /** Privacy-off is fail-closed: detailed pending previews are removed before
  * neutral reminders are rebuilt, so a transient DB error cannot leave them. */
 export async function updateNotificationDetails(userId: string, enabled: boolean): Promise<void> {
-  if (enabled) await setNotificationDetailsEnabled(true);
-  else {
-    await cancelReminders();
-    await setNotificationDetailsEnabled(false);
-  }
+  await savePrivacy(!enabled, () => setNotificationDetailsEnabled(enabled));
   await replanReminders(userId);
 }
 

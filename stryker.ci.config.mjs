@@ -1,13 +1,11 @@
 import broadConfig from "./stryker.config.mjs";
-import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, statSync } from "node:fs";
-import { resolve } from "node:path";
-import { shardOfScope, weigherOf } from "./scripts/check-mutation-ratchet.mjs";
+import { mutationScope } from "./scripts/check-mutation-ratchet.mjs";
 
 /**
  * The delivery gate's mutation scope: what a push changed, dealt to the
  * runners `.github/workflows/ci.yml` holds. Only the three constants below
- * are per repository. `npm run test:mutation` mutates `stryker.config.mjs`'s
+ * are per repository; the rest is `mutationScope` in
+ * `scripts/check-mutation-ratchet.mjs`. `npm run test:mutation` mutates `stryker.config.mjs`'s
  * scope, for a local audit.
  *
  * The whole inventory on every gate was the first choice: static mutants, each
@@ -50,89 +48,11 @@ const MUTATION_RELEVANT = /^src\/(?:(?:(?:kit\/)?(?:domain|db|sync|auth|services
 // photo sending and dead letters, which Helix loads and runs only through its retry (gital and fiala hold the rest).
 const MUTATION_EXCLUDED = /^src\/(?:db\/migrations\/|kit\/db\/devtools-absent\.js$|kit\/sync\/(?:photos|dead-letters)\.ts$|kit\/db\/expo-sqlite\.server\.js$|sync\/database\.types\.ts$|kit\/sync\/realtime-absent\.js$)/;
 
-// Everything below is the same file in every member.
-
-/**
- * Whether a path is inside the gate at all. Exported so the rule can be asked
- * about a file the current change adds, which no committed diff can show yet.
- */
-export function isMutationScoped(file) {
-  return MUTATION_RELEVANT.test(file) && !MUTATION_EXCLUDED.test(file);
-}
-
-/**
- * The `src/` modules a test imports — not those it mocks, which it does not
- * test — by path as written: a test is named for a behaviour, not for its
- * source, and a deleted test has none. Read from the checkout, which is `head`
- * on a runner: a `git show` per test made a long range take seconds.
- */
-function importedSources(test, cwd) {
-  try {
-    return [...readFileSync(resolve(cwd, test), "utf8").matchAll(/(?:from\s+|import\(\s*)["'](?:\.\.\/)+(src\/[\w./-]+?)["']/g)].map((match) => /** @type {string} */ (match[1]));
-  } catch {
-    return [];
-  }
-}
-
-/**
- * The files a push changed in source, in a test that imports them, or in
- * their recorded floor, measured from the last green run so a failed run's
- * changes are mutated again. A push that changed none of them mutates the
- * sentinels, so a dependency or config change that breaks the runner —
- * Vitest 5 did, silently — is still found by the push that made it.
- */
-export function selectMutationScope({ base, head, eventName = "local", cwd = process.cwd() }) {
-  if (!base || !head) {
-    if (eventName === "push") throw new Error("Missing mutation diff base or head for a push event.");
-    return SENTINEL_SCOPE;
-  }
-  if (/^0+$/.test(base)) throw new Error("Mutation diff base is the zero SHA; refusing a sentinel-only push gate.");
-  try {
-    const git = (...args) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
-    const paths = git("diff", "--no-renames", "--name-only", `${base}..${head}`).split("\n").filter(Boolean);
-    const tested = paths
-      .filter((file) => file.startsWith("tests/"))
-      .flatMap((file) => importedSources(file, cwd))
-      .flatMap((source) => [source, `${source}.ts`, `${source}.tsx`]);
-    // A raised floor is a claim about a file's tests, so the file is mutated.
-    const floors = (ref) => {
-      try {
-        return JSON.parse(git("show", `${ref}:mutation-baseline.json`)).files ?? {};
-      } catch {
-        return {};
-      }
-    };
-    const [before, after] = paths.includes("mutation-baseline.json") ? [floors(base), floors(head)] : [{}, {}];
-    const refloored = Object.keys(after).filter((file) => before[file]?.score !== after[file]?.score);
-    const changed = [...paths, ...tested, ...refloored]
-      .filter(isMutationScoped)
-      .filter((file) => existsSync(resolve(cwd, file)));
-    return changed.length > 0 ? [...new Set(changed)].sort() : SENTINEL_SCOPE;
-  } catch (error) {
-    throw new Error(`Mutation diff base could not be resolved; refusing a sentinel-only push gate: ${error}`);
-  }
-}
-
-/** Unreadable floors weigh every file by its bytes, as before costs were recorded. */
-function recordedFloors() {
-  try {
-    return JSON.parse(readFileSync(resolve(process.cwd(), "mutation-baseline.json"), "utf8")).files ?? {};
-  } catch {
-    return {};
-  }
-}
+export const { isMutationScoped, selectMutationScope, shard } = mutationScope(SENTINEL_SCOPE, MUTATION_RELEVANT, MUTATION_EXCLUDED);
 
 export default {
   ...broadConfig,
-  mutate: shardOfScope(
-    selectMutationScope({
-      base: process.env.MUTATION_BASE_SHA,
-      head: process.env.MUTATION_HEAD_SHA,
-      eventName: process.env.MUTATION_EVENT_NAME,
-    }),
-    process.env.MUTATION_SHARD,
-    weigherOf(recordedFloors(), (file) => statSync(resolve(process.cwd(), file)).size),
-  ),
+  mutate: shard(),
   // Reported, not enforced here: `scripts/check-mutation-ratchet.mjs` owns
   // the pass and the fail.
   thresholds: { ...broadConfig.thresholds, break: null },

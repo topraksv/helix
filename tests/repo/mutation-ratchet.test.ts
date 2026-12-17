@@ -41,7 +41,6 @@ describe("mutation ratchet", () => {
     const sizeOf = (file: string) => sizes[file]!;
     const shards = [1, 2, 3].map((shard) => shardOfScope(files, `${shard}/3`, sizeOf));
     expect(shards).toEqual([["a.ts"], ["b.ts", "e.ts"], ["c.ts", "d.ts"]]);
-    expect(shards.flat().sort()).toEqual(files);
     expect(shardOfScope(files, undefined, sizeOf)).toBe(files);
     expect(shardOfScope(["only.ts"], "3/3", () => 1)).toEqual([]);
     for (const spec of ["0/3", "4/3", "1/0", "2", "a/b"]) {

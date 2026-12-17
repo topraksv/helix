@@ -23,6 +23,10 @@ vi.mock("../../src/kit/services/reminders", () => ({
     os.calls.push(`cancel:${os.store.get(DETAILS)}`);
     if (os.failing === "cancel") throw new Error("cancel failed");
   },
+  savePrivacy: async (hidden: boolean, save: () => Promise<void>) => {
+    if (hidden) os.calls.push(`cancel:${os.store.get(DETAILS)}`);
+    await save();
+  },
   replanReminders: async (me: string) => {
     os.calls.push(`replan:${me}:${os.store.get(DETAILS)}`);
   },
