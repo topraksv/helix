@@ -8,12 +8,20 @@ const mocks = vi.hoisted(() => ({
   purges: [] as boolean[],
   calls: [] as string[],
   removed: [] as string[],
+  keychainLocked: "",
 }));
 
 vi.mock("../../src/kit/db/client", () => ({
   getSqliteAsync: async () => ({ getAllAsync: async (sql: string) => (sql === "SELECT DISTINCT user_id FROM attachments" ? mocks.owners.map((user_id) => ({ user_id })) : []) }),
 }));
-vi.mock("../../src/kit/services/kv", () => ({ kv: { remove: async (key: string) => void mocks.removed.push(key) } }));
+vi.mock("../../src/kit/services/kv", () => ({
+  kv: {
+    remove: async (key: string) => {
+      if (key === mocks.keychainLocked) throw new Error("keychain locked");
+      mocks.removed.push(key);
+    },
+  },
+}));
 vi.mock("../../src/data/repo/settings", () => ({ setAccountFrozen: async () => {} }));
 vi.mock("../../src/services/diagnostics", () => ({ resetDiagnosticUploads: async () => void mocks.calls.push("diagnostics") }));
 vi.mock("../../src/services/fx-fetch", () => ({ clearRateCache: () => void mocks.calls.push("rates") }));
@@ -36,6 +44,7 @@ beforeEach(() => {
   mocks.purges = [];
   mocks.calls = [];
   mocks.removed = [];
+  mocks.keychainLocked = "";
 });
 
 describe("Helix's session parts", () => {
@@ -65,5 +74,10 @@ describe("Helix's session parts", () => {
     expect(mocks.removed).toEqual(["helix.last.income", "helix.last.expense", "helix.last.transfer", "helix.matrix.pinned", "helix.matrix.pinned.rows", "helix.matrix.pinned.columns"]);
     expect(SESSION_PARTS.deviceLogin).toBeNull();
     expect(SESSION_PARTS.forget, "an ended session keeps the person's preferences").toEqual([]);
+    // One key the keychain will not give up does not stop the rest, nor the wipe.
+    mocks.removed = [];
+    mocks.keychainLocked = "helix.last.income";
+    await SESSION_PARTS.erase[1]!();
+    expect(mocks.removed).toHaveLength(5);
   });
 });
