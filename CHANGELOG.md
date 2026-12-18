@@ -6,24 +6,26 @@ defterinde yazılıdır ve bu depoya dahil değildir.
 
 Notlar kısa tutulur: ne değişti, tek cümle. Sebebi ve ölçümü commit'te.
 
-## Sonraki sürüm
+## 2.0.8
 
-- Henüz gönderilmemiş bir değişikliğin, aynı kayda başka cihazdan gelen değişiklikle ekranda artık geçici olarak değişmiyor; senin değişikliğin gönderilene kadar ekranda kalıyor.
-- İnternet yokken şifre doğrulaması artık deneme sayılmıyor; bağlantı gelince doğru şifre beklemeden kabul ediliyor.
-- Şifre doğrulamasında giriş başka bir hesaba düşerse uygulama artık çevrimdışı sürmüyor; oturum kapanıyor ve yeniden giriş istiyor.
-- Adı değişen, erken kapatılmış bir kredi tablo yeniden içe aktarılınca açık bir plan olarak geri geliyordu; artık kapalı kalıyor.
-- Yeni abonelikte kalem seçmeden Kaydet'e basınca alanın altında "Bir kalem seç." uyarısı çıkıyor; ekran tepkisiz kalmıyor.
-- Telefonda Mali Tablo'da Ocak'tan önceki aya, Aralık'tan sonraki aya oklarla geçilebiliyor.
-- Kurulumda yazılıp listeye eklenmemiş bir kişi ya da ödeme yöntemi, "Kaydet ve Kullanmaya Başla"da sessizce kaybolmuyor; önce eklemen isteniyor.
-- Tablo yeniden içe aktarılırken bir taksitli alımın adı ya da aylık tutarı değiştiyse, ya da aynı takvimli iki alımdan biri tablodan çıkarıldıysa, alım Taksitler'den kayboluyordu; artık plan yerinde kalıyor.
+### Patch Changes
+
+- Henüz gönderilmemiş bir değişikliğin, aynı kayda başka cihazdan gelen bir değişiklikle ekranda geçici olarak bile değişmiyor. Gönderilene kadar ekranda kalıyor.
 - Sunucu bir eşitlemeyi yetki hatasıyla reddettiğinde uygulama önce oturumu yeniliyor, olmazsa yeniden giriş istiyor.
 - Cihazdaki oturum başka bir hesaba aitse eşitleme boşuna yeniden denemiyor, doğrudan giriş istiyor.
-- Aynı hesap farklı saat dilimlerindeki iki cihazda kullanılırken, birinde bugünün tarihiyle girilen yatırım kaydı diğerinde eşitlemeyi gece yarısına kadar durduruyordu; artık durdurmuyor.
-- Hesap silinirken buluttaki belgeler silinemezse artık "yine de sil" seçeneği yok; hesap silinmiyor ve işlem yeniden denenebiliyor.
 - Sunucu oturumu kabul etmezse uygulama çevrimdışı açılmak yerine giriş ekranını açıyor.
-- Hatırlatıcılar arka planda yenilenirken kapatılırsa artık hemen iptal ediliyor; yenileme bitince yeniden kurulmuyor.
-- Bir kategori silinip notları başka kategoriye taşınırken aynı aya ait iki not varsa biri kayboluyordu; artık ikisi de korunuyor.
-- Tablodan aktarılan bir taksit gelir sütunundaysa eşitlenemiyordu; artık aynı adlı gider kategorisine yazılıyor ve eşitleniyor.
+- İnternet yokken şifre doğrulaması artık deneme sayılmıyor. Bağlantı gelince doğru şifre beklemeden kabul ediliyor.
+- Şifre doğrulamasında giriş başka bir hesaba düşerse uygulama artık çevrimdışı sürmüyor. Oturum kapanıyor ve yeniden giriş isteniyor.
+- Aynı hesap farklı saat dilimlerindeki iki cihazda kullanılırken, birinde bugünün tarihiyle girilen yatırım kaydı diğerinde eşitlemeyi artık gece yarısına kadar durdurmuyor.
+- Hesap silinirken buluttaki belgeler silinemezse "yine de sil" seçeneği artık yok. Hesap silinmiyor ve işlem yeniden denenebiliyor.
+- Adı değişen, erken kapatılmış bir kredi, tablo yeniden içe aktarılınca artık açık bir plan olarak geri gelmiyor, kapalı kalıyor.
+- Tablo yeniden içe aktarılırken bir taksitli alımın adı ya da aylık tutarı değiştiyse, ya da aynı takvimli iki alımdan biri tablodan çıkarıldıysa, alım artık Taksitler'den kaybolmuyor.
+- Tablodan aktarılan bir taksit gelir sütunundaysa artık aynı adlı gider kategorisine yazılıp eşitleniyor. Önce eşitlenemiyordu.
+- Bir kategori silinip notları başka kategoriye taşınırken aynı aya ait iki notun ikisi de artık korunuyor.
+- Yeni abonelikte kalem seçmeden Kaydet'e basınca alanın altında "Bir kalem seç." uyarısı çıkıyor. Ekran tepkisiz kalmıyor.
+- Kurulumda yazılıp listeye eklenmemiş bir kişi ya da ödeme yöntemi, "Kaydet ve Kullanmaya Başla"da sessizce kaybolmuyor. Önce eklemen isteniyor.
+- Telefonda Mali Tablo'da Ocak'tan önceki aya, Aralık'tan sonraki aya oklarla geçilebiliyor.
+- Hatırlatıcılar arka planda yenilenirken kapatılırsa artık hemen iptal ediliyor. Yenileme bitince yeniden kurulmuyor.
 
 ## 2.0.7
 
