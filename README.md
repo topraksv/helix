@@ -211,7 +211,7 @@ npx expo start --tunnel --clear  # Expo Go için QR
 ### Kalite kapısı
 
 ```bash
-npm run verify        # typecheck + kapsamlı Vitest + lint ratchet
+npm run verify        # typecheck + kapsamlı Vitest + lint ve boyut cırcırı
 npm run test:e2e      # Playwright: tarayıcı senaryolarının tamamı
 npm run verify:full   # + production export, bundle bütçesi, tüm Playwright
 ```
@@ -264,6 +264,8 @@ değil ve hiçbiri klasöre taşınamaz.
 | `src/auth/` | Oturum, hesap dondurma, doğrulama freni — satırların kime ait olduğu |
 | `src/services/` | Yan etkili entegrasyonlar: dosya, bildirim, piyasa, PDF, Excel |
 | `src/ui/` | Tasarım sistemi ilkelleri ve tokenlar |
+| `src/kit/` | Ailedeki uygulamaların ortak kodu (oturum, eşitleme, veritabanı, tasarım ilkelleri). Elle değişmez, ortak kaynaktan gelir |
+| `src/parts/` | Uygulamanın ortak koda verdiği kendi parçaları |
 | `src/i18n/` | Arayüzdeki her metin. Bileşende yazılmış Türkçe bir dize buraya taşınır |
 | `tests/<katman>/` | Birim ve sözleşme testleri, kaynaktaki katmanın adıyla: `domain`, `db`, `data`, `sync`, `services`, `auth`, `ui`, `i18n` |
 | `tests/repo/` | Depoya bakan testler — yapılandırma, workflow, kaynağı metin olarak okuyan sözleşmeler |
