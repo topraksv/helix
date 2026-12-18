@@ -338,7 +338,7 @@
       "srcLines": 61316,
       "tests": 2186374,
       "testsLines": 50291,
-      "reason": "decision 87: db-parts and session-parts join the 100 coverage floor (Helix's hold record logic); apps whose copies only list kit functions exempt them with the reason"
+      "reason": "decision 87: db-parts and session-parts join the 100 coverage floor, Helix's record logic driven by tests"
     },
     {
       "on": "2026-12-18",
@@ -346,7 +346,7 @@
       "srcLines": 61316,
       "tests": 2186476,
       "testsLines": 50293,
-      "reason": "devil pass 5: the migration runner's check-before-record order is asserted again; the session exemption names frozen"
+      "reason": "devil pass 5: the migration runner's check-before-record order is asserted again"
     }
   ]
 }
