@@ -1,8 +1,8 @@
 {
   "src": 2277706,
   "srcLines": 61316,
-  "tests": 2184120,
-  "testsLines": 50244,
+  "tests": 2186046,
+  "testsLines": 50275,
   "raised": [
     {
       "on": "2026-12-05",
@@ -323,6 +323,14 @@
       "tests": 2184755,
       "testsLines": 50247,
       "reason": "D13 mutation gate: CI found computed-columns.ts at 73.91 under the recorded 80.12 (the record counted 21 local timeouts as kills); each refusal's issue is now pinned, 100%"
+    },
+    {
+      "on": "2026-12-18",
+      "src": 2277706,
+      "srcLines": 61316,
+      "tests": 2186046,
+      "testsLines": 50275,
+      "reason": "decision 87: the database client, the migration runner and the reminder parts join the 100 coverage floor, with the tests that drive their last branches"
     }
   ]
 }

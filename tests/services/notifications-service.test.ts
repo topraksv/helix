@@ -158,6 +158,9 @@ describe("what rings", () => {
 
     expect(await plan()).toEqual(DETAILED);
     expect((await parts.REMINDER_PARTS.plan(USER))[0]!.at.getHours()).toBe(9);
+    // Never set, the lead is three days, as the seed's own setting says.
+    run("DELETE FROM settings WHERE key = 'reminder_days'");
+    expect(await plan()).toEqual(DETAILED);
     const open = os.db;
     os.db = null;
     expect(await parts.REMINDER_PARTS.plan(null)).toEqual([]);
