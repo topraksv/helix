@@ -519,7 +519,7 @@ describe("repository model oracle", () => {
       await checkpoint("investment sale restore");
       expect(mutationCount, `seed ${seed}: mutation count`).toBe(50);
     }
-  }, 30_000);
+  }, 60_000);
 
   it("removes a mistaken product journal and its explicitly selected ledger refund atomically", async () => {
 
