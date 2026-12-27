@@ -12,11 +12,11 @@ import { userMessage } from "../../../kit/domain/user-error";
 import { tr } from "../../../i18n/tr";
 import { scheduleSync } from "../../../sync/engine";
 import { Body, Button, Card, ChoiceTile, DataStateNotice, Field, PanelHeader, Screen, Select } from "../../../ui/components";
-import { appAlert } from "../../../kit/ui/dialog";
 import { navigateBack } from "../../../kit/ui/navigation";
 import { useDirtyExitGuard, useDraftDirty } from "../../../kit/ui/dirty-exit";
 import { useRotatingPlaceholder } from "../../../kit/ui/placeholders";
 import { appType, type Palette, radius, spacing, type, useTheme, weight } from "../../../ui/theme";
+import { appError } from "../../../kit/ui/dialog";
 
 function metalMark(
   mark: string,
@@ -103,7 +103,7 @@ export default function InvestmentProductScreen() {
         }
       });
     } catch (error) {
-      void appAlert(userMessage(error, tr.errors.saveFailed), tr.errors.title);
+      void appError(userMessage(error, tr.errors.saveFailed));
     } finally {
       setBusy(false);
     }

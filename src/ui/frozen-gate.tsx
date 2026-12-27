@@ -18,10 +18,10 @@ import { kv } from "../kit/services/kv";
 import { tr } from "../i18n/tr";
 import { LOCK_KEY } from "../parts/identity";
 import { Body, Button, Screen, Title } from "./components";
-import { appAlert } from "../kit/ui/dialog";
 import { spacing, useTheme } from "./theme";
 import { useOperationGuard } from "./operation-guard";
 import { OperationFlow } from "./operation-flow";
+import { appError } from "../kit/ui/dialog";
 
 export function FrozenGate() {
   const userId = useUserId();
@@ -51,7 +51,7 @@ export function FrozenGate() {
         }
       });
     } catch {
-      void appAlert(tr.errors.saveFailed, tr.errors.title);
+      void appError(tr.errors.saveFailed);
     }
   };
 
@@ -92,7 +92,7 @@ export function FrozenGate() {
                 setOperation("signing-out");
                 try {
                   const error = await signOut();
-                  if (error) void appAlert(error, tr.errors.title);
+                  if (error) void appError(error);
                 } finally {
                   setOperation("idle");
                 }

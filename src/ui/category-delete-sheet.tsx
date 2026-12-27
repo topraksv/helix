@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import Trash from "lucide-react-native/icons/trash";
 import { Body, Button, Card, ChipPicker, PanelHeader, Row, Spread } from "./components";
-import { ModalCard } from "../kit/ui/dialog";
+import { useModalAccessibility } from "../kit/ui/accessibility";
+import { Actions, DialogShell } from "../kit/ui/dialog";
 import { interactionSurface } from "../kit/ui/interaction";
 import { tr } from "../i18n/tr";
 import { controlSize, radius, spacing, type, useTheme } from "./theme";
@@ -53,6 +54,7 @@ export function CategoryDeleteSheet({
     sameName?.id ?? (rulesAttached ? candidates[0]?.id ?? null : UNCATEGORIZED_CHOICE),
   );
   const [saving, setSaving] = useState(false);
+  const titleRef = useModalAccessibility(true);
 
   const options = [
     ...(rulesAttached ? [] : [{ value: UNCATEGORIZED_CHOICE, label: tr.settings.deleteCategoryUncategorized, hint: tr.settings.deleteCategoryUncategorizedHint }]),
@@ -70,7 +72,7 @@ export function CategoryDeleteSheet({
   };
 
   return (
-    <ModalCard title={tr.settings.deleteCategorySheetTitle(categoryName)} testID="category-delete-resolution" cardWidth={460} onClose={onCancel}>
+    <DialogShell title={tr.settings.deleteCategorySheetTitle(categoryName)} titleRef={titleRef} onDismiss={() => !saving && onCancel()}>
       <Body muted style={{ marginTop: spacing.xs }}>
         {tr.settings.deleteCategoryUsageIntro(usage.total, usageBreakdown(usage))}
       </Body>
@@ -103,7 +105,7 @@ export function CategoryDeleteSheet({
                   paddingHorizontal: spacing.md,
                   borderRadius: radius.md,
                   borderWidth: 1,
-                  borderColor: selected ? palette.primary : palette.border,
+                  borderColor: selected ? palette.primary : palette.controlBorder,
                   ...interactionSurface(palette, state, {
                     base: selected ? palette.primarySoft : palette.surface,
                   }),
@@ -117,20 +119,11 @@ export function CategoryDeleteSheet({
         </View>
       )}
 
-      <Row style={{ marginTop: spacing.lg, alignItems: "center" }}>
-        <View style={{ flex: 1 }}>
-          <Button
-            label={tr.common.delete}
-            variant="danger"
-            disabled={choice == null}
-            loading={saving}
-            haptic="none"
-            onPress={() => void confirm()}
-          />
-        </View>
+      <Actions>
         <Button label={tr.common.cancel} variant="ghost" disabled={saving} onPress={onCancel} />
-      </Row>
-    </ModalCard>
+        <Button label={tr.common.delete} disabled={choice == null} loading={saving} onPress={() => void confirm()} />
+      </Actions>
+    </DialogShell>
   );
 }
 

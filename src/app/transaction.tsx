@@ -46,13 +46,12 @@ import { scheduleSync } from "../sync/engine";
 import { dateLabel, monthLabel, tr } from "../i18n/tr";
 import { Amount, Body, Button, Card, CardList, ChipPicker, ChoiceTile, DataGateScreen, DataStateNotice, Divider, Field, FieldNote, HeroCard, Label, ListRow, MetricStrip, MoneyField, MonthStepper, PanelHeader, Screen, SectionHeader, Select } from "../ui/components";
 import { useSubmitOnEnter } from "../ui/keyboard";
-import { appAlert } from "../kit/ui/dialog";
 import { DateField } from "../ui/calendar";
 import { kv } from "../kit/services/kv";
 import { useRotatingPlaceholder } from "../kit/ui/placeholders";
 import { iconSize, radius, spacing, type, useTheme, weight } from "../ui/theme";
 import { CurrencySelect, optionChipPressStyle } from "../ui/currency-picker";
-import { selectionTapIfChanged } from "../kit/ui/haptics";
+import { selectionTapIfChanged, successNotice } from "../kit/ui/haptics";
 import { navigateBack } from "../kit/ui/navigation";
 import { buildSaveSummary, type SavedTransaction, type SaveSummary } from "../domain/save-summary";
 import { provenanceOf } from "../domain/provenance";
@@ -60,12 +59,13 @@ import { refundLeftMinor } from "../domain/transactions";
 import { AttachmentPanel } from "../ui/attachment-panel";
 import { devError } from "../services/logger";
 import { useOperationGuard } from "../ui/operation-guard";
-import { useUndo } from "../kit/ui/undo";
 import { balanceLine, showSaveResult } from "../ui/save-result";
 import { useDirtyExitGuard, useDraftDirty } from "../kit/ui/dirty-exit";
 import { WorkspaceSplit } from "../ui/workspace-layout";
 import { assignedPersonId, PersonAssignment } from "../ui/person-assignment";
 import { categoryCreateAction, sourceCreateActions } from "../ui/inline-create";
+import { appError } from "../kit/ui/dialog";
+import { showNotice } from "../kit/ui/undo";
 
 /** What an expense paid from an account says when it is a card bill. */
 const CARD_BILL = /kredi\s*kart|kart\s*(borc|borç|ekstre|ödeme|odeme)|ekstre/i;
@@ -231,7 +231,7 @@ function InvestmentRefundForm({ transactionsState }: { transactionsState: Return
     if (!canSave || !selectedAmount || !categoryId || !selfPerson) {
       setAttempted(true);
       // "All of it" has no field to mark when there is nothing to move.
-      if (amountMode === "all" && missingAmount) void appAlert(tr.investments.noCashToMove, tr.investments.refundTitle);
+      if (amountMode === "all" && missingAmount) void appError(tr.investments.noCashToMove);
       return;
     }
     await operationGuard.run(async () => {
@@ -261,7 +261,7 @@ function InvestmentRefundForm({ transactionsState }: { transactionsState: Return
         allowExit(close);
       } catch (error) {
         devError("investment.refund", error);
-        void appAlert(tr.errors.saveFailed, tr.errors.title);
+        void appError(tr.errors.saveFailed);
       } finally {
         setBusy(false);
       }
@@ -533,7 +533,6 @@ function useTransactionForm({ existing, refundOf, investmentRefund }: { existing
   const persons = personsState.data;
   const router = useRouter();
   const operationGuard = useOperationGuard();
-  const undo = useUndo();
   const data = combineLiveStates([categoriesState, sourcesState, personsState]);
   const walletStart = useInvestmentProfilesState().data[0]?.startedOn ?? null;
   // Read before the write lands, so the result card can say "before → after".
@@ -637,8 +636,8 @@ function useTransactionForm({ existing, refundOf, investmentRefund }: { existing
     if (parts.length === 0 && summary.effect.forecastOnly) parts.push(tr.tx.savedForecastEffect(formatMinorCompact(summary.effect.projectedMinor)));
     if (summary.otherMonth) parts.push(tr.tx.savedOtherMonth(monthLabel(summary.otherMonth as MonthKey)));
     if (summary.kind === "updated") {
-      if (parts.length === 0) undo.show(tr.saved.updated(name));
-      else undo.showDetailed(tr.saved.updated(name), { text: parts.join(" · ") });
+      successNotice();
+      showNotice(tr.saved.updated(name), parts.length > 0 ? { text: parts.join(" · ") } : undefined);
       return;
     }
     showSaveResult({
@@ -688,8 +687,14 @@ function useTransactionForm({ existing, refundOf, investmentRefund }: { existing
     setAttempted(true);
     // A reason no field shows (a missing rate, an invalid date) still gets said.
     const shown = missing.amount || missing.category || missing.count || refundProblem != null || (isCreditCardExpense && !cardCycleValid);
-    if (!shown) void appAlert(effectiveRateTry == null ? tr.errors.fxUnavailable : tr.required.general, tr.errors.title);
+    if (!shown) void appError(effectiveRateTry == null ? tr.errors.fxUnavailable : tr.required.general);
   };
+
+  /** The bar's "Düzenle" opens a page, so it is offered only once this one is leaving: taken sooner, the way back closed that page instead. */
+  const leaveThen = (report: () => void) => allowExit(() => {
+    close();
+    report();
+  });
 
   /** What the result card calls the record: its note, else its kalem. */
   const savedName = entry.note.trim() || categories.find((category) => category.id === saveable?.categoryId)?.name || tr.saved.fallbackName;
@@ -718,8 +723,7 @@ function useTransactionForm({ existing, refundOf, investmentRefund }: { existing
       if (existing) {
         await updateTransaction(userId, existing, fields);
         scheduleSync(userId);
-        confirmSave(buildSaveSummary({ kind: "updated", saved, today: todayISO(), enteredFor: entry.dateStr }), null, savedName);
-        allowExit(close);
+        leaveThen(() => confirmSave(buildSaveSummary({ kind: "updated", saved, today: todayISO(), enteredFor: entry.dateStr }), null, savedName));
         return;
       }
       // A plan writes many rows across many months: no single row to open and
@@ -728,21 +732,24 @@ function useTransactionForm({ existing, refundOf, investmentRefund }: { existing
       const planId = entry.installment ? await writePlan(fxRate) : null;
       void kv.set(`helix.last.${entry.entryType}`, JSON.stringify({ categoryId, sourceId }));
       scheduleSync(userId);
-      if (planId) {
-        showSaveResult({
-          name: savedName, amountMinor: saveable.amountMinor, currency: entry.currency, detail: tr.saved.plan(count),
-          undo: () => deletePlan(userId, planId).then(() => scheduleSync(userId)),
-        });
-      } else confirmSave(buildSaveSummary({ kind: "created", saved, today: todayISO(), enteredFor: entry.dateStr }), createdId, savedName);
+      const report = () => {
+        if (planId) {
+          showSaveResult({
+            name: savedName, amountMinor: saveable.amountMinor, currency: entry.currency, detail: tr.saved.plan(count),
+            undo: () => deletePlan(userId, planId).then(() => scheduleSync(userId)),
+          });
+        } else confirmSave(buildSaveSummary({ kind: "created", saved, today: todayISO(), enteredFor: entry.dateStr }), createdId, savedName);
+      };
       // Staying on the form clears only the amount; the shared bar confirms the write.
       if (thenNew) {
         setAttempted(false);
         patch({ amountRaw: "", amountMinor: null, isReversal: false, note: "" });
-      } else allowExit(close);
+        report();
+      } else leaveThen(report);
     } catch (e) {
       // Never surface a raw engine error (English, technical) to the user.
       devError("transaction.save", e);
-      void appAlert(saveFailure(e), tr.errors.title);
+      void appError(saveFailure(e));
     } finally {
       setBusy(false);
     }

@@ -90,13 +90,9 @@ describe("operation progress language", () => {
     // pre-action surface that pulses reads as work already happening. Motion
     // belongs to the waiting view, which is the one moment something really is
     // running — and it honours Reduce Motion.
-    // Anchored on the dialog header, the pre-action surface: a marker the file
-    // no longer contains would make the slice run to the end and pass vacuously.
-    const header = source.indexOf("export function OperationDialogHeader(");
-    expect(header, "the pre-action surface must still exist to be checked").toBeGreaterThan(0);
-    expect(source.slice(header)).not.toContain("Animated");
-    const waiting = source.slice(source.indexOf("if (waiting) {"), header);
-    expect(waiting).toContain("<Animated.View");
+    const waiting = source.indexOf("if (waiting) {");
+    expect(waiting, "the waiting view must still exist to be checked").toBeGreaterThan(0);
+    expect(source.slice(waiting)).toContain("<Animated.View");
     expect(source).toContain("if (reducedMotion) {");
   });
 
@@ -107,8 +103,8 @@ describe("operation progress language", () => {
     // A synced account signs out without a question; the device-loss dialog
     // answers only the session layer's refusal over unsent records.
     const pendingBranch = settings.slice(settings.indexOf("if (error === SIGN_OUT_PENDING_CHANGES)"));
-    expect(pendingBranch).toContain('operation: "local-sign-out"');
-    expect(settings).not.toContain('operation: "sign-out"');
+    expect(pendingBranch).toContain("appConfirm(tr.auth.signOutPendingTitle, ");
+    expect(settings.match(/appConfirm\(tr\.auth\.signOut/g), "the local-only wipe and the refusal, nothing else").toHaveLength(2);
     // Deleting a CLOUD account lives beside freezing it — the two ways an
     // account ends belong together rather than a screen apart. A local-only
     // workspace has no Account Security screen at all (no password, no e-mail,

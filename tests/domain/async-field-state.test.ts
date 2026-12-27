@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { asyncFieldState, shouldBlockDirtyExit } from "../../src/domain/form-state";
+import { asyncFieldState } from "../../src/domain/form-state";
 
 // Mirrors the reminder field's guard. `Number("")` is 0, so emptiness has to be
 // rejected explicitly or clearing the box would look like a valid "0 days".
@@ -66,18 +66,5 @@ describe("asyncFieldState — after the user types", () => {
 describe("asyncFieldState — resets", () => {
   it.each(["10", "21", "3", "7", "30"])("shows the persisted %s with nothing to save once no draft exists", (resolved) => {
     expect(asyncFieldState(null, resolved, isPositiveInteger)).toEqual({ value: resolved, edited: false, canSave: false });
-  });
-});
-
-describe("shouldBlockDirtyExit", () => {
-  // Two booleans have exactly four states; asserting three of them left the
-  // fourth free. `dirty !== explicitlyAllowed` satisfies the other three rows
-  // exactly and is only refuted by the clean-and-allowed one.
-  it("blocks only an unapproved exit with unsaved changes", () => {
-    expect(shouldBlockDirtyExit(true, false)).toBe(true);
-    expect(shouldBlockDirtyExit(false, false)).toBe(false);
-    expect(shouldBlockDirtyExit(true, true)).toBe(false);
-    // A saved/deleted form that already called allowExit: nothing to warn about.
-    expect(shouldBlockDirtyExit(false, true)).toBe(false);
   });
 });

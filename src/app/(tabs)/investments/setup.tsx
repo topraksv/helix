@@ -12,10 +12,10 @@ import { tr } from "../../../i18n/tr";
 import { scheduleSync } from "../../../sync/engine";
 import { DateField } from "../../../ui/calendar";
 import { Body, Button, Card, DataStateNotice, FieldNote, MoneyField, PanelHeader, Screen } from "../../../ui/components";
-import { appAlert } from "../../../kit/ui/dialog";
 import { navigateBack } from "../../../kit/ui/navigation";
 import { useDirtyExitGuard, useDraftDirty } from "../../../kit/ui/dirty-exit";
 import { radius, spacing, useTheme } from "../../../ui/theme";
+import { appError } from "../../../kit/ui/dialog";
 
 export default function InvestmentSetupScreen() {
   const router = useRouter();
@@ -40,7 +40,7 @@ export default function InvestmentSetupScreen() {
       // One way out, to the wallet, whose first action is defining a product.
       allowExit(() => navigateBack(router, "/(tabs)/investments"));
     } catch (error) {
-      void appAlert(userMessage(error, tr.errors.saveFailed), tr.errors.title);
+      void appError(userMessage(error, tr.errors.saveFailed));
     } finally {
       setBusy(false);
     }

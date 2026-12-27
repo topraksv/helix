@@ -53,9 +53,18 @@ async function effectiveControlTextContrast(page: Page, label: string): Promise<
     };
     const blend = (over: [number, number, number], under: [number, number, number], alpha: number) =>
       over.map((channel, index) => alpha * channel + (1 - alpha) * under[index]!) as [number, number, number];
+    // A modal's glass has no painted ancestor: what it stands on is the scrim and the page under it.
+    const box = button.getBoundingClientRect();
+    const layers = document.elementsFromPoint(box.x + box.width / 2, box.y + box.height / 2).filter((layer) => !layer.contains(button) && !button.contains(layer));
+    const beneath = ([layer, ...rest]: Element[]): [number, number, number] => {
+      if (!layer) throw new Error(`No painted surface behind ${expectedLabel}`);
+      const fill = getComputedStyle(layer).backgroundColor;
+      const alpha = Number(fill.match(/[\d.]+/g)?.[3] ?? 1);
+      return alpha === 1 ? parse(fill) : blend(parse(fill), beneath(rest), alpha);
+    };
     // A fill can be an ink at an alpha, so it is laid over whatever is painted beneath it.
     const painted = (node: HTMLElement | null): [number, number, number] => {
-      if (!node) throw new Error(`No painted surface behind ${expectedLabel}`);
+      if (!node) return beneath(layers);
       const fill = getComputedStyle(node).backgroundColor;
       const alpha = Number(fill.match(/[\d.]+/g)?.[3] ?? 1);
       return alpha === 1 ? parse(fill) : blend(parse(fill), painted(node.parentElement), alpha);
@@ -390,7 +399,7 @@ test("deleting an imported column can move its records to a compatible column", 
   await page.goto("/helix/columns-editor");
 
   await page.getByRole("button", { name: "Sil · 2025 Gider", exact: true }).click();
-  const resolution = page.getByTestId("category-delete-resolution");
+  const resolution = page.getByRole("dialog", { name: "“2025 Gider” kalemini sil", exact: true });
   await expect(resolution).toBeVisible();
   await expect(resolution.getByText(/bağlı 1 kayıt var/)).toBeVisible();
   await resolution.getByRole("radio", { name: "2026 Gider", exact: true }).click();
@@ -421,7 +430,7 @@ test("a column with only transactions can be deleted and left uncategorized", as
   const trash = page.getByRole("button", { name: "Sil · Dernek Aidatı", exact: true });
   await trash.scrollIntoViewIfNeeded();
   await trash.click();
-  const resolution = page.getByTestId("category-delete-resolution");
+  const resolution = page.getByRole("dialog", { name: "“Dernek Aidatı” kalemini sil", exact: true });
   await expect(resolution).toBeVisible();
   const sheetBox = await resolution.boundingBox();
   expect(sheetBox, "the resolution sheet is laid out").not.toBeNull();
@@ -461,7 +470,7 @@ test("deleting one of two identically-named columns still offers the other as a 
   await page.goto("/helix/columns-editor");
 
   await page.getByRole("button", { name: "Sil · Market Alışverişi", exact: true }).first().click();
-  const resolution = page.getByTestId("category-delete-resolution");
+  const resolution = page.getByRole("dialog", { name: "“Market Alışverişi” kalemini sil", exact: true });
   await expect(resolution).toBeVisible();
   // The remaining same-name column is the only compatible target and is auto-selected: the "same name, two years" import case.
   await expect(resolution.getByRole("radio", { name: "Market Alışverişi", exact: true })).toHaveAttribute("aria-checked", "true");
@@ -723,8 +732,8 @@ test("a column lights as one under the pointer, and pinning moves nothing but th
   expect(errors).toEqual([]);
 });
 
-// Dragging DOWN dismisses the bar; a short drag springs back so a mis-touch loses nothing.
-test("the confirmation bar can be pushed down out of the way", async ({ page }) => {
+// Dragging ASIDE dismisses the bar; a short drag springs back so a mis-touch loses nothing.
+test("the confirmation bar can be pushed aside out of the way", async ({ page }) => {
   const errors = collectRuntimeErrors(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await onboard(page);
@@ -739,14 +748,14 @@ test("the confirmation bar can be pushed down out of the way", async ({ page }) 
   // A short drag is not a dismissal.
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
-  await page.mouse.move(from.x, from.y + 10, { steps: 4 });
+  await page.mouse.move(from.x + 10, from.y, { steps: 4 });
   await page.mouse.up();
   await expect(bar).toBeVisible();
 
   // A real one is, well inside the bar's own six seconds.
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
-  await page.mouse.move(from.x, from.y + 70, { steps: 8 });
+  await page.mouse.move(from.x + 160, from.y, { steps: 8 });
   await page.mouse.up();
   await expect(page.getByRole("alert")).toHaveCount(0, { timeout: 3_000 });
 
@@ -1087,11 +1096,12 @@ test("variable subscriptions accept the invoice amount from the upcoming calenda
   await expect(bill).toBeVisible();
   await expect(page.getByText("Tahmini", { exact: true }).first()).toBeVisible();
   await bill.click();
-  await expect(page.getByTestId("expected-amount-sheet")).toBeVisible();
+  const amountSheet = page.getByRole("dialog", { name: "Bu ayın gerçek tutarı", exact: true });
+  await expect(amountSheet).toBeVisible();
   const invoiceAmount = page.getByRole("textbox", { name: "Bu ayın gerçek tutarı · TRY", exact: true });
   await invoiceAmount.fill("1.247,50");
-  await page.getByTestId("expected-amount-sheet").getByRole("button", { name: "Kaydet", exact: true }).click();
-  await expect(page.getByTestId("expected-amount-sheet")).toHaveCount(0);
+  await amountSheet.getByRole("button", { name: "Kaydet", exact: true }).click();
+  await expect(amountSheet).toHaveCount(0);
   await expect(page.getByText("Gerçek tutar kaydedildi.", { exact: true })).toBeVisible();
   await expect(page.getByText(/1\.247,50/).first()).toBeVisible();
   expect(errors).toEqual([]);
@@ -1820,7 +1830,7 @@ test("month notes use the note content as their marker without a duplicate title
   expect(await market.getByText("Not", { exact: true }).count()).toBe(0);
 });
 
-test("lifecycle confirmations carry the operation context after the action", async ({ page }) => {
+test("lifecycle confirmations say what goes and what to do first", async ({ page }) => {
   await onboard(page);
   await page.goto("/helix/settings");
 
@@ -1832,15 +1842,11 @@ test("lifecycle confirmations carry the operation context after the action", asy
   await expect(signOutButton).toBeVisible();
 
   await signOutButton.click();
-  await expect(page.getByTestId("operation-dialog-header")).toBeVisible();
-  await expect(page.getByTestId("operation-dialog-message")).toContainText("Cihazdan ayrılmadan önce");
-  await expect(page.getByTestId("operation-dialog-plan")).toContainText("Önce yedek al");
-  await expect(page.getByTestId("operation-dialog-header")).toContainText("Cihazdan ayrıl");
-  await expect(page.getByTestId("operation-dialog-header")).toContainText("Bu cihazdaki veriler silinir");
-  await expect(page.getByTestId("operation-dialog-header")).toContainText("Önce yedek al");
-  await expect(page.getByTestId("operation-dialog-header").getByText("Tüm veriler silinecek", { exact: true })).toBeVisible();
+  const signOutDialog = page.getByRole("dialog", { name: "Tüm veriler silinecek", exact: true });
+  await expect(signOutDialog).toContainText("verilerin yalnızca burada saklanıyor");
+  await expect(signOutDialog).toContainText("Önce 'Yedek Oluştur' ile dışa aktarmanı öneririz.");
   await page.getByRole("button", { name: "Vazgeç", exact: true }).click();
-  await expect(page.getByTestId("operation-dialog-header")).toHaveCount(0);
+  await expect(signOutDialog).toHaveCount(0);
 
   // A cloud account ends on Account Security (tests/ui/operation-guard.test.ts); this local-only export
   // redirects away from it, so the one row here opens the same dialog.
@@ -1849,18 +1855,15 @@ test("lifecycle confirmations carry the operation context after the action", asy
   expect((await deleteAction.boundingBox())!.height).toBeLessThan(90);
   await expect(deleteAction.getByRole("button", { name: /Hesabı sil/i })).toBeVisible();
   await deleteAction.getByRole("button", { name: /Hesabı sil/i }).click();
-  await expect(page.getByTestId("operation-dialog-header")).toBeVisible();
-  await expect(page.getByTestId("operation-dialog-header")).toContainText("Kalıcı silme");
-  await expect(page.getByTestId("operation-dialog-message")).toContainText("Kalıcı silme kapsamı");
-  await expect(page.getByTestId("operation-dialog-plan")).toContainText("Son kontrol");
-  await expect(page.getByTestId("operation-dialog-header")).toContainText("Mali tablo, işlemler ve taksitler");
-  await expect(page.getByTestId("operation-dialog-header").getByText("Hesabı sil", { exact: true })).toBeVisible();
+  const deleteDialog = page.getByRole("dialog", { name: "Hesabı sil", exact: true });
+  await expect(deleteDialog).toContainText("Tüm verilerin (işlemler, taksitler, abonelikler, ayarlar)");
+  await expect(deleteDialog).toContainText("Bu işlem geri alınamaz.");
   await page.getByRole("button", { name: "Vazgeç", exact: true }).click();
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/helix/settings");
   await page.getByTestId("account-sign-out-action").getByRole("button", { name: /Çıkış yap/ }).click();
-  const mobileSurface = page.getByTestId("operation-dialog-surface");
+  const mobileSurface = page.getByRole("dialog", { name: "Tüm veriler silinecek", exact: true });
   await expect(mobileSurface).toBeVisible();
   const mobileBox = await mobileSurface.boundingBox();
   expect(mobileBox).not.toBeNull();
@@ -1868,7 +1871,7 @@ test("lifecycle confirmations carry the operation context after the action", asy
   expect(mobileBox!.x + mobileBox!.width).toBeLessThanOrEqual(390);
   expect(mobileBox!.y).toBeGreaterThanOrEqual(0);
   expect(mobileBox!.y + mobileBox!.height).toBeLessThanOrEqual(844);
-  await expect(page.getByTestId("operation-dialog-header")).toContainText("Önce yedek al");
+  await expect(mobileSurface.getByRole("button", { name: "Yine de Çık", exact: true })).toBeInViewport({ ratio: 1 });
 });
 
 test("empty settings contexts return desktop width to the active editor", async ({ page }) => {

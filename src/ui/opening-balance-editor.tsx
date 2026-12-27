@@ -19,14 +19,15 @@ import { balanceDeclarationDrift, declarationAdjustmentMinor, declaredMonthOf, d
 import { formatMinorCompact, formatMinorInput } from "../domain/money";
 import { dateLabel, monthLabel, tr } from "../i18n/tr";
 import { Amount, Badge, Body, Button, Card, CardList, DataStateNotice, EmptyState, FadeIn, IconButton, ListRow, MoneyField, MonthStepper, PanelHeader, Row, Screen, SectionHeader, Spread } from "./components";
-import { appAlert } from "../kit/ui/dialog";
 import { userMessage } from "../kit/domain/user-error";
 import { devError } from "../services/logger";
 import { appType, circle, radius, spacing, type, useTheme } from "./theme";
-import { useUndo } from "../kit/ui/undo";
 import { navigateBack } from "../kit/ui/navigation";
 import { useDirtyExitGuard } from "../kit/ui/dirty-exit";
 import { WorkspaceSplit } from "./workspace-layout";
+import { appError } from "../kit/ui/dialog";
+import { showNotice, showUndo } from "../kit/ui/undo";
+import { successNotice, warningNotice } from "../kit/ui/haptics";
 
 function BalanceBridge({
   computedMinor,
@@ -105,7 +106,6 @@ function useMirroredAmount(stored: number | null) {
 /** The primary tool: type what the account really holds, stored as one adjustment dated today. */
 function useCurrentBalanceForm(computed: number | null) {
   const userId = useUserId();
-  const undo = useUndo();
   const target = useMirroredAmount(computed);
   const [saving, setSaving] = useState(false);
   const save = async () => {
@@ -124,10 +124,11 @@ function useCurrentBalanceForm(computed: number | null) {
       // it did to the history right below. The field re-derives from the new
       // computed balance once the draft is dropped.
       target.reset();
-      undo.show(tr.settings.balanceAdjustmentSaved, null, "success");
+      successNotice();
+      showNotice(tr.settings.balanceAdjustmentSaved);
     } catch (e) {
       devError("balance.current", e);
-      void appAlert(userMessage(e, tr.errors.saveFailed), tr.errors.title);
+      void appError(userMessage(e, tr.errors.saveFailed));
     } finally {
       setSaving(false);
     }
@@ -138,7 +139,6 @@ function useCurrentBalanceForm(computed: number | null) {
 /** A month's opening, stated (spec §2.2). Unlike the reconciliation it holds: records entered later before that month leave it where it was. */
 function useDeclarationForm(bundle: Bundle | null, adjustments: Adjustment[]) {
   const userId = useUserId();
-  const undo = useUndo();
   const currentMonth = monthKeyOf(todayISO());
   const [monthChoice, setMonthChoice] = useState<MonthKey | null>(null);
   const month = monthChoice ?? currentMonth;
@@ -155,13 +155,14 @@ function useDeclarationForm(bundle: Bundle | null, adjustments: Adjustment[]) {
       const id = await declareMonthOpeningBalance(userId, month, amount.minor, delta);
       scheduleSync(userId);
       amount.reset();
-      undo.show(tr.settings.declarationSaved, () => (before
+      successNotice();
+      showUndo(tr.settings.declarationSaved, () => (before
         ? declareMonthOpeningBalance(userId, month, before.declaredMinor, before.amountMinor)
         : deleteBalanceAdjustment(userId, id)
       ).then(() => scheduleSync(userId)));
     } catch (e) {
       devError("balance.declaration", e);
-      void appAlert(userMessage(e, tr.errors.saveFailed), tr.errors.title);
+      void appError(userMessage(e, tr.errors.saveFailed));
     } finally {
       setSaving(false);
     }
@@ -198,7 +199,7 @@ function useOpeningForm(settings: ReturnType<typeof useSettingsMapState>["data"]
       return true;
     } catch (e) {
       devError("balance.opening", e);
-      void appAlert(userMessage(e, tr.errors.saveFailed), tr.errors.title);
+      void appError(userMessage(e, tr.errors.saveFailed));
       return false;
     } finally {
       setSaving(false);
@@ -305,16 +306,16 @@ function DeclarationCard({ form, bundle }: { form: ReturnType<typeof useDeclarat
 
 function AdjustmentList({ adjustments, bundle }: { adjustments: Adjustment[]; bundle: Bundle }) {
   const userId = useUserId();
-  const undo = useUndo();
   const rows = [...adjustments].sort((a, b) => b.date.localeCompare(a.date));
   const remove = async (id: string) => {
     try {
       const snapshot = await deleteBalanceAdjustment(userId, id);
       if (!snapshot) return;
       scheduleSync(userId);
-      undo.show(tr.settings.balanceAdjustmentDeleted, () => restoreBalanceAdjustment(userId, snapshot).then(() => scheduleSync(userId)), "warning");
+      warningNotice();
+      showUndo(tr.settings.balanceAdjustmentDeleted, () => restoreBalanceAdjustment(userId, snapshot).then(() => scheduleSync(userId)), "warning");
     } catch {
-      void appAlert(tr.errors.saveFailed, tr.errors.title);
+      void appError(tr.errors.saveFailed);
     }
   };
   return (

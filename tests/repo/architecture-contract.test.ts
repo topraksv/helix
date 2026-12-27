@@ -136,13 +136,13 @@ describe("undo callbacks are owned everywhere", () => {
   it("makes the shared snackbar await and report every discovered undo", () => {
     const callers = sourceFiles("src", { extensions: [".tsx"], atLeast: 100 })
       .map((file) => join(ROOT, file))
-      .filter((file) => readFileSync(file, "utf8").includes("undo.show("));
+      .filter((file) => readFileSync(file, "utf8").includes("showUndo("));
     expect(callers.length).toBeGreaterThanOrEqual(10);
     const primitive = readFileSync(join(ROOT, "src/kit/ui/undo.tsx"), "utf8");
-    expect(primitive).toContain("await runUndo");
+    expect(primitive).toContain("await bar.onUndo()");
     expect(primitive).toContain("tr.errors.undoFailed");
     for (const caller of callers) {
-      expect(readFileSync(caller, "utf8"), caller).not.toMatch(/undo\.show\([^;]+\(\) => void /s);
+      expect(readFileSync(caller, "utf8"), caller).not.toMatch(/showUndo\([^;]+\(\) => void /s);
     }
   });
 
@@ -151,9 +151,9 @@ describe("undo callbacks are owned everywhere", () => {
     const text = readFileSync(join(ROOT, "src/app/attention.tsx"), "utf8");
     // A confirmation's undo is the shared one Durum uses too.
     const shared = readFileSync(join(ROOT, "src/ui/save-result.ts"), "utf8");
-    expect(shared).toMatch(/\.show\([^;]*revertExpected\(userId, expected\.id\)/s);
+    expect(shared).toMatch(/showUndo\([^;]*revertExpected\(userId, expected\.id\)/s);
     expect(text).toContain("confirmExpectedPayment(");
-    expect(text).toMatch(/undo\.show\([^;]*unskipExpected\(userId, e\.id\)/s);
+    expect(text).toMatch(/showUndo\([^;]*unskipExpected\(userId, e\.id\)/s);
   });
 
   it("keeps the skip flow owned as well", () => {

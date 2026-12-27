@@ -72,12 +72,13 @@ import { useDirtyExitGuard } from "../kit/ui/dirty-exit";
 import { GuideBullets, ImportArtwork, ImportHero, ImportJourney } from "../ui/import-journey";
 import { Select } from "../ui/selection-controls";
 import { interactionBleed, interactionSurface } from "../kit/ui/interaction";
-import { appConfirm, appAlert } from "../kit/ui/dialog";
-import { useUndo } from "../kit/ui/undo";
 import { useOperationGuard } from "../ui/operation-guard";
 import { shouldUseWideImportGuide } from "../ui/responsive";
 import { useContentWidth } from "../ui/viewport";
 import { borderWidth, radius, spacing, type, useTheme } from "../ui/theme";
+import { appConfirm, appError } from "../kit/ui/dialog";
+import { showNotice } from "../kit/ui/undo";
+import { successNotice } from "../kit/ui/haptics";
 
 /** A candidate as the owner may have edited it. */
 interface Draft {
@@ -494,7 +495,6 @@ const draftOf = (candidate: StatementCandidate, categories: { id: string; name: 
 export default function StatementImportScreen() {
   const userId = useUserId();
   const router = useRouter();
-  const undo = useUndo();
   const operation = useOperationGuard();
   const wide = shouldUseWideImportGuide(useContentWidth());
   const ledger = useStatementLedger();
@@ -549,7 +549,7 @@ export default function StatementImportScreen() {
       setSelected(defaultSelection(ledger.review(parsed.candidates, billedMonth, statementCard)));
     } catch (error) {
       devError("statement.pick", error);
-      void appAlert(userMessage(error, tr.statement.failures.unreadable), tr.errors.title);
+      void appError(userMessage(error, tr.statement.failures.unreadable));
     } finally {
       setPicking(false);
     }
@@ -558,7 +558,7 @@ export default function StatementImportScreen() {
   const toggle = (key: string) => setSelected((current) => current.has(key) ? without(current, key) : new Set(current).add(key));
 
   const remove = async (candidate: StatementCandidate) => {
-    const confirmed = await appConfirm(drafts[candidate.importKey]?.description ?? candidate.description, tr.statement.removeConfirm, { confirmLabel: tr.common.delete, danger: true });
+    const confirmed = await appConfirm(drafts[candidate.importKey]?.description ?? candidate.description, tr.statement.removeConfirm, tr.common.delete);
     if (!confirmed) return;
     setRemoved((current) => new Set(current).add(candidate.importKey));
     setSelected((current) => without(current, candidate.importKey));
@@ -568,10 +568,10 @@ export default function StatementImportScreen() {
   const commit = async () => {
     const chosen = visibleCandidates.filter((candidate) => selected.has(candidate.importKey));
     if (busy || !ledger.selfPerson) return;
-    if (editingKey != null) return void appAlert(tr.statement.finishEditing, tr.errors.title);
-    if (chosen.length === 0) return void appAlert(tr.statement.pickRows, tr.errors.title);
+    if (editingKey != null) return void appError(tr.statement.finishEditing);
+    if (chosen.length === 0) return void appError(tr.statement.pickRows);
     if (!chosen.every((candidate) => draftComplete(drafts[candidate.importKey]))) {
-      void appAlert(tr.statement.needsAmount, tr.errors.title);
+      void appError(tr.statement.needsAmount);
       return;
     }
     const rows: AcceptedStatementRow[] = chosen.map((candidate) => {
@@ -593,7 +593,8 @@ export default function StatementImportScreen() {
     try {
       const result = await commitStatementRows(userId, { personId: ledger.selfPerson.id, period, paymentSourceId: cardId, rows });
       scheduleSync(userId);
-      undo.show([
+      successNotice();
+      showNotice([
         tr.statement.committed(result.writtenIds.length),
         result.plansWritten > 0 ? tr.statement.plansCommitted(result.plansWritten) : null,
         result.skipped > 0 ? tr.statement.skipped(result.skipped) : null,
@@ -601,7 +602,7 @@ export default function StatementImportScreen() {
       allowExit(() => router.back());
     } catch (error) {
       devError("statement.commit", error);
-      void appAlert(userMessage(error, tr.errors.saveFailed), tr.errors.title);
+      void appError(userMessage(error, tr.errors.saveFailed));
     } finally {
       setBusy(false);
     }

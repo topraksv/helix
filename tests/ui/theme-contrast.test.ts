@@ -135,10 +135,6 @@ function expectBodyTextContrast(palette: Palette): void {
     [palette.negativeText, fill],
     [palette.warningText, fill],
     [palette.accentText, palette.surface],
-    // The undo snackbar is the one INVERTED surface in the app: it paints
-    // `text` as its background, so both its message and its action label must
-    // be the page background ink, never a normal-surface foreground role.
-    [palette.background, palette.text],
   ] as const;
   for (const [foreground, background] of surfacePairs) {
     expect(contrastRatio(foreground, background), `${foreground} on ${background}`).toBeGreaterThanOrEqual(4.5);
@@ -450,23 +446,6 @@ describe("semantic theme contrast", () => {
       expect(badgeHue(name), `hue ${hue} must be reachable from a name`).toBe(hue);
       const background = initialsBadgeColor(name);
       expect(contrastRatio(generatedBadgeForeground, background), `hue ${hue} → ${background}`).toBeGreaterThanOrEqual(4.5);
-    }
-  });
-
-  // The snackbar paints `palette.text` as its own background, which inverts the
-  // usual foreground rules: a role that is readable on `surface` (primaryText,
-  // accentText…) is invisible here. Read the roles the component actually uses
-  // instead of asserting one expected name, so the contract survives a redesign.
-  it("keeps every undo-snackbar foreground readable on its inverted surface", () => {
-    const source = readFileSync("src/kit/ui/undo.tsx", "utf8");
-    const roles = [...source.matchAll(/color: palette\.([A-Za-z]+)/g)].map((match) => match[1]!);
-    expect(roles.length, "undo snackbar must declare its text colours").toBeGreaterThan(0);
-    for (const palette of shippedPalettes) {
-      for (const role of roles) {
-        const foreground = palette[role as keyof Palette];
-        expect(contrastRatio(foreground, palette.text), `${role} (${foreground}) on snackbar ${palette.text}`)
-          .toBeGreaterThanOrEqual(4.5);
-      }
     }
   });
 

@@ -32,14 +32,14 @@ import { tr } from "../../../i18n/tr";
 import { categoryIconComponent } from "../../../ui/category-icon";
 import { Amount, Body, Button, Card, ChipPicker, CardListSkeleton, DataGateScreen, DataStateNotice, Divider, EmptyState, FadeIn, Field, FieldError, IconButton, Label, PanelHeader, Row, Screen, SelectionGrid, Spread, ToggleRow, useScrollToForm } from "../../../ui/components";
 import { DraggableList, ReorderGrip } from "../../../ui/draggable-list";
-import { useUndo } from "../../../kit/ui/undo";
 import { interactionSurface } from "../../../kit/ui/interaction";
 import { radius, spacing, type, useTheme, weight } from "../../../ui/theme";
 import { useOperationGuard } from "../../../ui/operation-guard";
-import { useDirtyExitGuard } from "../../../kit/ui/dirty-exit";
+import { confirmDiscard, useDirtyExitGuard } from "../../../kit/ui/dirty-exit";
 import { WorkspaceSplit } from "../../../ui/workspace-layout";
-import { selectionTapIfChanged } from "../../../kit/ui/haptics";
-import { appAlert } from "../../../kit/ui/dialog";
+import { selectionTapIfChanged, warningNotice } from "../../../kit/ui/haptics";
+import { appError } from "../../../kit/ui/dialog";
+import { showUndo } from "../../../kit/ui/undo";
 
 const HIDDEN_KEY = "computed_columns_hidden";
 
@@ -106,7 +106,6 @@ export default function ComputedColumnsScreen({ header }: { header?: ReactNode }
   const categoriesState = useCategoriesState();
   const columns = columnsState.data;
   const categories = categoriesState.data;
-  const undo = useUndo();
   const operationGuard = useOperationGuard();
   const { palette } = useTheme();
   const today = todayISO();
@@ -152,7 +151,7 @@ export default function ComputedColumnsScreen({ header }: { header?: ReactNode }
   const computedDraftDirty = editingColumn
     ? name.trim() !== editingColumn.name || JSON.stringify(definition) !== JSON.stringify(storedDefinition)
     : Boolean(name.trim() || plus.length || minus.length || op !== "sum" || ccPart !== "single");
-  const { confirmDiscard } = useDirtyExitGuard(computedDraftDirty && !busy);
+  useDirtyExitGuard(computedDraftDirty && !busy);
   const { status: dataStatus, ready: dataReady, retry: retryData } = combineLiveStates([columnsState, categoriesState, ledgerState, sourcesState, settingsState]);
 
   // Live preview against the current month, so setup is never a guess. The
@@ -199,7 +198,7 @@ export default function ComputedColumnsScreen({ header }: { header?: ReactNode }
         scheduleSync(userId);
         resetForm();
       } catch {
-        void appAlert(tr.errors.saveFailed, tr.errors.title);
+        void appError(tr.errors.saveFailed);
       } finally {
         setBusy(false);
       }
@@ -208,7 +207,7 @@ export default function ComputedColumnsScreen({ header }: { header?: ReactNode }
 
   const { scrollRef, scrollToForm } = useScrollToForm();
   const startEdit = (c: (typeof columns)[number]) => {
-    confirmDiscard(() => {
+    confirmDiscard(computedDraftDirty && !busy, () => {
       setEditingId(c.id);
       setName(c.name);
       scrollToForm();
@@ -229,9 +228,12 @@ export default function ComputedColumnsScreen({ header }: { header?: ReactNode }
       const snapshot = await deleteComputedColumn(userId, c.id);
       scheduleSync(userId);
       if (editingId === c.id) resetForm();
-      if (snapshot) undo.show(`${c.name} · ${tr.common.deleted}`, () => restoreComputedColumn(userId, snapshot).then(() => scheduleSync(userId)), "warning");
+      if (snapshot) {
+        warningNotice();
+        showUndo(`${c.name} · ${tr.common.deleted}`, () => restoreComputedColumn(userId, snapshot).then(() => scheduleSync(userId)), "warning");
+      }
     } catch {
-      void appAlert(tr.errors.saveFailed, tr.errors.title);
+      void appError(tr.errors.saveFailed);
     }
   };
 
@@ -241,7 +243,7 @@ export default function ComputedColumnsScreen({ header }: { header?: ReactNode }
       await setComputedColumnsHidden(userId, next);
       scheduleSync(userId);
     } catch {
-      void appAlert(tr.errors.saveFailed, tr.errors.title);
+      void appError(tr.errors.saveFailed);
     }
   };
 

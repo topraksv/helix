@@ -23,13 +23,14 @@ import Trash from "lucide-react-native/icons/trash";
 import UserRound from "lucide-react-native/icons/user-round";
 import { Badge, Body, Button, Card, CardList, CardListSkeleton, DataGateScreen, DataStateNotice, FadeIn, Field, IconButton, InlineEditRow, PanelHeader, Row, Screen, Spread } from "../../../ui/components";
 import { ReferenceInUseCard } from "../../../ui/category-delete-sheet";
-import { appAlert, appConfirm } from "../../../kit/ui/dialog";
 import { useRotatingPlaceholder } from "../../../kit/ui/placeholders";
-import { useUndo } from "../../../kit/ui/undo";
 import { appType, circle, radius, spacing, type, useTheme, weight } from "../../../ui/theme";
 import { useOperationGuard } from "../../../ui/operation-guard";
-import { useDirtyExitGuard } from "../../../kit/ui/dirty-exit";
+import { confirmDiscard, useDirtyExitGuard } from "../../../kit/ui/dirty-exit";
 import { WorkspaceSplit } from "../../../ui/workspace-layout";
+import { appConfirm, appError } from "../../../kit/ui/dialog";
+import { showUndo } from "../../../kit/ui/undo";
+import { warningNotice } from "../../../kit/ui/haptics";
 
 function initialOf(name: string): string {
   return Array.from(name.trim())[0]?.toLocaleUpperCase("tr-TR") ?? "•";
@@ -125,7 +126,6 @@ export default function PersonsScreen() {
   const userId = useUserId();
   const personsState = usePersonsState();
   const persons = personsState.data;
-  const undo = useUndo();
   const { palette } = useTheme();
   const operationGuard = useOperationGuard();
   const [name, setName] = useState("");
@@ -138,7 +138,7 @@ export default function PersonsScreen() {
   const [deleting, setDeleting] = useState(false);
   const editingPerson = editingId ? persons.find((person) => person.id === editingId) : null;
   const editDraftDirty = Boolean(editingPerson && editName.trim() !== editingPerson.name);
-  const { confirmDiscard } = useDirtyExitGuard(name.trim() !== "" || editDraftDirty);
+  useDirtyExitGuard(name.trim() !== "" || editDraftDirty);
   const personPlaceholder = useRotatingPlaceholder(tr.placeholders.person);
   const { status: dataStatus, ready: dataReady, retry: retryData } = combineLiveStates([personsState]);
 
@@ -148,7 +148,7 @@ export default function PersonsScreen() {
       scheduleSync(userId);
       setEditingId(null);
     } catch {
-      void appAlert(tr.errors.saveFailed, tr.errors.title);
+      void appError(tr.errors.saveFailed);
     }
   };
 
@@ -162,7 +162,7 @@ export default function PersonsScreen() {
         setName("");
         setAttempted(false);
       } catch {
-        void appAlert(tr.errors.saveFailed, tr.errors.title);
+        void appError(tr.errors.saveFailed);
       } finally {
         setAdding(false);
       }
@@ -179,11 +179,12 @@ export default function PersonsScreen() {
         setReplacementId(persons.find((person) => person.id !== p.id && person.isSelf)?.id ?? persons.find((person) => person.id !== p.id)?.id ?? null);
         return;
       }
-      if (!(await appConfirm(p.name, tr.references.deleteUnusedPerson, { confirmLabel: tr.common.delete, danger: true }))) return;
+      if (!(await appConfirm(p.name, tr.references.deleteUnusedPerson, tr.common.delete))) return;
       const snapshot = await deleteUnreferencedPerson(userId, p.id);
       scheduleSync(userId);
       if (snapshot) {
-        undo.show(`${p.name} · ${tr.common.deleted}`, () => {
+        warningNotice();
+        showUndo(`${p.name} · ${tr.common.deleted}`, () => {
           return restorePerson(userId, snapshot).then(() => scheduleSync(userId));
         }, "warning");
       }
@@ -192,7 +193,7 @@ export default function PersonsScreen() {
         const usage = await personReferenceUsage(userId, p.id);
         setResolving({ person: p, usage });
       } else {
-        void appAlert(tr.errors.saveFailed, tr.errors.title);
+        void appError(tr.errors.saveFailed);
       }
     } finally {
       setDeleting(false);
@@ -203,11 +204,7 @@ export default function PersonsScreen() {
     if (!resolving || !replacementId || deleting) return;
     const target = persons.find((person) => person.id === replacementId);
     if (!target) return;
-    const confirmed = await appConfirm(
-      resolving.person.name,
-      tr.references.reassignPersonConfirm(resolving.usage.total, target.name),
-      { confirmLabel: tr.references.reassignAndDelete, danger: true },
-    );
+    const confirmed = await appConfirm(resolving.person.name, tr.references.reassignPersonConfirm(resolving.usage.total, target.name), tr.references.reassignAndDelete);
     if (!confirmed) return;
     setDeleting(true);
     try {
@@ -216,7 +213,7 @@ export default function PersonsScreen() {
       setResolving(null);
       setReplacementId(null);
     } catch {
-      void appAlert(tr.errors.saveFailed, tr.errors.title);
+      void appError(tr.errors.saveFailed);
     } finally {
       setDeleting(false);
     }
@@ -323,10 +320,10 @@ export default function PersonsScreen() {
                 <IconButton
                   icon={Pencil}
                   label={`${tr.common.edit} · ${p.name}`}
-                  onPress={() => confirmDiscard(() => {
+                  onPress={() => confirmDiscard(editDraftDirty, () => {
                     setEditingId(p.id);
                     setEditName(p.name);
-                  }, editDraftDirty)}
+                  })}
                 />
                 {!p.isSelf ? <IconButton icon={Trash} tone="danger" label={`${tr.common.delete} · ${p.name}`} haptic="none" onPress={() => void remove(p)} /> : null}
               </Row>

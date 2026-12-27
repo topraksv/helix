@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { sourceFiles } from "../source-corpus";
 import { join } from "node:path";
+import { shared } from "../../src/kit/i18n/shared";
 import { tr } from "../../src/i18n/tr";
 
 function isAsciiWordCharacter(value: string | undefined): boolean {
@@ -57,7 +58,10 @@ describe("copy surface", () => {
 
     // A group read as a whole — `tr.computed.ops[op].title`, `{ ...tr.errors }`
     // — makes every key under it reachable without naming any of them.
+    // The kit's own words serve every member, so one this app has no screen for is not dead.
+    const family = new Set(dottedPaths(shared, "tr"));
     const unreachable = dottedPaths(tr, "tr").filter((path) => {
+      if (family.has(path)) return false;
       if (blob.includes(path)) return false;
       for (let cut = path.lastIndexOf("."); cut > "tr".length; cut = path.lastIndexOf(".", cut - 1)) {
         if (containsWholeReference(blob, path.slice(0, cut))) return false;

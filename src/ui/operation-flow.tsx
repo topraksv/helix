@@ -1,7 +1,5 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Animated, Easing, Platform, StyleSheet, Text, View } from "react-native";
-import Check from "lucide-react-native/icons/check";
-import CircleAlert from "lucide-react-native/icons/circle-alert";
 import KeyRound from "lucide-react-native/icons/key-round";
 import LogOut from "lucide-react-native/icons/log-out";
 import Mail from "lucide-react-native/icons/mail";
@@ -12,8 +10,6 @@ import Trash from "lucide-react-native/icons/trash";
 import WalletCards from "lucide-react-native/icons/wallet-cards";
 import type { LucideIcon } from "lucide-react-native";
 import { circle, radius, spacing, type, useTheme } from "./theme";
-import { Eyebrow } from "./primitives";
-import { tr } from "../i18n/tr";
 import { useReducedMotion } from "../kit/ui/motion";
 
 export type OperationFlowKind =
@@ -27,9 +23,6 @@ export type OperationFlowKind =
   | "delete"
   | "freeze"
   | "reactivate";
-
-/** The kinds a dialog is ever opened with. */
-export type DialogOperation = Extract<OperationFlowKind, "local-sign-out" | "delete" | "freeze">;
 
 type Tone = "primary" | "secondary" | "success" | "warning" | "destructive";
 type Visual = readonly [LucideIcon, Tone];
@@ -189,216 +182,6 @@ export function OperationFlow({
           {label}
         </Text>
       </View>
-    </View>
-  );
-}
-
-function operationEyebrow(kind: DialogOperation): string {
-  switch (kind) {
-    case "local-sign-out":
-      return tr.auth.localSignOutDialogEyebrow;
-    case "freeze":
-      return tr.account.freezeSignatureEyebrow;
-    case "delete":
-      return tr.account.deleteSignatureEyebrow;
-  }
-}
-
-function DialogStep({
-  index,
-  icon: Icon,
-  title,
-  detail,
-  color,
-  last = false,
-}: {
-  index?: string;
-  icon: LucideIcon;
-  title: string;
-  detail: string;
-  color: string;
-  last?: boolean;
-}) {
-  const { palette } = useTheme();
-  return (
-    <View style={{ flexDirection: "row", alignItems: "flex-start", gap: spacing.sm }}>
-      <View style={{ alignItems: "center", width: 26 }}>
-        <View style={{ width: 26, height: 26, borderRadius: radius.full, alignItems: "center", justifyContent: "center", backgroundColor: color + "18", borderWidth: StyleSheet.hairlineWidth, borderColor: color }}>
-          {index ? <Text style={[type.small, { color, fontVariant: ["tabular-nums"] }]}>{index}</Text> : <Icon accessible={false} size={14} color={color} strokeWidth={2.4} />}
-        </View>
-        {!last ? <View style={{ width: StyleSheet.hairlineWidth, height: 22, backgroundColor: color + "55", marginVertical: 2 }} /> : null}
-      </View>
-      <View style={{ flex: 1, paddingBottom: last ? 0 : spacing.sm }}>
-        <Text style={[type.label, { color: palette.text }]}>{title}</Text>
-        <Text style={[type.small, { color: palette.textSecondary, marginTop: 2 }]}>{detail}</Text>
-      </View>
-    </View>
-  );
-}
-
-function DialogMessage({
-  label,
-  message,
-  color,
-  tone = "neutral",
-}: {
-  label: string;
-  message: string;
-  color: string;
-  tone?: "neutral" | "warning" | "danger";
-}) {
-  const { palette } = useTheme();
-  const background = tone === "danger" ? palette.error + "14" : tone === "warning" ? palette.warning + "12" : palette.surfaceAlt;
-  return (
-    <View testID="operation-dialog-message" style={{ borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, borderColor: color + "55", backgroundColor: background, padding: spacing.md, marginTop: spacing.lg }}>
-      <Eyebrow color={color}>{label}</Eyebrow>
-      <Text selectable style={[type.body, { color: palette.text, marginTop: spacing.xs }]}>{message}</Text>
-    </View>
-  );
-}
-
-function DialogFact({
-  icon: Icon,
-  label,
-  detail,
-  color,
-}: {
-  icon: LucideIcon;
-  label: string;
-  detail: string;
-  color: string;
-}) {
-  const { palette } = useTheme();
-  return (
-    <View
-      style={{
-        flexGrow: 1,
-        flexBasis: 180,
-        minWidth: 180,
-        padding: spacing.md,
-        borderRadius: radius.md,
-        borderWidth: StyleSheet.hairlineWidth,
-        borderColor: color + "55",
-        backgroundColor: palette.surfaceAlt,
-      }}
-    >
-      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-        <Icon accessible={false} size={16} color={color} strokeWidth={2.2} />
-        <Eyebrow color={color} style={{ flex: 1 }}>{label}</Eyebrow>
-      </View>
-      <Text style={[type.small, { color: palette.text, marginTop: spacing.xs }]}>{detail}</Text>
-    </View>
-  );
-}
-
-function DialogPlan({ children }: { children: React.ReactNode }) {
-  return (
-    <View testID="operation-dialog-plan" style={{ marginTop: spacing.lg, gap: spacing.sm }}>
-      <Eyebrow>{tr.common.operationPlan}</Eyebrow>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>{children}</View>
-    </View>
-  );
-}
-
-function DialogHeading({
-  icon: Icon,
-  eyebrow,
-  title,
-  color,
-  shape = "circle",
-}: {
-  icon: LucideIcon;
-  eyebrow: string;
-  title: string;
-  color: string;
-  shape?: "circle" | "square";
-}) {
-  const { palette } = useTheme();
-  return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
-      <View style={{ width: 52, height: 52, flexShrink: 0, borderRadius: shape === "square" ? radius.md : radius.full, alignItems: "center", justifyContent: "center", backgroundColor: color + "18", borderWidth: shape === "square" ? 2 : StyleSheet.hairlineWidth, borderColor: color }}>
-        <Icon accessible={false} size={24} color={color} strokeWidth={2.2} />
-      </View>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Eyebrow color={color}>{eyebrow}</Eyebrow>
-        <Text style={[type.heading, { color: palette.text, marginTop: 2 }]}>{title}</Text>
-      </View>
-    </View>
-  );
-}
-
-/**
- * The confirmation surface is deliberately composed per operation. The
- * shared modal shell owns focus, dismissal and button order; this component
- * owns the consequence hierarchy so logout, freeze and deletion cannot look
- * like recoloured copies of the same alert.
- */
-export function OperationDialogHeader({
-  kind,
-  title,
-  message,
-  testID,
-}: {
-  kind: DialogOperation;
-  title: string;
-  message: string;
-  testID: string;
-}) {
-  const { palette } = useTheme();
-  const eyebrow = operationEyebrow(kind);
-
-  return (
-    <View
-      testID={testID}
-      style={{ width: "100%" }}
-    >
-      {kind === "local-sign-out" ? (
-        <>
-          <DialogHeading icon={LogOut} eyebrow={eyebrow} title={title} color={palette.destructive} shape="square" />
-          <DialogMessage label={tr.auth.localSignOutDialogSection} message={message} color={palette.destructive} tone="danger" />
-          <DialogPlan>
-            <DialogFact icon={CircleAlert} label={tr.auth.localSignOutDialogDeviceTitle} detail={tr.auth.localSignOutDialogDeviceDetail} color={palette.destructive} />
-            <DialogFact icon={Check} label={tr.auth.localSignOutDialogBackupTitle} detail={tr.auth.localSignOutDialogBackupDetail} color={palette.warning} />
-          </DialogPlan>
-          <View style={{ marginTop: spacing.md, padding: spacing.md, borderRadius: radius.md, backgroundColor: palette.surfaceAlt, borderWidth: StyleSheet.hairlineWidth, borderColor: palette.border, gap: spacing.md }}>
-            <DialogStep index="1" icon={CircleAlert} title={tr.auth.localSignOutDialogStepDeviceTitle} detail={tr.auth.localSignOutDialogStepDeviceDetail} color={palette.destructive} />
-            <DialogStep index="2" icon={Check} title={tr.auth.localSignOutDialogStepBackupTitle} detail={tr.auth.localSignOutDialogStepBackupDetail} color={palette.warning} last />
-          </View>
-        </>
-      ) : kind === "freeze" ? (
-        <>
-          <DialogHeading icon={Snowflake} eyebrow={eyebrow} title={title} color={palette.warning} />
-          <DialogMessage label={tr.account.freezeDialogSection} message={message} color={palette.warning} tone="warning" />
-          <DialogPlan>
-            <DialogFact icon={ShieldCheck} label={tr.account.freezeDialogProtectTitle} detail={tr.account.freezeDialogProtectDetail} color={palette.success} />
-            <DialogFact icon={LogOut} label={tr.account.freezeDialogCloseTitle} detail={tr.account.freezeDialogCloseDetail} color={palette.warning} />
-          </DialogPlan>
-          <View style={{ marginTop: spacing.md, gap: spacing.xs }}>
-            <DialogStep index="1" icon={ShieldCheck} title={tr.account.freezeDialogProtectTitle} detail={tr.account.freezeDialogProtectDetail} color={palette.success} />
-            <DialogStep index="2" icon={LogOut} title={tr.account.freezeDialogCloseTitle} detail={tr.account.freezeDialogCloseDetail} color={palette.warning} />
-            <DialogStep index="3" icon={KeyRound} title={tr.account.freezeDialogReturnTitle} detail={tr.account.freezeDialogReturnDetail} color={palette.primary} last />
-          </View>
-        </>
-      ) : (
-        <>
-          <DialogHeading icon={Trash} eyebrow={eyebrow} title={title} color={palette.destructive} shape="square" />
-          <DialogMessage label={tr.account.deleteDialogSection} message={message} color={palette.destructive} tone="danger" />
-          <DialogPlan>
-            <DialogFact icon={Trash} label={tr.account.deleteDialogListTitle} detail={tr.account.deleteDialogIrreversible} color={palette.destructive} />
-            <DialogFact icon={CircleAlert} label={tr.account.deleteDialogFinalCheckTitle} detail={tr.account.deleteDialogFinalCheckDetail} color={palette.warning} />
-          </DialogPlan>
-          <View style={{ marginTop: spacing.md, padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: palette.destructive + "75", backgroundColor: palette.error + "0D", gap: spacing.sm }}>
-            <Text style={[type.label, { color: palette.errorText }]}>{tr.account.deleteDialogListTitle}</Text>
-            {[tr.account.deleteDialogItemAccount, tr.account.deleteDialogItemFinance, tr.account.deleteDialogItemSettings].map((item) => (
-              <View key={item} style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-                <Check accessible={false} size={15} color={palette.errorText} strokeWidth={2.4} />
-                <Text style={[type.small, { color: palette.text }]}>{item}</Text>
-              </View>
-            ))}
-            <Text style={[type.small, { color: palette.errorText, marginTop: spacing.xs }]}>{tr.account.deleteDialogIrreversible}</Text>
-          </View>
-        </>
-      )}
     </View>
   );
 }

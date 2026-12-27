@@ -26,17 +26,17 @@ import { dateLabel, monthLabel, shortMonthLabel, tr } from "../i18n/tr";
 import { scheduleSync } from "../sync/engine";
 import { devError } from "../services/logger";
 import { useSyncStatus } from "../kit/sync/status";
-import { appAlert } from "../kit/ui/dialog";
 import { ExpectedAmountSheet } from "../ui/expected-amount-sheet";
-import { useUndo } from "../kit/ui/undo";
 import { Amount, Badge, Body, Card, DataStateNotice, EmptyState, Eyebrow, ListRow, Row, Screen, SectionHeader } from "../ui/components";
 import { appType, iconSize, radius, spacing, type, useTheme, weight } from "../ui/theme";
+import { appError } from "../kit/ui/dialog";
+import { showNotice } from "../kit/ui/undo";
+import { successNotice } from "../kit/ui/haptics";
 
 export default function UpcomingScreen() {
   const userId = useUserId();
   const router = useRouter();
   const { palette } = useTheme();
-  const undo = useUndo();
   const sync = useSyncStatus();
   const transactionsState = useAllTransactionsState();
   const categoriesState = useCategoriesState();
@@ -118,7 +118,8 @@ export default function UpcomingScreen() {
     if (!editingAmount?.expectedId) return;
     await setExpectedAmount(userId, editingAmount.expectedId, amountMinor);
     scheduleSync(userId);
-    undo.show(tr.subs.amountEntrySaved);
+    successNotice();
+    showNotice(tr.subs.amountEntrySaved);
   };
 
   return (
@@ -138,7 +139,7 @@ export default function UpcomingScreen() {
           onClose={() => setEditingAmount(null)}
           onError={(error) => {
             devError("upcoming.amount", error);
-            void appAlert(tr.errors.saveFailed);
+            void appError(tr.errors.saveFailed);
           }}
         />
       ) : null}

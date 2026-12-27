@@ -26,11 +26,12 @@ import { actionTileMetrics, appDensity, appType, circle, iconSize, radius, spaci
 import { useContentWidth, useMeasuredWidth } from "../../../ui/viewport";
 import { ASSET_TYPE_ICONS } from "../../../ui/category-icon";
 import { WorkspaceGrid } from "../../../ui/workspace-layout";
-import { appAlert, appConfirm } from "../../../kit/ui/dialog";
 import { scheduleSync } from "../../../sync/engine";
 import { userMessage } from "../../../kit/domain/user-error";
-import { useUndo } from "../../../kit/ui/undo";
 import { shouldUseCompactInvestmentHero, shouldUseDesktopInvestmentHero, shouldUseTallInvestmentHero } from "../../../ui/responsive";
+import { appConfirm, appError } from "../../../kit/ui/dialog";
+import { showUndo } from "../../../kit/ui/undo";
+import { successNotice } from "../../../kit/ui/haptics";
 
 // Every peer section inside the wallet uses one 16pt boundary; internal label/value gaps stay smaller.
 const INVESTMENT_SECTION_GAP = spacing.lg;
@@ -162,7 +163,7 @@ function InvestmentQuickAction({
       accessibilityLabel={`${label}. ${caption}`}
       accessibilityState={{ disabled }}
       accessibilityHint={disabledReason ?? undefined}
-      onPress={disabledReason ? () => void appAlert(disabledReason, label) : onPress}
+      onPress={disabledReason ? () => void appError(disabledReason) : onPress}
       style={(state) => ({
         flex: 1,
         minWidth: 0,
@@ -223,7 +224,6 @@ function InvestmentQuickAction({
 export default function InvestmentsScreen() {
   const router = useRouter();
   const userId = useUserId();
-  const undo = useUndo();
   // Measured from the card, not the page column, so the layout is right at every zoom.
   const [heroWidth, onHeroLayout] = useMeasuredWidth(0);
   const contentColumn = useContentWidth();
@@ -272,17 +272,18 @@ export default function InvestmentsScreen() {
   const state = wallet.data;
   const productById = new Map(productsState.data.map((product) => [product.id, product]));
   const deleteOperation = async (id: string) => {
-    if (!(await appConfirm(tr.investments.deleteOperation, tr.investments.deleteOperationBody, { confirmLabel: tr.common.delete, danger: true }))) return;
+    if (!(await appConfirm(tr.investments.deleteOperation, tr.investments.deleteOperationBody, tr.common.delete))) return;
     try {
       const snapshot = await deleteInvestmentOperation(userId, id);
       if (!snapshot) return;
       scheduleSync(userId);
-      undo.show(tr.investments.operationDeleted, async () => {
+      successNotice();
+      showUndo(tr.investments.operationDeleted, async () => {
         await restoreInvestmentOperation(userId, snapshot);
         scheduleSync(userId);
       });
     } catch (error) {
-      void appAlert(userMessage(error, tr.investments.insufficientCash), tr.errors.title);
+      void appError(userMessage(error, tr.investments.insufficientCash));
     }
   };
   if (ready && !profile) {

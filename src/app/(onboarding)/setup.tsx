@@ -23,7 +23,6 @@ import { PAYMENT_SOURCE_TYPES, type PaymentSourceType } from "../../domain/types
 import { monthLabel, tr } from "../../i18n/tr";
 import { Body, Button, Card, ChipPicker, DataGateScreen, DataStateNotice, Field, Heading, IconButton, ListRow, MoneyField, Row, Screen, SelectionGrid, Spread } from "../../ui/components";
 import { scheduleSync } from "../../sync/engine";
-import { appAlert } from "../../kit/ui/dialog";
 import { BrandMark } from "../../ui/brand";
 import { useRotatingPlaceholder } from "../../kit/ui/placeholders";
 import { density, radius, spacing, type, useTheme, weight } from "../../ui/theme";
@@ -35,6 +34,7 @@ import { useDirtyExitGuard } from "../../kit/ui/dirty-exit";
 import { userMessage } from "../../kit/domain/user-error";
 import { devError } from "../../services/logger";
 import { restoreWithoutNegativeBalanceHint } from "../../ui/negative-balance-hint";
+import { appError } from "../../kit/ui/dialog";
 
 const SOURCE_TYPES = PAYMENT_SOURCE_TYPES.map((value) => ({ value, label: tr.sources[value] }));
 const ALL_TEMPLATES: TemplateCategory[] = [...TEMPLATE_CATEGORIES, ...TEMPLATE_EXTRA_CATEGORIES];
@@ -395,7 +395,7 @@ export default function SetupScreen() {
       allowExit(() => router.push(choice === "manual" ? "/bulk-entry" : "/import-wizard"));
     } catch (e) {
       devError("onboarding.import", e);
-      void appAlert(userMessage(e, tr.errors.saveFailed), tr.errors.title);
+      void appError(userMessage(e, tr.errors.saveFailed));
     } finally {
       setBusy(false);
     }
@@ -404,7 +404,7 @@ export default function SetupScreen() {
   const commit = () => operationGuard.run(async () => {
     if (!userId) return;
     const open = sourceDrafts.form.name.trim() !== "" || sourceDrafts.editing != null || personDrafts.newPerson.trim() !== "" || personDrafts.editing != null;
-    if (advancedSetup && open) return void appAlert(tr.onboarding.finishAdding, tr.errors.title);
+    if (advancedSetup && open) return void appError(tr.onboarding.finishAdding);
     setBusy(true);
     try {
       await ensureSeeded();
@@ -414,7 +414,7 @@ export default function SetupScreen() {
       // The root route guard navigates once the live `onboarded` flag flips; navigating here bounced while it was still false. `busy` stays set until this screen unmounts.
     } catch (e) {
       devError("onboarding.commit", e);
-      void appAlert(userMessage(e, tr.errors.saveFailed), tr.errors.title);
+      void appError(userMessage(e, tr.errors.saveFailed));
       setBusy(false);
     }
   });

@@ -51,7 +51,6 @@ import {
 } from "../../../data/hooks";
 import { combineLiveStates } from "../../../data/live-state";
 import { setMatrixColor, setMatrixColorLabels } from "../../../data/repo";
-import { appAlert } from "../../../kit/ui/dialog";
 import { scheduleSync } from "../../../sync/engine";
 import { devError } from "../../../services/logger";
 import { kv } from "../../../kit/services/kv";
@@ -64,6 +63,7 @@ import { appType, circle, controlSize, iconSize, matrixColorStyle, radius, spaci
 import { ledgerCellWidth, shouldStartTableDetailsOpen, shouldUseWideWorkspace } from "../../../ui/responsive";
 import { useContentWidth } from "../../../ui/viewport";
 import { CategoryIcon } from "../../../ui/category-icon";
+import { appError } from "../../../kit/ui/dialog";
 
 type MatrixModel = ReturnType<typeof buildCashFlowMatrixModel>;
 
@@ -961,7 +961,7 @@ const MatrixTable = React.memo(function MatrixTable({
       scheduleSync(userId);
     } catch (error) {
       devError("matrix-color-labels", error);
-      void appAlert(tr.matrixColor.renameFailed, tr.errors.title);
+      void appError(tr.matrixColor.renameFailed);
     }
   }, [userId]);
 

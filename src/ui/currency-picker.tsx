@@ -25,7 +25,7 @@ export const optionChipPressStyle = (palette: Palette, selected: boolean) => (st
   paddingHorizontal: spacing.md,
   borderRadius: radius.md,
   borderWidth: borderWidth.control,
-  borderColor: selected ? palette.primary : palette.border,
+  borderColor: selected ? palette.primary : palette.controlBorder,
   ...interactionSurface(palette, state, { base: selected ? palette.primarySoft : palette.surfaceAlt }),
 });
 

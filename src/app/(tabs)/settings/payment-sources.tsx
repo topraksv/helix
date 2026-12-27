@@ -43,19 +43,19 @@ import type { LucideIcon } from "lucide-react-native";
 import { Amount, Badge, Body, Button, Card, CardList, ChoiceTile, CardListSkeleton, DataGateScreen, DataStateNotice, EmptyState, Field, IconButton, MoneyField, PanelHeader, Row, Screen, SectionHeader, Spread, useLedeAlignment, useScrollToForm } from "../../../ui/components";
 import { ReferenceInUseCard } from "../../../ui/category-delete-sheet";
 import { useRotatingPlaceholder } from "../../../kit/ui/placeholders";
-import { useUndo } from "../../../kit/ui/undo";
 import { spacing, type, useTheme } from "../../../ui/theme";
-import { appAlert, appConfirm } from "../../../kit/ui/dialog";
 import { useOperationGuard } from "../../../ui/operation-guard";
-import { useDirtyExitGuard } from "../../../kit/ui/dirty-exit";
+import { confirmDiscard, useDirtyExitGuard } from "../../../kit/ui/dirty-exit";
 import { WorkspaceSplit } from "../../../ui/workspace-layout";
 import { isMonthDay, todayISO } from "../../../domain/calendar";
 import { monthDayLabel } from "../../../ui/month-day-field";
 import { CardCycleFields, CardCycleRing, cardCycleError } from "../../../ui/card-cycle-fields";
-import { selectionTapIfChanged } from "../../../kit/ui/haptics";
+import { selectionTapIfChanged, warningNotice } from "../../../kit/ui/haptics";
 import { assignedPersonId, PersonAssignment } from "../../../ui/person-assignment";
 import { isValidCardCycle, statementAmounts } from "../../../domain/card-statements";
 import { shouldUseTripleTileGrid } from "../../../ui/responsive";
+import { appConfirm, appError } from "../../../kit/ui/dialog";
+import { showUndo } from "../../../kit/ui/undo";
 
 const TYPES = PAYMENT_SOURCE_TYPES.map((value) => ({ value, label: tr.sources[value] }));
 const NO_SOURCE = "__none__";
@@ -196,7 +196,7 @@ function useSourceForm(sources: Source[], persons: { id: string; isSelf: boolean
   const dirty = editing
     ? name.trim() !== editing.name || sourceType !== editing.type || personId !== editing.personId || dueDay !== editing.dueDay || statementDay !== editing.statementDay
     : Boolean(name.trim() || sourceType !== "credit_card" || personChoice || dueDayStr.trim() || statementDayStr.trim());
-  const { confirmDiscard } = useDirtyExitGuard(dirty && !busy);
+  useDirtyExitGuard(dirty && !busy);
   // The cycle needs two valid, distinct days that form a card period; CardCycleFields owns and explains both rules.
   const cycleValid = sourceType !== "credit_card"
     || (statementDay != null && isMonthDay(statementDay) && dueDay != null && isMonthDay(dueDay) && cardCycleError(statementDay, dueDay) === null);
@@ -220,14 +220,14 @@ function useSourceForm(sources: Source[], persons: { id: string; isSelf: boolean
     if (!valid || !personId) return setAttempted(true);
     // Its payments stop being draws and count again, though their top-ups already did.
     if (editing && walletStarts.has(editing.id) && sourceType !== "e_wallet"
-      && !(await appConfirm(editing.name, tr.sources.walletTypeWarning, { confirmLabel: tr.common.save, danger: true }))) return;
+      && !(await appConfirm(editing.name, tr.sources.walletTypeWarning, tr.common.save))) return;
     setBusy(true);
     try {
       await upsertPaymentSource(userId, { id: editingId ?? undefined, name, type: sourceType, personId, dueDay, statementDay });
       scheduleSync(userId);
       fill(null);
     } catch (error) {
-      void appAlert(error instanceof CreditCardCycleRequiredError ? tr.sources.cycleRequired : tr.errors.saveFailed, tr.errors.title);
+      void appError(error instanceof CreditCardCycleRequiredError ? tr.sources.cycleRequired : tr.errors.saveFailed);
     } finally {
       setBusy(false);
     }
@@ -235,7 +235,7 @@ function useSourceForm(sources: Source[], persons: { id: string; isSelf: boolean
 
   return {
     editingId, name, setName, sourceType, setSourceType, personId, setPersonChoice, dueDayStr, setDueDayStr, statementDayStr, setStatementDayStr,
-    valid, attempted, save, reset: () => fill(null), startEdit: (source: Source) => confirmDiscard(() => fill(source)),
+    valid, attempted, save, reset: () => fill(null), startEdit: (source: Source) => confirmDiscard(dirty && !busy, () => fill(source)),
   };
 }
 
@@ -245,7 +245,6 @@ const cardRequiredFor = (removed: Source, usage: PaymentSourceReferenceUsage) =>
 function useSourceRemoval(sources: Source[], [busy, setBusy]: Busy) {
   const userId = useUserId();
   const walletStarts = useWalletDrawStarts();
-  const undo = useUndo();
   const [resolving, setResolving] = useState<{ source: Source; usage: PaymentSourceReferenceUsage } | null>(null);
   const [replacementChoice, setReplacementChoice] = useState<string>(NO_SOURCE);
   // A card's instalment plan can only move to another card with a cycle; one
@@ -264,13 +263,16 @@ function useSourceRemoval(sources: Source[], [busy, setBusy]: Busy) {
         setReplacementChoice(eligible(source, usage)[0]?.id ?? NO_SOURCE);
         return;
       }
-      if (!(await appConfirm(source.name, tr.references.deleteUnusedSource, { confirmLabel: tr.common.delete, danger: true }))) return;
+      if (!(await appConfirm(source.name, tr.references.deleteUnusedSource, tr.common.delete))) return;
       const snapshot = await deleteUnreferencedPaymentSource(userId, source.id);
       scheduleSync(userId);
-      if (snapshot) undo.show(`${source.name} · ${tr.common.deleted}`, () => restorePaymentSource(userId, snapshot).then(() => scheduleSync(userId)), "warning");
+      if (snapshot) {
+        warningNotice();
+        showUndo(`${source.name} · ${tr.common.deleted}`, () => restorePaymentSource(userId, snapshot).then(() => scheduleSync(userId)), "warning");
+      }
     } catch (error) {
       if (error instanceof ReferencedRecordError) setResolving({ source, usage: await paymentSourceReferenceUsage(userId, source.id) });
-      else void appAlert(tr.errors.saveFailed, tr.errors.title);
+      else void appError(tr.errors.saveFailed);
     } finally {
       setBusy(false);
     }
@@ -283,10 +285,7 @@ function useSourceRemoval(sources: Source[], [busy, setBusy]: Busy) {
     // Moving rows out of a declared wallet counts its payments again; moving rows into one stops counting them.
     const walletMoved = walletStarts.has(resolving.source.id) || (replacementId != null && walletStarts.has(replacementId));
     const message = tr.references.reassignSourceConfirm(resolving.usage.total, replacementName);
-    const confirmed = await appConfirm(resolving.source.name, walletMoved ? `${message} ${tr.sources.walletMoveWarning}` : message, {
-      confirmLabel: tr.references.reassignAndDelete,
-      danger: true,
-    });
+    const confirmed = await appConfirm(resolving.source.name, walletMoved ? `${message} ${tr.sources.walletMoveWarning}` : message, tr.references.reassignAndDelete);
     if (!confirmed) return;
     setBusy(true);
     try {
@@ -295,7 +294,7 @@ function useSourceRemoval(sources: Source[], [busy, setBusy]: Busy) {
       setResolving(null);
       setReplacementChoice(NO_SOURCE);
     } catch (error) {
-      void appAlert(error instanceof CreditCardCycleRequiredError ? tr.references.cardReplacementRequired : tr.errors.saveFailed, tr.errors.title);
+      void appError(error instanceof CreditCardCycleRequiredError ? tr.references.cardReplacementRequired : tr.errors.saveFailed);
     } finally {
       setBusy(false);
     }
@@ -421,7 +420,7 @@ function WalletBalanceCard({ sourceId }: { sourceId: string }) {
       setMinor(null);
       setAttempted(false);
     } catch {
-      void appAlert(tr.errors.saveFailed, tr.errors.title);
+      void appError(tr.errors.saveFailed);
     } finally {
       setBusy(false);
     }

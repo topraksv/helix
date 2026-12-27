@@ -10,8 +10,9 @@ import { formatMinorCompact, type Minor } from "../domain/money";
 import { tr } from "../i18n/tr";
 import { devError } from "../services/logger";
 import { scheduleSync } from "../sync/engine";
-import { appAlert } from "../kit/ui/dialog";
-import { useUndo } from "../kit/ui/undo";
+import { appError } from "../kit/ui/dialog";
+import { showNotice, showUndo } from "../kit/ui/undo";
+import { successNotice } from "../kit/ui/haptics";
 
 export function showSaveResult(input: {
   name: string;
@@ -24,12 +25,10 @@ export function showSaveResult(input: {
   edit?: { label: string; run: () => void } | null;
 }): void {
   const message = input.amountMinor == null ? input.name : tr.saved.title(input.name, formatMinorCompact(Math.abs(input.amountMinor), input.currency));
-  const bar = useUndo.getState();
-  if (!input.detail && !input.edit) {
-    bar.show(message, input.undo ?? null);
-    return;
-  }
-  bar.showDetailed(message, { text: input.detail ?? "", action: input.edit ?? null }, input.undo ?? null);
+  const detail = input.detail || input.edit ? { text: input.detail ?? undefined, action: input.edit ?? undefined } : undefined;
+  successNotice();
+  if (input.undo) showUndo(message, input.undo, "success", detail);
+  else showNotice(message, detail);
 }
 
 /**
@@ -57,13 +56,14 @@ export async function confirmExpectedPayment(input: {
     });
     scheduleSync(userId);
     // Straight through, so a failed revert rejects and the bar keeps its retry instead of clearing as though it had worked.
-    useUndo.getState().show(`${input.name} ✓`, () => revertExpected(userId, expected.id).then(() => scheduleSync(userId)));
+    successNotice();
+    showUndo(`${input.name} ✓`, () => revertExpected(userId, expected.id).then(() => scheduleSync(userId)));
     return true;
   } catch (error) {
-    if (error instanceof FxRateUnavailableError) void appAlert(tr.errors.fxUnavailable, undefined, { tone: "error" });
+    if (error instanceof FxRateUnavailableError) void appError(tr.errors.fxUnavailable);
     else {
       devError("expected.confirm", error);
-      void appAlert(tr.errors.saveFailed, undefined, { tone: "error" });
+      void appError(tr.errors.saveFailed);
     }
     return false;
   }

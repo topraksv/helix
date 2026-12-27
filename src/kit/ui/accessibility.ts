@@ -26,16 +26,41 @@ function focusableElements(container: HTMLElement): HTMLElement[] {
 }
 
 /**
+ * react-native-web holds focus inside a modal for as long as it is drawn, its way out included, and once it is gone
+ * gives it to `opener`: what a person typed into the page meanwhile was lost. A leaving modal lets focus go, and
+ * what was chosen since is not taken back. The trap listens on the document, which hears a focus after the window.
+ */
+function letFocusGo(modal: HTMLElement, opener: HTMLElement | null): () => void {
+  let chosen: HTMLElement | null = null;
+  const hold = (event: FocusEvent) => {
+    const { target } = event;
+    if (!(target instanceof HTMLElement) || modal.contains(target)) return;
+    if (modal.isConnected) {
+      chosen = target;
+      return event.stopPropagation();
+    }
+    stop();
+    if (chosen !== opener && target === opener) chosen?.focus();
+  };
+  const stop = () => window.removeEventListener("focus", hold, true);
+  window.addEventListener("focus", hold, true);
+  return stop;
+}
+
+/**
  * Moves focus to a modal's heading when it opens, keeps Tab inside it on the
- * web, and gives focus back to what had it when it closes. `heading` is false
- * for a prompt, whose field takes focus itself; `returnTo` is the control that
- * opened it, which a phone's screen reader has no other way to go back to.
+ * web, and gives focus back to what had it when it closes; `open` is false from
+ * the moment it starts to leave. `heading` is false for a prompt, whose field
+ * takes focus itself; `returnTo` is the control that opened it, which a phone's
+ * screen reader has no other way to go back to.
  */
 export function useModalAccessibility(open: boolean, focusKey?: unknown, { heading = true, returnTo }: { heading?: boolean; returnTo?: RefObject<ViewInstance | null> } = {}): RefObject<ViewInstance | null> {
   const titleRef = useRef<ViewInstance>(null);
+  const stopLetting = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     if (!open) return;
+    stopLetting.current?.();
     const web = Platform.OS === "web" && typeof document !== "undefined";
     const opener = returnTo?.current;
     const previous = web ? (document.activeElement as HTMLElement | null) : null;
@@ -62,6 +87,7 @@ export function useModalAccessibility(open: boolean, focusKey?: unknown, { headi
     return () => {
       if (timer != null) clearTimeout(timer);
       if (trapFocus) document.removeEventListener("keydown", trapFocus, true);
+      if (modal?.isConnected) stopLetting.current = letFocusGo(modal, previous);
       setTimeout(() => {
         // Focus a person already moved elsewhere in the same tick stays where they put it.
         const active = web ? (document.activeElement as HTMLElement | null) : null;

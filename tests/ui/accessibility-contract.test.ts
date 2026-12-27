@@ -37,13 +37,14 @@ describe("text wraps before it is ever shortened", () => {
    * accessible label.
    */
   it("only user-authored names may shorten, and only where the row cannot grow", () => {
-    // Two places, both carrying a name the user typed: the ledger's own label
-    // and the screen title a drill-down inherits from it. Everything else
-    // wraps.
+    // A name the user typed: the ledger's own label and the screen title a
+    // drill-down inherits from it. Everything else wraps, but for two of the
+    // kit's fixed words: the title that shrinks into the bar once its full
+    // self has scrolled away, and a field's caption inside its border.
     const offenders = sourceFiles("src", { atLeast: 150 }).filter((file) =>
       /(numberOfLines|ellipsizeMode)\s*=/.test(source(file)),
     );
-    expect(offenders).toEqual(["src/ui/header-bar.tsx", "src/ui/sticky-table.tsx"]);
+    expect(offenders).toEqual(["src/kit/ui/components.tsx", "src/kit/ui/fields.tsx", "src/ui/header-bar.tsx", "src/ui/sticky-table.tsx"]);
     const table = source("src/ui/sticky-table.tsx");
     expect(table).toContain("const LABEL_MAX_LINES = 3;");
     // Every clamp reads the shared bound, so one file cannot drift to two.

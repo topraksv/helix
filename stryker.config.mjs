@@ -54,7 +54,6 @@ export default {
     "src/domain/transaction-search.ts",
     "src/domain/transactions.ts",
     "src/domain/types.ts",
-    "src/domain/undo-outcome.ts",
     "src/domain/upcoming.ts",
     "src/kit/domain/user-error.ts",
     "src/kit/domain/web-security.ts",

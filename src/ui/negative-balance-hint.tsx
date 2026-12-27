@@ -52,10 +52,7 @@ export function NegativeBalanceHint() {
     void (async () => {
       if ((await kv.get(NEGATIVE_BALANCE_HINT_KEY)) === "true" || cancelled || restoring > 0) return;
       await kv.set(NEGATIVE_BALANCE_HINT_KEY, "true");
-      const enter = await appConfirm(tr.dashboard.negativeHintTitle, tr.dashboard.negativeHintBody, {
-        confirmLabel: tr.dashboard.negativeHintAction,
-        cancelLabel: tr.dashboard.negativeHintLater,
-      });
+      const enter = await appConfirm(tr.dashboard.negativeHintTitle, tr.dashboard.negativeHintBody, tr.dashboard.negativeHintAction);
       if (enter) router.push("/opening-balance");
     })();
     return () => {

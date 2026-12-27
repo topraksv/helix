@@ -51,12 +51,13 @@ import { dateLabel, tr } from "../i18n/tr";
 import { scheduleSync } from "../sync/engine";
 import { devError } from "../services/logger";
 import { Badge, Body, Button, Card, DataStateNotice, EmptyState, MoneyField, Row, Screen, SectionHeader, Spread } from "../ui/components";
-import { appAlert } from "../kit/ui/dialog";
-import { useDirtyExitGuard } from "../kit/ui/dirty-exit";
+import { confirmDiscard, useDirtyExitGuard } from "../kit/ui/dirty-exit";
 import { useOperationGuard } from "../ui/operation-guard";
-import { useUndo } from "../kit/ui/undo";
 import { spacing, type, useTheme } from "../ui/theme";
 import { WorkspaceGrid } from "../ui/workspace-layout";
+import { appError } from "../kit/ui/dialog";
+import { showNotice, showUndo } from "../kit/ui/undo";
+import { successNotice, warningNotice } from "../kit/ui/haptics";
 
 /** How far ahead an unpaid obligation is worth mentioning at all. */
 const HORIZON_DAYS = 14;
@@ -65,7 +66,6 @@ export default function AttentionScreen() {
   const userId = useUserId();
   const router = useRouter();
   const { palette } = useTheme();
-  const undo = useUndo();
   const today = todayISO();
 
   const expectedState = usePendingExpectedState();
@@ -178,7 +178,8 @@ export default function AttentionScreen() {
     setAmountMinor(null);
     setAttempted(false);
   };
-  const { confirmDiscard } = useDirtyExitGuard(editing != null && amountRaw.trim() !== "");
+  const amountDirty = editing != null && amountRaw.trim() !== "";
+  useDirtyExitGuard(amountDirty);
 
   const confirm = (e: Expected, actual?: number) => operationGuard.run(async () => {
     if (!selfPersonId) return;
@@ -194,10 +195,11 @@ export default function AttentionScreen() {
     try {
       await skipExpected(userId, e.id);
       scheduleSync(userId);
-      undo.show(tr.catchup.skipped(nameOf(e)), () => unskipExpected(userId, e.id).then(() => scheduleSync(userId)), "warning");
+      warningNotice();
+      showUndo(tr.catchup.skipped(nameOf(e)), () => unskipExpected(userId, e.id).then(() => scheduleSync(userId)), "warning");
     } catch (err) {
       devError("attention.skip", err);
-      void appAlert(tr.errors.saveFailed, undefined, { tone: "error" });
+      void appError(tr.errors.saveFailed);
     } finally {
       setBusyId(null);
     }
@@ -208,7 +210,9 @@ export default function AttentionScreen() {
       await setAttentionState(userId, next, liveIds);
       scheduleSync(userId);
       if (notice) {
-        undo.show(notice, undoTo ? () => setAttentionState(userId, undoTo, liveIds).then(() => scheduleSync(userId)) : null);
+        successNotice();
+        if (undoTo) showUndo(notice, () => setAttentionState(userId, undoTo, liveIds).then(() => scheduleSync(userId)));
+        else showNotice(notice);
       }
     } catch (error) {
       devError("attention.state", error);
@@ -280,7 +284,7 @@ export default function AttentionScreen() {
           markRead(item);
           void confirm(paid);
         }}
-        onEdit={(edited) => confirmDiscard(() => openEditor(edited.id))}
+        onEdit={(edited) => confirmDiscard(amountDirty, () => openEditor(edited.id))}
         onConfirmAmount={(confirmed) => {
           if (amountMinor != null && amountMinor > 0) void confirm(confirmed, amountMinor);
           else setAttempted(true);

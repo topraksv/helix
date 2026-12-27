@@ -36,14 +36,14 @@ import { monthLabel, tr } from "../../../i18n/tr";
 import { Amount, Body, Button, Card, DataGateScreen, DataStateNotice, DisclosureChevron, EmptyState, Field, Heading, Row, Screen, Spread } from "../../../ui/components";
 import { useDrawIn } from "../../../ui/motion-primitives";
 import { ExpectationRow, TransactionRow, transactionBadge } from "../../../ui/transaction-row";
-import { useUndo } from "../../../kit/ui/undo";
-import { selectionTapIfChanged } from "../../../kit/ui/haptics";
+import { selectionTapIfChanged, warningNotice } from "../../../kit/ui/haptics";
 import { interactionBleed, interactionSurface } from "../../../kit/ui/interaction";
 import { appMotion, appType, controlSize, iconSize, radius, spacing, type, useTheme } from "../../../ui/theme";
 import { navigateBack } from "../../../kit/ui/navigation";
 import { useDirtyExitGuard } from "../../../kit/ui/dirty-exit";
-import { appAlert } from "../../../kit/ui/dialog";
 import { renderKeyboardSafeListScroll } from "../../../ui/keyboard-list";
+import { appError } from "../../../kit/ui/dialog";
+import { showUndo } from "../../../kit/ui/undo";
 
 type Categories = ReturnType<typeof useCategoriesState>["data"];
 type MonthTransactions = ReturnType<typeof useSettledTransactionsBetweenState>["data"];
@@ -260,7 +260,6 @@ export default function MonthDetailScreen() {
   // out of the render window mid-typing.
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
   const { palette } = useTheme();
-  const undo = useUndo();
   useEffect(() => {
     if (!validMonth) navigateBack(router, "/(tabs)/cash-flow");
   }, [validMonth, router]);
@@ -299,10 +298,11 @@ export default function MonthDetailScreen() {
       const snapshot = await deleteTransaction(userId, id);
       scheduleSync(userId);
       if (snapshot) {
-        undo.show(tr.tx.deletedUndo, () => restoreTransaction(userId, snapshot).then(() => scheduleSync(userId)), "warning");
+        warningNotice();
+        showUndo(tr.tx.deletedUndo, () => restoreTransaction(userId, snapshot).then(() => scheduleSync(userId)), "warning");
       }
     } catch {
-      void appAlert(tr.errors.saveFailed, tr.errors.title);
+      void appError(tr.errors.saveFailed);
     }
   };
 
@@ -514,7 +514,7 @@ function CellNoteEditor({
       scheduleSync(userId);
       onSaved();
     } catch {
-      void appAlert(tr.errors.saveFailed, tr.errors.title);
+      void appError(tr.errors.saveFailed);
     } finally {
       setSaving(false);
     }

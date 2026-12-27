@@ -88,8 +88,7 @@ describe("account-scoped state and redaction wiring", () => {
    */
   it("drops the undo bar when the session it belongs to ends", () => {
     const layout = read("src/app/_layout.tsx");
-    expect(layout).toContain("useUndo");
-    expect(layout).toMatch(/useEffect\(\(\) => \{\s*useUndo\.getState\(\)\.clear\(\);\s*\}, \[userId\]\)/);
+    expect(layout).toMatch(/useEffect\(\(\) => \{\s*clearUndo\(\);\s*\}, \[userId\]\)/);
   });
 
   /**

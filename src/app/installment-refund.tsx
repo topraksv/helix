@@ -22,7 +22,6 @@ import { summarizeInstallmentPlans, type InstallmentPlanSummary } from "../domai
 import { formatMinorCompact, splitIntoInstallments } from "../domain/money";
 import { tr } from "../i18n/tr";
 import { Body, Button, Card, CardList, CardListSkeleton, ChoiceTile, DataGateScreen, DataStateNotice, EmptyState, Field, ListRow, MoneyField, MonthStepper, PanelHeader, Screen } from "../ui/components";
-import { appAlert } from "../kit/ui/dialog";
 import { withCurrency } from "../ui/installment-text";
 import { scheduleSync } from "../sync/engine";
 import { spacing } from "../ui/theme";
@@ -30,6 +29,7 @@ import { navigateBack } from "../kit/ui/navigation";
 import { devError } from "../services/logger";
 import { useOperationGuard } from "../ui/operation-guard";
 import { useDirtyExitGuard, useDraftDirty } from "../kit/ui/dirty-exit";
+import { appError } from "../kit/ui/dialog";
 
 type Plan = ReturnType<typeof usePlansState>["data"][number];
 
@@ -160,7 +160,7 @@ function RefundForm({
         allowExit(() => navigateBack(router, "/(tabs)/cash-flow/installments"));
       } catch (error) {
         devError("installment.refund", error);
-        void appAlert(refundErrorMessage(error, summary.plan.currency), tr.errors.title);
+        void appError(refundErrorMessage(error, summary.plan.currency));
       } finally {
         setBusy(false);
       }

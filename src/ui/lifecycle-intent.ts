@@ -12,8 +12,8 @@ import { useState, useSyncExternalStore } from "react";
 import { useSession } from "../kit/auth/session";
 import { isSupabaseConfigured } from "../kit/sync/supabase";
 import { tr } from "../i18n/tr";
-import { appAlert, appConfirm } from "../kit/ui/dialog";
 import type { OperationFlowKind } from "./operation-flow";
+import { appConfirm, appError } from "../kit/ui/dialog";
 
 export type LifecycleIntent = Extract<
   OperationFlowKind,
@@ -60,11 +60,7 @@ export function useAccountDeletion(reauthenticate?: () => Promise<boolean>) {
   const [deleting, setDeleting] = useState(false);
   const run = async () => {
     if (deleting) return;
-    const accepted = await appConfirm(tr.account.deleteConfirm1Title, tr.account.deleteConfirm1Body, {
-      confirmLabel: tr.common.delete,
-      danger: true,
-      operation: "delete",
-    });
+    const accepted = await appConfirm(tr.account.deleteConfirm1Title, tr.account.deleteConfirm1Body, tr.common.delete);
     if (!accepted || (reauthenticate && !(await reauthenticate()))) return;
     setLifecycleIntent("delete");
     setDeleting(true);
@@ -73,7 +69,7 @@ export function useAccountDeletion(reauthenticate?: () => Promise<boolean>) {
       const error = isSupabaseConfigured ? await deleteAccount() : await signOut({ force: true });
       if (error) {
         clearLifecycleIntent();
-        void appAlert(error, tr.errors.title);
+        void appError(error);
       }
     } finally {
       setDeleting(false);

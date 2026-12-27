@@ -22,9 +22,10 @@ import { tr } from "../i18n/tr";
 import { scheduleSync } from "../sync/engine";
 import { Badge, Body, Button, Card, IconButton, Row, SectionHeader } from "./components";
 import { interactionSurface } from "../kit/ui/interaction";
-import { appAlert } from "../kit/ui/dialog";
-import { useUndo } from "../kit/ui/undo";
 import { radius, spacing, type, useTheme } from "./theme";
+import { appError } from "../kit/ui/dialog";
+import { showUndo } from "../kit/ui/undo";
+import { successNotice } from "../kit/ui/haptics";
 
 const kib = (bytes: number) => Math.max(1, Math.round(bytes / 1024));
 
@@ -88,7 +89,6 @@ export function AttachmentPanel({
   transactionId: string;
   attachments: AttachmentRow[];
 }) {
-  const undo = useUndo();
   const { palette } = useTheme();
   const [busy, setBusy] = useState(false);
   const supported = attachmentsSupported();
@@ -149,11 +149,11 @@ export function AttachmentPanel({
       scheduleSync(userId);
     } catch (error) {
       if (error instanceof AttachmentRejectedError) {
-        void appAlert(rejectionMessage(error.reason), tr.errors.title);
+        void appError(rejectionMessage(error.reason));
         return;
       }
       devError("attachment.add", error);
-      void appAlert(tr.errors.saveFailed, tr.errors.title);
+      void appError(tr.errors.saveFailed);
     } finally {
       setBusy(false);
     }
@@ -164,7 +164,7 @@ export function AttachmentPanel({
       await openAttachment(attachment.storedName, attachment.mimeType);
     } catch (error) {
       devError("attachment.open", error);
-      void appAlert(isSupabaseConfigured ? tr.attachments.unavailable : tr.attachments.unavailableLocal, tr.errors.title);
+      void appError(isSupabaseConfigured ? tr.attachments.unavailable : tr.attachments.unavailableLocal);
     }
   };
 
@@ -179,13 +179,14 @@ export function AttachmentPanel({
       // document back, and a row whose file was already deleted would return
       // as an attachment that cannot be opened. The file is collected by the
       // maintenance sweep once no live row names it.
-      undo.show(tr.attachments.removed, async () => {
+      successNotice();
+      showUndo(tr.attachments.removed, async () => {
         await restoreAttachment(userId, snapshot);
         scheduleSync(userId);
       });
     } catch (error) {
       devError("attachment.delete", error);
-      void appAlert(tr.errors.saveFailed, tr.errors.title);
+      void appError(tr.errors.saveFailed);
     } finally {
       setBusy(false);
     }

@@ -13,12 +13,13 @@ import { tr } from "../../../i18n/tr";
 import { scheduleSync } from "../../../sync/engine";
 import { categoryIconComponent } from "../../../ui/category-icon";
 import { Body, Button, Card, CardList, CardListSkeleton, DataGateScreen, DataStateNotice, EmptyState, IconButton, MoneyField, MonthStepper, PanelHeader, Row, Screen, SectionHeader, SegmentBar, Select, Spread, useScrollToForm } from "../../../ui/components";
-import { useDirtyExitGuard } from "../../../kit/ui/dirty-exit";
+import { confirmDiscard, useDirtyExitGuard } from "../../../kit/ui/dirty-exit";
 import { useOperationGuard } from "../../../ui/operation-guard";
 import { WorkspaceSplit } from "../../../ui/workspace-layout";
 import { spacing, type, useTheme } from "../../../ui/theme";
-import { useUndo } from "../../../kit/ui/undo";
-import { appAlert } from "../../../kit/ui/dialog";
+import { appError } from "../../../kit/ui/dialog";
+import { showUndo } from "../../../kit/ui/undo";
+import { warningNotice } from "../../../kit/ui/haptics";
 
 function BudgetMeter({ spentMinor, limitMinor }: { spentMinor: number; limitMinor: number }) {
   const { palette } = useTheme();
@@ -50,7 +51,6 @@ export default function BudgetsScreen() {
   const budgets = budgetsState.data;
   const txLike = useTxLike();
   const { palette } = useTheme();
-  const undo = useUndo();
   const guard = useOperationGuard();
   const currentMonth = monthKeyOf(todayISO());
   const [month, setMonth] = useState(currentMonth);
@@ -73,7 +73,8 @@ export default function BudgetsScreen() {
   const progressById = new Map(progress.map((row) => [row.id, row]));
   const editingProgress = editing ? progressById.get(editing.id) : null;
   const categoryById = new Map(categories.map((category) => [category.id, category]));
-  const { confirmDiscard } = useDirtyExitGuard(amountRaw !== loadedAmountRaw && !busy);
+  const dirty = amountRaw !== loadedAmountRaw && !busy;
+  useDirtyExitGuard(dirty);
   const { status: dataStatus, ready: dataReady, retry: retryData } = combineLiveStates([categoriesState, budgetsState, transactionsState, personsState]);
 
   // The button stays live: a refused press marks what is missing instead.
@@ -86,7 +87,7 @@ export default function BudgetsScreen() {
     setAmountMinor(null);
   };
   const changeMonth = (next: string) => {
-    confirmDiscard(() => {
+    confirmDiscard(dirty, () => {
       reset();
       setMonth(next);
     });
@@ -99,7 +100,7 @@ export default function BudgetsScreen() {
   };
   const { scrollRef, scrollToForm } = useScrollToForm();
   const startEdit = (budget: (typeof budgets)[number]) => {
-    confirmDiscard(() => {
+    confirmDiscard(dirty, () => {
       setCategoryChoice(budget.categoryId);
       loadAmount(budget.amountMinor);
       scrollToForm();
@@ -116,7 +117,7 @@ export default function BudgetsScreen() {
         scheduleSync(userId);
         reset();
       } catch {
-        void appAlert(tr.errors.saveFailed, tr.errors.title);
+        void appError(tr.errors.saveFailed);
       } finally {
         setBusy(false);
       }
@@ -127,10 +128,13 @@ export default function BudgetsScreen() {
       const snapshot = await deleteCategoryBudget(userId, budget.id);
       scheduleSync(userId);
       const categoryName = categoryById.get(budget.categoryId)?.name ?? tr.budgets.title;
-      if (snapshot) undo.show(`${categoryName} · ${tr.common.deleted}`, () => restoreCategoryBudget(userId, snapshot).then(() => scheduleSync(userId)), "warning");
+      if (snapshot) {
+        warningNotice();
+        showUndo(`${categoryName} · ${tr.common.deleted}`, () => restoreCategoryBudget(userId, snapshot).then(() => scheduleSync(userId)), "warning");
+      }
       if (categoryChoice === budget.categoryId) reset();
     } catch {
-      void appAlert(tr.errors.saveFailed, tr.errors.title);
+      void appError(tr.errors.saveFailed);
     }
   };
 
@@ -159,7 +163,7 @@ export default function BudgetsScreen() {
           value={categoryId}
           placeholder={tr.budgets.pickCategory}
           error={attempted && !categoryId ? tr.required.category : null}
-          onChange={(value) => confirmDiscard(() => {
+          onChange={(value) => confirmDiscard(dirty, () => {
             setCategoryChoice(value);
             loadAmount(monthBudgets.find((budget) => budget.categoryId === value)?.amountMinor ?? null);
           })}

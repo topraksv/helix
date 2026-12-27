@@ -833,11 +833,13 @@ export const successMark = {
 } as const;
 
 /**
- * A text field. `float` is the one whose label starts inside it: on focus or text the label rises `lift` and
- * shrinks to `scale` over `duration`, on the soft ease. Typing never waits for it, so it can take half a second.
+ * A text field. `multiline` is the least height of one that takes sentences, about three lines. `float` is the one
+ * whose label starts inside it: on focus or text the label rises `lift` and shrinks to `scale` over `duration`, on
+ * the soft ease. Typing never waits for it, so it can take half a second.
  */
 export const field = {
   height: 52,
+  multiline: 88,
   radius: 14,
   padX: 14,
   float: { height: 56, padTop: 22, padBottom: 6, labelTop: 17, lift: 10, scale: 0.76, duration: 500, ease: SOFT_EASE },

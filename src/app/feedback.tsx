@@ -63,11 +63,12 @@ import {
   SectionHeader,
 } from "../ui/components";
 import { useRotatingPlaceholder } from "../kit/ui/placeholders";
-import { useUndo } from "../kit/ui/undo";
 import { useDirtyExitGuard } from "../kit/ui/dirty-exit";
 import { shouldUseTripleTileGrid } from "../ui/responsive";
 import { useContentWidth } from "../ui/viewport";
 import { radius, spacing, type, useTheme, weight } from "../ui/theme";
+import { showNotice } from "../kit/ui/undo";
+import { successNotice } from "../kit/ui/haptics";
 
 /** A picked screenshot, plus what the form needs to show it. */
 interface PickedImage extends FeedbackImage {
@@ -92,7 +93,6 @@ export default function FeedbackScreen() {
   // Signed out, from sign-in after a failure: an address to answer, and no screenshots.
   const signedIn = useSession((s) => s.userId != null);
   const [replyTo, setReplyTo] = useState(useLocalSearchParams<{ email?: string }>().email ?? "");
-  const undo = useUndo();
   const { palette } = useTheme();
   const tripleTiles = shouldUseTripleTileGrid(useContentWidth());
   const [category, setCategory] = useState<FeedbackCategory>("visual");
@@ -206,7 +206,8 @@ export default function FeedbackScreen() {
     try {
       const result = await sendFeedback(signedIn ? { category, message, images } : { category, message, images: [], replyTo });
       if (result === "sent") {
-        undo.show(tr.feedback.sent);
+        successNotice();
+        showNotice(tr.feedback.sent);
         // The report has left the device, so there is no draft left to lose:
         // the guard has to be told, or it would ask about discarding the thing
         // it just watched being sent.

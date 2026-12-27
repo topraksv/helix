@@ -22,20 +22,21 @@ import { Logo, PaymentSourceLogo } from "../ui/logo";
 import { CurrencySelect } from "../ui/currency-picker";
 import { Amount, Body, Button, Card, ChipPicker, DataGateScreen, DataStateNotice, FadeIn, Field, FieldError, FieldNote, Label, MoneyField, PanelHeader, Row, Screen, Select, Spread, Toggle } from "../ui/components";
 import { useSubmitOnEnter } from "../ui/keyboard";
-import { appAlert } from "../kit/ui/dialog";
 import { DateField } from "../ui/calendar";
 import { useRotatingPlaceholder } from "../kit/ui/placeholders";
 import { devError } from "../services/logger";
 import { navigateBack } from "../kit/ui/navigation";
 import { useOperationGuard } from "../ui/operation-guard";
-import { useDirtyExitGuard, useDraftDirty } from "../kit/ui/dirty-exit";
+import { confirmDiscard, useDirtyExitGuard, useDraftDirty } from "../kit/ui/dirty-exit";
 import { MonthDayField } from "../ui/month-day-field";
 import { appType, radius, spacing, type, useTheme, weight } from "../ui/theme";
 import { WorkspaceSplit } from "../ui/workspace-layout";
 import { assignedPersonId, PersonAssignment } from "../ui/person-assignment";
 import { categoryCreateAction, sourceCreateActions } from "../ui/inline-create";
 import { showSaveResult } from "../ui/save-result";
-import { useUndo } from "../kit/ui/undo";
+import { appError } from "../kit/ui/dialog";
+import { showNotice } from "../kit/ui/undo";
+import { successNotice } from "../kit/ui/haptics";
 
 function EquivalentColumn({ label, minor, currency }: { label: string; minor: number | null; currency: string }) {
   const { palette } = useTheme();
@@ -256,7 +257,8 @@ function useSubscriptionForm(existing: ExistingSubscription | undefined) {
   const [busy, setBusy] = useState(false);
   const [showCategoryOffer, setShowCategoryOffer] = useState(false);
   const { amountMinor: _parsed, ...draft } = fields;
-  const { allowExit, confirmDiscard } = useDirtyExitGuard(useDraftDirty(JSON.stringify(draft), data.ready) && !busy);
+  const dirty = useDraftDirty(JSON.stringify(draft), data.ready) && !busy;
+  const { allowExit } = useDirtyExitGuard(dirty);
 
   const { cycle, amountMode } = fields;
   const billingDay = cycle === "yearly" && fields.yearlyRenewalDate ? dayOf(fields.yearlyRenewalDate) : Number(fields.billingDayStr);
@@ -298,7 +300,10 @@ function useSubscriptionForm(existing: ExistingSubscription | undefined) {
 
   const announce = (savedId: string, nextDueDate: ISODate) => {
     const name = fields.name.trim();
-    if (existing) return useUndo.getState().show(tr.saved.updated(name));
+    if (existing) {
+      successNotice();
+      return showNotice(tr.saved.updated(name));
+    }
     showSaveResult({
       name, amountMinor: fields.amountMinor || null, currency: fields.currency,
       detail: tr.saved.subscription(dateLabel(nextDueDate)),
@@ -341,7 +346,7 @@ function useSubscriptionForm(existing: ExistingSubscription | undefined) {
     if (busy) return;
     if (!valid) {
       setAttempted(true);
-      if (!Object.values(missing).some(Boolean) && sourceValid) void appAlert(tr.required.general, tr.errors.title);
+      if (!Object.values(missing).some(Boolean) && sourceValid) void appError(tr.required.general);
       return;
     }
     if (!selectedCategoryId) {
@@ -355,7 +360,7 @@ function useSubscriptionForm(existing: ExistingSubscription | undefined) {
         await persist(selectedCategoryId);
       } catch (e) {
         devError("subscription.save", e);
-        void appAlert(e instanceof CreditCardCycleRequiredError ? tr.sources.cycleRequired : tr.errors.saveFailed, tr.errors.title);
+        void appError(e instanceof CreditCardCycleRequiredError ? tr.sources.cycleRequired : tr.errors.saveFailed);
       } finally {
         setBusy(false);
       }
@@ -372,7 +377,7 @@ function useSubscriptionForm(existing: ExistingSubscription | undefined) {
       await persist(categoryId);
     } catch (e) {
       devError("subscription.category", e);
-      void appAlert(tr.errors.saveFailed, tr.errors.title);
+      void appError(tr.errors.saveFailed);
     } finally {
       setBusy(false);
     }
@@ -385,7 +390,7 @@ function useSubscriptionForm(existing: ExistingSubscription | undefined) {
     day: (fields.billingDayStr !== "" || attempted) && missing.day ? tr.incomes.dayError : null,
   };
   return {
-    existing, data, fields, patch, busy, valid, save, attempted, missing, scheduleErrors, acceptCategoryOffer, confirmDiscard, close, persons, sources, personId, sourceValid, userId,
+    existing, data, fields, patch, busy, valid, save, attempted, missing, scheduleErrors, acceptCategoryOffer, cancel: () => confirmDiscard(dirty, () => allowExit(close)), persons, sources, personId, sourceValid, userId,
     expenseCategories, yearCategories, selectedCategoryId, showCategoryOffer, setShowCategoryOffer, previewDueDate, followingDueDate,
   };
 }
@@ -582,7 +587,7 @@ function SubscriptionForm({ existing }: { existing?: ExistingSubscription }) {
         <View style={{ flex: 1 }}>
           <Button label={tr.common.save} onPress={() => void form.save()} loading={form.busy} />
         </View>
-        <Button label={tr.common.cancel} variant="secondary" disabled={form.busy} onPress={() => form.confirmDiscard(form.close)} />
+        <Button label={tr.common.cancel} variant="secondary" disabled={form.busy} onPress={form.cancel} />
       </Row>
     </Screen>
   );

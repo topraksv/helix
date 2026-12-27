@@ -47,7 +47,6 @@ import { confirmExpectedPayment } from "../../ui/save-result";
 import { MARKET_SYMBOLS } from "../../domain/investment-catalog";
 import { retryMarkets, useMarkets } from "../../services/markets";
 import { lookupRate, useFxRates } from "../../services/fx-fetch";
-import { appAlert } from "../../kit/ui/dialog";
 import { scheduleSync } from "../../sync/engine";
 import { Amount, Badge, Body, Button, Card, DataStateNotice, DisclosureChevron, Divider, Eyebrow, HeroCard, ListRow, MetricStrip, Row, Screen, SectionHeader, Segmented, Skeleton, Spread, STATUS_W } from "../../ui/components";
 import { Collapse, useScreenFocus, useValueFlash } from "../../ui/motion-primitives";
@@ -55,7 +54,6 @@ import { Bars, ChartFrame, Donut, distributionDonutData, useSeriesColors } from 
 import { ExpectedAmountSheet } from "../../ui/expected-amount-sheet";
 import { BrandMark } from "../../ui/brand";
 import { FirstRunTour } from "../../kit/ui/tour";
-import { useUndo } from "../../kit/ui/undo";
 import { marketTileColumns, shouldPairDashboardPanels, shouldSplitDashboardHero, shouldUseCompactChart, shouldUseLargeDonut } from "../../ui/responsive";
 import { useContentWidth, useMeasuredWidth } from "../../ui/viewport";
 import { interactionSurface } from "../../kit/ui/interaction";
@@ -63,6 +61,9 @@ import { useWarmRoute } from "../../ui/route-warmup";
 import { appIconSize, appType, circle, controlSize, density, heroSurface, iconSize, radius, spacing, type, useTheme, weight } from "../../ui/theme";
 import { devError } from "../../services/logger";
 import { useOperationGuard } from "../../ui/operation-guard";
+import { appError } from "../../kit/ui/dialog";
+import { showNotice } from "../../kit/ui/undo";
+import { successNotice } from "../../kit/ui/haptics";
 
 function MarketInstrumentArt({ code, size = 44 }: { code: string; size?: number }) {
   const { palette } = useTheme();
@@ -468,7 +469,6 @@ type DashboardData = ReturnType<typeof useDashboardData>;
  */
 function useExpectedActions(data: DashboardData) {
   const { userId, today, selfPersonId, subscriptionById, incomeById } = data;
-  const undo = useUndo();
   const operationGuard = useOperationGuard();
   const [amountEditing, setAmountEditing] = React.useState<Expected | null>(null);
   const [confirmingId, setConfirmingId] = React.useState<string | null>(null);
@@ -492,12 +492,13 @@ function useExpectedActions(data: DashboardData) {
           onSave={async (amountMinor) => {
             await setExpectedAmount(userId, amountEditing.id, amountMinor);
             scheduleSync(userId);
-            undo.show(tr.subs.amountEntrySaved);
+            successNotice();
+            showNotice(tr.subs.amountEntrySaved);
           }}
           onClose={() => setAmountEditing(null)}
           onError={(error) => {
             devError("dashboard.amount", error);
-            void appAlert(tr.errors.saveFailed, undefined, { tone: "error" });
+            void appError(tr.errors.saveFailed);
           }}
         />
       ) : null}

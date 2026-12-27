@@ -16,19 +16,20 @@ import { shortDateLabel, tr } from "../../../i18n/tr";
 import { categoryIconComponent } from "../../../ui/category-icon";
 import { Body, Button, Card, CardList, ChipPicker, CardListSkeleton, DataGateScreen, DataStateNotice, EmptyState, FadeIn, Field, Label, MoneyField, PanelHeader, Row, Screen, SectionHeader, Select, useScrollToForm } from "../../../ui/components";
 import { RuleRow } from "../../../ui/rule-row";
-import { useUndo } from "../../../kit/ui/undo";
 import { appType, radius, spacing, type, useTheme, weight } from "../../../ui/theme";
 import { useOperationGuard } from "../../../ui/operation-guard";
-import { useDirtyExitGuard } from "../../../kit/ui/dirty-exit";
+import { confirmDiscard, useDirtyExitGuard } from "../../../kit/ui/dirty-exit";
 import { WorkspaceSplit } from "../../../ui/workspace-layout";
 import { addDaysISO, addMonthsToKey, dayOf, daysBetweenISO, isISODate, isMonthDay, type ISODate, monthKeyOf, todayISO } from "../../../domain/calendar";
 import { dueDateInMonth } from "../../../domain/recurrence";
 import { formatMinorInput } from "../../../domain/money";
 import { DateField } from "../../../ui/calendar";
 import { MonthDayField } from "../../../ui/month-day-field";
-import { appAlert } from "../../../kit/ui/dialog";
 import { assignedPersonId, PersonAssignment } from "../../../ui/person-assignment";
 import { categoryCreateAction } from "../../../ui/inline-create";
+import { appError } from "../../../kit/ui/dialog";
+import { showUndo } from "../../../kit/ui/undo";
+import { warningNotice } from "../../../kit/ui/haptics";
 
 type IncomeKind = "salary" | "rent" | "allowance" | "other";
 type IncomeRecurrence = "monthly" | "weekly" | "biweekly";
@@ -182,7 +183,8 @@ function useIncomeForm(incomes: Income[], onEditStart: () => void) {
   const [busy, setBusy] = useState(false);
   const patch = (next: Partial<IncomeDraft>) => setDraft((current) => ({ ...current, ...next }));
   const editing = editingId ? incomes.find((income) => income.id === editingId) : undefined;
-  const { confirmDiscard } = useDirtyExitGuard(incomeDraftDirty(draft, editing ? incomeDraftOf(editing) : newIncomeDraft()) && !busy);
+  const dirty = incomeDraftDirty(draft, editing ? incomeDraftOf(editing) : newIncomeDraft()) && !busy;
+  useDirtyExitGuard(dirty);
   const personId = assignedPersonId(draft.personChoice, persons);
   const categoryId = draft.categoryChoice ?? defaultIncomeCategory(incomeCategories);
   // The kind provides the default title; a hand-typed title always wins.
@@ -222,7 +224,7 @@ function useIncomeForm(incomes: Income[], onEditStart: () => void) {
       scheduleSync(userId);
       reset();
     } catch {
-      void appAlert(tr.errors.saveFailed, tr.errors.title);
+      void appError(tr.errors.saveFailed);
     } finally {
       setBusy(false);
     }
@@ -231,7 +233,7 @@ function useIncomeForm(incomes: Income[], onEditStart: () => void) {
   const errors = incomeFieldErrors(draft, attempted, dayValid, categoryId);
   return {
     editingId, draft, patch, busy, valid, save, reset, errors, persons, personId, incomeCategories, categoryId, dayValid, userId,
-    startEdit: (income: Income) => confirmDiscard(() => {
+    startEdit: (income: Income) => confirmDiscard(dirty, () => {
       setEditingId(income.id);
       setDraft(incomeDraftOf(income));
       onEditStart();
@@ -305,7 +307,6 @@ export default function IncomeRulesScreen() {
   const personsState = usePersonsState();
   const categoriesState = useCategoriesState();
   const incomes = incomesState.data;
-  const undo = useUndo();
   const { scrollRef, scrollToForm } = useScrollToForm();
   const form = useIncomeForm(incomes, scrollToForm);
   const { status, ready, retry } = combineLiveStates([incomesState, personsState, categoriesState]);
@@ -314,9 +315,12 @@ export default function IncomeRulesScreen() {
     try {
       const snapshot = await deleteRecurringIncomeWithExpected(userId, income.id);
       scheduleSync(userId);
-      if (snapshot) undo.show(`${income.name} · ${tr.common.deleted}`, () => restoreDeletedRule(userId, snapshot).then(() => scheduleSync(userId)), "warning");
+      if (snapshot) {
+        warningNotice();
+        showUndo(`${income.name} · ${tr.common.deleted}`, () => restoreDeletedRule(userId, snapshot).then(() => scheduleSync(userId)), "warning");
+      }
     } catch {
-      void appAlert(tr.errors.saveFailed, tr.errors.title);
+      void appError(tr.errors.saveFailed);
     }
   };
 

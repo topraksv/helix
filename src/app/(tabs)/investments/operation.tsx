@@ -30,7 +30,6 @@ import { dateLabel, tr } from "../../../i18n/tr";
 import { scheduleSync } from "../../../sync/engine";
 import { DateField } from "../../../ui/calendar";
 import { Amount, Body, Button, Card, DataStateNotice, Eyebrow, FadeIn, Field, FieldNote, IconButton, Label, MoneyField, PanelHeader, Screen, Segmented, Select, Toggle } from "../../../ui/components";
-import { appAlert, appConfirm } from "../../../kit/ui/dialog";
 import { navigateBack } from "../../../kit/ui/navigation";
 import { useDirtyExitGuard, useDraftDirty } from "../../../kit/ui/dirty-exit";
 import { useRotatingPlaceholder } from "../../../kit/ui/placeholders";
@@ -38,8 +37,10 @@ import { appType, controlSize, radius, spacing, type, useTheme, weight } from ".
 import { shouldPairOperationSummary } from "../../../ui/responsive";
 import { useContentWidth } from "../../../ui/viewport";
 import { balanceLine, showSaveResult } from "../../../ui/save-result";
-import { useUndo } from "../../../kit/ui/undo";
 import { useOperationGuard } from "../../../ui/operation-guard";
+import { appConfirm, appError } from "../../../kit/ui/dialog";
+import { showNotice } from "../../../kit/ui/undo";
+import { successNotice } from "../../../kit/ui/haptics";
 
 const VALID_KINDS = new Set<InvestmentOperationKind>(["existing", "buy", "sell", "contribution"]);
 type ContributionMode = "units" | "amount";
@@ -237,7 +238,8 @@ function useOperationDraft() {
     };
     if (editing) {
       await updateInvestmentOperation(userId, editing.id, input);
-      useUndo.getState().show(tr.saved.updated(productName));
+      successNotice();
+      showNotice(tr.saved.updated(productName));
       return;
     }
     const id = await addInvestmentOperation(userId, input, transfer);
@@ -259,10 +261,7 @@ function useOperationDraft() {
       return;
     }
     if (shortMinor > 0 && !fundOn) {
-      const fundNow = await appConfirm(tr.investments.shortTitle, tr.investments.shortDialog(formatMinorCompact(shortMinor)), {
-        confirmLabel: tr.investments.fundAction,
-        cancelLabel: tr.common.done,
-      });
+      const fundNow = await appConfirm(tr.investments.shortTitle, tr.investments.shortDialog(formatMinorCompact(shortMinor)), tr.investments.fundAction);
       if (fundNow) setFundOn(true);
       return;
     }
@@ -272,7 +271,7 @@ function useOperationDraft() {
       scheduleSync(userId);
       allowExit(() => navigateBack(router, "/(tabs)/investments"));
     } catch (error) {
-      void appAlert(errorText(error), tr.errors.title);
+      void appError(errorText(error));
     } finally {
       setBusy(false);
     }

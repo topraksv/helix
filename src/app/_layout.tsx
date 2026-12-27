@@ -45,12 +45,10 @@ import { Button, Card, EmptyState, Screen, Title, WaitingNotice } from "../ui/co
 import { useLifecycleIntent, type LifecycleIntent } from "../ui/lifecycle-intent";
 import type { OperationFlowKind } from "../ui/operation-flow";
 
-import { DialogHost, PromptHost } from "../kit/ui/dialog";
 import { ErrorBoundary } from "../kit/ui/error-boundary";
 import { FrozenGate } from "../ui/frozen-gate";
 import { ThemeDissolve } from "../ui/motion-primitives";
 import { applyThemeChange } from "../kit/ui/theme-transition";
-import { UndoSnackbar, useUndo } from "../kit/ui/undo";
 import { tr } from "../i18n/tr";
 import { loadDevicePreferences } from "../services/device-preferences";
 import { DelayedLoadingIndicator, LoadingIndicator } from "../ui/loading-indicator";
@@ -71,6 +69,9 @@ import {
   useNotificationTapRouting,
   useWorkspaceMaintenance,
 } from "../ui/root-lifecycle";
+import { OverlaySlot } from "../kit/ui/dialog";
+import { clearUndo, showNotice, UndoSnackbar } from "../kit/ui/undo";
+import { successNotice } from "../kit/ui/haptics";
 
 /** What the guard's waiting view should say, given what the user just did. */
 function waitingState(
@@ -482,7 +483,7 @@ function RootLayoutInner({ launching, onSettled }: { launching: boolean; onSettl
 
   // The undo bar belongs to the session that raised it: its closure holds the previous account's row, and the store is module-level. Every teardown path changes `userId`, so this is the one place that sees all of them.
   useEffect(() => {
-    useUndo.getState().clear();
+    clearUndo();
   }, [userId]);
 
   // A pull replaced rows this device already showed, so the numbers on screen
@@ -493,7 +494,10 @@ function RootLayoutInner({ launching, onSettled }: { launching: boolean; onSettl
   // another session.
   const remoteChangeAt = useSyncStatus((state) => state.remoteChangeAt);
   useEffect(() => {
-    if (remoteChangeAt) useUndo.getState().show(tr.sync.remoteChangeNotice);
+    if (remoteChangeAt) {
+      successNotice();
+      showNotice(tr.sync.remoteChangeNotice);
+    }
   }, [remoteChangeAt]);
 
   const guard = resolveRootGuard({
@@ -571,7 +575,7 @@ function RootLayoutInner({ launching, onSettled }: { launching: boolean; onSettl
     return (
       <ThemeContext.Provider value={theme}>
         <FrozenGate />
-        <DialogHost />
+        <OverlaySlot />
       </ThemeContext.Provider>
     );
   }
@@ -675,8 +679,7 @@ function RootLayoutInner({ launching, onSettled }: { launching: boolean; onSettl
         </Stack>
         </ErrorBoundary>
         <UndoSnackbar />
-        <DialogHost />
-        <PromptHost />
+        <OverlaySlot />
         <PrivacyCover enabled={Boolean(userId)} />
         {/* Last child, so the palette being left covers everything under it
             while it fades. */}

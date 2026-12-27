@@ -19,7 +19,6 @@ import { useUserId } from "../data/hooks";
 import { pendingSyncChangeCount, setAccountFrozen } from "../data/repo";
 import { tr } from "../i18n/tr";
 import { Body, Button, Card, Divider, Field, ListRow, PanelHeader, Screen } from "../ui/components";
-import { appAlert, appConfirm, confirmWithPassword } from "../kit/ui/dialog";
 import { density, spacing, type, useTheme } from "../ui/theme";
 import { navigateBack } from "../kit/ui/navigation";
 import { useOperationGuard } from "../ui/operation-guard";
@@ -31,6 +30,9 @@ import { OperationFlow } from "../ui/operation-flow";
 import { clearLifecycleIntent, setLifecycleIntent, useAccountDeletion } from "../ui/lifecycle-intent";
 import { DelayedLoadingIndicator } from "../ui/loading-indicator";
 import { isValidNewPassword } from "../domain/input";
+import { appConfirm, appError } from "../kit/ui/dialog";
+import { confirmWithPassword } from "../ui/confirm-password";
+import { showNotice } from "../kit/ui/undo";
 
 export default function AccountSecurityScreen() {
   // Account freeze promises a cloud-confirmed write followed by sign-out. A
@@ -53,7 +55,7 @@ function CloudAccountSecurityScreen() {
   const [freezing, setFreezing] = useState(false);
   const [freezePhase, setFreezePhase] = useState<AccountFreezePhase | null>(null);
   const { deleting, deleteAccount: handleDeleteAccount } = useAccountDeletion(() =>
-    confirmWithPassword(verifyPassword, { body: tr.account.deletePasswordBody, confirmLabel: tr.account.deleteConfirm, operation: "delete" }));
+    confirmWithPassword(verifyPassword, { body: tr.account.deletePasswordBody, confirmLabel: tr.account.deleteConfirm }));
   const [cardDrafts, setCardDrafts] = useState({ email: false, reset: false });
   const draftIn = (card: keyof typeof cardDrafts) => (dirty: boolean) => setCardDrafts((held) => (held[card] === dirty ? held : { ...held, [card]: dirty }));
   const { allowExit } = useDirtyExitGuard(Boolean(currentPassword || newPassword) || cardDrafts.email || cardDrafts.reset);
@@ -78,25 +80,25 @@ function CloudAccountSecurityScreen() {
         try {
           const verifyError = await verifyPassword(currentPassword);
           if (verifyError) {
-            void appAlert(verifyError, tr.errors.title);
+            void appError(verifyError);
             return;
           }
           const err = await changePassword(currentPassword, newPassword);
           if (err) {
-            void appAlert(err, tr.errors.title);
+            void appError(err);
             return;
           }
           setCurrentPassword("");
           setNewPassword("");
           if (await renewedEmailCodes()) return;
-          void appAlert(tr.account.passwordChanged);
+          showNotice(tr.account.passwordChanged);
           allowExit(() => navigateBack(router, "/(tabs)/settings"));
         } finally {
           setPwBusy(false);
         }
       });
     } catch {
-      void appAlert(tr.errors.requestFailed, tr.errors.title);
+      void appError(tr.errors.requestFailed);
     }
   };
 
@@ -104,13 +106,9 @@ function CloudAccountSecurityScreen() {
   // Confirmation and re-authentication run inside the guard, so a second press cannot arm a second freeze while the first still asks for the password.
   const freezeAccount = () =>
     operationGuard.run(async () => {
-      const accepted = await appConfirm(tr.account.freezeConfirmTitle, tr.account.freezeConfirmBody, {
-        confirmLabel: tr.account.freezeConfirm,
-        danger: true,
-        operation: "freeze",
-      });
+      const accepted = await appConfirm(tr.account.freezeConfirmTitle, tr.account.freezeConfirmBody, tr.account.freezeConfirm);
       if (!accepted) return;
-      if (!(await confirmWithPassword(verifyPassword, { body: tr.account.freezePasswordBody, confirmLabel: tr.account.freezeConfirm, operation: "freeze" }))) return;
+      if (!(await confirmWithPassword(verifyPassword, { body: tr.account.freezePasswordBody, confirmLabel: tr.account.freezeConfirm }))) return;
 
       setLifecycleIntent("freeze");
       setFreezing(true);
@@ -134,7 +132,7 @@ function CloudAccountSecurityScreen() {
               ? tr.account.freezeSyncFailed
               : (outcome.message ?? tr.account.freezeSyncFailed);
           clearLifecycleIntent();
-          void appAlert(message, tr.errors.title);
+          void appError(message);
         }
       } finally {
         // Both flags always release. `isFreezing` suppresses the reactivation
@@ -147,7 +145,7 @@ function CloudAccountSecurityScreen() {
         // the waiting screen has to say so. The failure path above clears it.
       }
     }).catch(() => {
-      void appAlert(tr.errors.requestFailed, tr.errors.title);
+      void appError(tr.errors.requestFailed);
     });
 
   return (
@@ -277,7 +275,7 @@ function useCardRequest(guard: CardProps["guard"]) {
         }
       });
     } catch {
-      void appAlert(tr.errors.requestFailed, tr.errors.title);
+      void appError(tr.errors.requestFailed);
     }
   };
   return { busy, run };
@@ -302,9 +300,9 @@ function EmailChangeCard({ email, guard, onDraft, renewRef }: CardProps & { rene
   const submitEmail = run("request", async () => {
     if (!emailValid || emailPassword.length < 6) return;
     // Auth takes the current address as a change and sends no code at all.
-    if (newEmail.trim().toLowerCase() === email?.toLowerCase()) return void appAlert(tr.account.sameEmail, tr.errors.title);
+    if (newEmail.trim().toLowerCase() === email?.toLowerCase()) return void appError(tr.account.sameEmail);
     const refused = (await verifyPassword(emailPassword)) ?? (await changeEmail(newEmail.trim()));
-    if (refused) return void appAlert(refused, tr.errors.title);
+    if (refused) return void appError(refused);
     setPendingEmail(newEmail.trim());
     setCodes(NO_CODES);
     setAccepted(NONE_ACCEPTED);
@@ -318,7 +316,8 @@ function EmailChangeCard({ email, guard, onDraft, renewRef }: CardProps & { rene
     if (!refused || refusedPrefix) setCodes(NO_CODES);
     // The session keeps a side Auth took until the codes are sent again.
     if (!refused) setAccepted(NONE_ACCEPTED);
-    void appAlert(refused ? refusedPrefix + refused : sent, refused ? tr.errors.title : undefined);
+    if (refused) void appError(refusedPrefix + refused);
+    else showNotice(sent);
   };
   const resendCodes = run("request", async () => {
     if (pendingEmail) await sendCodesAgain(pendingEmail, tr.account.codesResent);
@@ -329,10 +328,10 @@ function EmailChangeCard({ email, guard, onDraft, renewRef }: CardProps & { rene
       if (!pendingEmail || !codesReady(typed)) return;
       const answer = await confirmEmailChange(pendingEmail, typed);
       setAccepted(answer.accepted);
-      if (answer.error) return void appAlert(answer.error, tr.errors.title);
+      if (answer.error) return void appError(answer.error);
       setPendingEmail(null);
       setCodes(NO_CODES);
-      void appAlert(tr.account.emailChanged(pendingEmail));
+      showNotice(tr.account.emailChanged(pendingEmail));
     })();
   /** The last digit typed sends both codes, as the sign-up code does. */
   const typeCode = (side: keyof EmailChangeCodes) => (typed: string) => {
@@ -416,8 +415,8 @@ function ResetCard({ email, guard, onDraft, afterSave }: CardProps & { afterSave
   const sendCode = run("send", async () => {
     if (!email) return;
     const error = await requestPasswordReset(email);
-    if (error) return void appAlert(error, tr.errors.title);
-    if (sent) void appAlert(tr.auth.codeResent);
+    if (error) return void appError(error);
+    if (sent) showNotice(tr.auth.codeResent);
     setSent(true);
   });
   const ready = codeComplete(code) && isValidNewPassword(password);
@@ -430,10 +429,10 @@ function ResetCard({ email, guard, onDraft, afterSave }: CardProps & { afterSave
     if (!email || !ready) return;
     const error = await resetPassword(email, code, password);
     // The one error after which the password did change: this device is signed out by it.
-    if (error && error !== tr.auth.passwordResetSignInAgain) return void appAlert(error, tr.errors.title);
+    if (error && error !== tr.auth.passwordResetSignInAgain) return void appError(error);
     cancel();
-    if (error) return void appAlert((await afterSave(false)) ? error + tr.account.emailChangeDropped : error, tr.errors.title);
-    if (!(await afterSave(true))) void appAlert(tr.account.passwordChanged);
+    if (error) return void appError((await afterSave(false)) ? error + tr.account.emailChangeDropped : error);
+    if (!(await afterSave(true))) showNotice(tr.account.passwordChanged);
   });
 
   return (

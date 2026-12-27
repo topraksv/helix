@@ -652,7 +652,7 @@ export function SelectionGrid({
                   // Constant weight, like every other chosen surface: a ring
                   // that thickens moves the tiles that wrap after it.
                   borderWidth: borderWidth.control,
-                  borderColor: selected ? selectedColor : palette.border,
+                  borderColor: selected ? selectedColor : palette.controlBorder,
                   ...interactionSurface(palette, state, { base: selected ? selectedSoft : palette.surfaceAlt }),
                 })}
               >
@@ -866,7 +866,7 @@ export function ChipPicker<T extends string>({
               paddingHorizontal: compact ? spacing.sm + 2 : spacing.md + 2,
               borderRadius: radius.md,
               borderWidth: borderWidth.control,
-              borderColor: selected ? palette.primary : palette.border,
+              borderColor: selected ? palette.primary : palette.controlBorder,
               ...interactionSurface(palette, state, {
                 base: selected ? palette.primarySoft : palette.surfaceAlt,
               }),

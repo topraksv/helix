@@ -20,8 +20,8 @@ import { categoryIconComponent } from "../ui/category-icon";
 import { Button, DataGateScreen, DataStateNotice, EmptyState, Screen, SectionHeader, SelectionGrid } from "../ui/components";
 import { navigateBack } from "../kit/ui/navigation";
 import { useOperationGuard } from "../ui/operation-guard";
-import { appAlert } from "../kit/ui/dialog";
 import { WorkspaceSplit } from "../ui/workspace-layout";
+import { appError } from "../kit/ui/dialog";
 
 const ALL_TEMPLATES = [...TEMPLATE_CATEGORIES, ...TEMPLATE_EXTRA_CATEGORIES];
 
@@ -54,7 +54,7 @@ export default function WorkspaceTemplateModal() {
 
   const add = async () => {
     if (busy) return;
-    if (selected.length === 0) return void appAlert(tr.required.pick, tr.errors.title);
+    if (selected.length === 0) return void appError(tr.required.pick);
     await operationGuard.run(async () => {
       setBusy(true);
       try {
@@ -62,7 +62,7 @@ export default function WorkspaceTemplateModal() {
         scheduleSync(userId);
         navigateBack(router, "/(tabs)/settings");
       } catch {
-        void appAlert(tr.errors.saveFailed, tr.errors.title);
+        void appError(tr.errors.saveFailed);
       } finally {
         setBusy(false);
       }

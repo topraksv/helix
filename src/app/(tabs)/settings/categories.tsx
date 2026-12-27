@@ -11,7 +11,6 @@ import { combineLiveStates } from "../../../data/live-state";
 import { categoryReferenceUsage, createCategory, deleteCategoryWithBudgets, restoreCategoryWithBudgets, setBalanceColumns, setYearColumnOrder, setYearColumnShown, updateCategory, type CategoryReferenceUsage } from "../../../data/repo";
 import { CategoryIcon } from "../../../ui/category-icon";
 import { scheduleSync } from "../../../sync/engine";
-import { appAlert, appConfirm } from "../../../kit/ui/dialog";
 import { tr } from "../../../i18n/tr";
 import ArrowDownLeft from "lucide-react-native/icons/arrow-down-left";
 import ArrowUpRight from "lucide-react-native/icons/arrow-up-right";
@@ -28,12 +27,14 @@ import { Badge, Body, Button, Card, ChipPicker, CardListSkeleton, DataGateScreen
 import { CategoryDeleteSheet, UNCATEGORIZED_CHOICE } from "../../../ui/category-delete-sheet";
 import { DraggableList, ReorderGrip } from "../../../ui/draggable-list";
 import { useRotatingPlaceholder } from "../../../kit/ui/placeholders";
-import { useUndo } from "../../../kit/ui/undo";
 import { iconSize, radius, spacing, type, useTheme } from "../../../ui/theme";
 import { useOperationGuard } from "../../../ui/operation-guard";
-import { useDirtyExitGuard } from "../../../kit/ui/dirty-exit";
+import { confirmDiscard, useDirtyExitGuard } from "../../../kit/ui/dirty-exit";
 import { WorkspaceSplit } from "../../../ui/workspace-layout";
 import { MAX_BALANCE_COLUMN_LABEL } from "../../../domain/matrix-preferences";
+import { appConfirm, appError } from "../../../kit/ui/dialog";
+import { showUndo } from "../../../kit/ui/undo";
+import { warningNotice } from "../../../kit/ui/haptics";
 
 /** The two balance columns, named by the owner; neither categories nor computed columns. */
 function BalanceColumnsCard() {
@@ -55,7 +56,7 @@ function BalanceColumnsCard() {
         setEditing(null);
         scheduleSync(userId);
       })
-      .catch(() => void appAlert(tr.errors.saveFailed, tr.errors.title));
+      .catch(() => void appError(tr.errors.saveFailed));
   };
 
   const saved = (which: "opening" | "closing") => ({
@@ -181,7 +182,6 @@ export default function CategoriesScreen({ header }: { header?: ReactNode } = {}
   const router = useRouter();
   const categoriesState = useCategoriesState();
   const categories = categoriesState.data;
-  const undo = useUndo();
   const { palette } = useTheme();
   const operationGuard = useOperationGuard();
   const [name, setName] = useState("");
@@ -202,13 +202,13 @@ export default function CategoriesScreen({ header }: { header?: ReactNode } = {}
   const [dragging, setDragging] = useState(false);
   const editingCategory = editingId ? categories.find((category) => category.id === editingId) : null;
   const editDraftDirty = isEditDirty(editingCategory, editName, editInvestment);
-  const { confirmDiscard } = useDirtyExitGuard(name.trim() !== "" || editDraftDirty);
+  useDirtyExitGuard(name.trim() !== "" || editDraftDirty);
   const startEditing = (category: (typeof categories)[number]) => {
-    confirmDiscard(() => {
+    confirmDiscard(editDraftDirty, () => {
       setEditingId(category.id);
       setEditName(category.name);
       setEditInvestment(category.isTransfer);
-    }, editDraftDirty);
+    });
   };
   const categoryPlaceholder = useRotatingPlaceholder(tr.placeholders.category);
   // The table is arranged year by year; this screen edits the one chosen here.
@@ -253,7 +253,7 @@ export default function CategoriesScreen({ header }: { header?: ReactNode } = {}
         setAttempted(false);
         setIsInvestment(false);
       } catch {
-        void appAlert(tr.errors.saveFailed, tr.errors.title);
+        void appError(tr.errors.saveFailed);
       } finally {
         setAdding(false);
       }
@@ -266,7 +266,7 @@ export default function CategoriesScreen({ header }: { header?: ReactNode } = {}
       scheduleSync(userId);
       return true;
     } catch {
-      void appAlert(tr.errors.saveFailed, tr.errors.title);
+      void appError(tr.errors.saveFailed);
       return false;
     }
   };
@@ -278,7 +278,7 @@ export default function CategoriesScreen({ header }: { header?: ReactNode } = {}
 
   const showInYear = async (c: CategoryItem, shown: boolean) => {
     if (!shown && usedThisYear.has(c.id)) {
-      undo.show(tr.settings.columnHasDataInYear(c.name, year), null, "warning");
+      appError(tr.settings.columnHasDataInYear(c.name, year));
       return;
     }
     try {
@@ -286,7 +286,7 @@ export default function CategoriesScreen({ header }: { header?: ReactNode } = {}
       await setYearColumnShown(userId, year, c.id, shown);
       scheduleSync(userId);
     } catch {
-      void appAlert(tr.errors.saveFailed, tr.errors.title);
+      void appError(tr.errors.saveFailed);
     }
   };
 
@@ -296,7 +296,8 @@ export default function CategoriesScreen({ header }: { header?: ReactNode } = {}
     scheduleSync(userId);
     setDeleteResolution(null);
     if (snapshot) {
-      undo.show(`${c.name} · ${tr.common.deleted}`, () => {
+      warningNotice();
+      showUndo(`${c.name} · ${tr.common.deleted}`, () => {
         return restoreCategoryWithBudgets(userId, snapshot).then(() => scheduleSync(userId));
       }, "warning");
     }
@@ -309,13 +310,10 @@ export default function CategoriesScreen({ header }: { header?: ReactNode } = {}
         setDeleteResolution({ category: c, usage });
         return;
       }
-      const ok = await appConfirm(tr.settings.deleteCategoryTitle, tr.settings.deleteCategoryBody(0), {
-        confirmLabel: tr.common.delete,
-        danger: true,
-      });
+      const ok = await appConfirm(tr.settings.deleteCategoryTitle, tr.settings.deleteCategoryBody(0), tr.common.delete);
       if (ok) await deleteCategory(c);
     } catch {
-      void appAlert(tr.errors.saveFailed, tr.errors.title);
+      void appError(tr.errors.saveFailed);
     }
   };
 
@@ -350,7 +348,7 @@ export default function CategoriesScreen({ header }: { header?: ReactNode } = {}
               await deleteCategory(deleteResolution.category, choice);
             } catch {
               setDeleteResolution(null);
-              void appAlert(tr.errors.saveFailed, tr.errors.title);
+              void appError(tr.errors.saveFailed);
             }
           }}
         />

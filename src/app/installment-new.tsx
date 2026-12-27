@@ -24,7 +24,6 @@ import { categoryIconComponent } from "../ui/category-icon";
 import { PaymentSourceLogo } from "../ui/logo";
 import { Badge, Body, Button, Card, CardList, ChoiceTile, DataGateScreen, DataStateNotice, FadeIn, Field, FieldError, Heading, IconButton, Label, ListRow, MetricStrip, MoneyField, PanelHeader, Row, Screen, SegmentBar, Segmented, Select, Spread } from "../ui/components";
 import { useSubmitOnEnter } from "../ui/keyboard";
-import { appAlert, appConfirm } from "../kit/ui/dialog";
 import { useRotatingPlaceholder } from "../kit/ui/placeholders";
 import { scheduleSync } from "../sync/engine";
 import { appType, radius, spacing, type, useTheme, weight } from "../ui/theme";
@@ -35,10 +34,12 @@ import { useOperationGuard } from "../ui/operation-guard";
 import { useDirtyExitGuard, useDraftDirty } from "../kit/ui/dirty-exit";
 import { WorkspaceSplit } from "../ui/workspace-layout";
 import { DateField } from "../ui/calendar";
-import { useUndo } from "../kit/ui/undo";
 import { showSaveResult } from "../ui/save-result";
 import { assignedPersonId, PersonAssignment } from "../ui/person-assignment";
 import { categoryCreateAction, sourceCreateActions } from "../ui/inline-create";
+import { appConfirm, appError } from "../kit/ui/dialog";
+import { showNotice, showUndo } from "../kit/ui/undo";
+import { successNotice, warningNotice } from "../kit/ui/haptics";
 
 function InstallmentTimeline({ count, startMonth }: { count: number; startMonth: MonthKey }) {
   const { palette } = useTheme();
@@ -193,20 +194,19 @@ function PlanRefunds({ planId }: { planId: string }) {
   // A closed loan's payoff is the one unnumbered row that is not a refund.
   const refunds = rows.filter((t) => t.installmentNo == null && t.amountTryMinor < 0).sort((a, b) => a.effectiveDate.localeCompare(b.effectiveDate));
   const { purchaseMinor, refundedMinor, leftMinor } = planRefundTotals(rows, (t) => t.amountTryMinor);
-  const undo = useUndo();
   const remove = (id: string, amountMinor: number) => {
     void (async () => {
-      const ok = await appConfirm(tr.installments.refundDeleteTitle, tr.installments.refundDeleteBody(formatMinorCompact(-amountMinor)), {
-        confirmLabel: tr.common.delete,
-        danger: true,
-      });
+      const ok = await appConfirm(tr.installments.refundDeleteTitle, tr.installments.refundDeleteBody(formatMinorCompact(-amountMinor)), tr.common.delete);
       if (!ok) return;
       try {
         const snapshot = await deleteTransaction(userId, id);
         scheduleSync(userId);
-        if (snapshot) undo.show(tr.tx.deletedUndo, () => restoreTransaction(userId, snapshot).then(() => scheduleSync(userId)), "warning");
+        if (snapshot) {
+          warningNotice();
+          showUndo(tr.tx.deletedUndo, () => restoreTransaction(userId, snapshot).then(() => scheduleSync(userId)), "warning");
+        }
       } catch {
-        void appAlert(tr.errors.saveFailed, tr.errors.title);
+        void appError(tr.errors.saveFailed);
       }
     })();
   };
@@ -265,14 +265,11 @@ type PlanRow = ReturnType<typeof useAllTransactionsState>["data"][number];
 /** A loan action that failed, said in words the owner can act on. */
 function reportLoanActionFailure(scope: string, error: unknown): void {
   devError(scope, error);
-  void appAlert(
-    error instanceof FxRateUnavailableError
+  void appError(error instanceof FxRateUnavailableError
       ? tr.errors.fxUnavailable
       : error instanceof InstallmentHistoryConflictError
         ? tr.installments.historyConflict
-        : tr.errors.saveFailed,
-    tr.errors.title,
-  );
+        : tr.errors.saveFailed);
 }
 
 /** A saved plan as the input its own save would take, at `factor`. */
@@ -324,12 +321,11 @@ function LoanActions({ plan, persons, rateTry }: { plan: Plan; persons: Person[]
 
 function ClosedLoanCard({ plan, payoff }: { plan: Plan; payoff: PlanRow | undefined }) {
   const userId = useUserId();
-  const undo = useUndo();
   const operationGuard = useOperationGuard();
   const [busy, setBusy] = useState(false);
   const closedOn = plan.closedOn as ISODate;
   const reopen = () => void (async () => {
-    const ok = await appConfirm(tr.installments.reopenConfirmTitle, tr.installments.reopenConfirmBody, { confirmLabel: tr.installments.reopenAction });
+    const ok = await appConfirm(tr.installments.reopenConfirmTitle, tr.installments.reopenConfirmBody, tr.installments.reopenAction);
     if (!ok) return;
     // Taking the reopen back closes the loan again exactly as it was closed.
     const closure = { closedOn, payoffMinor: payoff?.amountMinor ?? 0, note: payoff?.note ?? null };
@@ -338,7 +334,8 @@ function ClosedLoanCard({ plan, payoff }: { plan: Plan; payoff: PlanRow | undefi
       try {
         await reopenInstallmentPlan(userId, plan.id);
         scheduleSync(userId);
-        undo.show(tr.installments.reopenedNotice, () => closeInstallmentPlan(userId, plan.id, closure).then(() => scheduleSync(userId)));
+        successNotice();
+        showUndo(tr.installments.reopenedNotice, () => closeInstallmentPlan(userId, plan.id, closure).then(() => scheduleSync(userId)));
       } catch (error) {
         reportLoanActionFailure("installment.reopen", error);
       } finally {
@@ -374,7 +371,6 @@ function RestructureLoanCard({
   paidCount: number;
 }) {
   const userId = useUserId();
-  const undo = useUndo();
   const operationGuard = useOperationGuard();
   const nextMonthly = pending[0]?.amountMinor ?? plan.monthlyAmountMinor ?? null;
   const [monthlyRaw, setMonthlyRaw] = useState(nextMonthly != null ? formatMinorInput(nextMonthly) : "");
@@ -390,7 +386,7 @@ function RestructureLoanCard({
     if (busy) return;
     if (!valid) {
       setAttempted(true);
-      if (rateTry == null) void appAlert(tr.errors.fxUnavailable, tr.errors.title);
+      if (rateTry == null) void appError(tr.errors.fxUnavailable);
       return;
     }
     setBusy(true);
@@ -399,7 +395,8 @@ function RestructureLoanCard({
       const before = savedPlanInput(plan, persons, rateTry);
       await updateInstallmentPlan(userId, plan.id, { ...before, totalAmountMinor: null, monthlyAmountMinor: monthlyMinor, installmentCount: paidCount + remaining });
       scheduleSync(userId);
-      undo.show(tr.installments.restructuredNotice, () => updateInstallmentPlan(userId, plan.id, before).then(() => scheduleSync(userId)));
+      successNotice();
+      showUndo(tr.installments.restructuredNotice, () => updateInstallmentPlan(userId, plan.id, before).then(() => scheduleSync(userId)));
     } catch (error) {
       reportLoanActionFailure("installment.restructure", error);
     } finally {
@@ -447,7 +444,6 @@ function RestructureLoanCard({
 
 function CloseLoanCard({ plan, instalments }: { plan: Plan; instalments: PlanRow[] }) {
   const userId = useUserId();
-  const undo = useUndo();
   const operationGuard = useOperationGuard();
   const today = todayISO();
   const [closedOn, setClosedOn] = useState<ISODate>(today);
@@ -467,18 +463,15 @@ function CloseLoanCard({ plan, instalments }: { plan: Plan; instalments: PlanRow
       // A day before the first instalment is said by the line above the button.
       return;
     }
-    const ok = await appConfirm(
-      tr.installments.closeConfirmTitle,
-      tr.installments.closeConfirmBody(dateLabel(closedOn), formatMinorCompact(payoffMinor, plan.currency), removed),
-      { confirmLabel: tr.installments.closeAction, danger: true },
-    );
+    const ok = await appConfirm(tr.installments.closeConfirmTitle, tr.installments.closeConfirmBody(dateLabel(closedOn), formatMinorCompact(payoffMinor, plan.currency), removed), tr.installments.closeAction);
     if (!ok) return;
     await operationGuard.run(async () => {
       setBusy(true);
       try {
         await closeInstallmentPlan(userId, plan.id, { closedOn, payoffMinor, note: note.trim() || null });
         scheduleSync(userId);
-        undo.show(tr.installments.closedNotice, () => reopenInstallmentPlan(userId, plan.id).then(() => scheduleSync(userId)), "warning");
+        warningNotice();
+        showUndo(tr.installments.closedNotice, () => reopenInstallmentPlan(userId, plan.id).then(() => scheduleSync(userId)), "warning");
       } catch (error) {
         reportLoanActionFailure("installment.close", error);
       } finally {
@@ -574,7 +567,6 @@ function usePlanForm(existing: ExistingPlan | undefined) {
   const transactionsState = useAllTransactionsState();
   const plansState = usePlansState();
   const operationGuard = useOperationGuard();
-  const undo = useUndo();
   const router = useRouter();
   const data = combineLiveStates([sourcesState, personsState, categoriesState, transactionsState, plansState]);
   const persons = personsState.data;
@@ -603,14 +595,15 @@ function usePlanForm(existing: ExistingPlan | undefined) {
   const refuse = () => {
     setAttempted(true);
     const shown = Object.values(missing).some(Boolean) || !draft.cardSourceValid || !draft.dueDayValid || closed;
-    if (!shown) void appAlert(rateTry == null ? tr.errors.fxUnavailable : tr.required.general, tr.errors.title);
+    if (!shown) void appError(rateTry == null ? tr.errors.fxUnavailable : tr.required.general);
   };
 
   /** Writes the plan and leaves the card that says what it did. */
   const write = async (input: Parameters<typeof createInstallmentPlan>[1]) => {
     if (existing) {
       await updateInstallmentPlan(userId, existing.id, input, { reschedule: draft.reschedule });
-      undo.show(tr.saved.updated(input.title));
+      successNotice();
+      showNotice(tr.saved.updated(input.title));
       return;
     }
     const planId = await createInstallmentPlan(userId, input);
@@ -636,7 +629,7 @@ function usePlanForm(existing: ExistingPlan | undefined) {
       startMonth: draft.startMonth,
       paymentSourceId: fields.sourceId,
     }, currency === "TRY" ? plansState.data : []);
-    if (twin && !(await appConfirm(tr.installments.twinTitle, tr.installments.twinBody(twin.plan.title), { confirmLabel: tr.installments.twinConfirm }))) return;
+    if (twin && !(await appConfirm(tr.installments.twinTitle, tr.installments.twinBody(twin.plan.title), tr.installments.twinConfirm))) return;
     setBusy(true);
     try {
       const input = {
@@ -649,7 +642,7 @@ function usePlanForm(existing: ExistingPlan | undefined) {
       allowExit(close);
     } catch (e) {
       devError("installment.save", e);
-      void appAlert(saveFailureMessage(e), tr.errors.title);
+      void appError(saveFailureMessage(e));
     } finally {
       setBusy(false);
     }
@@ -659,13 +652,16 @@ function usePlanForm(existing: ExistingPlan | undefined) {
   const confirmDelete = () => void (async () => {
     try {
       const count = await countInstallmentsForPlan(userId, existing!.id);
-      if (!(await appConfirm(existing!.title, tr.installments.deleteBody(count), { confirmLabel: tr.common.delete, danger: true }))) return;
+      if (!(await appConfirm(existing!.title, tr.installments.deleteBody(count), tr.common.delete))) return;
       const deleted = await deletePlan(userId, existing!.id);
       scheduleSync(userId);
-      if (deleted) undo.show(tr.installments.deletedNotice, () => restorePlan(userId, deleted).then(() => scheduleSync(userId)), "warning");
+      if (deleted) {
+        warningNotice();
+        showUndo(tr.installments.deletedNotice, () => restorePlan(userId, deleted).then(() => scheduleSync(userId)), "warning");
+      }
       allowExit(close);
     } catch {
-      void appAlert(tr.errors.saveFailed, tr.errors.title);
+      void appError(tr.errors.saveFailed);
     }
   })();
 

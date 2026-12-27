@@ -57,13 +57,14 @@ import {
   SectionHeader,
   Select,
 } from "../ui/components";
-import { appAlert } from "../kit/ui/dialog";
 import { useDirtyExitGuard, useDraftDirty } from "../kit/ui/dirty-exit";
 import { useOperationGuard } from "../ui/operation-guard";
-import { useUndo } from "../kit/ui/undo";
 import { appType, spacing } from "../ui/theme";
 import { scheduleSync } from "../sync/engine";
 import { devError } from "../services/logger";
+import { appError } from "../kit/ui/dialog";
+import { showUndo } from "../kit/ui/undo";
+import { successNotice, warningNotice } from "../kit/ui/haptics";
 
 type Statement = ReturnType<typeof useCreditCardStatementsState>["data"][number];
 type Source = ReturnType<typeof useSourcesState>["data"][number];
@@ -127,7 +128,6 @@ function StatementDetail({
 }) {
   const userId = useUserId();
   const router = useRouter();
-  const undo = useUndo();
   const operationGuard = useOperationGuard();
   const { byStatement } = useCardSettlement();
   const today = todayISO();
@@ -186,15 +186,13 @@ function StatementDetail({
         // and leaving it behind is also what would keep the exit guard above
         // warning about a form that no longer holds anything.
         setPaidOn(today);
-        undo.show(tr.cardStatement.saved, () => deleteStatementPayment(userId, id).then(() => scheduleSync(userId)));
+        successNotice();
+        showUndo(tr.cardStatement.saved, () => deleteStatementPayment(userId, id).then(() => scheduleSync(userId)));
       } catch (error) {
         devError("card-statement.pay", error);
-        void appAlert(
-          error instanceof StatementPaymentTooLargeError
+        void appError(error instanceof StatementPaymentTooLargeError
             ? tr.cardStatement.tooLarge(formatMinorCompact(error.remainingMinor))
-            : tr.errors.saveFailed,
-          tr.errors.title,
-        );
+            : tr.errors.saveFailed);
       } finally {
         setBusy(false);
       }
@@ -207,11 +205,12 @@ function StatementDetail({
         const snapshot = await deleteStatementPayment(userId, payment.id);
         scheduleSync(userId);
         if (snapshot) {
-          undo.show(tr.cardStatement.deleted, () => restoreStatementPayment(userId, snapshot).then(() => scheduleSync(userId)), "warning");
+          warningNotice();
+          showUndo(tr.cardStatement.deleted, () => restoreStatementPayment(userId, snapshot).then(() => scheduleSync(userId)), "warning");
         }
       } catch (error) {
         devError("card-statement.delete", error);
-        void appAlert(tr.errors.saveFailed, tr.errors.title);
+        void appError(tr.errors.saveFailed);
       }
     });
   };

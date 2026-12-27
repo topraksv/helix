@@ -37,13 +37,14 @@ import { scheduleSync } from "../sync/engine";
 import { Amount, Body, Button, Card, DataGateScreen, DataStateNotice, Divider, EmptyState, Field, MoneyField, PanelHeader, Row, Screen, SectionHeader } from "../ui/components";
 import { ExpectationRow, TransactionRow, transactionBadge } from "../ui/transaction-row";
 import { useRotatingPlaceholder } from "../kit/ui/placeholders";
-import { useUndo } from "../kit/ui/undo";
 import { spacing, type, useTheme } from "../ui/theme";
 import { useOperationGuard } from "../ui/operation-guard";
 import { useDirtyExitGuard } from "../kit/ui/dirty-exit";
-import { appAlert } from "../kit/ui/dialog";
 import { renderKeyboardSafeListScroll } from "../ui/keyboard-list";
 import { WorkspaceGrid } from "../ui/workspace-layout";
+import { appError } from "../kit/ui/dialog";
+import { showUndo } from "../kit/ui/undo";
+import { warningNotice } from "../kit/ui/haptics";
 
 /**
  * Both params are hostile input: the route is directly addressable (bookmark,
@@ -79,7 +80,6 @@ function CellEditor({ month, categoryId }: { month: string; categoryId: string }
   const pendingExpectedState = usePendingExpectedState();
   const autoConfirmed = useAutoConfirmedTransactionIds();
   const walletStarts = useWalletDrawStarts();
-  const undo = useUndo();
   const { palette } = useTheme();
   const [entryRaw, setEntryRaw] = useState("");
   const [attempted, setAttempted] = useState(false);
@@ -153,7 +153,7 @@ function CellEditor({ month, categoryId }: { month: string; categoryId: string }
         setEntryRaw("");
         setAttempted(false);
       } catch {
-        void appAlert(tr.errors.saveFailed, tr.errors.title);
+        void appError(tr.errors.saveFailed);
       } finally {
         setBusy(false);
       }
@@ -169,7 +169,7 @@ function CellEditor({ month, categoryId }: { month: string; categoryId: string }
         scheduleSync(userId);
         setNoteDraft(null);
       } catch {
-        void appAlert(tr.errors.saveFailed, tr.errors.title);
+        void appError(tr.errors.saveFailed);
       } finally {
         setBusy(false);
       }
@@ -180,9 +180,12 @@ function CellEditor({ month, categoryId }: { month: string; categoryId: string }
     try {
       const snapshot = await deleteTransaction(userId, id);
       scheduleSync(userId);
-      if (snapshot) undo.show(tr.tx.deletedUndo, () => restoreTransaction(userId, snapshot).then(() => scheduleSync(userId)), "warning");
+      if (snapshot) {
+        warningNotice();
+        showUndo(tr.tx.deletedUndo, () => restoreTransaction(userId, snapshot).then(() => scheduleSync(userId)), "warning");
+      }
     } catch {
-      void appAlert(tr.errors.saveFailed, tr.errors.title);
+      void appError(tr.errors.saveFailed);
     }
   };
 

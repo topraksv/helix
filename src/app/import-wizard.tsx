@@ -22,7 +22,6 @@ import Upload from "lucide-react-native/icons/upload";
 import * as Sharing from "expo-sharing";
 import { saveFile } from "../services/export-import";
 import { buildTemplateBytes, WORKBOOK_MIME } from "../services/workbook-export";
-import { appAlert } from "../kit/ui/dialog";
 import { ImportBatchUnreadableError, importSheets, importedYears, importWorkbookRecords, openingBalanceFromSheets, planWorkbookRecords, type RecordImportPlan } from "../data/repo";
 import type { RecordProblem } from "../domain/workbook-format";
 import { settingValue, usePersonsState, useSettingsMapState, useSourcesState, useUserId } from "../data/hooks";
@@ -38,12 +37,13 @@ import { Select } from "../ui/selection-controls";
 import { appType, circle, type Palette, radius, spacing, type, useTheme, weight } from "../ui/theme";
 import { navigateBack } from "../kit/ui/navigation";
 import { OperationCancelledError, useTrackedOperation, type TrackedOperationContext } from "../ui/operation-guard";
-import { useDirtyExitGuard } from "../kit/ui/dirty-exit";
+import { confirmDiscard, useDirtyExitGuard } from "../kit/ui/dirty-exit";
 import { shouldUseWideImportGuide } from "../ui/responsive";
 import { useContentWidth } from "../ui/viewport";
 import { readPickedBytes } from "../kit/services/picked-file";
 import { CardCycleFields, cardCycleError } from "../ui/card-cycle-fields";
 import { devError } from "../services/logger";
+import { appError } from "../kit/ui/dialog";
 
 // --- visual format guide ---------------------------------------------------
 function WorkbookArtwork({ ready }: { ready: boolean }) {
@@ -203,7 +203,7 @@ function TemplateCard() {
       if (path && (await Sharing.isAvailableAsync())) await Sharing.shareAsync(path, { mimeType: WORKBOOK_MIME });
     } catch (error) {
       devError("importer.template", error);
-      void appAlert(tr.errors.requestFailed, tr.errors.title);
+      void appError(tr.errors.requestFailed);
     } finally {
       setBusy(false);
     }
@@ -561,7 +561,8 @@ export default function ImportWizardModal() {
   const scrollRef = useRef<ScrollViewInstance>(null);
   const operation = useTrackedOperation();
   const busy = operation.state.active;
-  const { confirmDiscard } = useDirtyExitGuard(workbook != null && done == null && !busy);
+  const dirty = workbook != null && done == null && !busy;
+  useDirtyExitGuard(dirty);
   const { status: dataStatus, ready: dataReady, retry: retryData } = combineLiveStates([personsState, sourcesState, settingsState]);
   // Sheets that contribute at least one month in a selected year.
   const activeSheets = (workbook?.sheets ?? []).filter((s) => s.months.some((m) => selectedYears.includes(yearOf(m))));
@@ -707,7 +708,7 @@ export default function ImportWizardModal() {
           icon={Upload}
           label={workbook ? tr.importer.pickAgain : tr.importer.pick}
           variant={workbook ? "secondary" : "primary"}
-          onPress={() => confirmDiscard(() => void pick())}
+          onPress={() => confirmDiscard(dirty, () => void pick())}
           disabled={busy}
           loading={busy && workbook == null}
         />

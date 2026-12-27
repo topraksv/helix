@@ -10,7 +10,6 @@ import { useSession } from "../../kit/auth/session";
 import { LegalConsentControl, LegalNoticeSheet } from "../../kit/ui/legal-notice";
 import { isSupabaseConfigured } from "../../kit/sync/supabase";
 import { AuthNotice } from "../../ui/auth-notice";
-import { appConfirm } from "../../kit/ui/dialog";
 import { Body, Button, Card, Field, Screen } from "../../ui/components";
 import { useSubmitOnEnter } from "../../ui/keyboard";
 import { clearLifecycleIntent } from "../../ui/lifecycle-intent";
@@ -24,6 +23,7 @@ import { isValidNewPassword } from "../../domain/input";
 import { isEmail } from "../../kit/domain/names";
 import { shouldSplitAuthHero } from "../../ui/responsive";
 import { useContentWidth } from "../../ui/viewport";
+import { appConfirm } from "../../kit/ui/dialog";
 
 function JourneyNode({
   icon: Icon,
@@ -257,7 +257,7 @@ function useAuthForm() {
       // Whoever holds the device may give up what its last account never sent, once told what goes.
       if (
         err === tr.auth.errOtherAccountPending &&
-        (await appConfirm(tr.auth.takeOverTitle, tr.auth.takeOverBody, { confirmLabel: tr.auth.takeOverConfirm, danger: true }))
+        (await appConfirm(tr.auth.takeOverTitle, tr.auth.takeOverBody, tr.auth.takeOverConfirm))
       )
         err = await signIn(address, password, { takeOver: true });
       if (err !== tr.auth.errEmailNotConfirmed) return err;

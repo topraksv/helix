@@ -6,9 +6,9 @@ import { createCategory, upsertPaymentSource } from "../data/repo";
 import type { PaymentSourceType } from "../domain/types";
 import { scheduleSync } from "../sync/engine";
 import { tr } from "../i18n/tr";
-import { appAlert, appPrompt } from "../kit/ui/dialog";
 import { devError } from "../services/logger";
 import type { CreateAction } from "./selection-controls";
+import { appError, appPrompt } from "../kit/ui/dialog";
 
 interface NamedRow { id: string; name: string }
 
@@ -39,7 +39,7 @@ export function categoryCreateAction(input: {
         scheduleSync(input.userId);
       } catch (error) {
         devError("inline-create.category", error);
-        void appAlert(tr.errors.saveFailed, tr.errors.title);
+        void appError(tr.errors.saveFailed);
       }
     })(),
   };
@@ -72,7 +72,7 @@ export function sourceCreateActions(input: {
           scheduleSync(input.userId);
         } catch (error) {
           devError("inline-create.source", error);
-          void appAlert(tr.errors.saveFailed, tr.errors.title);
+          void appError(tr.errors.saveFailed);
         }
       })(),
     },

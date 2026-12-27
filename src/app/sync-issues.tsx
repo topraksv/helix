@@ -30,9 +30,10 @@ import {
   Screen,
   Spread,
 } from "../ui/components";
-import { appConfirm } from "../kit/ui/dialog";
-import { useUndo } from "../kit/ui/undo";
 import { spacing, type, useTheme } from "../ui/theme";
+import { appConfirm, appError } from "../kit/ui/dialog";
+import { showNotice } from "../kit/ui/undo";
+import { successNotice } from "../kit/ui/haptics";
 
 /** What the last retry learned about one row, keyed by dead-letter id. */
 type Outcome = "requeued" | "missing" | "unsupported" | "unrepairable";
@@ -62,7 +63,6 @@ function subjectOf(payload: string): string | null {
 export default function SyncIssuesScreen() {
   const { palette } = useTheme();
   const userId = useUserId();
-  const undo = useUndo();
   const deadLettersState = useSyncDeadLettersState();
   const deadLetters = deadLettersState.data;
   const [busy, setBusy] = useState(false);
@@ -82,15 +82,14 @@ export default function SyncIssuesScreen() {
       setOutcomes((current) => ({ ...current, ...results }));
       if (requeued > 0) {
         void syncNow(userId);
-        undo.show(tr.settings.syncQuarantineRetryDone(requeued));
+        successNotice();
+        showNotice(tr.settings.syncQuarantineRetryDone(requeued));
       } else {
-        // Not an error dialog. Nothing went wrong here — these rows simply
-        // cannot be sent as they stand, and each one now says why.
-        undo.show(tr.settings.syncQuarantineRetryNone, null, "warning");
+        void appError(tr.settings.syncQuarantineRetryNone);
       }
     } catch (error) {
       devError("sync-issues.retry", error);
-      undo.show(`⚠ ${tr.errors.requestFailed}`, null, "warning");
+      void appError(tr.errors.requestFailed);
     } finally {
       setBusy(false);
     }
@@ -98,15 +97,16 @@ export default function SyncIssuesScreen() {
 
   const dismiss = async (id: number, label: string) => {
     if (busy) return;
-    if (!(await appConfirm(label, tr.settings.syncQuarantineDismissConfirm, {
-      confirmLabel: tr.settings.syncQuarantineDismiss,
-    }))) return;
+    if (!(await appConfirm(label, tr.settings.syncQuarantineDismissConfirm, tr.settings.syncQuarantineDismiss))) return;
     setBusy(true);
     try {
-      if (await dismissSyncDeadLetter(id)) undo.show(tr.settings.syncQuarantineDismissed);
+      if (await dismissSyncDeadLetter(id)) {
+        successNotice();
+        showNotice(tr.settings.syncQuarantineDismissed);
+      }
     } catch (error) {
       devError("sync-issues.dismiss", error);
-      undo.show(`⚠ ${tr.errors.requestFailed}`, null, "warning");
+      void appError(tr.errors.requestFailed);
     } finally {
       setBusy(false);
     }
@@ -126,7 +126,7 @@ export default function SyncIssuesScreen() {
       }
     } catch (error) {
       devError("sync-issues.backup", error);
-      undo.show(`⚠ ${tr.errors.requestFailed}`, null, "warning");
+      void appError(tr.errors.requestFailed);
     } finally {
       setBusy(false);
     }

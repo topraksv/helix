@@ -14,9 +14,9 @@ import { userMessage } from "../../../kit/domain/user-error";
 import { tr } from "../../../i18n/tr";
 import { scheduleSync } from "../../../sync/engine";
 import { Button, Card, ChoiceTile, DataStateNotice, EmptyState, PanelHeader, Screen, SectionHeader } from "../../../ui/components";
-import { appAlert, appConfirm } from "../../../kit/ui/dialog";
 import { useOperationGuard } from "../../../ui/operation-guard";
 import { radius, spacing, type, useTheme } from "../../../ui/theme";
+import { appConfirm, appError } from "../../../kit/ui/dialog";
 
 function correctionError(error: unknown): string {
   if (!(error instanceof InvestmentDomainError)) return userMessage(error, tr.errors.deleteFailed);
@@ -91,11 +91,7 @@ export default function InvestmentCorrectionScreen() {
   const remove = async () => {
     if (!productId || !product || busy) return;
     const transferIds = [...selectedTransferIds];
-    if (!(await appConfirm(
-      tr.investments.removeProductHistoryTitle,
-      tr.investments.removeProductHistoryBody(product.name, productOperations.length, transferIds.length),
-      { confirmLabel: tr.investments.removeProductHistoryAction, danger: true },
-    ))) return;
+    if (!(await appConfirm(tr.investments.removeProductHistoryTitle, tr.investments.removeProductHistoryBody(product.name, productOperations.length, transferIds.length), tr.investments.removeProductHistoryAction))) return;
     await operationGuard.run(async () => {
       setBusy(true);
       removalCompleted.current = true;
@@ -116,7 +112,7 @@ export default function InvestmentCorrectionScreen() {
       } catch (error) {
         removalCompleted.current = false;
         removalProductName.current = null;
-        void appAlert(correctionError(error), tr.errors.title);
+        void appError(correctionError(error));
       } finally {
         setBusy(false);
       }

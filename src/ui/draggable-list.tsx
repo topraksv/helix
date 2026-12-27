@@ -4,9 +4,9 @@ import React, { useEffect, useRef, useState } from "react";
 import { Animated, PanResponder, View, type GestureResponderHandlers, type LayoutChangeEvent } from "react-native";
 import GripVertical from "lucide-react-native/icons/grip-vertical";
 import { mediumTap, selectionTap } from "../kit/ui/haptics";
-import { appAlert } from "../kit/ui/dialog";
 import { appStateOpacity, controlSize, elevation, layer, spacing, useTheme } from "./theme";
 import { tr } from "../i18n/tr";
+import { appError } from "../kit/ui/dialog";
 
 interface DragHandle {
   /** Spread onto the grip element to make it the drag initiator. */
@@ -142,7 +142,7 @@ export function DraggableList<T>({
         setOrder(source);
         // The alert is raised here, not by onReorder: a caller that swallowed the
         // failure left this list showing an order that was never saved.
-        void appAlert(tr.errors.saveFailed, tr.errors.title);
+        void appError(tr.errors.saveFailed);
       });
   };
 

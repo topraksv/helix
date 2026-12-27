@@ -45,7 +45,7 @@ test("onboarding → add → edit → delete/undo → backup protects the core l
   await page.getByRole("button", { name: "Sil" }).click();
   await expect(page.getByText("İşlem silindi", { exact: true })).toBeVisible();
   const undo = page.getByRole("button", { name: "Geri Al" });
-  // The snackbar inverts the page; role queries stayed green while its label was 1.27:1.
+  // Role queries once stayed green while this label was 1.27:1.
   expect(await renderedContrast(undo.getByText("Geri Al"), "text")).toBeGreaterThanOrEqual(4.5);
   await undo.click();
   await expect(page.getByText("E2E düzenlendi", { exact: true })).toBeVisible();
@@ -568,19 +568,19 @@ test("records a refund against an instalment purchase and shows it on the plan",
   await expect(page.getByText("İadeler", { exact: true })).toBeVisible();
   await expect(page.getByText("Güncel Tutar", { exact: true })).toBeVisible();
 
-  // Both deletes here are tombstones, so both come back from the undo bar.
+  // Both deletes here are tombstones, so both come back from their own undo bar.
   const refundRow = page.getByRole("button", { name: /^Sil · .*300/ });
   await refundRow.click();
   await page.getByRole("dialog").getByRole("button", { name: "Sil", exact: true }).click();
   await expect(refundRow).toHaveCount(0);
-  await page.getByRole("button", { name: "Geri Al", exact: true }).click();
+  await page.getByRole("alert").filter({ hasText: "İşlem silindi" }).getByRole("button", { name: "Geri Al", exact: true }).click();
   await expect(refundRow).toBeVisible();
 
   await page.getByRole("button", { name: "Bu planı sil" }).click();
   await expect(page.getByRole("dialog")).not.toContainText("Geri alınamaz");
   await page.getByRole("dialog").getByRole("button", { name: "Sil", exact: true }).click();
   await expect(page.getByText(/^İade .*300/)).toHaveCount(0);
-  await page.getByRole("button", { name: "Geri Al", exact: true }).click();
+  await page.getByRole("alert").filter({ hasText: "Plan silindi" }).getByRole("button", { name: "Geri Al", exact: true }).click();
   await expect(page.getByText(/^İade .*300/)).toBeVisible();
 
   expect(errors).toEqual([]);

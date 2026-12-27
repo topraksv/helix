@@ -61,7 +61,6 @@ import { kv } from "../../../kit/services/kv";
 import { useDevicePreferences } from "../../../services/device-preferences";
 import { dateLabel, dateTimeLabel, tr } from "../../../i18n/tr";
 import { Badge, Body, Button, Card, ChoiceTile, DataStateNotice, Field, ListRow, OperationStatusNotice, Row, Screen, SectionHeader, Toggle } from "../../../ui/components";
-import { appAlert, appConfirm } from "../../../kit/ui/dialog";
 import { OperationCancelledError, useTrackedOperation, type TrackedOperationContext } from "../../../ui/operation-guard";
 import { APP_PALETTES, circle, density, radius, spacing, type, type Palette, type ThemePreference, resolveThemePreference, useTheme, weight } from "../../../ui/theme";
 import { selectionTapIfChanged } from "../../../kit/ui/haptics";
@@ -72,6 +71,8 @@ import { DelayedLoadingIndicator } from "../../../ui/loading-indicator";
 import { OperationFlow } from "../../../ui/operation-flow";
 import { restoreWithoutNegativeBalanceHint } from "../../../ui/negative-balance-hint";
 import { clearLifecycleIntent, setLifecycleIntent, useAccountDeletion } from "../../../ui/lifecycle-intent";
+import { appConfirm, appError } from "../../../kit/ui/dialog";
+import { showNotice } from "../../../kit/ui/undo";
 
 /**
  * The device's own name for its biometric lock, asked of the hardware. The
@@ -352,7 +353,6 @@ export default function SettingsScreen() {
     }).finally(() => setLocalPreferencesLoaded(true));
   }, []);
 
-  const notify = (msg: string) => void appAlert(msg);
 
   // Signing out wipes the local workspace (finance data must not linger on a
   // shared device). Before that wipe: flush the outbox with a final sync, and
@@ -367,18 +367,14 @@ export default function SettingsScreen() {
       // Local-only mode (no Supabase): sign-out wipes the device with NO cloud
       // to restore from. Make the permanent loss explicit before proceeding.
       if (!isSupabaseConfigured) {
-        const proceed = await appConfirm(tr.auth.signOutLocalTitle, tr.auth.signOutLocalWarn, {
-          confirmLabel: tr.auth.signOutAnyway,
-          danger: true,
-          operation: "local-sign-out",
-        });
+        const proceed = await appConfirm(tr.auth.signOutLocalTitle, tr.auth.signOutLocalWarn, tr.auth.signOutAnyway);
         if (!proceed) return;
         setLifecycleIntent("local-sign-out");
         setSigningOut(true);
         const error = await signOut({ force: true });
         if (error) {
           clearLifecycleIntent();
-          void appAlert(error, tr.errors.title);
+          void appError(error);
         }
         return;
       }
@@ -395,28 +391,24 @@ export default function SettingsScreen() {
         const documents = await unsentAttachments(userId);
         setSigningOut(false);
         clearLifecycleIntent();
-        const proceed = await appConfirm(tr.auth.signOutPendingTitle, tr.auth.signOutPendingWarn(pending, documents.count, documents.verified), {
-          confirmLabel: tr.auth.signOutAnyway,
-          danger: true,
-          operation: "local-sign-out",
-        });
+        const proceed = await appConfirm(tr.auth.signOutPendingTitle, tr.auth.signOutPendingWarn(pending, documents.count, documents.verified), tr.auth.signOutAnyway);
         if (!proceed) return;
         setLifecycleIntent("sign-out");
         setSigningOut(true);
         const forced = await signOut({ force: true });
         if (forced) {
           clearLifecycleIntent();
-          void appAlert(forced, tr.errors.title);
+          void appError(forced);
         }
         return;
       }
       if (error) {
         clearLifecycleIntent();
-        void appAlert(error, tr.errors.title);
+        void appError(error);
       }
     } catch {
       clearLifecycleIntent();
-      void appAlert(tr.errors.requestFailed, tr.errors.title);
+      void appError(tr.errors.requestFailed);
     } finally {
       // The intent survives success because the waiting screen reads it during teardown; failure paths clear it.
       // it too.
@@ -443,7 +435,7 @@ export default function SettingsScreen() {
         // share sheet or a rejected bundle. Only a message authored for the
         // user may be shown; everything else stays in the dev-only log.
         devError(`settings.${kind}`, e);
-        notify(`⚠ ${userMessage(e, tr.errors.requestFailed)}`);
+        void appError(userMessage(e, tr.errors.requestFailed));
       } finally {
         setDataBusy(null);
       }
@@ -473,7 +465,7 @@ export default function SettingsScreen() {
     });
 
   const importJson = async () => {
-    const proceed = await appConfirm(tr.settings.import, tr.settings.importConfirm);
+    const proceed = await appConfirm(tr.settings.import, tr.settings.importConfirm, tr.common.confirm);
     if (!proceed) return;
     const picked = await DocumentPicker.getDocumentAsync({ type: "application/json", copyToCacheDirectory: true });
     if (picked.canceled || !picked.assets[0]) return;
@@ -495,7 +487,7 @@ export default function SettingsScreen() {
         result.skipped > 0
           ? `${tr.settings.importSuccess(result.imported)} ${tr.errors.importSkippedRows(result.skipped)}`
           : tr.settings.importSuccess(result.imported);
-      notify(message);
+      showNotice(message);
       void syncNow(userId);
     });
   };
@@ -625,7 +617,7 @@ export default function SettingsScreen() {
                   scheduleSync(userId);
                   return replanReminders(userId);
                 })
-                .catch(() => void appAlert(tr.errors.saveFailed, tr.errors.title));
+                .catch(() => void appError(tr.errors.saveFailed));
             }}
           />
         </Row>
@@ -661,12 +653,12 @@ export default function SettingsScreen() {
                     void (enabled ? enableNotifications(userId) : disableNotifications())
                       .then((granted) => {
                         setNotifications(enabled && granted === true);
-                        if (enabled && granted === false) void appAlert(tr.settings.notificationsDenied, tr.errors.title);
+                        if (enabled && granted === false) void appError(tr.settings.notificationsDenied);
                       })
                       .catch(() => {
                         // Put back to what the phone ended with: a failure can land after the switch was stored.
                         void readRemindersOn().then(setNotifications, () => {});
-                        void appAlert(tr.errors.saveFailed, tr.errors.title);
+                        void appError(tr.errors.saveFailed);
                       })
                       .finally(() => setNotificationBusy(false));
                   }}
@@ -688,16 +680,12 @@ export default function SettingsScreen() {
                       setNotificationBusy(true);
                       void (async () => {
                         if (enabled) {
-                          const accepted = await appConfirm(
-                            tr.settings.notificationDetails,
-                            tr.settings.notificationDetailsConfirm,
-                            { confirmLabel: tr.settings.notificationDetailsEnable },
-                          );
+                          const accepted = await appConfirm(tr.settings.notificationDetails, tr.settings.notificationDetailsConfirm, tr.settings.notificationDetailsEnable);
                           if (!accepted) return;
                         }
                         await updateNotificationDetails(userId, enabled);
                       })()
-                        .catch(() => void appAlert(tr.errors.saveFailed, tr.errors.title))
+                        .catch(() => void appError(tr.errors.saveFailed))
                         .finally(() => setNotificationBusy(false));
                     }}
                   />
@@ -734,7 +722,7 @@ export default function SettingsScreen() {
               onValueChange={(value) => {
                 void setPendingTableVisibility(userId, value)
                   .then(() => scheduleSync(userId))
-                  .catch(() => void appAlert(tr.errors.saveFailed, tr.errors.title));
+                  .catch(() => void appError(tr.errors.saveFailed));
               }}
             />
           )}

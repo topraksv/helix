@@ -15,14 +15,14 @@ import ChevronLeft from "lucide-react-native/icons/chevron-left";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import ListPlus from "lucide-react-native/icons/list-plus";
 import { Badge, Body, Button, Card, DataGateScreen, DataStateNotice, EmptyState, Heading, IconButton, MoneyField, OperationStatusNotice, PanelHeader, Screen, Spread } from "../ui/components";
-import { appAlert } from "../kit/ui/dialog";
 import { scheduleSync } from "../sync/engine";
 import { userMessage } from "../kit/domain/user-error";
 import { devError } from "../services/logger";
 import { spacing } from "../ui/theme";
 import { OperationCancelledError, useTrackedOperation } from "../ui/operation-guard";
-import { useDirtyExitGuard } from "../kit/ui/dirty-exit";
+import { confirmDiscard, useDirtyExitGuard } from "../kit/ui/dirty-exit";
 import { WorkspaceGrid } from "../ui/workspace-layout";
+import { appError } from "../kit/ui/dialog";
 
 export default function BulkEntryModal() {
   const userId = useUserId();
@@ -44,7 +44,8 @@ export default function BulkEntryModal() {
       .filter(([, raw]) => raw !== "")
       .sort(([a], [b]) => a.localeCompare(b)),
   );
-  const { confirmDiscard } = useDirtyExitGuard(draftSnapshot !== "[]" && !busy);
+  const dirty = draftSnapshot !== "[]" && !busy;
+  useDirtyExitGuard(dirty);
   const { status: dataStatus, ready: dataReady, retry: retryData } = combineLiveStates([categoriesState, personsState]);
 
   const selfId = persons.find((p) => p.isSelf)?.id;
@@ -58,7 +59,7 @@ export default function BulkEntryModal() {
     return v && v.raw.trim() !== "" && v.minor === null;
   });
   const changeMonth = (next: string) => {
-    confirmDiscard(() => {
+    confirmDiscard(dirty, () => {
       setValues({});
       setSavedMsg(null);
       setMonth(next);
@@ -70,7 +71,7 @@ export default function BulkEntryModal() {
     if (busy || !selfId) return;
     setAttempted(true);
     if (invalid) return;
-    if (entries.length === 0) return void appAlert(tr.bulk.nothingToSave, tr.errors.title);
+    if (entries.length === 0) return void appError(tr.bulk.nothingToSave);
     await operation.run(async ({ signal }) => {
       try {
         if (signal.aborted) throw signal.reason;
@@ -93,7 +94,7 @@ export default function BulkEntryModal() {
       } catch (e) {
         if (e instanceof OperationCancelledError) return;
         devError("bulk-entry.save", e);
-        void appAlert(userMessage(e, tr.errors.saveFailed), tr.errors.title);
+        void appError(userMessage(e, tr.errors.saveFailed));
       } finally {
         setCommitting(false);
       }

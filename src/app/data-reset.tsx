@@ -40,7 +40,6 @@ import {
 import { tr } from "../i18n/tr";
 import { Body, Button, Card, Divider, Label, ListRow, PanelHeader, Screen, Spread, Toggle } from "../ui/components";
 import { DateField } from "../ui/calendar";
-import { appAlert, appConfirm, confirmWithPassword } from "../kit/ui/dialog";
 import { appType, spacing, type, useTheme } from "../ui/theme";
 import { navigateBack } from "../kit/ui/navigation";
 import { useOperationGuard } from "../ui/operation-guard";
@@ -51,6 +50,9 @@ import { isSupabaseConfigured } from "../kit/sync/supabase";
 import { scheduleSync } from "../sync/engine";
 import { devWarning } from "../services/logger";
 import { replanReminders } from "../kit/services/reminders";
+import { appConfirm, appError } from "../kit/ui/dialog";
+import { confirmWithPassword } from "../ui/confirm-password";
+import { showNotice } from "../kit/ui/undo";
 
 const EMPTY_RANGE: ResetRange = { from: null, to: null };
 
@@ -148,13 +150,9 @@ function CloudDataResetScreen() {
 
   const submit = () =>
     operationGuard.run(async () => {
-      const accepted = await appConfirm(tr.dataReset.confirmTitle, tr.dataReset.confirmBody(total), {
-        confirmLabel: tr.dataReset.confirmLabel,
-        danger: true,
-        operation: "delete",
-      });
+      const accepted = await appConfirm(tr.dataReset.confirmTitle, tr.dataReset.confirmBody(total), tr.dataReset.confirmLabel);
       if (!accepted) return;
-      if (!(await confirmWithPassword(verifyPassword, { body: tr.dataReset.passwordBody, confirmLabel: tr.dataReset.confirmLabel, operation: "delete" }))) return;
+      if (!(await confirmWithPassword(verifyPassword, { body: tr.dataReset.passwordBody, confirmLabel: tr.dataReset.confirmLabel }))) return;
       setRunning(true);
       let outcome;
       try {
@@ -163,7 +161,7 @@ function CloudDataResetScreen() {
         // The write is one transaction, so a failure HERE left the workspace
         // exactly as it was. This is the only place that may say so.
         devWarning("data-reset.perform", String(error));
-        void appAlert(tr.dataReset.failed, tr.errors.title);
+        void appError(tr.dataReset.failed);
         return;
       } finally {
         setRunning(false);
@@ -173,11 +171,9 @@ function CloudDataResetScreen() {
       scheduleSync(userId);
       setScopes([]);
       setRange(EMPTY_RANGE);
-      void appAlert(
-        outcome.deleted > 0
+      showNotice(outcome.deleted > 0
           ? (outcome.tidied ? tr.dataReset.done(outcome.deleted) : tr.dataReset.donePartialTidy(outcome.deleted))
-          : tr.dataReset.doneNothing,
-      );
+          : tr.dataReset.doneNothing);
       // The OS keeps its own copy of every reminder and survives the rows that justified it, so they are replanned here. A try statement, not `.catch`: a throw before the promise exists would escape to the handler below.
       try {
         await replanReminders(userId);
@@ -189,7 +185,7 @@ function CloudDataResetScreen() {
       // Whatever reaches here happened AROUND the delete — a dialog, the
       // password check — so it says only that the operation did not complete.
       devWarning("data-reset.flow", String(error));
-      void appAlert(tr.errors.requestFailed, tr.errors.title);
+      void appError(tr.errors.requestFailed);
     });
 
   return (

@@ -1,22 +1,48 @@
-/** One navigation guard for every form that can lose an in-memory draft. */
+/**
+ * One guard for every form that can lose a draft it
+ * holds in memory, and one question before it does. A route asks on its back
+ * control, the iOS edge swipe and a web reload; a panel asks on its scrim, its
+ * handle and its Vazgeç.
+ */
 
 import { useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
 import { useIsFocused, useNavigation, unstable_useIsNavigating as useIsNavigating } from "expo-router";
+// `usePreventRemove` has no root export yet.
 import { usePreventRemove } from "expo-router/react-navigation";
+
 import { tr } from "../../i18n/tr";
 import { appConfirm } from "./dialog";
-import { shouldBlockDirtyExit } from "../../domain/form-state";
 import { registerDirtyExitFallback } from "./navigation";
 
-interface DirtyExitGuard {
-  /** Run an action after a successful save/delete without asking to discard. */
-  allowExit: (action: () => void) => void;
-  /** Ask before replacing a dirty draft with another context on the same route. */
-  confirmDiscard: (action: () => void, contextDirty?: boolean) => void;
+let confirming = false;
+
+/** Runs `action` at once on a clean draft, and after "Değişiklikleri sil" on a dirty one. */
+export function confirmDiscard(dirty: boolean, action: () => void): void {
+  if (!dirty) return action();
+  // A second back press while the question is up asks nothing twice.
+  if (confirming) return;
+  confirming = true;
+  void appConfirm(tr.forms.discardTitle, tr.forms.discardBody, tr.forms.discardAction)
+    .then((discard) => discard && action())
+    .finally(() => {
+      confirming = false;
+    });
 }
 
-export function useDirtyExitGuard(dirty: boolean): DirtyExitGuard {
+/**
+ * Dirty means the draft differs from what it held when the form opened: typing
+ * 150 over 100 and then 100 again leaves with what it came with. `ready` waits
+ * for values that arrive after the first render.
+ */
+export function useDraftDirty(snapshot: string, ready = true): boolean {
+  const [baseline, setBaseline] = useState<string | null>(ready ? snapshot : null);
+  if (baseline === null && ready) setBaseline(snapshot);
+  return baseline !== null && snapshot !== baseline;
+}
+
+/** A route's guard. `allowExit` runs an action after a save without asking. */
+export function useDirtyExitGuard(dirty: boolean): { allowExit: (action: () => void) => void } {
   const navigation = useNavigation();
   const focused = useIsFocused();
   const dirtyRef = useRef(dirty);
@@ -25,23 +51,20 @@ export function useDirtyExitGuard(dirty: boolean): DirtyExitGuard {
   const navigating = useIsNavigating();
   const exitAllowedRef = useRef(exitAllowed);
   const pendingExitRef = useRef<(() => void) | null>(null);
-  const confirmingRef = useRef(false);
-  const askToDiscardRef = useRef<(action: () => void, contextDirty?: boolean) => void>(() => {});
-  dirtyRef.current = dirty;
-  exitAllowedRef.current = exitAllowed;
+  useEffect(() => {
+    dirtyRef.current = dirty;
+    exitAllowedRef.current = exitAllowed;
+  });
+  const blocking = () => dirtyRef.current && !exitAllowedRef.current;
 
   const permitExit = (action: () => void) => {
     pendingExitRef.current = action;
     setExitAllowed(true);
   };
 
-  // The native gesture is disabled while dirty; see the setOptions call below.
-  usePreventRemove(shouldBlockDirtyExit(dirty, exitAllowed), ({ data }) => {
-    // Re-dispatch the exact prevented action from this event. React Navigation
-    // marks it as already visited, so it can leave without disabling the guard
-    // for an unrelated navigation attempt in between.
-    askToDiscardRef.current(() => navigation.dispatch(data.action));
-  });
+  // The prevented action itself is dispatched again, so an unrelated
+  // navigation in between is still guarded.
+  usePreventRemove(dirty && !exitAllowed, ({ data }) => confirmDiscard(true, () => navigation.dispatch(data.action)));
 
   // After the lifted guard has committed. Setting `exitRan` in the same tick batches it with any
   // navigation the action queues, so the effect below never sees the action without its navigation.
@@ -67,14 +90,9 @@ export function useDirtyExitGuard(dirty: boolean): DirtyExitGuard {
     return () => clearTimeout(timer);
   }, [exitRan, navigating]);
 
-  // A dirty form does not offer a gesture it is going to refuse.
-  //
-  // `usePreventRemove` cancels the dismissal, but on iOS it cancels it AFTER
-  // the native stack has already begun the pop: the screen slides away, snaps
-  // back, and only then does the confirmation appear — which reads as the app
-  // having lost the draft and then changed its mind. Taking the gesture away
-  // while the draft is dirty leaves one way out, the back control, and that one
-  // asks before anything moves.
+  // On iOS the prevented swipe slides the screen away and
+  // back before asking, which reads as the draft lost and then found. A dirty
+  // form offers no swipe; its back control asks before anything moves.
   useEffect(() => {
     if (Platform.OS === "web") return;
     navigation.setOptions({ gestureEnabled: !dirty || exitAllowed });
@@ -83,7 +101,7 @@ export function useDirtyExitGuard(dirty: boolean): DirtyExitGuard {
   useEffect(() => {
     if (Platform.OS !== "web" || typeof window === "undefined") return;
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      if (!shouldBlockDirtyExit(dirtyRef.current, exitAllowedRef.current)) return;
+      if (!blocking()) return;
       event.preventDefault();
       event.returnValue = "";
     };
@@ -91,47 +109,15 @@ export function useDirtyExitGuard(dirty: boolean): DirtyExitGuard {
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, []);
 
-  askToDiscardRef.current = (action, contextDirty = dirtyRef.current) => {
-    if (!shouldBlockDirtyExit(contextDirty, exitAllowedRef.current)) {
-      action();
-      return;
-    }
-    if (confirmingRef.current) return;
-    confirmingRef.current = true;
-    void appConfirm(tr.forms.discardTitle, tr.forms.discardBody, {
-      confirmLabel: tr.forms.discardAction,
-      danger: true,
-    }).then((discard) => {
-      if (discard) action();
-    }).finally(() => {
-      confirmingRef.current = false;
-    });
-  };
-
+  // A direct link has no stack action to prevent, so the back control asks here.
   useEffect(() => {
     if (!focused) return;
     return registerDirtyExitFallback((action) => {
-      if (!shouldBlockDirtyExit(dirtyRef.current, exitAllowedRef.current)) return false;
-      // A direct-link replacement is still a navigation action. Lift the
-      // guard for that one confirmed action, otherwise the replacement would
-      // immediately re-enter `usePreventRemove` while the dialog is settling.
-      askToDiscardRef.current(() => permitExit(action));
+      if (!blocking()) return false;
+      confirmDiscard(true, () => permitExit(action));
       return true;
     });
   }, [focused]);
 
-  return {
-    allowExit: permitExit,
-    // A form-owned cancel has not been prevented by React Navigation yet, so
-    // lift the guard for exactly that queued action after confirmation.
-    confirmDiscard: (action, contextDirty) =>
-      askToDiscardRef.current(() => permitExit(action), contextDirty),
-  };
-}
-
-/** Dirty means the draft differs from what it held when the screen settled; `ready` defers the baseline until async initial values arrive. */
-export function useDraftDirty(snapshot: string, ready = true): boolean {
-  const baseline = useRef<string | null>(null);
-  if (baseline.current === null && ready) baseline.current = snapshot;
-  return baseline.current !== null && snapshot !== baseline.current;
+  return { allowExit: permitExit };
 }

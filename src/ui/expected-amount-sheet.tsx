@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { Text, View } from "react-native";
-import { Amount, Body, Button, MoneyField, Row } from "./components";
-import { ModalCard } from "../kit/ui/dialog";
+import { Amount, Body, MoneyField } from "./components";
+import { FormSheet } from "../kit/ui/sheets";
 import { formatMinorCompact } from "../domain/money";
 import { tr } from "../i18n/tr";
 import { spacing, type, useTheme } from "./theme";
 
-/** One compact, keyboard-safe editor shared by upcoming payment surfaces. */
+/** The amount an upcoming payment turned out to be, for Durum and Yaklaşan. */
 export function ExpectedAmountSheet({
   currency,
   currentMinor,
@@ -26,9 +26,11 @@ export function ExpectedAmountSheet({
   const [amountRaw, setAmountRaw] = useState("");
   const [amountMinor, setAmountMinor] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
+  const [attempted, setAttempted] = useState(false);
 
   const save = async () => {
-    if (amountMinor == null || amountMinor <= 0 || saving) return;
+    if (saving) return;
+    if (amountMinor == null || amountMinor <= 0) return setAttempted(true);
     setSaving(true);
     try {
       await onSave(amountMinor);
@@ -41,7 +43,7 @@ export function ExpectedAmountSheet({
   };
 
   return (
-    <ModalCard title={tr.subs.amountEntryTitle} testID="expected-amount-sheet" cardWidth={420} onClose={onClose}>
+    <FormSheet title={tr.subs.amountEntryTitle} visible dirty={amountRaw.trim() !== ""} onClose={onClose} onSave={() => void save()} saving={saving}>
       <Body muted style={{ marginTop: spacing.xs, marginBottom: spacing.lg }}>{tr.subs.amountEntryHint}</Body>
       {/* 0 is the "no estimate entered" sentinel for a still-estimated
           row — a real ₺0,00 never reaches this sheet, so there is
@@ -60,18 +62,13 @@ export function ExpectedAmountSheet({
       <MoneyField
         label={`${tr.subs.amountEntryTitle} · ${currency}`}
         value={amountRaw}
+        error={attempted && !(amountMinor != null && amountMinor > 0) ? tr.required.amount : null}
         placeholder={currentMinor === 0 ? undefined : formatMinorCompact(currentMinor, currency)}
         onChangeMinor={(raw, minor) => {
           setAmountRaw(raw);
           setAmountMinor(minor);
         }}
       />
-      <Row style={{ marginTop: spacing.sm, alignItems: "center" }}>
-        <View style={{ flex: 1 }}>
-          <Button label={tr.common.save} onPress={() => void save()} disabled={amountMinor == null || amountMinor <= 0} loading={saving} />
-        </View>
-        <Button label={tr.common.cancel} variant="ghost" disabled={saving} onPress={onClose} />
-      </Row>
-    </ModalCard>
+    </FormSheet>
   );
 }

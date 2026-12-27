@@ -28,11 +28,12 @@ import { scheduleSync } from "../../sync/engine";
 import { Amount, Button, Card, CardList, CardListSkeleton, DataGateScreen, DataStateNotice, EmptyState, FadeIn, PanelHeader, Screen, SectionHeader, Spread } from "../../ui/components";
 import { RuleRow, type RuleBadge } from "../../ui/rule-row";
 import { Logo } from "../../ui/logo";
-import { useUndo } from "../../kit/ui/undo";
 import { useScreenVisit } from "../../ui/motion-primitives";
 import { appType, circle, radius, spacing, type, useTheme, weight } from "../../ui/theme";
-import { appAlert } from "../../kit/ui/dialog";
 import { WorkspaceGrid } from "../../ui/workspace-layout";
+import { appError } from "../../kit/ui/dialog";
+import { showUndo } from "../../kit/ui/undo";
+import { warningNotice } from "../../kit/ui/haptics";
 
 function SubscriptionScheduleOverview({
   active,
@@ -356,7 +357,6 @@ export default function SubscriptionsScreen() {
   const subscriptions = subscriptionsState.data;
   const persons = personsState.data;
   const router = useRouter();
-  const undo = useUndo();
   const today = todayISO();
   const { status: dataStatus, ready: dataReady, retry: retryData } = combineLiveStates([subscriptionsState, personsState, transactionsState, priceHistoryState]);
 
@@ -378,12 +378,13 @@ export default function SubscriptionsScreen() {
       const snapshot = await deleteSubscriptionWithExpected(userId, id);
       scheduleSync(userId);
       if (snapshot) {
-        undo.show(`${name} · ${tr.common.deleted}`, () => {
+        warningNotice();
+        showUndo(`${name} · ${tr.common.deleted}`, () => {
           return restoreDeletedRule(userId, snapshot).then(() => scheduleSync(userId));
         }, "warning");
       }
     } catch {
-      void appAlert(tr.errors.saveFailed, tr.errors.title);
+      void appError(tr.errors.saveFailed);
     }
   };
 

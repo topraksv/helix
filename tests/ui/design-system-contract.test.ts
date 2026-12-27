@@ -405,6 +405,8 @@ describe("interaction feedback contracts", () => {
         // A background chosen by the pressed or hovered flag is, by definition,
         // an interaction fill.
         if (!/backgroundColor.*\b(pressed|hovered)\b|\b(pressed|hovered)\b.*\?\s*(palette|p)\./.test(line)) continue;
+        // Already the shared surface with a selected row's base, or the kit's one hover layer that fades.
+        if (/interactionSurface\(|hoverPart\(/.test(line)) continue;
         offenders.push(`${path}:${index + 1}`);
       }
     }
@@ -425,8 +427,6 @@ describe("interaction feedback contracts", () => {
     const sanctioned = [
       // Rule 3's delegating inner control: the outer header owns the fill.
       "src/ui/sticky-table.tsx",
-      // Inverted surface — its background IS `palette.text`.
-      "src/kit/ui/undo.tsx",
       // The fill under a tab is the travelling selection, not the tab.
       "src/kit/ui/tab-bar.tsx",
     ];
@@ -738,6 +738,9 @@ describe("a press lights the control it is on", () => {
     for (const path of sourceFiles("src", { atLeast: 150 })) {
       // Where the rule is defined.
       if (path === "src/kit/ui/interaction.ts") continue;
+      // Two controls that stand alone, the back arrow and a panel's "Kapat": they give back their own box's
+      // padding so the glyph lines up with the text under it. Neither is a row.
+      if (path === "src/kit/ui/components.tsx" || path === "src/kit/ui/sheets.tsx") continue;
       const source = read(path);
       if (!source.includes("interactionSurface(")) continue;
       for (const match of source.matchAll(/margin(?:Horizontal|Left|Right): -/g)) {
@@ -793,6 +796,8 @@ describe("a press lights the control it is on", () => {
         // carry `accessible={false}` and are not reachable by any user who is
         // not already pointing at them.
         if (!/onPress=/.test(tag) || /accessible=\{false\}/.test(tag)) continue;
+        // The scrim behind a kit panel, which draws nothing, and the sheet's handle, whose answer is the sheet leaving.
+        if (path === "src/kit/ui/dialog.tsx" && /tabIndex=\{-1\}|minimumTarget/.test(tag)) continue;
         // Either the style callback reads `pressed`, or the children do. The
         // whole-state form — `(state) => … state.pressed` — is the one a
         // control that also answers a hovering pointer has to use, because
@@ -920,7 +925,7 @@ describe("every animation obeys the same three rules", () => {
   it("short-circuits every family on Reduce Motion", () => {
     const offenders = animatedFiles.filter((path) => {
       const source = read(path);
-      return !source.includes("useReducedMotion");
+      return !/useReducedMotion|isReducedMotion/.test(source);
     });
     expect(offenders, "an animation that ignores Reduce Motion is an accessibility defect").toEqual([]);
   });
@@ -1436,9 +1441,12 @@ describe("nothing changes state by cutting to it", () => {
    * underneath during those ~300ms lands back on a button inside the dialog
    * that is leaving. A confirmation is usually followed immediately by the next
    * action, so the cost is the app ignoring the user, and the gain is a fade.
+   *
+   * The kit's dialog does animate out: it answers its caller only once the exit
+   * has run, so nothing underneath is asked for focus while the trap is armed.
    */
   it("does not buy a modal exit with the focus of the screen underneath", () => {
-    for (const path of ["src/ui/selection-controls.tsx", "src/ui/calendar.tsx", "src/ui/calculator.tsx", "src/kit/ui/dialog.tsx"]) {
+    for (const path of ["src/ui/selection-controls.tsx", "src/ui/calendar.tsx", "src/ui/calculator.tsx"]) {
       const source = read(path);
       expect(source, `${path} unmounts its modal rather than animating it out`).not.toMatch(/<Modal[^>]*visible=\{/);
     }
