@@ -1,7 +1,8 @@
 /** Computed columns: a bounded, whitelisted set (spec §1.6), no free-form formulas. */
 
 import { useMemo, useState, type ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import type { Href } from "expo-router";
 import Calculator from "lucide-react-native/icons/calculator";
 import Columns3 from "lucide-react-native/icons/columns-3";
 import CreditCard from "lucide-react-native/icons/credit-card";
@@ -30,14 +31,16 @@ import { formatMinorCompact } from "../../../domain/money";
 import { scheduleSync } from "../../../sync/engine";
 import { tr } from "../../../i18n/tr";
 import { categoryIconComponent } from "../../../ui/category-icon";
-import { Amount, Body, Button, Card, ChipPicker, CardListSkeleton, DataGateScreen, DataStateNotice, Divider, EmptyState, FadeIn, Field, FieldError, IconButton, Label, PanelHeader, Row, Screen, SelectionGrid, Spread, ToggleRow, useScrollToForm } from "../../../ui/components";
-import { DraggableList, ReorderGrip } from "../../../ui/draggable-list";
-import { interactionSurface } from "../../../kit/ui/interaction";
-import { radius, spacing, type, useTheme, weight } from "../../../ui/theme";
+import { Amount, Body, Button, Card, CardListSkeleton, ChoiceTile, DataGateScreen, DataStateNotice, Divider, EmptyState, FadeIn, FieldError, IconButton, Label, ListRow, NamedToggle, PanelHeader, Row, Screen, SelectionGrid, TextField, useScrollToForm } from "../../../ui/components";
+import { INPUT_LIMITS } from "../../../domain/input";
+import { examplePlaceholder } from "../../../ui/input-placeholder";
+import { DraggableList, ReorderGrip } from "../../../kit/ui/drag-list";
+import { Chips } from "../../../kit/ui/tiles";
+import { iconSize, optionTile, radius, spacing, type, useTheme, weight } from "../../../ui/theme";
 import { useOperationGuard } from "../../../ui/operation-guard";
 import { confirmDiscard, useDirtyExitGuard } from "../../../kit/ui/dirty-exit";
 import { WorkspaceSplit } from "../../../ui/workspace-layout";
-import { selectionTapIfChanged, warningNotice } from "../../../kit/ui/haptics";
+import { warningNotice } from "../../../kit/ui/haptics";
 import { appError } from "../../../kit/ui/dialog";
 import { showUndo } from "../../../kit/ui/undo";
 
@@ -100,7 +103,9 @@ function CalculationFlow({
   );
 }
 
-export default function ComputedColumnsScreen({ header }: { header?: ReactNode } = {}) {
+const idOf = (column: { id: string }) => column.id;
+
+export default function ComputedColumnsScreen({ header, back = "/(tabs)/settings" }: { header?: ReactNode; back?: Href } = {}) {
   const userId = useUserId();
   const columnsState = useComputedColumnsState();
   const categoriesState = useCategoriesState();
@@ -189,7 +194,7 @@ export default function ComputedColumnsScreen({ header }: { header?: ReactNode }
     await operationGuard.run(async () => {
       setBusy(true);
       try {
-                await saveComputedColumn(userId, {
+        await saveComputedColumn(userId, {
           id: editingId ?? undefined,
           name,
           definition: definition!,
@@ -254,151 +259,131 @@ export default function ComputedColumnsScreen({ header }: { header?: ReactNode }
 
   const categoryChips = categories.map((c) => ({ value: c.id, label: c.name, icon: categoryIconComponent(c) }));
 
+  // Opened from Mali Tablo the two editors are one page, named by the first.
+  const title = header ? tr.settings.categories : tr.settings.computed;
   if (!dataReady) {
     return (
-      <DataGateScreen status={dataStatus} retry={retryData} skeleton={<CardListSkeleton />}>
+      <DataGateScreen title={title} back={back} status={dataStatus} retry={retryData} skeleton={<CardListSkeleton />}>
         {header}
       </DataGateScreen>
     );
   }
 
   return (
-    <Screen scrollEnabled={!dragging} width="workspace" scrollRef={scrollRef}>
+    <Screen title={title} back={back} scrollEnabled={!dragging} width="workspace" scrollRef={scrollRef}>
       {header}
       <DataStateNotice status={dataStatus} retry={retryData} />
       <WorkspaceSplit
         testID="computed-columns-workspace"
         wideLayout={columns.length === 0 ? "stack" : "split"}
         primary={(
-          <View>
-      {editingId ? (
-        <View style={{ backgroundColor: palette.primarySoft, borderRadius: radius.sm, padding: spacing.sm, marginBottom: spacing.md }}>
-          <Body style={{ color: palette.primaryText, fontSize: type.label.fontSize }}>{tr.computed.editing(name || tr.computed.nameLabel)}</Body>
-        </View>
-      ) : null}
-
-      <Card>
-      <PanelHeader icon={Calculator} title={tr.computed.builderTitle} description={tr.computed.builderHint} />
-      <CalculationFlow
-        op={op}
-        inputCount={
-          op === "difference"
-            ? plus.length + minus.length
-            : op === "sum"
-              ? plus.length
-              : op === "income_minus_expense"
-                ? categories.length
-                : 1
-        }
-        preview={preview}
-      />
-
-      {/* 1) Calculation type */}
-      <Label>{tr.computed.stepType}</Label>
-      <View
-        role="radiogroup"
-        accessibilityLabel={tr.computed.stepType}
-        style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}
-      >
-      {OP_META.map(({ op: value, icon: IconCmp }) => {
-        const selected = op === value;
-        return (
-          <Pressable
-            key={value}
-            accessibilityRole="radio"
-            accessibilityLabel={`${tr.computed.ops[value].title}. ${tr.computed.ops[value].description} ${tr.computed.ops[value].example}`}
-            aria-checked={selected}
-            accessibilityState={{ checked: selected, selected }}
-            onPress={() => {
-              selectionTapIfChanged(op, value);
-              setOp(value);
-            }}
-            style={(state) => ({
-              // One choice per row: each carries a worked example that a half-width tile would cut.
-              flexBasis: "100%",
-              minWidth: 0,
-              minHeight: 64,
-              flexDirection: "row",
-              alignItems: "center",
-              gap: spacing.sm,
-              paddingHorizontal: spacing.md,
-              paddingVertical: spacing.sm,
-              borderRadius: radius.md,
-              borderWidth: StyleSheet.hairlineWidth,
-              borderColor: palette.border,
-              ...interactionSurface(palette, state, { base: selected ? palette.primarySoft : palette.surface }),
-            })}
-          >
-            <IconCmp accessible={false} size={20} color={selected ? palette.primary : palette.textSecondary} />
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={[type.body, { color: palette.text, fontWeight: weight.semibold }]}>
-                {tr.computed.ops[value].title}
-              </Text>
-              <Text style={[type.small, { color: palette.textSecondary }]}>{tr.computed.ops[value].example}</Text>
-            </View>
-          </Pressable>
-        );
-      })}
-      </View>
-      <Body muted style={{ fontSize: type.small.fontSize, marginTop: spacing.xs, marginBottom: spacing.md }}>
-        {tr.computed.ops[op].description}
-      </Body>
-
-      {/* 2) Inputs for the chosen type */}
-        {op === "sum" || op === "difference" ? (
-          <>
-            <Label>{op === "difference" ? tr.computed.plusGroup : tr.computed.pickCategories}</Label>
-            <SelectionGrid
-              options={categoryChips}
-              values={plus}
-              onToggle={(id) => toggle(plus, setPlus, id)}
-              searchable
-              tone="plus"
-              countLabel={tr.computed.selectedCount(plus.length)}
-              emptyMessage={tr.computed.noCategories}
+          <Card>
+            <PanelHeader icon={Calculator} title={editingId ? tr.computed.editing(name || tr.computed.nameLabel) : tr.computed.builderTitle} description={tr.computed.builderHint} />
+            <CalculationFlow
+              op={op}
+              inputCount={
+                op === "difference"
+                  ? plus.length + minus.length
+                  : op === "sum"
+                    ? plus.length
+                    : op === "income_minus_expense"
+                      ? categories.length
+                      : 1
+              }
+              preview={preview}
             />
-          </>
-        ) : null}
-        {op === "difference" ? (
-          <>
-            <Label>{tr.computed.minusGroup}</Label>
-            <SelectionGrid
-              options={categoryChips}
-              values={minus}
-              onToggle={(id) => toggle(minus, setMinus, id)}
-              searchable
-              tone="minus"
-              countLabel={tr.computed.selectedCount(minus.length)}
-              emptyMessage={tr.computed.noCategories}
-            />
-          </>
-        ) : null}
-        {op === "cc_split" ? (
-          <ChipPicker
-            options={[
-              { value: "single", label: tr.tx.singleCharge },
-              { value: "installment", label: tr.computed.installmentPart },
-            ]}
-            value={ccPart}
-            onChange={setCcPart}
-          />
-        ) : null}
 
-        <FieldError message={attempted && definition === null ? tr.computed.pickItems : null} />
-        <Field label={tr.computed.nameLabel} value={name} onChangeText={setName} placeholder={tr.placeholders.computedColumnName} error={attempted && name.trim() === "" ? tr.required.name : null} />
-
-        {editingId ? (
-          <Row>
-            <View style={{ flex: 1 }}>
-              <Button label={tr.computed.saveEdit} onPress={() => void save()} loading={busy} />
+            {/* 1) Calculation type */}
+            <Label>{tr.computed.stepType}</Label>
+            <View role="radiogroup" accessibilityLabel={tr.computed.stepType} style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+              {OP_META.map(({ op: value, icon: Icon }) => {
+                const { title: opTitle, description, example } = tr.computed.ops[value];
+                return (
+                  <ChoiceTile
+                    key={value}
+                    label={opTitle}
+                    description={example}
+                    accessibilityLabel={`${opTitle}. ${description} ${example}`}
+                    selected={op === value}
+                    layout="row"
+                    minHeight={optionTile.minHeight}
+                    // One choice per row: each carries a worked example that a half-width tile would cut.
+                    basis="100%"
+                    onPress={() => setOp(value)}
+                  >
+                    <Icon accessible={false} size={iconSize.control} color={op === value ? palette.accentText : palette.textSecondary} />
+                  </ChoiceTile>
+                );
+              })}
             </View>
-            <Button variant="ghost" label={tr.computed.cancelEdit} onPress={resetForm} />
-          </Row>
-        ) : (
-          <Button icon={Plus} label={tr.computed.addAction} onPress={() => void save()} loading={busy} />
-        )}
-      </Card>
-          </View>
+            <Body muted style={{ fontSize: type.small.fontSize, marginTop: spacing.xs, marginBottom: spacing.md }}>
+              {tr.computed.ops[op].description}
+            </Body>
+
+            {/* 2) Inputs for the chosen type */}
+            {op === "sum" || op === "difference" ? (
+              <>
+                <Label>{op === "difference" ? tr.computed.plusGroup : tr.computed.pickCategories}</Label>
+                <SelectionGrid
+                  options={categoryChips}
+                  values={plus}
+                  onToggle={(id) => toggle(plus, setPlus, id)}
+                  searchable
+                  tone="plus"
+                  countLabel={tr.computed.selectedCount(plus.length)}
+                  emptyMessage={tr.computed.noCategories}
+                />
+              </>
+            ) : null}
+            {op === "difference" ? (
+              <>
+                <Label>{tr.computed.minusGroup}</Label>
+                <SelectionGrid
+                  options={categoryChips}
+                  values={minus}
+                  onToggle={(id) => toggle(minus, setMinus, id)}
+                  searchable
+                  tone="minus"
+                  countLabel={tr.computed.selectedCount(minus.length)}
+                  emptyMessage={tr.computed.noCategories}
+                />
+              </>
+            ) : null}
+            {op === "cc_split" ? (
+              <Chips
+                label={tr.computed.cardPart}
+                options={[{ id: "single", name: tr.tx.singleCharge }, { id: "installment", name: tr.computed.installmentPart }]}
+                chosen={ccPart}
+                onChoose={setCcPart}
+              />
+            ) : null}
+            {attempted && definition === null ? (
+              <View style={{ marginBottom: spacing.md }}>
+                <FieldError text={tr.computed.pickItems} />
+              </View>
+            ) : null}
+
+            <TextField
+              label={tr.computed.nameLabel}
+              value={name}
+              onChangeText={setName}
+              placeholder={examplePlaceholder(tr.placeholders.computedColumnName)}
+              maxLength={INPUT_LIMITS.text}
+              error={attempted && name.trim() === "" ? tr.required.name : null}
+              style={{ marginBottom: spacing.md }}
+            />
+
+            {editingId ? (
+              <Row>
+                <View style={{ flex: 1 }}>
+                  <Button label={tr.computed.saveEdit} onPress={() => void save()} loading={busy} />
+                </View>
+                <Button variant="ghost" label={tr.computed.cancelEdit} onPress={resetForm} />
+              </Row>
+            ) : (
+              <Button icon={Plus} label={tr.computed.addAction} onPress={() => void save()} loading={busy} />
+            )}
+          </Card>
         )}
         secondary={(
           columns.length > 0 ? (
@@ -406,32 +391,27 @@ export default function ComputedColumnsScreen({ header }: { header?: ReactNode }
               <PanelHeader icon={Columns3} title={tr.computed.existingTitle} description={tr.settings.reorderHint} />
               <DraggableList
                 items={columns}
-                keyExtractor={(column) => column.id}
+                keyOf={idOf}
+                gap={0}
                 onReorder={applyOrder}
-                onDragStateChange={setDragging}
+                onDragging={setDragging}
                 disabled={editingId != null}
-                renderRow={(column, handle, index) => {
-                  const visible = !hidden.includes(column.id);
-                  return (
-                    <View>
-                      <View style={{ paddingVertical: spacing.sm, backgroundColor: handle.active ? palette.surfaceAlt : palette.surface }}>
-                        <Spread>
-                          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, flex: 1, paddingRight: spacing.sm }}>
-                            <ReorderGrip handle={handle} position={index + 1} count={columns.length} />
-                            <Calculator size={16} color={palette.textSecondary} />
-                            <Body style={{ flex: 1 }}>{column.name}</Body>
-                          </View>
-                          <Row gap={spacing.sm}>
-                            <IconButton icon={Pencil} label={`${tr.common.edit} · ${column.name}`} onPress={() => startEdit(column)} />
-                            <IconButton icon={Trash} tone="danger" label={`${tr.common.delete} · ${column.name}`} haptic="none" onPress={() => void remove(column)} />
-                          </Row>
-                        </Spread>
-                        <ToggleRow name={column.name} text={tr.computed.showInTable} value={visible} onValueChange={(value) => void toggleVisible(column.id, value)} />
-                      </View>
-                      {index < columns.length - 1 ? <Divider flush /> : null}
-                    </View>
-                  );
-                }}
+                renderRow={(column, handle, index) => (
+                  <View>
+                    <ListRow
+                      leading={<ReorderGrip handle={handle} label={`${tr.settings.reorderHandle} · ${column.name}`} position={index + 1} count={columns.length} />}
+                      title={column.name}
+                      right={(
+                        <Row gap={0}>
+                          <IconButton icon={Pencil} label={`${tr.common.edit} · ${column.name}`} onPress={() => startEdit(column)} />
+                          <IconButton icon={Trash} tone="danger" label={`${tr.common.delete} · ${column.name}`} onPress={() => void remove(column)} />
+                        </Row>
+                      )}
+                      footer={<NamedToggle name={column.name} text={tr.computed.showInTable} value={!hidden.includes(column.id)} onValueChange={(value) => void toggleVisible(column.id, value)} />}
+                    />
+                    {index < columns.length - 1 ? <Divider flush /> : null}
+                  </View>
+                )}
               />
             </Card>
           ) : (
@@ -439,7 +419,6 @@ export default function ComputedColumnsScreen({ header }: { header?: ReactNode }
           )
         )}
       />
-
     </Screen>
   );
 }

@@ -227,20 +227,6 @@ export function shouldStartTableDetailsOpen(viewportWidth: number): boolean {
   return viewportWidth >= TABLE_DETAILS_OPEN_WIDTH;
 }
 
-/** Where the investments empty-state hero earns its taller frame. */
-const TALL_INVESTMENT_HERO_WIDTH = 760;
-
-export function shouldUseTallInvestmentHero(viewportWidth: number): boolean {
-  return viewportWidth >= TALL_INVESTMENT_HERO_WIDTH;
-}
-
-/** Where sign-in puts its brand panel beside the form instead of above it. */
-const SPLIT_AUTH_HERO_WIDTH = 820;
-
-export function shouldSplitAuthHero(viewportWidth: number): boolean {
-  return viewportWidth >= SPLIT_AUTH_HERO_WIDTH;
-}
-
 /**
  * Where a panel header's trailing cluster drops below its title.
  *
@@ -251,13 +237,6 @@ const PANEL_ACTION_STACK_WIDTH = 360;
 
 export function shouldStackPanelAction(viewportWidth: number): boolean {
   return viewportWidth < PANEL_ACTION_STACK_WIDTH;
-}
-
-/** Where an operation's summary sits beside its form. */
-const PAIRED_OPERATION_SUMMARY_WIDTH = 560;
-
-export function shouldPairOperationSummary(contentWidth: number): boolean {
-  return contentWidth >= PAIRED_OPERATION_SUMMARY_WIDTH;
 }
 
 /** Where chart axis labels can afford the larger of the two type sizes. */

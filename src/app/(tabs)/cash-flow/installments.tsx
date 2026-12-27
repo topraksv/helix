@@ -23,7 +23,7 @@ import {
   useAllTransactionsState,
 } from "../../../data/hooks";
 import { combineLiveStates } from "../../../data/live-state";
-import { Amount, Badge, Body, Button, Card, CardList, CardListSkeleton, DataGateScreen, DataStateNotice, EmptyState, Heading, MonthStepper, Screen, SectionHeader, SegmentBar, Segmented, Select } from "../../../ui/components";
+import { Amount, Badge, Body, Button, Card, CardList, CardListSkeleton, DataGateScreen, DataStateNotice, EmptyState, Heading, MonthStepper, Screen, SectionHeader, SegmentBar, Segmented, Select } from "../../../ui/legacy";
 import { Bars, ChartFrame, Donut, distributionDonutData, useSeriesColors } from "../../../ui/charts";
 import { appType, radius, segmentedMaxWidth, spacing, type, useTheme, weight } from "../../../ui/theme";
 import { WorkspaceSplit } from "../../../ui/workspace-layout";

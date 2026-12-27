@@ -1,6 +1,5 @@
 import { Stack } from "expo-router";
 import { tr } from "../../../i18n/tr";
-import { HeaderBackButton } from "../../../ui/header-back";
 import { pageScreenOptions } from "../../../ui/header-bar";
 import { useTheme } from "../../../ui/theme";
 
@@ -9,13 +8,8 @@ export const unstable_settings = { initialRouteName: "index" };
 export default function SettingsLayout() {
   const { palette } = useTheme();
   return (
-    <Stack
-      screenOptions={{
-        ...pageScreenOptions(palette),
-        headerLeft: () => <HeaderBackButton fallback="/(tabs)/settings" />,
-      }}
-    >
-      <Stack.Screen name="index" options={{ headerShown: false }} />
+    <Stack screenOptions={{ ...pageScreenOptions(palette), headerShown: false }}>
+      <Stack.Screen name="index" />
       <Stack.Screen name="categories" options={{ title: tr.settings.categories }} />
       <Stack.Screen name="persons" options={{ title: tr.settings.persons }} />
       <Stack.Screen name="payment-sources" options={{ title: tr.settings.sources }} />

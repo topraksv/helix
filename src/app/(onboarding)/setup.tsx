@@ -21,7 +21,7 @@ import { addMonthsToKey, isCurrentOrFutureMonth, isMonthDay, monthKeyOf, todayIS
 import { remapDraftOwnerIndex } from "../../domain/onboarding";
 import { PAYMENT_SOURCE_TYPES, type PaymentSourceType } from "../../domain/types";
 import { monthLabel, tr } from "../../i18n/tr";
-import { Body, Button, Card, ChipPicker, DataGateScreen, DataStateNotice, Field, Heading, IconButton, ListRow, MoneyField, Row, Screen, SelectionGrid, Spread } from "../../ui/components";
+import { Body, Button, Card, ChipPicker, DataGateScreen, DataStateNotice, Field, Heading, IconButton, ListRow, MoneyField, Row, Screen, SelectionGrid, Spread } from "../../ui/legacy";
 import { scheduleSync } from "../../sync/engine";
 import { BrandMark } from "../../ui/brand";
 import { useRotatingPlaceholder } from "../../kit/ui/placeholders";

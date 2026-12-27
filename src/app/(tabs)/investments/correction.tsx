@@ -1,9 +1,9 @@
 import { useMemo, useRef, useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import ArrowUpFromLine from "lucide-react-native/icons/arrow-up-from-line";
 import Landmark from "lucide-react-native/icons/landmark";
 import TriangleAlert from "lucide-react-native/icons/triangle-alert";
-import { Redirect, Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { removeInvestmentProductHistory } from "../../../data/repo";
 import { useInvestmentWorkspaceState, useUserId } from "../../../data/hooks";
 import { todayISO } from "../../../domain/calendar";
@@ -13,10 +13,11 @@ import { singleParam } from "../../../domain/route-params";
 import { userMessage } from "../../../kit/domain/user-error";
 import { tr } from "../../../i18n/tr";
 import { scheduleSync } from "../../../sync/engine";
-import { Button, Card, ChoiceTile, DataStateNotice, EmptyState, PanelHeader, Screen, SectionHeader } from "../../../ui/components";
+import { Body, Card, DataStateNotice, Divider, EmptyState, ListRow, PanelHeader, Screen, SectionHeader } from "../../../ui/components";
 import { useOperationGuard } from "../../../ui/operation-guard";
-import { radius, spacing, type, useTheme } from "../../../ui/theme";
-import { appConfirm, appError } from "../../../kit/ui/dialog";
+import { spacing } from "../../../ui/theme";
+import { appError } from "../../../kit/ui/dialog";
+import { HoldButton } from "../../../kit/ui/hold-button";
 
 function correctionError(error: unknown): string {
   if (!(error instanceof InvestmentDomainError)) return userMessage(error, tr.errors.deleteFailed);
@@ -30,7 +31,6 @@ export default function InvestmentCorrectionScreen() {
   const router = useRouter();
   const userId = useUserId();
   const operationGuard = useOperationGuard();
-  const { palette } = useTheme();
   const { profilesState, productsState, operationsState, transactionsState, categoriesState, personsState, status, ready, retry } = useInvestmentWorkspaceState();
   const [selectedTransferIds, setSelectedTransferIds] = useState<Set<string>>(() => new Set());
   const [busy, setBusy] = useState(false);
@@ -91,7 +91,6 @@ export default function InvestmentCorrectionScreen() {
   const remove = async () => {
     if (!productId || !product || busy) return;
     const transferIds = [...selectedTransferIds];
-    if (!(await appConfirm(tr.investments.removeProductHistoryTitle, tr.investments.removeProductHistoryBody(product.name, productOperations.length, transferIds.length), tr.investments.removeProductHistoryAction))) return;
     await operationGuard.run(async () => {
       setBusy(true);
       removalCompleted.current = true;
@@ -119,68 +118,47 @@ export default function InvestmentCorrectionScreen() {
     });
   };
 
-  if (!ready) {
-    return <Screen><DataStateNotice status={status} retry={retry} /></Screen>;
-  }
+  const waiting = (
+    <Screen title={tr.investments.removeProductHistoryTitle} back="/(tabs)/investments">
+      <DataStateNotice status={status} retry={retry} />
+    </Screen>
+  );
+  if (!ready) return waiting;
   if (!removalCompleted.current && (!profile || !productId || !productName)) return <Redirect href="/(tabs)/investments" />;
-  if (!profile || !productId || !productName) return <Screen><DataStateNotice status={status} retry={retry} /></Screen>;
+  if (!profile || !productId || !productName) return waiting;
 
   return (
-    <Screen width="form">
-      <Stack.Screen options={{ title: tr.investments.removeProductHistoryTitle }} />
-      <Card style={{ marginBottom: spacing.lg }}>
-        <PanelHeader
-          icon={TriangleAlert}
-          tone="error"
-          title={tr.investments.removeProductHistoryTitle}
-          description={tr.investments.removeProductHistoryLead(productName)}
-        />
-        <View style={{ padding: spacing.md, borderRadius: radius.md, backgroundColor: palette.error + "12", gap: spacing.xs }}>
-          <Text style={[type.label, { color: palette.textStrong }]}>{productName}</Text>
-          <Text style={[type.small, { color: palette.textSecondary }]}>
-            {tr.investments.removeProductHistorySummary(productOperations.length)}
-          </Text>
-        </View>
+    <Screen title={tr.investments.removeProductHistoryTitle} back="/(tabs)/investments">
+      <Card>
+        <PanelHeader icon={TriangleAlert} title={productName} description={tr.investments.removeProductHistoryLead(productName)} />
+        <Body>{tr.investments.removeProductHistorySummary(productOperations.length)}</Body>
       </Card>
 
       <SectionHeader description={tr.investments.correctionTransfersHint}>{tr.investments.correctionTransfers}</SectionHeader>
       {candidates.length === 0 ? (
-        <Card style={{ marginBottom: spacing.lg }}>
-          <EmptyState icon={Landmark} title={tr.investments.correctionNoTransfers} hint={tr.investments.correctionNoTransfersHint} />
-        </Card>
+        <EmptyState icon={Landmark} title={tr.investments.correctionNoTransfers} hint={tr.investments.correctionNoTransfersHint} />
       ) : (
-        <View style={{ gap: spacing.sm, marginBottom: spacing.lg }}>
-          {candidates.map((transaction) => {
-            const category = transaction.categoryId ? categoryById.get(transaction.categoryId) : null;
-            const selected = selectedTransferIds.has(transaction.id);
-            return (
-              <ChoiceTile
-                key={transaction.id}
-                testID={`investment-correction-transfer-${transaction.id}`}
-                accessibilityRole="button"
-                layout="row"
-                selected={selected}
-                label={tr.investments.correctionTransferLabel(transaction.effectiveDate, category?.name ?? tr.investments.refundShort)}
-                description={tr.investments.correctionTransferAmount(formatMinorCompact(Math.abs(transaction.amountTryMinor)))}
+        <Card rows>
+          {candidates.map((transaction, index) => (
+            <View key={transaction.id} testID={`investment-correction-transfer-${transaction.id}`}>
+              {index > 0 ? <Divider flush /> : null}
+              <ListRow
+                icon={ArrowUpFromLine}
+                title={tr.investments.correctionTransferLabel(transaction.effectiveDate, (transaction.categoryId ? categoryById.get(transaction.categoryId)?.name : null) ?? tr.investments.refundShort)}
+                subtitle={tr.investments.correctionTransferAmount(formatMinorCompact(Math.abs(transaction.amountTryMinor)))}
+                selected={selectedTransferIds.has(transaction.id)}
                 onPress={() => toggleTransfer(transaction.id)}
-              >
-                <View style={{ width: 34, height: 34, borderRadius: radius.sm, alignItems: "center", justifyContent: "center", backgroundColor: selected ? palette.error + "20" : palette.surfaceAlt }}>
-                  <ArrowUpFromLine accessible={false} size={17} color={selected ? palette.destructive : palette.textSecondary} />
-                </View>
-              </ChoiceTile>
-            );
-          })}
-        </View>
+              />
+            </View>
+          ))}
+        </Card>
       )}
 
-      <Button
-        size="sm"
-        variant="danger"
-        label={tr.investments.removeProductHistoryAction}
-        disabled={busy}
-        loading={busy}
-        onPress={() => void remove()}
-      />
+      {/* What goes, said where the button is held: there is no undo to offer after it. */}
+      <Body style={{ marginTop: spacing.sm, marginBottom: spacing.md }}>
+        {tr.investments.removeProductHistoryBody(productName, productOperations.length, selectedTransferIds.size)}
+      </Body>
+      <HoldButton label={tr.investments.removeProductHistoryAction} disabled={busy} onDone={() => void remove()} />
     </Screen>
   );
 }

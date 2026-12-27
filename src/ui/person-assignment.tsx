@@ -1,5 +1,5 @@
 import { tr } from "../i18n/tr";
-import { Body, ChipPicker, Label } from "./components";
+import { Body, ChipPicker, Label } from "./legacy";
 import { spacing, type } from "./theme";
 
 interface AssignablePerson {

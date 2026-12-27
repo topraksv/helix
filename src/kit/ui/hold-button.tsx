@@ -43,20 +43,22 @@ function letGoUnheard() {
 }
 
 /** The hold itself: `begin` and `end` for the press, the fill it drives, and the steps left while it lasts. */
-function useHold(onDone: () => void) {
+function useHold(onDone: () => void, disabled: boolean) {
   const [fill] = useState(() => new Animated.Value(0));
   const [left, setLeft] = useState<number | null>(null);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
-  const stop = useCallback(() => {
+  const halt = useCallback(() => {
     if (timer.current) clearInterval(timer.current);
     timer.current = null;
-    setLeft(null);
   }, []);
-  useEffect(
-    () => () => {
-      if (timer.current) clearInterval(timer.current);
-    },
-    [],
+  const stop = () => {
+    halt();
+    setLeft(null);
+  };
+  useEffect(() => halt, [halt]);
+  const drain = useCallback(
+    () => Animated.timing(fill, { toValue: 0, duration: motion.standard, easing: Easing.out(Easing.quad), useNativeDriver: ON_UI }).start(),
+    [fill],
   );
   const begin = () => {
     stop();
@@ -75,26 +77,34 @@ function useHold(onDone: () => void) {
   };
   const end = () => {
     stop();
-    Animated.timing(fill, { toValue: 0, duration: motion.standard, easing: Easing.out(Easing.quad), useNativeDriver: ON_UI }).start();
+    drain();
   };
-  return { fill, left, begin, end };
+  // What the hold was about has changed under the finger: a new press starts it again, if at all.
+  useEffect(() => {
+    if (!disabled) return;
+    halt();
+    drain();
+  }, [disabled, halt, drain]);
+  return { fill, left: disabled ? null : left, begin, end };
 }
 
 /**
  * `label` names what goes ("Listeyi sil"), and `hint` is the line under it, which says to hold. A screen reader
- * cannot hold, so its one activation asks in a dialog instead; so does a key that sends a click and no press.
+ * cannot hold, so its one activation asks in a dialog instead; so does a key that sends a click and no press. `asks`
+ * is that dialog's own words where "it cannot be undone" and "Sil" are not true, and `name` tells one button of a
+ * list from the next.
  */
-export function HoldButton({ label, onDone, hint, disabled = false }: { label: string; onDone: () => void; hint?: string; disabled?: boolean }) {
+export function HoldButton({ label, name = label, onDone, hint, asks, disabled = false }: { label: string; name?: string; onDone: () => void; hint?: string; asks?: { body: string; confirmLabel: string }; disabled?: boolean }) {
   const { palette } = useTheme();
   const reducedMotion = useReducedMotion();
-  const { fill, left, begin, end } = useHold(onDone);
+  const { fill, left, begin, end } = useHold(onDone, disabled);
   // A press by hand ends in an `onPress` too, on a touch browser some moments after the release: it is not an activation.
   const byHand = useRef(false);
   const downAt = useRef(0);
   const settled = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(settled.current), []);
   const ask = () => {
-    void appConfirm(label, tr.common.cannotUndo, tr.selection.delete).then((confirmed) => {
+    void appConfirm(name, asks?.body ?? tr.common.cannotUndo, asks?.confirmLabel ?? tr.selection.delete).then((confirmed) => {
       if (!confirmed) return;
       successNotice();
       onDone();
@@ -105,7 +115,7 @@ export function HoldButton({ label, onDone, hint, disabled = false }: { label: s
     <View>
       <Press
         accessibilityRole="button"
-        accessibilityLabel={label}
+        accessibilityLabel={name}
         accessibilityState={{ disabled }}
         disabled={disabled}
         onPressIn={() => {

@@ -38,19 +38,19 @@ import {
   type ResetScope,
 } from "../data/repo";
 import { tr } from "../i18n/tr";
-import { Body, Button, Card, Divider, Label, ListRow, PanelHeader, Screen, Spread, Toggle } from "../ui/components";
+import { Body, Button, Card, Divider, FieldError, Label, Notice, PanelHeader, Screen, Spread, ToggleRow } from "../ui/components";
 import { DateField } from "../ui/calendar";
-import { appType, spacing, type, useTheme } from "../ui/theme";
+import { appType, spacing, type } from "../ui/theme";
 import { navigateBack } from "../kit/ui/navigation";
 import { useOperationGuard } from "../ui/operation-guard";
-import { WorkspaceGrid } from "../ui/workspace-layout";
 import { OperationFlow } from "../ui/operation-flow";
 import { DelayedLoadingIndicator } from "../ui/loading-indicator";
 import { isSupabaseConfigured } from "../kit/sync/supabase";
 import { scheduleSync } from "../sync/engine";
 import { devWarning } from "../services/logger";
 import { replanReminders } from "../kit/services/reminders";
-import { appConfirm, appError } from "../kit/ui/dialog";
+import { appError } from "../kit/ui/dialog";
+import { HoldButton } from "../kit/ui/hold-button";
 import { confirmWithPassword } from "../ui/confirm-password";
 import { showNotice } from "../kit/ui/undo";
 
@@ -67,7 +67,7 @@ const SCOPE_ICONS: Record<ResetScope, typeof WalletCards> = {
 };
 
 function Note({ children }: { children: string }) {
-  return <Body muted style={{ fontSize: type.small.fontSize, marginTop: spacing.sm }}>{children}</Body>;
+  return <Body muted style={{ ...type.small, marginTop: spacing.sm }}>{children}</Body>;
 }
 
 export default function DataResetScreen() {
@@ -80,7 +80,6 @@ export default function DataResetScreen() {
 function CloudDataResetScreen() {
   const userId = useUserId();
   const router = useRouter();
-  const { palette } = useTheme();
   const { verifyPassword } = useSession();
   const operationGuard = useOperationGuard();
 
@@ -150,9 +149,7 @@ function CloudDataResetScreen() {
 
   const submit = () =>
     operationGuard.run(async () => {
-      const accepted = await appConfirm(tr.dataReset.confirmTitle, tr.dataReset.confirmBody(total), tr.dataReset.confirmLabel);
-      if (!accepted) return;
-      if (!(await confirmWithPassword(verifyPassword, { body: tr.dataReset.passwordBody, confirmLabel: tr.dataReset.confirmLabel }))) return;
+      if (!(await confirmWithPassword(verifyPassword, { title: tr.dataReset.confirmTitle, body: tr.dataReset.confirmBody(total), confirmLabel: tr.dataReset.confirmLabel }))) return;
       setRunning(true);
       let outcome;
       try {
@@ -189,118 +186,80 @@ function CloudDataResetScreen() {
     });
 
   return (
-    <Screen width="workspace">
-      <WorkspaceGrid testID="data-reset-grid" layout="stack">
-        <Card>
-          <PanelHeader icon={Eraser} title={tr.dataReset.scopeSection} description={tr.dataReset.intro} />
-          {RESET_SCOPES.map((scope, index) => (
-            <View key={scope}>
-              {index > 0 ? <Divider flush /> : null}
-              <ListRow
-                icon={SCOPE_ICONS[scope]}
-                title={tr.dataReset.scope[scope]}
-                subtitle={tr.dataReset.scopeHint[scope]}
-                right={
-                  <Toggle
-                    label={tr.dataReset.scope[scope]}
-                    value={scopes.includes(scope)}
-                    disabled={running}
-                    onValueChange={() => toggleScope(scope)}
-                  />
-                }
-              />
-            </View>
-          ))}
-          {/* Under the list, where it reads as the end of it rather than as a
-              seventh thing to delete. Six toggles is exactly the length at
-              which "hepsi" becomes six taps. */}
-          <Divider flush />
-          <ListRow
-            icon={ListChecks}
-            title={tr.dataReset.everyScope}
-            subtitle={tr.dataReset.everyScopeHint}
-            right={
-              <Toggle
-                label={tr.dataReset.everyScope}
-                value={scopes.length === RESET_SCOPES.length}
-                disabled={running}
-                onValueChange={(next) => setScopes(next ? [...RESET_SCOPES] : [])}
-              />
-            }
+    <Screen title={tr.dataReset.title} back="/account-security">
+      <Body muted style={{ marginBottom: spacing.lg }}>{tr.dataReset.intro}</Body>
+      <Card>
+        <PanelHeader icon={Eraser} title={tr.dataReset.scopeSection} />
+        {RESET_SCOPES.map((scope) => (
+          <ToggleRow
+            key={scope}
+            icon={SCOPE_ICONS[scope]}
+            title={tr.dataReset.scope[scope]}
+            subtitle={tr.dataReset.scopeHint[scope]}
+            value={scopes.includes(scope)}
+            disabled={running}
+            onValueChange={() => toggleScope(scope)}
           />
-        </Card>
+        ))}
+        {/* Under the list, where it reads as the end of it rather than as a seventh thing to delete. */}
+        <Divider />
+        <ToggleRow
+          icon={ListChecks}
+          title={tr.dataReset.everyScope}
+          subtitle={tr.dataReset.everyScopeHint}
+          value={scopes.length === RESET_SCOPES.length}
+          disabled={running}
+          onValueChange={(next) => setScopes(next ? [...RESET_SCOPES] : [])}
+        />
+      </Card>
 
-        <Card>
-          <PanelHeader
-            icon={CalendarRange}
-            title={tr.dataReset.rangeSection}
-            description={tr.dataReset.allDatesHint}
-          />
-          <DateField label={tr.dataReset.from} value={range.from} onChange={(from) => setRange((r) => ({ ...r, from }))} placeholder={tr.dataReset.allDates} />
-          <DateField label={tr.dataReset.to} value={range.to} onChange={(to) => setRange((r) => ({ ...r, to }))} placeholder={tr.dataReset.allDates} />
-          {range.from != null || range.to != null ? (
-            <Button label={tr.dataReset.clearRange} variant="secondary" disabled={running} onPress={() => setRange(EMPTY_RANGE)} />
-          ) : null}
-          {rangeInvalid ? (
-            <Body style={{ color: palette.destructive, marginTop: spacing.sm }}>{tr.dataReset.rangeInvalid}</Body>
-          ) : null}
-          {/* Said where the range is chosen, not in a footnote: a scope the
-              range does not reach is the one thing a person cannot see from
-              the count alone. */}
-          {scopes.some((scope) => UNDATED_SCOPES.includes(scope)) ? (
-            <Note>{tr.dataReset.undatedNote}</Note>
-          ) : null}
-          {scopes.includes("investments") && range.to != null ? (
-            <Note>{tr.dataReset.investmentTailNote}</Note>
-          ) : null}
-        </Card>
+      <Card>
+        <PanelHeader icon={CalendarRange} title={tr.dataReset.rangeSection} description={tr.dataReset.allDatesHint} />
+        <DateField label={tr.dataReset.from} value={range.from} onChange={(from) => setRange((r) => ({ ...r, from }))} placeholder={tr.dataReset.allDates} />
+        <DateField label={tr.dataReset.to} value={range.to} onChange={(to) => setRange((r) => ({ ...r, to }))} placeholder={tr.dataReset.allDates} />
+        {rangeInvalid ? <FieldError text={tr.dataReset.rangeInvalid} /> : null}
+        {range.from != null || range.to != null ? (
+          <Button label={tr.dataReset.clearRange} variant="secondary" disabled={running} onPress={() => setRange(EMPTY_RANGE)} />
+        ) : null}
+        {/* Said where the range is chosen, not in a footnote: a scope the range does not reach is the one thing a
+            person cannot see from the count alone. */}
+        {scopes.some((scope) => UNDATED_SCOPES.includes(scope)) ? <Note>{tr.dataReset.undatedNote}</Note> : null}
+        {scopes.includes("investments") && range.to != null ? <Note>{tr.dataReset.investmentTailNote}</Note> : null}
+      </Card>
 
-        <Card>
-          <PanelHeader icon={TriangleAlert} tone="error" title={tr.dataReset.summaryTitle} />
-          {counting ? (
-            <DelayedLoadingIndicator label={tr.dataReset.calculating} />
-          ) : countFailed ? (
-            <>
-              <Body muted>{tr.errors.requestFailed}</Body>
-              <View style={{ marginTop: spacing.md, alignItems: "flex-start" }}>
-                <Button label={tr.common.retry} variant="secondary" onPress={() => setAttempt((n) => n + 1)} />
-              </View>
-            </>
-          ) : preview == null || preview.total === 0 ? (
-            <Body muted>{tr.dataReset.summaryEmpty}</Body>
-          ) : (
-            <>
-              {RESET_SCOPES.filter((scope) => preview.counts[scope] > 0).map((scope) => (
-                <Spread key={scope} style={{ marginBottom: spacing.xs, alignItems: "baseline" }}>
-                  <Body style={{ flexShrink: 1 }}>{tr.dataReset.scope[scope]}</Body>
-                  <Body style={appType.amountCell}>{preview.counts[scope]}</Body>
-                </Spread>
-              ))}
-              <Divider />
-              <Label>{tr.dataReset.summaryTotal(preview.total)}</Label>
-              {preview.clearsLedgerAnchor ? (
-                <Note>{tr.dataReset.anchorNote}</Note>
-              ) : null}
-              {preview.clearsInvestmentWallet ? (
-                <Note>{tr.dataReset.walletNote}</Note>
-              ) : null}
-              {preview.straddlingPlans > 0 ? (
-                <Note>{tr.dataReset.straddling(preview.straddlingPlans)}</Note>
-              ) : null}
-            </>
-          )}
-          {blockerMessage ? (
-            <View style={{ marginTop: spacing.md }}>
-              <Label style={{ color: palette.destructive }}>{tr.dataReset.blockerTitle}</Label>
-              <Body accessibilityRole="alert" style={{ color: palette.destructive }}>{blockerMessage}</Body>
+      <Card>
+        <PanelHeader icon={TriangleAlert} title={tr.dataReset.summaryTitle} />
+        {counting ? (
+          <DelayedLoadingIndicator label={tr.dataReset.calculating} />
+        ) : countFailed ? (
+          <>
+            <Notice tone="error" text={tr.errors.requestFailed} />
+            <View style={{ alignItems: "flex-start" }}>
+              <Button label={tr.common.retry} variant="secondary" size="sm" onPress={() => setAttempt((n) => n + 1)} />
             </View>
-          ) : null}
-          <View style={{ marginTop: spacing.md }}>
-            <Button label={tr.dataReset.action} variant="danger" disabled={!canRun} loading={running} onPress={() => void submit()} />
-          </View>
-          {running ? <OperationFlow kind="delete" label={tr.dataReset.running} /> : null}
-        </Card>
-      </WorkspaceGrid>
+          </>
+        ) : preview == null || preview.total === 0 ? (
+          <Body muted>{tr.dataReset.summaryEmpty}</Body>
+        ) : (
+          <>
+            {RESET_SCOPES.filter((scope) => preview.counts[scope] > 0).map((scope) => (
+              <Spread key={scope} style={{ marginBottom: spacing.xs, alignItems: "baseline" }}>
+                <Body style={{ flexShrink: 1 }}>{tr.dataReset.scope[scope]}</Body>
+                <Body style={appType.amountCell}>{preview.counts[scope]}</Body>
+              </Spread>
+            ))}
+            <Divider />
+            <Label>{tr.dataReset.summaryTotal(preview.total)}</Label>
+            {preview.clearsLedgerAnchor ? <Note>{tr.dataReset.anchorNote}</Note> : null}
+            {preview.clearsInvestmentWallet ? <Note>{tr.dataReset.walletNote}</Note> : null}
+            {preview.straddlingPlans > 0 ? <Note>{tr.dataReset.straddling(preview.straddlingPlans)}</Note> : null}
+          </>
+        )}
+        <View style={{ marginTop: spacing.md }}>
+          {blockerMessage ? <Notice tone="error" text={`${tr.dataReset.blockerTitle}. ${blockerMessage}`} /> : null}
+          {running ? <OperationFlow kind="delete" label={tr.dataReset.running} /> : <HoldButton label={tr.dataReset.action} disabled={!canRun} onDone={() => void submit()} />}
+        </View>
+      </Card>
     </Screen>
   );
 }

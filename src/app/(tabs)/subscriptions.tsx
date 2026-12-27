@@ -25,7 +25,7 @@ import { useAllTransactionsState, usePersonsState, usePriceHistoryState, useSubs
 import { combineLiveStates } from "../../data/live-state";
 import { deleteSubscriptionWithExpected, restoreDeletedRule } from "../../data/repo";
 import { scheduleSync } from "../../sync/engine";
-import { Amount, Button, Card, CardList, CardListSkeleton, DataGateScreen, DataStateNotice, EmptyState, FadeIn, PanelHeader, Screen, SectionHeader, Spread } from "../../ui/components";
+import { Amount, Button, Card, CardList, CardListSkeleton, DataGateScreen, DataStateNotice, EmptyState, FadeIn, PanelHeader, Screen, SectionHeader, Spread } from "../../ui/legacy";
 import { RuleRow, type RuleBadge } from "../../ui/rule-row";
 import { Logo } from "../../ui/logo";
 import { useScreenVisit } from "../../ui/motion-primitives";

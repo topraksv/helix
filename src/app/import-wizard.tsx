@@ -32,7 +32,7 @@ import { monthLabel, tr } from "../i18n/tr";
 import { collectInstallmentPlans, MAX_WORKBOOK_BYTES, parseWorkbookBytes, type CellData, type ParsedSheet, type ParsedWorkbook } from "../services/spreadsheet-import";
 import { scheduleSync } from "../sync/engine";
 import { userMessage } from "../kit/domain/user-error";
-import { Amount, Body, Button, Card, DataGateScreen, DataStateNotice, FieldNote, OperationStatusNotice, PanelHeader, Row, Screen, SectionHeader, SelectionGrid, Spread, Toggle } from "../ui/components";
+import { Amount, Body, Button, Card, DataGateScreen, DataStateNotice, FieldNote, OperationStatusNotice, PanelHeader, Row, Screen, SectionHeader, SelectionGrid, Spread, Toggle } from "../ui/legacy";
 import { Select } from "../ui/selection-controls";
 import { appType, circle, type Palette, radius, spacing, type, useTheme, weight } from "../ui/theme";
 import { navigateBack } from "../kit/ui/navigation";

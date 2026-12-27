@@ -15,7 +15,7 @@ test("offline relaunch keeps the SQLite ledger and avoids duplicate writes", asy
   await onboard(page);
   await addMarketExpense(page, "Çevrimdışı kalıcılık", "210,50");
   await page.goto("/helix/");
-  await expect(page.getByText(/-.*₺210,50/).first()).toBeVisible();
+  await expect(page.getByText(/-.*₺210,50/).filter({ visible: true }).first()).toBeVisible();
 
   await serviceWorkerReady(page);
   // One online reload lets the worker cache every hashed asset before the offline cold reload.
@@ -24,12 +24,12 @@ test("offline relaunch keeps the SQLite ledger and avoids duplicate writes", asy
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole("tab", { name: "Durum", selected: true })).toBeVisible();
-  await expect(page.getByText(/-.*₺210,50/).first()).toBeVisible();
+  await expect(page.getByText(/-.*₺210,50/).filter({ visible: true }).first()).toBeVisible();
   await context.setOffline(false);
 
   await openCashFlow(page);
   await page.getByRole("radio", { name: "Tek ay" }).click();
-  await expect(page.getByText(/-.*₺210,50/).first()).toBeVisible();
+  await expect(page.getByText(/-.*₺210,50/).filter({ visible: true }).first()).toBeVisible();
   expect(errors).toEqual([]);
 });
 

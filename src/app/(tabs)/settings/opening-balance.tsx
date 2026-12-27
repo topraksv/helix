@@ -3,5 +3,5 @@
 import { OpeningBalanceEditor } from "../../../ui/opening-balance-editor";
 
 export default function OpeningBalanceScreen() {
-  return <OpeningBalanceEditor />;
+  return <OpeningBalanceEditor back="/(tabs)/settings" />;
 }

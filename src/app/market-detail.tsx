@@ -20,7 +20,7 @@ import { INVESTMENT_MARKET_TITLES } from "../domain/investment-catalog";
 import { historyDelta, historyExtent, marketBuyRatio, type MarketHistoryPoint, type MarketRange } from "../domain/market";
 import { fetchMarketHistory, useMarkets } from "../services/markets";
 import { clockOrDateTimeLabel, marketRateLabel, tr } from "../i18n/tr";
-import { Body, Button, Card, Label, Row, Screen, Segmented, Title } from "../ui/components";
+import { Body, Button, Card, Label, Row, Screen, Segmented, Title } from "../ui/legacy";
 import { ChartFrame, Lines, useSeriesColors } from "../ui/charts";
 import { useScreenFocus } from "../ui/motion-primitives";
 import { DelayedLoadingIndicator } from "../ui/loading-indicator";

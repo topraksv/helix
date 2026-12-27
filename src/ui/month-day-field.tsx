@@ -1,7 +1,7 @@
 import { View } from "react-native";
 import { MONTH_END_DAY } from "../domain/calendar";
 import { tr } from "../i18n/tr";
-import { ChipPicker, ChoiceTile, Field, Label } from "./components";
+import { ChipPicker, ChoiceTile, Field, Label } from "./legacy";
 import { fittedQuickDays } from "./responsive";
 import { controlSize, spacing } from "./theme";
 import { useMeasuredWidth } from "./viewport";

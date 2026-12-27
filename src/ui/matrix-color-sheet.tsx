@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Modal, Pressable, Text, View } from "react-native";
 import Check from "lucide-react-native/icons/check";
 import Pencil from "lucide-react-native/icons/pencil";
-import { Body, Button, FadeIn, Field, FieldNote, IconButton } from "./components";
+import { Body, Button, FadeIn, Field, FieldNote, IconButton } from "./legacy";
 import { useModalAccessibility } from "../kit/ui/accessibility";
 import { modalAnimationType } from "./modal-motion";
 import { useReducedMotion } from "../kit/ui/motion";

@@ -13,7 +13,7 @@ import { WorkspaceSplit } from "../../../ui/workspace-layout";
 export default function CalculatorScreen() {
   const wide = shouldUseWideWorkspace(useContentWidth());
   return (
-    <Screen width="workspace">
+    <Screen title={tr.settings.toolsDestination} back="/(tabs)/settings" width="workspace">
       <WorkspaceSplit
         testID="calculator-workspace"
         primaryWeight={1}

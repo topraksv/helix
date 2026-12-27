@@ -21,7 +21,7 @@ import { type MonthKey, monthKeyOf, todayISO } from "../domain/calendar";
 import { summarizeInstallmentPlans, type InstallmentPlanSummary } from "../domain/installments";
 import { formatMinorCompact, splitIntoInstallments } from "../domain/money";
 import { tr } from "../i18n/tr";
-import { Body, Button, Card, CardList, CardListSkeleton, ChoiceTile, DataGateScreen, DataStateNotice, EmptyState, Field, ListRow, MoneyField, MonthStepper, PanelHeader, Screen } from "../ui/components";
+import { Body, Button, Card, CardList, CardListSkeleton, ChoiceTile, DataGateScreen, DataStateNotice, EmptyState, Field, ListRow, MoneyField, MonthStepper, PanelHeader, Screen } from "../ui/legacy";
 import { withCurrency } from "../ui/installment-text";
 import { scheduleSync } from "../sync/engine";
 import { spacing } from "../ui/theme";

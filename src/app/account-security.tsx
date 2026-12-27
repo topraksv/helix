@@ -1,7 +1,7 @@
 /**
- * Account security modal: change the sign-in e-mail or password, or reset it with an e-mailed code. A change
- * requires the current password (re-authentication), matching the delete/freeze gate; an e-mailed code is
- * asked for in the card that sent it, not in a dialog over it.
+ * Account security: change the sign-in e-mail or password, or reset it with an e-mailed code. A change
+ * requires the current password in its own card, as the delete/freeze gate does in its dialog; an e-mailed
+ * code is asked for in the card that sent it, not in a dialog over it.
  */
 
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
@@ -18,19 +18,19 @@ import { performAccountFreeze, type AccountFreezePhase } from "../auth/freeze";
 import { useUserId } from "../data/hooks";
 import { pendingSyncChangeCount, setAccountFrozen } from "../data/repo";
 import { tr } from "../i18n/tr";
-import { Body, Button, Card, Divider, Field, ListRow, PanelHeader, Screen } from "../ui/components";
-import { density, spacing, type, useTheme } from "../ui/theme";
+import { Body, Button, Card, CODE_LENGTH, CodeField, EMAIL_FIELD, ListRow, PanelHeader, Screen, TextField } from "../ui/components";
+import { spacing, type } from "../ui/theme";
 import { navigateBack } from "../kit/ui/navigation";
 import { useOperationGuard } from "../ui/operation-guard";
 import { useDirtyExitGuard } from "../kit/ui/dirty-exit";
 import { scheduleSync, syncNow } from "../sync/engine";
 import { isSupabaseConfigured } from "../kit/sync/supabase";
-import { WorkspaceGrid } from "../ui/workspace-layout";
 import { OperationFlow } from "../ui/operation-flow";
 import { clearLifecycleIntent, setLifecycleIntent, useAccountDeletion } from "../ui/lifecycle-intent";
 import { DelayedLoadingIndicator } from "../ui/loading-indicator";
 import { isValidNewPassword } from "../domain/input";
-import { appConfirm, appError } from "../kit/ui/dialog";
+import { appError } from "../kit/ui/dialog";
+import { HoldButton } from "../kit/ui/hold-button";
 import { confirmWithPassword } from "../ui/confirm-password";
 import { showNotice } from "../kit/ui/undo";
 
@@ -47,7 +47,6 @@ function CloudAccountSecurityScreen() {
   const userId = useUserId();
   const router = useRouter();
   const operationGuard = useOperationGuard();
-  const { palette } = useTheme();
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -55,7 +54,7 @@ function CloudAccountSecurityScreen() {
   const [freezing, setFreezing] = useState(false);
   const [freezePhase, setFreezePhase] = useState<AccountFreezePhase | null>(null);
   const { deleting, deleteAccount: handleDeleteAccount } = useAccountDeletion(() =>
-    confirmWithPassword(verifyPassword, { body: tr.account.deletePasswordBody, confirmLabel: tr.account.deleteConfirm }));
+    confirmWithPassword(verifyPassword, { title: tr.account.deleteConfirm1Title, body: tr.account.deleteConfirm1Body, confirmLabel: tr.account.deleteConfirm }));
   const [cardDrafts, setCardDrafts] = useState({ email: false, reset: false });
   const draftIn = (card: keyof typeof cardDrafts) => (dirty: boolean) => setCardDrafts((held) => (held[card] === dirty ? held : { ...held, [card]: dirty }));
   const { allowExit } = useDirtyExitGuard(Boolean(currentPassword || newPassword) || cardDrafts.email || cardDrafts.reset);
@@ -102,13 +101,10 @@ function CloudAccountSecurityScreen() {
     }
   };
 
-
   // Confirmation and re-authentication run inside the guard, so a second press cannot arm a second freeze while the first still asks for the password.
   const freezeAccount = () =>
     operationGuard.run(async () => {
-      const accepted = await appConfirm(tr.account.freezeConfirmTitle, tr.account.freezeConfirmBody, tr.account.freezeConfirm);
-      if (!accepted) return;
-      if (!(await confirmWithPassword(verifyPassword, { body: tr.account.freezePasswordBody, confirmLabel: tr.account.freezeConfirm }))) return;
+      if (!(await confirmWithPassword(verifyPassword, { title: tr.account.freezeConfirmTitle, body: tr.account.freezeConfirmBody, confirmLabel: tr.account.freezeConfirm }))) return;
 
       setLifecycleIntent("freeze");
       setFreezing(true);
@@ -149,13 +145,12 @@ function CloudAccountSecurityScreen() {
     });
 
   return (
-    <Screen width="workspace">
-      <WorkspaceGrid testID="account-security-grid" layout="stack">
+    <Screen title={tr.account.security} back="/settings">
       <EmailChangeCard email={email} guard={operationGuard} onDraft={draftIn("email")} renewRef={renewEmailCodes} />
 
       <Card>
         <PanelHeader icon={KeyRound} title={tr.account.changePassword} description={tr.account.changePasswordSectionHint} />
-        <Field
+        <TextField
           label={tr.account.currentPassword}
           value={currentPassword}
           onChangeText={setCurrentPassword}
@@ -163,8 +158,9 @@ function CloudAccountSecurityScreen() {
           autoComplete="current-password"
           textContentType="password"
           placeholder={tr.account.currentPasswordPlaceholder}
+          style={{ marginBottom: spacing.md }}
         />
-        <Field
+        <TextField
           label={tr.account.newPassword}
           value={newPassword}
           onChangeText={setNewPassword}
@@ -172,7 +168,8 @@ function CloudAccountSecurityScreen() {
           autoComplete="new-password"
           textContentType="newPassword"
           placeholder={tr.account.newPasswordPlaceholder}
-          error={newPassword.length > 0 && !isValidNewPassword(newPassword) ? tr.auth.passwordMin : null}
+          strength
+          style={{ marginBottom: spacing.md }}
         />
         <Button
           label={tr.account.changePassword}
@@ -184,82 +181,38 @@ function CloudAccountSecurityScreen() {
 
       <ResetCard email={email} guard={operationGuard} onDraft={draftIn("reset")} afterSave={renewedEmailCodes} />
 
-      {/* Erasing records, above the two ways an account ends: the same kind of
-          decision at a smaller scale, and the one a person reaches for first
-          when what they actually want is a clean table rather than no account.
-          Keeping it here means every irreversible choice is on one screen. */}
-      {/* `rows`: the row IS the card here, so the card's own vertical padding
-          would sit outside its pressable and the hover would light a band
-          narrower than the box it lives in. */}
+      {/* Erasing records, above the two ways an account ends: the same kind of decision at a smaller scale, and the
+          one reached for first when what is wanted is a clean table rather than no account. */}
       <Card rows>
-        <View testID="account-data-reset-action">
-          <ListRow
-            icon={Eraser}
-            title={tr.dataReset.title}
-            subtitle={tr.dataReset.entryDescription}
-            chevron
-            onPress={() => router.push("/data-reset")}
-          />
-        </View>
+        <ListRow icon={Eraser} title={tr.dataReset.title} subtitle={tr.dataReset.entryDescription} chevron onPress={() => router.push("/data-reset")} />
       </Card>
 
-      {/* The two ways an account ends, in order of severity. */}
       <Card rows>
-        <View testID="account-freeze-action">
-          <ListRow
-            icon={Snowflake}
-            title={tr.account.freeze}
-            subtitle={tr.account.freezeSignatureDescription}
-            chevron={!freezing}
-            right={freezing ? <DelayedLoadingIndicator size={7} label={tr.account.freeze} /> : undefined}
-            onPress={freezing ? undefined : () => void freezeAccount()}
-          />
-        </View>
-        {freezePhase ? (
-          <View style={{ paddingBottom: density.list.cardPadding }}>
-            <OperationFlow kind="freeze" label={tr.operation.freezePhase[freezePhase]} />
-          </View>
-        ) : null}
-        <Divider flush />
-        <View testID="account-delete-action">
-          <ListRow
-            icon={Trash}
-            iconColor={palette.destructive}
-            title={tr.account.delete}
-            subtitle={tr.account.deleteSignatureDescription}
-            chevron={!deleting}
-            right={deleting ? <DelayedLoadingIndicator size={7} label={tr.account.delete} /> : undefined}
-            onPress={deleting ? undefined : () => void handleDeleteAccount()}
-          />
-        </View>
-        {deleting ? (
-          <View style={{ paddingBottom: density.list.cardPadding }}>
-            <OperationFlow kind="delete" label={tr.operation.deletingAccount} />
-          </View>
-        ) : null}
+        <ListRow
+          icon={Snowflake}
+          title={tr.account.freeze}
+          subtitle={freezePhase ? tr.operation.freezePhase[freezePhase] : tr.account.freezeSignatureDescription}
+          chevron={!freezing && !deleting}
+          right={freezing ? <DelayedLoadingIndicator size={7} label={tr.account.freeze} /> : undefined}
+          onPress={freezing || deleting ? undefined : () => void freezeAccount()}
+        />
       </Card>
-      </WorkspaceGrid>
+
+      <Card>
+        <PanelHeader icon={Trash} title={tr.account.delete} description={tr.account.deleteConfirm1Body} />
+        {deleting ? <OperationFlow kind="delete" label={tr.operation.deletingAccount} /> : <HoldButton label={tr.account.delete} disabled={freezing} onDone={() => void operationGuard.run(handleDeleteAccount)} />}
+      </Card>
     </Screen>
   );
 }
 
-/** Set while an e-mail change waits for its codes: asks for new ones inside the request that saved the password. */
-/** Signed out by the password, the device cannot ask for codes: the change is dropped instead. */
+/** Set while an e-mail change waits for its codes: asks for new ones inside the request that saved the password. Signed out by the password, the device cannot ask for codes: the change is dropped instead. */
 type RenewCodes = ((signedIn: boolean) => Promise<void>) | null;
 type CardProps = { email: string | null; guard: ReturnType<typeof useOperationGuard>; onDraft: (dirty: boolean) => void };
 
 const NO_CODES: EmailChangeCodes = { current: "", next: "" };
 const NONE_ACCEPTED = { current: false, next: false } as const;
-const CODE_LENGTH = 6;
 const codeComplete = (code: string) => code.length === CODE_LENGTH;
-const digits = (typed: string) => typed.replace(/\D/g, "").slice(0, CODE_LENGTH);
-const CODE_FIELD = {
-  keyboardType: "number-pad",
-  autoComplete: "one-time-code",
-  textContentType: "oneTimeCode",
-  maxLength: CODE_LENGTH,
-  placeholder: "••••••",
-} as const;
 
 /** One request of a card at a time, under the screen's gate; a throw reads as a failed request. */
 function useCardRequest(guard: CardProps["guard"]) {
@@ -335,7 +288,7 @@ function EmailChangeCard({ email, guard, onDraft, renewRef }: CardProps & { rene
     })();
   /** The last digit typed sends both codes, as the sign-up code does. */
   const typeCode = (side: keyof EmailChangeCodes) => (typed: string) => {
-    const next = { ...codes, [side]: digits(typed) };
+    const next = { ...codes, [side]: typed };
     setCodes(next);
     if (codeComplete(next[side]) && !busy && codesReady(next)) void confirmCodes(next);
   };
@@ -362,7 +315,7 @@ function EmailChangeCard({ email, guard, onDraft, renewRef }: CardProps & { rene
             accepted[side] ? (
               <Body key={side} muted style={{ marginBottom: spacing.md }}>{tr.account.emailCodeAccepted(address)}</Body>
             ) : (
-              <Field key={side} label={tr.account.emailCodeFor(address)} value={codes[side]} onChangeText={typeCode(side)} {...CODE_FIELD} autoFocus={index === 0} />
+              <CodeField key={side} label={tr.account.emailCodeFor(address)} value={codes[side]} onChangeText={typeCode(side)} autoFocus={index === 0} style={{ marginBottom: spacing.md }} />
             ),
           )}
           <Button label={tr.account.confirmEmailChange} onPress={() => void confirmCodes(codes)} loading={busy === "confirm"} disabled={!codesReady(codes) || busy != null} />
@@ -374,17 +327,8 @@ function EmailChangeCard({ email, guard, onDraft, renewRef }: CardProps & { rene
       ) : (
         <>
           {email ? <Body muted style={{ marginBottom: spacing.md }}>{tr.account.currentEmail(email)}</Body> : null}
-          <Field
-            label={tr.account.newEmail}
-            value={newEmail}
-            onChangeText={setNewEmail}
-            autoCapitalize="none"
-            keyboardType="email-address"
-            autoComplete="email"
-            textContentType="emailAddress"
-            placeholder={tr.placeholders.email}
-          />
-          <Field
+          <TextField label={tr.account.newEmail} value={newEmail} onChangeText={setNewEmail} {...EMAIL_FIELD} suggest="email" style={{ marginBottom: spacing.md }} />
+          <TextField
             label={tr.auth.password}
             value={emailPassword}
             onChangeText={setEmailPassword}
@@ -392,9 +336,10 @@ function EmailChangeCard({ email, guard, onDraft, renewRef }: CardProps & { rene
             autoComplete="current-password"
             textContentType="password"
             placeholder={tr.account.currentPasswordPlaceholder}
+            style={{ marginBottom: spacing.md }}
           />
           <Button label={tr.account.changeEmail} onPress={() => void submitEmail()} loading={busy === "request"} disabled={!emailValid || emailPassword.length < 6 || busy != null} />
-          <Body muted style={{ fontSize: type.small.fontSize, marginTop: spacing.sm }}>{tr.account.emailChangeHint}</Body>
+          <Body muted style={{ ...type.small, marginTop: spacing.sm }}>{tr.account.emailChangeHint}</Body>
         </>
       )}
     </Card>
@@ -440,8 +385,8 @@ function ResetCard({ email, guard, onDraft, afterSave }: CardProps & { afterSave
       <PanelHeader icon={RotateCcw} title={tr.auth.forgotPassword} description={sent && email ? tr.auth.resetSentToOwnAddress(email) : tr.account.resetCodeHint} />
       {sent ? (
         <>
-          <Field label={tr.auth.code} value={code} onChangeText={(typed) => setCode(digits(typed))} {...CODE_FIELD} autoFocus />
-          <Field
+          <CodeField label={tr.auth.code} value={code} onChangeText={setCode} autoFocus style={{ marginBottom: spacing.md }} />
+          <TextField
             label={tr.account.newPassword}
             value={password}
             onChangeText={setPassword}
@@ -449,7 +394,8 @@ function ResetCard({ email, guard, onDraft, afterSave }: CardProps & { afterSave
             autoComplete="new-password"
             textContentType="newPassword"
             placeholder={tr.account.newPasswordPlaceholder}
-            error={password.length > 0 && !isValidNewPassword(password) ? tr.auth.passwordMin : null}
+            strength
+            style={{ marginBottom: spacing.md }}
           />
           <Button label={tr.account.changePassword} onPress={() => void save()} loading={busy === "save"} disabled={!ready || busy != null} />
           <CardLinks>

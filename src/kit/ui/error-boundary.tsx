@@ -1,43 +1,41 @@
-/** Catches a render throw so the tree is not left blank; retry remounts. Inside ThemeContext, so the fallback is themed. */
+/**
+ * A screen that throws while drawing would unmount the whole tree to a blank page with no way back. This shows a
+ * themed screen (it sits inside the theme) whose retry mounts the routes again. No crash report leaves the device
+ * (`docs/PRIVACY.md`): the error reaches the console in development only.
+ */
 
-import React from "react";
+import { Component, type ReactNode } from "react";
 import { View } from "react-native";
-import { Button, Screen, Title, Body } from "../../ui/components";
-import { spacing } from "../../ui/theme";
+import TriangleAlert from "lucide-react-native/icons/triangle-alert";
+
 import { tr } from "../../i18n/tr";
-import { devError } from "../../services/logger";
+import { Button, EmptyState } from "../../ui/components";
 
-function ErrorFallback({ onReset }: { onReset: () => void }) {
-  return (
-    <Screen scroll={false}>
-      <View style={{ flex: 1, justifyContent: "center", gap: spacing.md }}>
-        <Title>{tr.errors.appCrashed}</Title>
-        <Body muted>{tr.errors.appCrashedHint}</Body>
-        <View style={{ marginTop: spacing.md }}>
-          <Button label={tr.common.retry} onPress={onReset} />
-        </View>
-      </View>
-    </Screen>
-  );
-}
+/** `onShown` is told once the fallback is laid out: the launch screen leaves for it as it would for the routes.
+ *  `onError` is for an app that keeps its own record on the device. */
+export class ErrorBoundary extends Component<{ children: ReactNode; onShown?: () => void; onError?: (error: unknown) => void }, { failed: boolean }> {
+  override state = { failed: false };
 
-type State = { hasError: boolean };
-
-export class ErrorBoundary extends React.Component<{ children: React.ReactNode }, State> {
-  override state: State = { hasError: false };
-
-  static getDerivedStateFromError(): State {
-    return { hasError: true };
+  static getDerivedStateFromError() {
+    return { failed: true };
   }
 
-  override componentDidCatch(error: unknown, info: { componentStack?: string }) {
-    // The one render-crash boundary: production keeps the logger's redacted category, the raw stack stays in development.
-    devError("error-boundary", error, info.componentStack);
+  override componentDidCatch(error: unknown, info: { componentStack?: string | null }) {
+    if (__DEV__) console.error("error-boundary", error, info.componentStack);
+    this.props.onError?.(error);
   }
-
-  private reset = () => this.setState({ hasError: false });
 
   override render() {
-    return this.state.hasError ? <ErrorFallback onReset={this.reset} /> : this.props.children;
+    if (!this.state.failed) return this.props.children;
+    return (
+      <View accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ flex: 1 }} onLayout={this.props.onShown}>
+        <EmptyState
+          icon={TriangleAlert}
+          title={tr.errors.appCrashed}
+          hint={tr.errors.appCrashedHint}
+          action={<Button label={tr.common.retry} onPress={() => this.setState({ failed: false })} />}
+        />
+      </View>
+    );
   }
 }

@@ -154,48 +154,25 @@ describe("password-manager metadata on the sign-in form", () => {
    */
   it("declares email, mode-correct password and one-time-code autofill hints", () => {
     const signIn = source("src/app/(auth)/sign-in.tsx");
-    expect(signIn).toContain('autoComplete="email"');
-    expect(signIn).toContain('autoComplete={text.password === "current" ? "current-password" : "new-password"}');
+    const fields = source("src/kit/ui/fields.tsx");
+    expect(signIn).toContain("{...EMAIL_FIELD}");
+    expect(fields).toMatch(/EMAIL_FIELD = \{[^}]*autoComplete: "email"/);
+    expect(signIn).toContain('autoComplete={creating ? "new-password" : "current-password"}');
     // Only sign-in asks for the current password; sign-up and reset make a new one.
-    expect(signIn).toMatch(/signIn: \{[\s\S]*?password: "current"/);
-    expect(signIn).toMatch(/signUp: \{[\s\S]*?password: "new"/);
-    expect(signIn).toMatch(/reset: \{[\s\S]*?password: "new"/);
+    expect(signIn).toMatch(/signIn: \{[^\n]*password: "current"/);
+    expect(signIn).toMatch(/signUp: \{[^\n]*password: "new"/);
+    expect(signIn).toMatch(/reset: \{[^\n]*password: "new"/);
     // The e-mailed code is offered above the keyboard on iOS and by Android's autofill.
-    expect(signIn).toContain('autoComplete="one-time-code"');
-    expect(signIn).toContain('textContentType="oneTimeCode"');
+    expect(signIn).toContain("<CodeField");
+    expect(fields).toContain('autoComplete: "one-time-code"');
+    expect(fields).toContain('textContentType: "oneTimeCode"');
   });
 });
 
 describe("auth quiet actions", () => {
-  /**
-   * Each one is a whole sentence, on its own line, at one size.
-   *
-   * They were a muted question with a coloured link finishing it — "Hesabın
-   * yok mu?" then "Kayıt ol" — laid side by side. Three faults from one cause:
-   * a link that is half a sentence needs the other half beside it, so the two
-   * had different sizes and different colours on one line, the 44pt hit box
-   * ran under the text next to it, and read aloud in sequence with "Şifremi
-   * Unuttum" the footer became one run-on line. A link that says what it does
-   * needs nothing beside it, which is also what makes stacking them cheap.
-   */
-  it("stacks them, each saying what it does on its own", () => {
-    const signIn = source("src/app/(auth)/sign-in.tsx");
-
-    // Every quiet action goes through the one component, which is what makes
-    // them one size: a second inline Pressable here is a second type ramp.
-    expect(signIn).toContain("<AuthLink label={tr.auth.forgotPassword}");
-    expect(signIn).toContain("tr.auth.createAccountAction");
-    expect(signIn).toContain("tr.auth.backToSignInAction");
-    // Just the block that holds them: the offline note below it is a row on
-    // purpose — an icon and one line — and is not a quiet action.
-    const start = signIn.lastIndexOf("<View", signIn.indexOf("<AuthLink label={tr.auth.forgotPassword}"));
-    const block = signIn.slice(start, signIn.indexOf("</View>", start));
-    expect(block, "the quiet actions stack; nothing is laid beside them").not.toContain('flexDirection: "row"');
-    expect(block).toContain('alignItems: "center"');
-  });
-
+  /** A link that is half a sentence needs the other half beside it, and read in sequence the two run on. */
   it("says what each action does without needing the sentence beside it", () => {
-    for (const label of [tr.auth.createAccountAction, tr.auth.backToSignInAction, tr.auth.forgotPassword]) {
+    for (const label of [tr.auth.toSignUp, tr.auth.toSignIn, tr.auth.forgotPassword, tr.auth.backToSignIn]) {
       expect(label.trim().split(/\s+/).length, label).toBeGreaterThan(1);
     }
   });

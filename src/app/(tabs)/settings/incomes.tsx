@@ -14,7 +14,10 @@ import { deleteRecurringIncomeWithExpected, restoreDeletedRule, upsertRecurringI
 import { scheduleSync } from "../../../sync/engine";
 import { shortDateLabel, tr } from "../../../i18n/tr";
 import { categoryIconComponent } from "../../../ui/category-icon";
-import { Body, Button, Card, CardList, ChipPicker, CardListSkeleton, DataGateScreen, DataStateNotice, EmptyState, FadeIn, Field, Label, MoneyField, PanelHeader, Row, Screen, SectionHeader, Select, useScrollToForm } from "../../../ui/components";
+import { Body, Button, Card, CardList, CardListSkeleton, DataGateScreen, DataStateNotice, EmptyState, FadeIn, Label, MoneyField, PanelHeader, Row, Screen, SectionHeader, Select, TextField, useScrollToForm } from "../../../ui/components";
+import { INPUT_LIMITS } from "../../../domain/input";
+import { examplePlaceholder } from "../../../ui/input-placeholder";
+import { Chips } from "../../../kit/ui/tiles";
 import { RuleRow } from "../../../ui/rule-row";
 import { appType, radius, spacing, type, useTheme, weight } from "../../../ui/theme";
 import { useOperationGuard } from "../../../ui/operation-guard";
@@ -249,12 +252,14 @@ function IncomeFormCard({ form }: { form: ReturnType<typeof useIncomeForm> }) {
       <PanelHeader icon={Banknote} title={form.editingId ? tr.incomes.editTitle : tr.incomes.formTitle} description={tr.incomes.formHint} />
       <IncomeCadence recurrence={draft.recurrence} payDay={form.dayValid ? Number(draft.payDayStr) : 15} anchorDate={draft.anchorDate} />
       <Label>{tr.incomes.kindLabel}</Label>
-      <ChipPicker options={KINDS.map((k) => ({ value: k, label: tr.incomeKinds[k] }))} value={draft.kind} onChange={(kind) => patch({ kind })} />
-      <Field
+      <Chips label={tr.incomes.kindLabel} options={KINDS.map((id) => ({ id, name: tr.incomeKinds[id] }))} chosen={draft.kind} onChoose={(kind) => patch({ kind })} />
+      <TextField
         label={tr.incomes.nameLabel}
         value={draft.nameTouched ? draft.name : ""}
         onChangeText={(name) => patch({ name, nameTouched: true })}
-        placeholder={tr.incomeKinds[draft.kind]}
+        placeholder={examplePlaceholder(tr.incomeKinds[draft.kind])}
+        maxLength={INPUT_LIMITS.text}
+        style={{ marginBottom: spacing.md }}
       />
       <MoneyField
         label={tr.settings.defaultAmount}
@@ -263,10 +268,11 @@ function IncomeFormCard({ form }: { form: ReturnType<typeof useIncomeForm> }) {
         error={form.errors.amount}
       />
       <Label>{tr.incomes.recurrenceLabel}</Label>
-      <ChipPicker
-        options={[{ value: "monthly", label: tr.incomes.monthly }, { value: "weekly", label: tr.incomes.weekly }, { value: "biweekly", label: tr.incomes.biweekly }]}
-        value={draft.recurrence}
-        onChange={(recurrence) => patch({ recurrence })}
+      <Chips
+        label={tr.incomes.recurrenceLabel}
+        options={[{ id: "monthly", name: tr.incomes.monthly }, { id: "weekly", name: tr.incomes.weekly }, { id: "biweekly", name: tr.incomes.biweekly }]}
+        chosen={draft.recurrence}
+        onChoose={(recurrence) => patch({ recurrence })}
       />
       {draft.recurrence === "monthly" ? (
         <MonthDayField
@@ -324,9 +330,10 @@ export default function IncomeRulesScreen() {
     }
   };
 
-  if (!ready) return <DataGateScreen status={status} retry={retry} skeleton={<CardListSkeleton />} />;
+  const title = tr.settings.incomeRules;
+  if (!ready) return <DataGateScreen title={title} back="/(tabs)/settings" status={status} retry={retry} skeleton={<CardListSkeleton />} />;
   return (
-    <Screen width="workspace" scrollRef={scrollRef}>
+    <Screen title={title} back="/(tabs)/settings" width="workspace" scrollRef={scrollRef}>
       <DataStateNotice status={status} retry={retry} />
       <WorkspaceSplit
         testID="incomes-workspace"

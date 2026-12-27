@@ -34,7 +34,7 @@ import { categoryTableEntryType, signedBalanceEffectOf } from "../domain/transac
 import { transactionRowDetail } from "../ui/transaction-date";
 import { monthLabel, tr } from "../i18n/tr";
 import { scheduleSync } from "../sync/engine";
-import { Amount, Body, Button, Card, DataGateScreen, DataStateNotice, Divider, EmptyState, Field, MoneyField, PanelHeader, Row, Screen, SectionHeader } from "../ui/components";
+import { Amount, Body, Button, Card, DataGateScreen, DataStateNotice, Divider, EmptyState, Field, MoneyField, PanelHeader, Row, Screen, SectionHeader } from "../ui/legacy";
 import { ExpectationRow, TransactionRow, transactionBadge } from "../ui/transaction-row";
 import { useRotatingPlaceholder } from "../kit/ui/placeholders";
 import { spacing, type, useTheme } from "../ui/theme";

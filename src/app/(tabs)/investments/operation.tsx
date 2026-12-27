@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { Redirect, Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import ArrowDownToLine from "lucide-react-native/icons/arrow-down-to-line";
 import ArrowUpFromLine from "lucide-react-native/icons/arrow-up-from-line";
 import Landmark from "lucide-react-native/icons/landmark";
@@ -29,13 +29,13 @@ import { userMessage } from "../../../kit/domain/user-error";
 import { dateLabel, tr } from "../../../i18n/tr";
 import { scheduleSync } from "../../../sync/engine";
 import { DateField } from "../../../ui/calendar";
-import { Amount, Body, Button, Card, DataStateNotice, Eyebrow, FadeIn, Field, FieldNote, IconButton, Label, MoneyField, PanelHeader, Screen, Segmented, Select, Toggle } from "../../../ui/components";
+import { Amount, Body, Button, Card, CardListSkeleton, DataGateScreen, Divider, Eyebrow, FadeIn, FieldNote, IconButton, MoneyField, Notice, PanelHeader, Screen, Select, TextField, ToggleRow } from "../../../ui/components";
+import { Segmented } from "../../../kit/ui/segmented";
+import { INPUT_LIMITS } from "../../../domain/input";
 import { navigateBack } from "../../../kit/ui/navigation";
 import { useDirtyExitGuard, useDraftDirty } from "../../../kit/ui/dirty-exit";
 import { useRotatingPlaceholder } from "../../../kit/ui/placeholders";
-import { appType, controlSize, radius, spacing, type, useTheme, weight } from "../../../ui/theme";
-import { shouldPairOperationSummary } from "../../../ui/responsive";
-import { useContentWidth } from "../../../ui/viewport";
+import { appType, controlSize, iconSize, iconStroke, radius, spacing, type, useTheme, weight } from "../../../ui/theme";
 import { balanceLine, showSaveResult } from "../../../ui/save-result";
 import { useOperationGuard } from "../../../ui/operation-guard";
 import { appConfirm, appError } from "../../../kit/ui/dialog";
@@ -83,11 +83,8 @@ function holdingQuantities(
   return quantities;
 }
 
-/** Where an operation moves money, drawn in one colour and one icon wherever it is shown. */
-function impactOf(kind: InvestmentOperationKind, palette: ReturnType<typeof useTheme>["palette"]) {
-  if (kind === "sell") return { color: palette.positiveText, Icon: ArrowUpFromLine };
-  return kind === "existing" ? { color: palette.secondaryText, Icon: Landmark } : { color: palette.primaryText, Icon: ArrowDownToLine };
-}
+/** Where an operation moves money: one mark wherever it is shown, and `operationImpact` says it in words. */
+const IMPACT_ICONS = { existing: Landmark, buy: ArrowDownToLine, contribution: ArrowDownToLine, sell: ArrowUpFromLine } as const;
 
 /**
  * The quantity, unit price and total as typed, and the quote they settle on.
@@ -293,7 +290,7 @@ type OperationDraft = ReturnType<typeof useOperationDraft>;
 function SummaryTile({ label, minWidth, children }: { label: string; minWidth: number; children: React.ReactNode }) {
   const { palette } = useTheme();
   return (
-    <View style={{ flex: 1, minWidth, padding: spacing.sm, borderRadius: radius.md, backgroundColor: palette.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: palette.border }}>
+    <View style={{ flex: 1, minWidth, padding: spacing.sm, borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, borderColor: palette.border }}>
       <Text style={[type.small, { color: palette.textSecondary }]}>{label}</Text>
       {children}
     </View>
@@ -302,85 +299,63 @@ function SummaryTile({ label, minWidth, children }: { label: string; minWidth: n
 
 function OperationSummary({ draft }: { draft: OperationDraft }) {
   const { palette } = useTheme();
-  // The impact chip only shares the heading row where a chip-sized column can
-  // still hold the sentence; below that it takes its own row.
-  const wideSummary = shouldPairOperationSummary(useContentWidth());
   const { kind, selected, date, title, calculationTotal: totalMinor, unit } = draft;
-  const { color, Icon } = impactOf(kind, palette);
+  const Icon = IMPACT_ICONS[kind];
   const impact = tr.investments.operationImpact[kind];
   return (
-    <FadeIn style={{ marginBottom: spacing.lg }}>
+    <FadeIn>
       <View
         testID="investment-operation-summary"
         accessible
         accessibilityRole="image"
         accessibilityLabel={`${title}. ${selected?.name ?? tr.investments.product}. ${dateLabel(date)}. ${totalMinor == null ? "—" : formatMinorCompact(totalMinor)}. ${impact}`}
-        // A card as the app paints one — `surface` under a hairline — with the
-        // operation's colour as the same top accent a hero card uses.
-        style={{
-          borderTopWidth: 3,
-          borderTopColor: color,
-          borderWidth: StyleSheet.hairlineWidth,
-          borderColor: palette.border,
-          padding: spacing.lg,
-          borderRadius: radius.lg,
-          backgroundColor: palette.surface,
-        }}
       >
-        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
-          <View style={{ width: 44, height: 44, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: color + "16", borderWidth: StyleSheet.hairlineWidth, borderColor: color + "70" }}>
-            <Icon accessible={false} size={21} color={color} strokeWidth={2.2} />
+        <Card>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+            <View style={{ width: controlSize.regular, height: controlSize.regular, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: palette.primarySoft }}>
+              <Icon accessible={false} size={iconSize.tile} color={palette.accentText} strokeWidth={iconStroke.regular} />
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Eyebrow>{tr.investments.calculationSummary}</Eyebrow>
+              <Text style={[type.heading, { color: palette.textStrong, marginTop: 2 }]}>{title}</Text>
+              <Text style={[type.small, { color: palette.textSecondary, marginTop: 2 }]}>
+                {selected ? `${selected.name} · ${tr.investments.types[selected.assetType]}` : tr.investments.product}
+              </Text>
+            </View>
           </View>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Eyebrow>{tr.investments.calculationSummary}</Eyebrow>
-            <Text style={[type.heading, { color: palette.textStrong, marginTop: 2 }]}>{title}</Text>
-            <Text style={[type.small, { color: palette.textSecondary, marginTop: 2 }]}>
-              {selected ? `${selected.name} · ${tr.investments.types[selected.assetType]}` : tr.investments.product}
-            </Text>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginTop: spacing.lg }}>
+            <SummaryTile label={tr.investments.operationDate} minWidth={110}>
+              <Text style={[type.label, { color: palette.textStrong, marginTop: 2 }]}>{dateLabel(date)}</Text>
+            </SummaryTile>
+            <SummaryTile label={tr.investments.operationImpactLabel} minWidth={110}>
+              <Text style={[type.label, { color: palette.textStrong, marginTop: 2 }]}>{impact}</Text>
+            </SummaryTile>
           </View>
-          {/* Shares the row only when there is room, so the destination text does not wrap to three lines. */}
-          {wideSummary ? (
-            <View style={{ maxWidth: "38%", paddingHorizontal: spacing.md, paddingVertical: spacing.xs + 1, borderRadius: radius.full, backgroundColor: color + "18", borderWidth: StyleSheet.hairlineWidth, borderColor: color + "70" }}>
-              <Text style={[type.small, { color, fontWeight: weight.semibold, textAlign: "center" }]}>{impact}</Text>
+          {!draft.amountOnly ? (
+            <View style={{ flexDirection: "row", gap: spacing.sm, marginTop: spacing.sm }}>
+              <SummaryTile label={tr.investments.quantity} minWidth={0}>
+                <Text style={[appType.amountSm, { color: palette.textStrong, marginTop: 2 }]}>{draft.quantity || "—"}</Text>
+              </SummaryTile>
+              <SummaryTile label={tr.investments.unitPrice} minWidth={0}>
+                {unit.minor == null
+                  ? <Text style={[appType.amountSm, { color: palette.textStrong, marginTop: 2 }]}>—</Text>
+                  : <Amount minor={unit.minor} colorized={false} accessibilityLabel={formatMinorCompact(unit.minor)} style={[appType.amountSm, { color: palette.textStrong, marginTop: 2, textAlign: "left" }]} />}
+              </SummaryTile>
             </View>
           ) : null}
-        </View>
-        {!wideSummary ? (
-          <View style={{ marginTop: spacing.md, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.md, backgroundColor: color + "14", borderWidth: StyleSheet.hairlineWidth, borderColor: color + "60" }}>
-            <Icon accessible={false} size={15} color={color} strokeWidth={2.2} />
-            <Text style={[type.small, { color, fontWeight: weight.semibold, flex: 1, minWidth: 0 }]}>{impact}</Text>
+          <View style={{ marginVertical: spacing.sm }}>
+            <Divider />
           </View>
-        ) : null}
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginTop: spacing.lg }}>
-          <SummaryTile label={tr.investments.operationDate} minWidth={110}>
-            <Text style={[type.label, { color: palette.textStrong, marginTop: 2 }]}>{dateLabel(date)}</Text>
-          </SummaryTile>
-          <SummaryTile label={tr.investments.operationImpactLabel} minWidth={110}>
-            <Text style={[type.label, { color, marginTop: 2 }]}>{impact}</Text>
-          </SummaryTile>
-        </View>
-        {!draft.amountOnly ? (
-          <View style={{ flexDirection: "row", gap: spacing.sm, marginTop: spacing.sm }}>
-            <SummaryTile label={tr.investments.quantity} minWidth={0}>
-              <Text style={[appType.amountSm, { color: palette.textStrong, marginTop: 2 }]}>{draft.quantity || "—"}</Text>
-            </SummaryTile>
-            <SummaryTile label={tr.investments.unitPrice} minWidth={0}>
-              {unit.minor == null
-                ? <Text style={[appType.amountSm, { color: palette.textStrong, marginTop: 2 }]}>—</Text>
-                : <Amount minor={unit.minor} colorized={false} accessibilityLabel={formatMinorCompact(unit.minor)} style={[appType.amountSm, { color: palette.textStrong, marginTop: 2, textAlign: "left" }]} />}
-            </SummaryTile>
+          <View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: spacing.md }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={[type.small, { color: palette.textSecondary }]}>{tr.investments.calculatedTotal}</Text>
+              <Text style={[type.small, { color: palette.textSecondary, marginTop: 2 }]}>{tr.investments.operationHint[kind]}</Text>
+            </View>
+            {totalMinor == null
+              ? <Text style={[appType.amountCell, { color: palette.textSecondary, textAlign: "right" }]}>—</Text>
+              : <Amount minor={totalMinor} colorized={false} color={palette.textStrong} accessibilityLabel={formatMinorCompact(totalMinor)} style={{ textAlign: "right" }} />}
           </View>
-        ) : null}
-        <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: palette.border, marginVertical: spacing.lg }} />
-        <View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: spacing.md }}>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={[type.small, { color: palette.textSecondary }]}>{tr.investments.calculatedTotal}</Text>
-            <Text style={[type.small, { color: palette.textSecondary, marginTop: 2 }]}>{tr.investments.operationHint[kind]}</Text>
-          </View>
-          {totalMinor == null
-            ? <Text style={[appType.amountCell, { color: palette.textSecondary, textAlign: "right" }]}>—</Text>
-            : <Amount minor={totalMinor} colorized={false} color={color} accessibilityLabel={formatMinorCompact(totalMinor)} style={{ textAlign: "right" }} />}
-        </View>
+        </Card>
       </View>
     </FadeIn>
   );
@@ -403,42 +378,36 @@ function HeldQuantity({ atoms }: { atoms: bigint }) {
         paddingVertical: spacing.xs,
         borderRadius: radius.sm,
         borderWidth: StyleSheet.hairlineWidth,
-        borderColor: palette.primary + "80",
+        borderColor: palette.border,
         backgroundColor: palette.primarySoft,
       }}
     >
       <Text style={[type.small, { color: palette.textSecondary }]}>{tr.investments.availableQuantity}</Text>
-      <Text style={[appType.amountSm, { color: palette.primaryText, fontWeight: weight.semibold, marginTop: 1 }]}>{formatInvestmentQuantityAtoms(atoms)}</Text>
+      <Text style={[appType.amountSm, { color: palette.textStrong, fontWeight: weight.semibold, marginTop: 1 }]}>{formatInvestmentQuantityAtoms(atoms)}</Text>
     </View>
   );
 }
 
 function QuoteFields({ draft }: { draft: OperationDraft }) {
   const { quantity, unit, total, quoted } = draft;
-  const quantityPlaceholder = useRotatingPlaceholder(tr.placeholders.investmentQuantity, quantity.length === 0, true);
   const unitPlaceholder = useRotatingPlaceholder(tr.placeholders.investmentUnitPrice, unit.raw.length === 0 || total.raw.length === 0, true);
   const onTotal = (raw: string, minor: number | null) => draft.setTotal({ raw, minor });
   if (draft.amountOnly) return <MoneyField label={tr.investments.requiredTotal} value={total.raw} placeholder={unitPlaceholder} onChangeMinor={onTotal} error={draft.missing.total} />;
   return (
     <>
-      <View style={{ marginBottom: spacing.md }}>
-        <Label>{tr.investments.requiredQuantity}</Label>
-        <View style={{ flexDirection: "row", alignItems: "stretch", gap: spacing.xs }}>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Field
-              testID="investment-quantity"
-              accessibilityLabel={tr.investments.requiredQuantity}
-              noMargin
-              value={quantity}
-              error={quoted.quantityError ?? draft.oversellError ?? draft.missing.quantity}
-              onChangeText={(raw) => draft.setQuantity(raw.replace(/[^\d.,]/g, "").slice(0, 30))}
-              keyboardType="decimal-pad"
-              inputMode="decimal"
-              placeholder={quantityPlaceholder}
-            />
-          </View>
-          {draft.kind === "sell" && draft.selected && draft.heldAtoms != null ? <HeldQuantity atoms={draft.heldAtoms} /> : null}
-        </View>
+      <View style={{ flexDirection: "row", alignItems: "stretch", gap: spacing.sm, marginBottom: spacing.md }}>
+        <TextField
+          testID="investment-quantity"
+          label={tr.investments.requiredQuantity}
+          value={quantity}
+          error={quoted.quantityError ?? draft.oversellError ?? draft.missing.quantity}
+          onChangeText={(raw) => draft.setQuantity(raw.replace(/[^\d.,]/g, "").slice(0, 30))}
+          keyboardType="decimal-pad"
+          inputMode="decimal"
+          examples={tr.placeholders.investmentQuantity}
+          style={{ flex: 1, minWidth: 0 }}
+        />
+        {draft.kind === "sell" && draft.selected && draft.heldAtoms != null ? <HeldQuantity atoms={draft.heldAtoms} /> : null}
       </View>
       <MoneyField
         testID="investment-unit-price"
@@ -467,7 +436,6 @@ function QuoteFields({ draft }: { draft: OperationDraft }) {
  * applies, so an ordinary purchase from free cash reads as before.
  */
 function LedgerTransfer({ draft }: { draft: OperationDraft }) {
-  const { palette } = useTheme();
   const funding = draft.shortMinor > 0 || draft.fundOn;
   if (!funding && !draft.banks) return null;
   const itemPicker = draft.ledgerItems.length > 1 ? (
@@ -481,7 +449,7 @@ function LedgerTransfer({ draft }: { draft: OperationDraft }) {
   if (!funding) {
     return (
       <View style={{ marginBottom: spacing.md }}>
-        <Toggle label={tr.investments.bankSaleToggle} value={draft.bankOn} onValueChange={draft.setBankOn} />
+        <ToggleRow title={tr.investments.bankSaleToggle} value={draft.bankOn} onValueChange={draft.setBankOn} />
         {draft.bankOn ? (
           <View style={{ marginTop: spacing.sm }}>
             {itemPicker}
@@ -492,24 +460,14 @@ function LedgerTransfer({ draft }: { draft: OperationDraft }) {
     );
   }
   return (
-    <View
-      testID="investment-funding"
-      style={{
-        marginBottom: spacing.md,
-        padding: spacing.md,
-        borderRadius: radius.md,
-        backgroundColor: palette.warning + "14",
-        borderWidth: StyleSheet.hairlineWidth,
-        borderColor: palette.warning + "70",
-      }}
-    >
-      <Text style={[type.label, { color: palette.textStrong }]}>{tr.investments.shortTitle}</Text>
+    <View testID="investment-funding" style={{ marginBottom: spacing.md }}>
       {draft.shortMinor > 0 && draft.walletCash != null && draft.operationTotal != null ? (
-        <Body muted style={{ marginTop: 2, marginBottom: spacing.sm }}>
-          {tr.investments.shortBody(formatMinorCompact(draft.walletCash), formatMinorCompact(draft.operationTotal), formatMinorCompact(draft.shortMinor))}
-        </Body>
+        <Notice
+          tone="warning"
+          text={tr.investments.shortBody(formatMinorCompact(draft.walletCash), formatMinorCompact(draft.operationTotal), formatMinorCompact(draft.shortMinor))}
+        />
       ) : null}
-      <Toggle label={tr.investments.fundToggle} value={draft.fundOn} onValueChange={draft.setFundOn} />
+      <ToggleRow title={tr.investments.fundToggle} value={draft.fundOn} onValueChange={draft.setFundOn} />
       {draft.fundOn ? (
         <View style={{ marginTop: spacing.sm }}>
           <MoneyField
@@ -530,13 +488,11 @@ function LedgerTransfer({ draft }: { draft: OperationDraft }) {
 
 function OperationFields({ draft }: { draft: OperationDraft }) {
   const router = useRouter();
-  const { palette } = useTheme();
   const { baseKind, products } = draft;
-  const notePlaceholder = useRotatingPlaceholder(tr.placeholders.investmentNote, draft.note.length === 0);
   const addProduct = () => router.push({ pathname: "/investments/product", params: { next: baseKind } });
   return (
-    <Card style={{ marginBottom: spacing.lg }}>
-      <PanelHeader icon={impactOf(draft.kind, palette).Icon} title={draft.title} />
+    <Card>
+      <PanelHeader icon={IMPACT_ICONS[draft.kind]} title={draft.title} />
       <Select
         label={tr.investments.product}
         options={products.map((product) => ({ value: product.id, label: `${product.name} · ${tr.investments.types[product.assetType]}` }))}
@@ -553,15 +509,18 @@ function OperationFields({ draft }: { draft: OperationDraft }) {
       ) : null}
       <DateField label={tr.investments.operationDate} value={draft.date} onChange={draft.setDate} max={todayISO()} />
       {draft.kind === "contribution" ? (
-        <Segmented
-          value={draft.contributionMode}
-          onChange={draft.setContributionMode}
-          options={[{ value: "units", label: tr.investments.contributionWithUnits }, { value: "amount", label: tr.investments.contributionAmountOnly }]}
-        />
+        <View style={{ marginBottom: spacing.md }}>
+          <Segmented
+            label={tr.investments.quantity}
+            chosen={draft.contributionMode}
+            onChoose={draft.setContributionMode}
+            options={[{ id: "units", name: tr.investments.contributionWithUnits }, { id: "amount", name: tr.investments.contributionAmountOnly }]}
+          />
+        </View>
       ) : null}
       <QuoteFields draft={draft} />
       <LedgerTransfer draft={draft} />
-      <Field label={tr.common.note} value={draft.note} onChangeText={draft.setNote} multiline placeholder={notePlaceholder} />
+      <TextField label={tr.common.note} value={draft.note} onChangeText={draft.setNote} maxLength={INPUT_LIMITS.note} multiline examples={tr.placeholders.investmentNote} />
     </Card>
   );
 }
@@ -572,15 +531,21 @@ export default function InvestmentOperationScreen() {
   const draft = useOperationDraft();
   const { profilesState, editing } = draft;
   if (profilesState.updatedAt == null) {
-    return <Screen><DataStateNotice status={profilesState.status} retry={profilesState.retry} /></Screen>;
+    return <DataGateScreen title={draft.title} back="/(tabs)/investments" status={profilesState.status} retry={profilesState.retry} skeleton={<CardListSkeleton />} />;
   }
   if (profilesState.data.length === 0) return <Redirect href="/investments/setup" />;
   return (
-    <Screen width="form">
-      <Stack.Screen options={{ title: draft.title }} />
+    <Screen title={draft.title} back="/(tabs)/investments">
       <OperationSummary draft={draft} />
       <OperationFields draft={draft} />
-      <Button testID="investment-operation-save" label={draft.title} loading={draft.busy} onPress={() => void draft.save()} />
+      <Button
+        testID="investment-operation-save"
+        label={draft.title}
+        // With nothing to record on yet, defining the product is the one filled button.
+        variant={draft.products.length === 0 && draft.baseKind !== "sell" ? "secondary" : "primary"}
+        loading={draft.busy}
+        onPress={() => void draft.save()}
+      />
       {editing ? (
         <View
           testID="investment-history-removal-row"

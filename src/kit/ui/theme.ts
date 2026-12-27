@@ -104,7 +104,7 @@ const darkBody: Body = {
   surfaceStrong: "#FFFFFF26",
   border: "#FFFFFF1A",
   // By the same search as in light: the design base's .4 read 2.98:1 on sage's pane, and this reads 3.006.
-  controlBorder: "#FFFFFF67",
+  controlBorder: "#FFFFFF70",
   textStrong: "#F2F4F6",
   text: "#F2F4F6",
   textSecondary: "#C2C9D1",
@@ -152,7 +152,7 @@ const clayDark = accent({
   primary: "#D88967",
   primaryStrong: "#BE6B4A",
   primarySoft: "#3C2A22",
-  accentText: "#E7A68B",
+  accentText: "#EAAC93",
   onPrimary: "#2C1D17",
   secondary: "#A3A774",
   secondaryStrong: "#898E5E",
@@ -267,7 +267,7 @@ export const PALETTES: Record<PaletteId, PaletteFamily> = {
   sage: {
     light: { ...lightBody, ...sageLight },
     dark: { ...darkBody, ...sageDark },
-    ground: { light: ["#7EACBE", "#9EBA94", "#B0CED6", "#F0C496"], dark: ["#1C5468", "#3E5838", "#183A4C", "#7E4628"] },
+    ground: { light: ["#7EACBE", "#9EBA94", "#B0CED6", "#F0C496"], dark: ["#173948", "#293925", "#183849", "#482B1C"] },
   },
 };
 
@@ -470,9 +470,13 @@ export const borderWidth = { outline: 1, control: 1.5, selected: 2 } as const;
 /** A tick and a choice are both the accent, the app's identity: one fill for every check mark. */
 export const checkMark = { fill: "primary", ink: "onPrimary" } as const satisfies Record<string, keyof Palette>;
 
+/** What catches light on a pane by day and by night: a sheen, the light a touch leaves, a knob's own fill. */
+export const shine = "#FFFFFF";
+
 /**
  * A card is a pane of glass over the living ground: `tint` at `alpha` is its fill, `rim` the light its edge
- * catches. `frost` is the browser's backdrop filter, which only the light pane needs. `solid` is the same card
+ * catches. By night the fill is a dark neutral: a white film would raise the ground's bright lines behind the text
+ * (secondary read 3.84:1 over Adaçayı's folds, measured). `frost` is the browser's backdrop filter, which only the light pane needs. `solid` is the same card
  * where nothing may show through (reduced transparency, or a browser with no backdrop filter): the palette's
  * `surface`. `bar` is that stand-in for a floating bar, and the fill of the thumb that travels in one. `thick` is
  * the denser pane of what opens over the page (a sheet, a menu, an alert, the undo bar), and `overlayFrost` the
@@ -491,8 +495,8 @@ export const glass = {
     overlayFrost: "blur(26px) saturate(1.6) brightness(0.99)",
   },
   dark: {
-    tint: "#FFFFFF",
-    alpha: 0.06,
+    tint: "#262E37",
+    alpha: 0.55,
     rim: "inset 0 0 0 0.5px rgba(255, 255, 255, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.1)",
     frost: "none",
     solid: darkBody.surface,
@@ -981,6 +985,6 @@ export const launchMelt = {
 
 /**
  * The light on glass follows the phone, across the card over `range` degrees of tilt either way. `light` is its
- * share of the pane's own alpha: at the whole of it an error's words read 4.37:1 under it on dark sage.
+ * strength, kept to where an error's words still read under it.
  */
-export const tilt = { range: 45, light: 0.7 } as const;
+export const tilt = { range: 45, light: { light: 0.224, dark: 0.042 } } as const;

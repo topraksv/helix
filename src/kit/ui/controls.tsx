@@ -126,7 +126,7 @@ export function Toggle({ value, onValueChange, label, disabled = false }: { valu
  * share has reached; on its way up past a level it is felt once and tells `onCross`, whose caller says it aloud.
  */
 export function ProgressBar({ value, color, tall = false, budget = false, onCross }: { value: number; color?: string; tall?: boolean; budget?: boolean; onCross?: (level: "warn" | "over") => void }) {
-  const { palette } = useTheme();
+  const { palette, scheme } = useTheme();
   const [width, setWidth] = useState(0);
   // Past the end the fill would slide off the track's left side.
   const share = Math.min(1, value);
@@ -143,7 +143,7 @@ export function ProgressBar({ value, color, tall = false, budget = false, onCros
     onCross?.(level);
   }, [level, onCross]);
   const height = budget ? progressBar.budget : tall ? progressBar.tall : progressBar.height;
-  const fill = level === "over" ? palette.error : level === "warn" ? palette.warning : (color ?? (budget ? palette.primary : palette.secondary));
+  const fill = level === "over" ? palette.error : level === "warn" ? palette.warning : (color ?? (budget ? palette.primary : scheme === "light" ? palette.secondaryStrong : palette.secondary));
   return (
     <View
       accessible={false}

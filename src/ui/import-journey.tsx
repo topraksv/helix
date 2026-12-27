@@ -7,7 +7,7 @@ import FileCheck2 from "lucide-react-native/icons/file-check-corner";
 import ScanLine from "lucide-react-native/icons/scan-line";
 import TableProperties from "lucide-react-native/icons/table-properties";
 import type { LucideIcon } from "lucide-react-native";
-import { Card } from "./components";
+import { Card } from "./legacy";
 import { SuccessPop } from "./motion-primitives";
 import { Body } from "./primitives";
 import { tr } from "../i18n/tr";

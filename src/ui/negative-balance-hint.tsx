@@ -32,7 +32,7 @@ export async function restoreWithoutNegativeBalanceHint<T>(restore: () => Promis
   }
 }
 
-/** Asks once on this device; the tabs stay mounted under every form, so it shows as the form closes. */
+/** Asks once on this device; the root keeps it mounted over every signed-in page, so it shows as the form closes. */
 export function NegativeBalanceHint() {
   const router = useRouter();
   const ledger = useLedgerState(yearOf(todayISO())).data;

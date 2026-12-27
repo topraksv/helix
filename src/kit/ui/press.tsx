@@ -19,7 +19,7 @@ import { useReduceTransparency } from "./glass-state";
 import { pressGround } from "./ground-state";
 import { alphaHex } from "./interaction";
 import { curve, isReducedMotion } from "./motion";
-import { circle, glass, motion, stateOpacity, useTheme } from "../../ui/theme";
+import { circle, motion, shine, stateOpacity, useTheme } from "../../ui/theme";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -61,7 +61,6 @@ function TouchLight({ x, y, radius, gone }: Omit<Touch, "count"> & { radius: Vie
     return () => animation.stop();
   }, [flat, still, fade, gone]);
   if (flat) return null;
-  const tint = glass[scheme].tint;
   return (
     <View aria-hidden style={[StyleSheet.absoluteFill, { borderRadius: radius, overflow: "hidden", pointerEvents: "none" }]}>
       <Animated.View
@@ -74,8 +73,8 @@ function TouchLight({ x, y, radius, gone }: Omit<Touch, "count"> & { radius: Vie
           marginLeft: -circle(LIGHT.size),
           marginTop: -circle(LIGHT.size),
           borderRadius: circle(LIGHT.size),
-          // The clear end is the tint itself at no alpha: `transparent` is black at none, and only a premultiplied mix keeps that from greying the edge.
-          backgroundImage: `radial-gradient(circle, ${tint}${alphaHex(LIGHT.shine[scheme])}, ${tint}${alphaHex(0)} ${LIGHT.reach * 100}%)`,
+          // The clear end is the light itself at no alpha: `transparent` is black at none, and only a premultiplied mix keeps that from greying the edge.
+          backgroundImage: `radial-gradient(circle, ${shine}${alphaHex(LIGHT.shine[scheme])}, ${shine}${alphaHex(0)} ${LIGHT.reach * 100}%)`,
           opacity: fade.interpolate({ inputRange: [0, 1], outputRange: [still ? LIGHT.still.opacity : LIGHT.opacity, 0] }),
           transform: still ? undefined : [{ scale: fade.interpolate({ inputRange: [0, 1], outputRange: [LIGHT.from, LIGHT.to] }) }],
         }}

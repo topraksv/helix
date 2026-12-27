@@ -15,6 +15,9 @@ import { APP } from "../../parts/identity";
  */
 export const APPEARANCE_KEYS = { theme: `${APP}.theme`, palette: `${APP}.palette` } as const;
 
+/** Set once this device's account needs no tour; the next account is asked again. */
+export const TOUR_SEEN_KEY = `${APP}.tour.seen`;
+
 export const kv = {
   async get(key: string): Promise<string | null> {
     if (Platform.OS === "web") {

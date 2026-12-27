@@ -17,7 +17,7 @@ import { isWalletDraw } from "../domain/balance-declaration";
 import type { ISODate } from "../domain/calendar";
 import type { TransactionType } from "../domain/types";
 import { dateLabel, tr } from "../i18n/tr";
-import { Amount, Badge, Body, Divider, IconButton, Row, Spread } from "./components";
+import { Amount, Badge, Body, Divider, IconButton, Row, Spread } from "./legacy";
 import { spacing, type, useTheme, weight } from "./theme";
 
 /**

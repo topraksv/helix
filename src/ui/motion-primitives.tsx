@@ -7,12 +7,11 @@
  */
 
 import React, { useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Animated, Easing, Platform, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { Animated, Easing, Platform, View, type StyleProp, type ViewStyle } from "react-native";
 import { NavigationContext } from "expo-router/react-navigation";
 import { useReducedMotion } from "../kit/ui/motion";
 import { createScreenVisitStore, type ScreenVisitStore } from "./screen-visit";
-import { appMotion, motion, spacing, useTheme } from "./theme";
-import { crossFadesNatively } from "../kit/ui/theme-transition";
+import { appMotion, motion, spacing } from "./theme";
 
 /**
  * A value that runs 0 → 1 when `active` becomes true, and again whenever
@@ -505,91 +504,5 @@ export function SlideUp({
     >
       {children}
     </Animated.View>
-  );
-}
-
-/**
- * Native and View-Transition-less browsers: veil the old root background
- * over the new theme and fade it. A layout effect, so the veil lands before
- * the first paint of the new palette.
- */
-const VEIL_STRENGTH = 0.42;
-
-const useThemeChangeEffect = typeof window === "undefined" ? useEffect : React.useLayoutEffect;
-
-export function ThemeDissolve() {
-  const { palette, scheme, paletteId } = useTheme();
-  const reducedMotion = useReducedMotion();
-  const identity = `${paletteId}|${scheme}`;
-  const previous = useRef(identity);
-  const previousPalette = useRef(palette.background);
-  const browserCrossFades = crossFadesNatively();
-  const [progress] = useState(() => new Animated.Value(0));
-  const [transitionFrom, setTransitionFrom] = useState<string | null>(null);
-  const [webFade, setWebFade] = useState<"visible" | "fading">("fading");
-  useThemeChangeEffect(() => {
-    const before = previous.current;
-    const from = previousPalette.current;
-    previous.current = identity;
-    previousPalette.current = palette.background;
-    if (before === identity || reducedMotion || browserCrossFades) {
-      setTransitionFrom(null);
-      setWebFade("fading");
-      return;
-    }
-    setTransitionFrom(from);
-    // React Native Web's JS-driven Animated fallback updates a full-screen
-    // opacity value on every frame. On a phone-sized browser that competes
-    // with the theme repaint and is the source of the visible hitch. Mount
-    // the old-colour veil once, then let the compositor own its CSS fade.
-    if (Platform.OS === "web") {
-      setWebFade("visible");
-      const frame = window.requestAnimationFrame(() => setWebFade("fading"));
-      const timer = window.setTimeout(() => setTransitionFrom(null), motion.theme + 50);
-      return () => {
-        window.cancelAnimationFrame(frame);
-        window.clearTimeout(timer);
-        setTransitionFrom(null);
-      };
-    }
-    progress.setValue(0);
-    const animation = Animated.timing(progress, {
-      toValue: 1,
-      duration: motion.theme,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
-    });
-    animation.start(({ finished }) => {
-      if (finished) setTransitionFrom(null);
-    });
-    return () => {
-      animation.stop();
-      setTransitionFrom(null);
-    };
-  }, [identity, palette.background, progress, reducedMotion, browserCrossFades]);
-  if (!transitionFrom) return null;
-  return (
-    <Animated.View
-      testID="theme-dissolve"
-      pointerEvents="none"
-      aria-hidden
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={[
-        StyleSheet.absoluteFill,
-        { backgroundColor: transitionFrom },
-        Platform.OS === "web"
-          ? ({
-              opacity: webFade === "visible" ? VEIL_STRENGTH : 0,
-              transitionProperty: "opacity",
-              transitionDuration: `${motion.theme}ms`,
-              transitionTimingFunction: motion.webEase,
-              willChange: "opacity",
-            } as unknown as ViewStyle)
-          : {
-              opacity: progress.interpolate({ inputRange: [0, 1], outputRange: [VEIL_STRENGTH, 0] }),
-            },
-      ]}
-    />
   );
 }

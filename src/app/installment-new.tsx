@@ -22,7 +22,7 @@ import Undo2 from "lucide-react-native/icons/undo-2";
 import type { LucideIcon } from "lucide-react-native";
 import { categoryIconComponent } from "../ui/category-icon";
 import { PaymentSourceLogo } from "../ui/logo";
-import { Badge, Body, Button, Card, CardList, ChoiceTile, DataGateScreen, DataStateNotice, FadeIn, Field, FieldError, Heading, IconButton, Label, ListRow, MetricStrip, MoneyField, PanelHeader, Row, Screen, SegmentBar, Segmented, Select, Spread } from "../ui/components";
+import { Badge, Body, Button, Card, CardList, ChoiceTile, DataGateScreen, DataStateNotice, FadeIn, Field, FieldError, Heading, IconButton, Label, ListRow, MetricStrip, MoneyField, PanelHeader, Row, Screen, SegmentBar, Segmented, Select, Spread } from "../ui/legacy";
 import { useSubmitOnEnter } from "../ui/keyboard";
 import { useRotatingPlaceholder } from "../kit/ui/placeholders";
 import { scheduleSync } from "../sync/engine";

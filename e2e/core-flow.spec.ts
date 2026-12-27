@@ -581,7 +581,7 @@ test("records a refund against an instalment purchase and shows it on the plan",
   await page.getByRole("dialog").getByRole("button", { name: "Sil", exact: true }).click();
   await expect(page.getByText(/^İade .*300/)).toHaveCount(0);
   await page.getByRole("alert").filter({ hasText: "Plan silindi" }).getByRole("button", { name: "Geri Al", exact: true }).click();
-  await expect(page.getByText(/^İade .*300/)).toBeVisible();
+  await expect(page.getByText(/^İade .*300/).filter({ visible: true })).toHaveCount(1);
 
   expect(errors).toEqual([]);
 });

@@ -264,7 +264,7 @@ describe("semantic theme contrast", () => {
       background: "#0F1419", surface: "#1B2127", surfaceAlt: "#FFFFFF13",
       surfaceStrong: "#FFFFFF26", textStrong: "#F2F4F6",
       text: "#F2F4F6", textSecondary: "#C2C9D1", textMuted: "#C2C9D1",
-      primary: "#D88967", accentText: "#E7A68B", primaryStrong: "#BE6B4A",
+      primary: "#D88967", accentText: "#EAAC93", primaryStrong: "#BE6B4A",
       primarySoft: "#3C2A22", border: "#FFFFFF1A",
     });
   });

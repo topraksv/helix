@@ -211,33 +211,25 @@ describe("release contract", () => {
   });
 
   /**
-   * The multi-tab lock screen, the boot-failure retry screen and the
-   * database-recovery notice all render before `RootLayoutInner` ever mounts,
-   * so `_layout.tsx`'s one `documentElement.style.colorScheme` assignment —
-   * pinned below to confirm it stays that single, late occurrence — cannot
-   * have run yet. Without a document-level default declared here, a browser
-   * whose OS dark mode is on and that auto-adapts pages which don't declare
-   * their own `color-scheme` (a real, commonly-on Edge/Chrome setting)
-   * repaints those screens with its own heuristic, over colours that were
-   * already correct — text measured at 1.9:1 against its own background
-   * where the underlying HTML/CSS carries 8:1. Declared twice, because
-   * Chromium's computed style does not reflect the meta tag's effect, only
-   * the CSS rule's — a regression here would otherwise pass a check that
-   * only grepped for the meta tag and ship silently broken again.
+   * Without a document-level default, a browser whose OS dark mode is on and that auto-adapts pages which don't
+   * declare their own `color-scheme` (a real, commonly-on Edge/Chrome setting) repaints the screens drawn before the
+   * bundle has run with its own heuristic, over colours that were already correct — text measured at 1.9:1 against its
+   * own background where the underlying HTML/CSS carries 8:1. Declared twice, because Chromium's computed style does
+   * not reflect the meta tag's effect, only the CSS rule's.
    */
   it("declares its own color scheme before any script can, so a browser never auto-darkens an undeclared page", () => {
     const html = read("src/app/+html.tsx");
     expect(html).toContain('<meta name="color-scheme" content="light dark" />');
     expect(html.replace(/\s+/g, "")).toContain(":root{color-scheme:lightdark}");
+    // The stored scheme follows from the head's own script, after the default and before the bundle.
+    expect(html.indexOf("__html: PAINT_GROUND")).toBeGreaterThan(html.indexOf(":root{color-scheme"));
 
     const layout = read("src/app/_layout.tsx");
     const assignments = [...layout.matchAll(/documentElement\.style\.colorScheme\s*=/g)];
     expect(assignments, "exactly one place may claim a scheme once the owner's preference is known").toHaveLength(1);
-    // That one assignment sits inside `RootLayoutInner`, which mounts only
-    // after `dbReady` — everything the outer `RootLayout` can render (the
-    // three screens named above) is before this point in the file and never
-    // reaches it.
-    expect(layout.indexOf("function RootLayoutInner")).toBeLessThan(assignments[0]!.index!);
+    // In the root itself, so the boot screens drawn before the routes are under it too.
+    expect(assignments[0]!.index!).toBeGreaterThan(layout.indexOf("export default function RootLayout"));
+    expect(assignments[0]!.index!).toBeLessThan(layout.indexOf("function Routes("));
   });
 
   it("publishes one Expo Go preview update and never searches for or creates a binary", () => {

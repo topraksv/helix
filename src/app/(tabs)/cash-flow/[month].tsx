@@ -33,7 +33,7 @@ import { signedBalanceEffectOf } from "../../../domain/transactions";
 import { transactionRowDetail } from "../../../ui/transaction-date";
 import { CategoryIcon } from "../../../ui/category-icon";
 import { monthLabel, tr } from "../../../i18n/tr";
-import { Amount, Body, Button, Card, DataGateScreen, DataStateNotice, DisclosureChevron, EmptyState, Field, Heading, Row, Screen, Spread } from "../../../ui/components";
+import { Amount, Body, Button, Card, DataGateScreen, DataStateNotice, DisclosureChevron, EmptyState, Field, Heading, Row, Screen, Spread } from "../../../ui/legacy";
 import { useDrawIn } from "../../../ui/motion-primitives";
 import { ExpectationRow, TransactionRow, transactionBadge } from "../../../ui/transaction-row";
 import { selectionTapIfChanged, warningNotice } from "../../../kit/ui/haptics";

@@ -2,9 +2,7 @@ import { useEffect, useState } from "react";
 import { Animated, Easing, Platform, StyleSheet, Text, View } from "react-native";
 import KeyRound from "lucide-react-native/icons/key-round";
 import LogOut from "lucide-react-native/icons/log-out";
-import Mail from "lucide-react-native/icons/mail";
 import RefreshCw from "lucide-react-native/icons/refresh-cw";
-import ShieldCheck from "lucide-react-native/icons/shield-check";
 import Snowflake from "lucide-react-native/icons/snowflake";
 import Trash from "lucide-react-native/icons/trash";
 import WalletCards from "lucide-react-native/icons/wallet-cards";
@@ -13,9 +11,6 @@ import { circle, radius, spacing, type, useTheme } from "./theme";
 import { useReducedMotion } from "../kit/ui/motion";
 
 export type OperationFlowKind =
-  | "sign-in"
-  | "sign-up"
-  | "reset"
   | "initialize"
   | "restore"
   | "sign-out"
@@ -27,9 +22,6 @@ export type OperationFlowKind =
 type Tone = "primary" | "secondary" | "success" | "warning" | "destructive";
 type Visual = readonly [LucideIcon, Tone];
 const operationVisuals: Record<OperationFlowKind, Visual> = {
-  "sign-in": [KeyRound, "primary"],
-  "sign-up": [ShieldCheck, "success"],
-  reset: [Mail, "secondary"],
   initialize: [WalletCards, "primary"],
   restore: [RefreshCw, "secondary"],
   "sign-out": [LogOut, "secondary"],
@@ -50,13 +42,12 @@ export function OperationFlow({
   label: string;
   /** Names the operation on the full-page waiting view. */
   title?: string;
-  presentation?: "inline" | "waiting" | "hero";
+  presentation?: "inline" | "waiting";
 }) {
   const { palette } = useTheme();
   const [Icon, tone] = operationVisuals[kind];
   const color = palette[tone];
   const destructive = tone === "destructive";
-  const hero = presentation === "hero";
   const waiting = presentation === "waiting";
   const reducedMotion = useReducedMotion();
   const [pulse] = useState(() => new Animated.Value(0));
@@ -144,22 +135,16 @@ export function OperationFlow({
       accessibilityValue={{ text: label }}
       style={{
         width: "100%",
-        maxWidth: hero ? 480 : undefined,
-        alignItems: hero ? "stretch" : "flex-start",
-        backgroundColor: hero ? palette.surface : "transparent",
-        borderRadius: hero ? radius.lg : 0,
-        borderWidth: hero ? StyleSheet.hairlineWidth : 0,
-        borderColor: hero ? palette.border : "transparent",
-        padding: hero ? spacing.lg : 0,
+        alignItems: "flex-start",
       }}
     >
-      <View style={{ flexDirection: "row", alignItems: "center", gap: hero ? spacing.md : spacing.sm }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
         <View
           style={{
-            width: hero ? 48 : 36,
-            height: hero ? 48 : 36,
+            width: 36,
+            height: 36,
             flexShrink: 0,
-            borderRadius: hero ? radius.md : 12,
+            borderRadius: radius.sm,
             alignItems: "center",
             justifyContent: "center",
             backgroundColor: color + "18",
@@ -167,12 +152,12 @@ export function OperationFlow({
             borderColor: color + "80",
           }}
         >
-          <Icon accessible={false} size={hero ? 28 : 17} color={color} strokeWidth={2.3} />
+          <Icon accessible={false} size={17} color={color} strokeWidth={2.3} />
         </View>
         <Text
           accessibilityLiveRegion="polite"
           style={[
-            hero ? type.label : type.small,
+            type.small,
             {
               color: destructive ? palette.errorText : palette.text,
               flexShrink: 1,

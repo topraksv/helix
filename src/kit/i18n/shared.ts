@@ -40,6 +40,7 @@ export const shared = {
     pullToRefresh: "Çek, yenile",
     releaseToRefresh: "Bırak, yenile",
     refreshing: "Yenileniyor",
+    opening: "Açılıyor",
   },
   selection: {
     all: "Tümünü seç",

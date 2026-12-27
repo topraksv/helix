@@ -12,7 +12,7 @@ import { formatMinorCompact, formatMinorInput } from "../../../domain/money";
 import { tr } from "../../../i18n/tr";
 import { scheduleSync } from "../../../sync/engine";
 import { categoryIconComponent } from "../../../ui/category-icon";
-import { Body, Button, Card, CardList, CardListSkeleton, DataGateScreen, DataStateNotice, EmptyState, IconButton, MoneyField, MonthStepper, PanelHeader, Row, Screen, SectionHeader, SegmentBar, Select, Spread, useScrollToForm } from "../../../ui/components";
+import { Body, Button, Card, CardList, CardListSkeleton, DataGateScreen, DataStateNotice, EmptyState, IconButton, ListRow, MoneyField, MonthStepper, PanelHeader, ProgressBar, Row, Screen, SectionHeader, SegmentBar, Select, useScrollToForm } from "../../../ui/components";
 import { confirmDiscard, useDirtyExitGuard } from "../../../kit/ui/dirty-exit";
 import { useOperationGuard } from "../../../ui/operation-guard";
 import { WorkspaceSplit } from "../../../ui/workspace-layout";
@@ -41,6 +41,37 @@ function BudgetMeter({ spentMinor, limitMinor }: { spentMinor: number; limitMino
   );
 }
 
+/** A limit, what has been spent against it, and how far past it the month is. */
+function BudgetRow({ budget, category, state, onEdit, onDelete }: {
+  budget: ReturnType<typeof useCategoryBudgetsState>["data"][number];
+  category: ReturnType<typeof useCategoriesState>["data"][number] | undefined;
+  state: ReturnType<typeof budgetProgress>[number] | undefined;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  const { palette } = useTheme();
+  const name = category?.name ?? tr.common.none;
+  const limit = formatMinorCompact(budget.amountMinor);
+  return (
+    <ListRow
+      title={name}
+      subtitle={state ? tr.budgets.progress(formatMinorCompact(state.spentMinor), limit) : limit}
+      right={(
+        <Row gap={0}>
+          <IconButton icon={Pencil} label={`${tr.common.edit} · ${name}`} onPress={onEdit} />
+          <IconButton icon={Trash} tone="danger" label={`${tr.common.delete} · ${name}`} onPress={onDelete} />
+        </Row>
+      )}
+      footer={(
+        <View style={{ gap: spacing.xs, paddingVertical: spacing.xs }}>
+          <ProgressBar budget value={state?.ratio ?? 0} />
+          {state && state.remainingMinor < 0 ? <Body style={{ fontSize: type.small.fontSize, color: palette.errorText }}>{tr.budgets.over(formatMinorCompact(-state.remainingMinor))}</Body> : null}
+        </View>
+      )}
+    />
+  );
+}
+
 export default function BudgetsScreen() {
   const userId = useUserId();
   const categoriesState = useCategoriesState();
@@ -50,7 +81,6 @@ export default function BudgetsScreen() {
   const categories = categoriesState.data;
   const budgets = budgetsState.data;
   const txLike = useTxLike();
-  const { palette } = useTheme();
   const guard = useOperationGuard();
   const currentMonth = monthKeyOf(todayISO());
   const [month, setMonth] = useState(currentMonth);
@@ -138,52 +168,53 @@ export default function BudgetsScreen() {
     }
   };
 
-  if (!dataReady) return <DataGateScreen status={dataStatus} retry={retryData} skeleton={<CardListSkeleton />} />;
+  const title = tr.budgets.title;
+  if (!dataReady) return <DataGateScreen title={title} back="/(tabs)/settings" status={dataStatus} retry={retryData} skeleton={<CardListSkeleton />} />;
 
   return (
-    <Screen width="workspace" scrollRef={scrollRef}>
+    <Screen title={title} back="/(tabs)/settings" width="workspace" scrollRef={scrollRef}>
       <DataStateNotice status={dataStatus} retry={retryData} />
       <WorkspaceSplit
         testID="budgets-workspace"
         wideLayout={monthBudgets.length === 0 ? "stack" : "split"}
         primary={(
           <View>
-          {/* Forward only. A limit is something to steer by, and a month that
-              has already happened cannot be steered — setting one there would
-              only rewrite how a closed month scores itself. */}
-          <MonthStepper value={month} onChange={changeMonth} min={currentMonth} />
-          <Card>
-        <PanelHeader icon={Target} title={editing ? tr.budgets.editTitle : tr.budgets.add} description={tr.budgets.formHint} />
-        {editingProgress ? (
-          <BudgetMeter spentMinor={editingProgress.spentMinor} limitMinor={editingProgress.amountMinor} />
-        ) : null}
-        <Select
-          label={tr.budgets.category}
-          options={expenseCategories.map((category) => ({ value: category.id, label: category.name, icon: categoryIconComponent(category) }))}
-          value={categoryId}
-          placeholder={tr.budgets.pickCategory}
-          error={attempted && !categoryId ? tr.required.category : null}
-          onChange={(value) => confirmDiscard(dirty, () => {
-            setCategoryChoice(value);
-            loadAmount(monthBudgets.find((budget) => budget.categoryId === value)?.amountMinor ?? null);
-          })}
-        />
-        <MoneyField
-          label={tr.budgets.amount}
-          value={amountRaw}
-          error={attempted && !(amountMinor != null && amountMinor > 0) ? tr.required.amount : null}
-          onChangeMinor={(raw, minor) => {
-            setAmountRaw(raw);
-            setAmountMinor(minor);
-          }}
-        />
-        <Row>
-          <View style={{ flex: 1 }}>
-            <Button label={editing ? tr.common.save : tr.budgets.add} onPress={() => void save()} loading={busy} />
-          </View>
-          {editing ? <Button label={tr.common.cancel} variant="ghost" onPress={reset} /> : null}
-        </Row>
-          </Card>
+            {/* Forward only. A limit is something to steer by, and a month that
+                has already happened cannot be steered — setting one there would
+                only rewrite how a closed month scores itself. */}
+            <MonthStepper value={month} onChange={changeMonth} min={currentMonth} />
+            <Card>
+              <PanelHeader icon={Target} title={editing ? tr.budgets.editTitle : tr.budgets.add} description={tr.budgets.formHint} />
+              {editingProgress ? (
+                <BudgetMeter spentMinor={editingProgress.spentMinor} limitMinor={editingProgress.amountMinor} />
+              ) : null}
+              <Select
+                label={tr.budgets.category}
+                options={expenseCategories.map((category) => ({ value: category.id, label: category.name, icon: categoryIconComponent(category) }))}
+                value={categoryId}
+                placeholder={tr.budgets.pickCategory}
+                error={attempted && !categoryId ? tr.required.category : null}
+                onChange={(value) => confirmDiscard(dirty, () => {
+                  setCategoryChoice(value);
+                  loadAmount(monthBudgets.find((budget) => budget.categoryId === value)?.amountMinor ?? null);
+                })}
+              />
+              <MoneyField
+                label={tr.budgets.amount}
+                value={amountRaw}
+                error={attempted && !(amountMinor != null && amountMinor > 0) ? tr.required.amount : null}
+                onChangeMinor={(raw, minor) => {
+                  setAmountRaw(raw);
+                  setAmountMinor(minor);
+                }}
+              />
+              <Row>
+                <View style={{ flex: 1 }}>
+                  <Button label={editing ? tr.common.save : tr.budgets.add} onPress={() => void save()} loading={busy} />
+                </View>
+                {editing ? <Button label={tr.common.cancel} variant="ghost" onPress={reset} /> : null}
+              </Row>
+            </Card>
           </View>
         )}
         secondary={(
@@ -193,33 +224,9 @@ export default function BudgetsScreen() {
               <EmptyState icon={Target} title={tr.budgets.emptyTitle} hint={tr.budgets.emptyHint} />
             ) : (
               <CardList
-              items={monthBudgets}
-              keyExtractor={(budget) => budget.id}
-              renderItem={(budget) => {
-            const category = categoryById.get(budget.categoryId);
-            const state = progressById.get(budget.id);
-            const ratio = Math.max(0, Math.min(state?.ratio ?? 0, 1));
-            return (
-              <View style={{ paddingVertical: spacing.sm }}>
-                <Spread>
-                  <View style={{ flex: 1, paddingRight: spacing.sm }}>
-                    <Body>{category?.name ?? tr.common.none}</Body>
-                    <Body muted style={{ fontSize: type.small.fontSize }}>
-                      {state ? tr.budgets.progress(formatMinorCompact(state.spentMinor), formatMinorCompact(budget.amountMinor)) : formatMinorCompact(budget.amountMinor)}
-                    </Body>
-                  </View>
-                  <Row gap={spacing.sm}>
-                    <IconButton icon={Pencil} label={`${tr.common.edit} · ${category?.name ?? tr.common.none}`} onPress={() => startEdit(budget)} />
-                    <IconButton icon={Trash} tone="danger" label={`${tr.common.delete} · ${category?.name ?? tr.common.none}`} haptic="none" onPress={() => void remove(budget)} />
-                  </Row>
-                </Spread>
-                <View style={{ height: 7, borderRadius: 4, backgroundColor: palette.surfaceAlt, marginTop: spacing.sm, overflow: "hidden" }}>
-                  <View style={{ height: "100%", width: `${ratio * 100}%`, backgroundColor: (state?.remainingMinor ?? 0) < 0 ? palette.negative : palette.positive }} />
-                </View>
-                {state && state.remainingMinor < 0 ? <Body style={{ fontSize: type.small.fontSize, color: palette.negativeText, marginTop: spacing.xs }}>{tr.budgets.over(formatMinorCompact(-state.remainingMinor))}</Body> : null}
-              </View>
-            );
-              }}
+                items={monthBudgets}
+                keyExtractor={(budget) => budget.id}
+                renderItem={(budget) => <BudgetRow budget={budget} category={categoryById.get(budget.categoryId)} state={progressById.get(budget.id)} onEdit={() => startEdit(budget)} onDelete={() => void remove(budget)} />}
               />
             )}
           </View>

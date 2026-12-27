@@ -4,12 +4,13 @@
  * fully offline; sync, FX and notifications run opportunistically.
  */
 
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ContextType } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Platform, Text, useColorScheme, View } from "react-native";
-import { Stack, useRouter, useSegments } from "expo-router";
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, useRouter, useSegments } from "expo-router";
 import { screenKey } from "../domain/usage";
 import { recordScreenView } from "../services/usage";
 import DatabaseZap from "lucide-react-native/icons/database-zap";
+import LockKeyhole from "lucide-react-native/icons/lock-keyhole";
 import Head from "expo-router/head";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
@@ -24,35 +25,37 @@ import { useSession } from "../kit/auth/session";
 import { useSyncStatus } from "../kit/sync/status";
 import { useAccountFrozenState, useOnboardedState } from "../data/hooks";
 import { classifyBootFailure, classifyRootRoute, resolveRootGuard, type BootFailure } from "../domain/app-guard";
-import { kv } from "../kit/services/kv";
+import { APPEARANCE_KEYS, kv } from "../kit/services/kv";
 import {
-  radius,
+  APP_PALETTES,
+  circle,
   contentWidth,
-  spacing,
+  DEFAULT_PALETTE_ID,
+  radius,
   resolvePaletteId,
   resolveThemePreference,
-  DEFAULT_PALETTE_ID,
-  APP_PALETTES,
+  spacing,
   ThemeContext,
   type,
-  circle,
   useTheme,
   weight,
-  type PaletteId,
-  type ThemePreference,
 } from "../ui/theme";
-import { Button, Card, EmptyState, Screen, Title, WaitingNotice } from "../ui/components";
+import { Button, Card, EmptyState, WaitingNotice } from "../ui/components";
 import { useLifecycleIntent, type LifecycleIntent } from "../ui/lifecycle-intent";
 import type { OperationFlowKind } from "../ui/operation-flow";
 
 import { ErrorBoundary } from "../kit/ui/error-boundary";
 import { FrozenGate } from "../ui/frozen-gate";
-import { ThemeDissolve } from "../ui/motion-primitives";
-import { applyThemeChange } from "../kit/ui/theme-transition";
+import { NegativeBalanceHint } from "../ui/negative-balance-hint";
+import { subscribeAppearance, ThemeDissolve, type Appearance } from "../kit/ui/theme-transition";
 import { tr } from "../i18n/tr";
 import { loadDevicePreferences } from "../services/device-preferences";
 import { DelayedLoadingIndicator, LoadingIndicator } from "../ui/loading-indicator";
-import { Launch, useMarkDrawn } from "../kit/ui/launch";
+import { Launch, useLaunched, useMarkDrawn } from "../kit/ui/launch";
+import { FOCUS_PROPERTY } from "../kit/ui/focus-ring";
+import { glassSwitch } from "../kit/ui/glass-state";
+import { Ground } from "../kit/ui/ground";
+import { groundSwitch } from "../kit/ui/ground-state";
 import { HeaderBackButton, TransactionBackButton } from "../ui/header-back";
 import { pageScreenOptions } from "../ui/header-bar";
 
@@ -121,59 +124,64 @@ function bootEndingFor(failure: BootFailure | null, heldElsewhere: boolean) {
 }
 
 /**
- * The screen a tab reaches when the app could not start.
- *
- * Every line that carries meaning is drawn in `palette.text` on a surface of
- * its own, and the two things a person has to do are numbered steps.
+ * The screen a tab reaches when the app could not start: what happened, and the two things a person has to do as
+ * numbered steps. `onShown` lets the launch screen leave for it.
  */
-function BootNotice({ ending, onRetry }: { ending: ReturnType<typeof bootEndingFor>; onRetry: () => void }) {
+function BootNotice({ ending, retrying, onShown, onRetry }: { ending: ReturnType<typeof bootEndingFor>; retrying: boolean; onShown: () => void; onRetry: () => void }) {
   const { palette } = useTheme();
-  const prose = [type.body, { lineHeight: 22, color: palette.text }];
+  const prose = [type.body, { color: palette.text }];
   return (
     <View
       accessibilityRole="alert"
       accessibilityLiveRegion="assertive"
+      onLayout={onShown}
       style={{ width: "100%", maxWidth: contentWidth.focus, padding: spacing.lg }}
     >
-      <Card style={{ padding: spacing.xl, gap: spacing.lg, borderColor: palette.border }}>
-        <Text accessibilityRole="header" aria-level={1} style={[type.title, { color: palette.text }]}>{ending.title}</Text>
+      <Card style={{ gap: spacing.lg }}>
+        <Text accessibilityRole="header" aria-level={1} style={[type.title, { color: palette.textStrong }]}>{ending.title}</Text>
         <Text style={prose}>{ending.lead}</Text>
         {ending.steps.map((step, index) => (
           <View key={step} style={{ flexDirection: "row", gap: spacing.md }}>
-            {/* Page colour on text colour: the pair every palette already
-                holds at body contrast. */}
-            <Text
-              style={[type.label, {
-                width: 26,
-                height: 26,
-                lineHeight: 26,
-                borderRadius: circle(26),
-                textAlign: "center",
-                backgroundColor: palette.text,
-                color: palette.background,
-                fontWeight: weight.bold,
-              }]}
-            >
-              {index + 1}
-            </Text>
+            <View style={{ width: STEP_MARK, height: STEP_MARK, borderRadius: circle(STEP_MARK), alignItems: "center", justifyContent: "center", backgroundColor: palette.primary }}>
+              <Text style={[type.small, { color: palette.onPrimary, fontWeight: weight.bold }]}>{index + 1}</Text>
+            </View>
             <Text style={[prose, { flex: 1 }]}>{step}</Text>
           </View>
         ))}
         {ending.blocked ? (
-          /* A status, not a refused control: a disabled `Button` is dimmed below contrast (tests/ui/theme-contrast.test.ts), and nothing is meant to happen on press. */
+          /* A status, not a refused control: nothing is meant to happen on press. */
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, borderRadius: radius.md, backgroundColor: palette.surfaceAlt }}>
             <LoadingIndicator color={palette.text} label={ending.action} />
-            <Text style={[type.label, { flex: 1, color: palette.text, fontWeight: weight.semibold }]}>{ending.action}</Text>
+            <Text style={[type.label, { flex: 1, color: palette.text }]}>{ending.action}</Text>
           </View>
         ) : (
-          <Button label={ending.action} onPress={onRetry} />
+          <Button label={ending.action} loading={retrying} onPress={onRetry} />
         )}
       </Card>
     </View>
   );
 }
 
-const noSubscription = () => () => {};
+/** A boot step's number, in a circle the size of the line beside it. */
+const STEP_MARK = type.body.lineHeight;
+
+/** The damaged file was set aside and a clean workspace opened: said once, before anything is entered in it. */
+function RecoveryNotice({ notice, onShown, onContinue }: { notice: DatabaseRecoveryNotice; onShown: () => void; onContinue: () => void }) {
+  const { palette } = useTheme();
+  const prose = [type.body, { color: palette.text }];
+  return (
+    <View onLayout={onShown} style={{ width: "100%", maxWidth: contentWidth.focus, padding: spacing.lg }}>
+      <Card style={{ gap: spacing.lg }}>
+        <Text accessibilityRole="header" aria-level={1} style={[type.title, { color: palette.textStrong }]}>{tr.databaseRecovery.title}</Text>
+        <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={prose}>
+          {notice.preservedFileName ? tr.databaseRecovery.preserved(notice.preservedFileName) : tr.databaseRecovery.recreated}
+        </Text>
+        <Text style={prose}>{tr.databaseRecovery.next}</Text>
+        <Button label={tr.databaseRecovery.continue} onPress={onContinue} />
+      </Card>
+    </View>
+  );
+}
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -182,110 +190,33 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 // handler installed inside an effect would not be there yet to catch it.
 installCrashHandlers();
 
-/** Allows the settings screen to switch theme at runtime (device-local pref). */
-const themePrefListeners = new Set<(p: ThemePreference) => void>();
-const palettePrefListeners = new Set<(p: PaletteId) => void>();
-
-export function setGlobalThemePreference(pref: ThemePreference) {
-  void kv.set("helix.theme", pref);
-  applyThemeChange(() => {
-    for (const listener of themePrefListeners) listener(pref);
-  });
-}
-
-export function setGlobalPalettePreference(pref: PaletteId) {
-  void kv.set("helix.palette", pref);
-  applyThemeChange(() => {
-    for (const listener of palettePrefListeners) listener(pref);
-  });
-}
-
-/**
- * One `Launch` above both boot phases rather than one in each: the outer wait
- * and `RootLayoutInner`'s are different trees, and a mark remounted between
- * them starts drawing again from nothing. The outer phase has a screen of its
- * own on a failure or a recovery notice; the inner one
- * reports through `settleInner`.
- */
-function useLaunchGate(boot: {
-  dbError: string | null;
-  dbReady: boolean;
-  databaseRecovery: DatabaseRecoveryNotice | null;
-}) {
-  const outerSettled =
-    boot.dbError != null || (boot.dbReady && boot.databaseRecovery != null);
-  const [launched, setLaunched] = useState(false);
-  const [innerSettled, setInnerSettled] = useState(false);
-  const endLaunch = useCallback(() => setLaunched(true), []);
-  const settleInner = useCallback(() => setInnerSettled(true), []);
-  return { launched, settled: innerSettled || outerSettled, endLaunch, settleInner };
-}
-
-type SavedThemePrefs = { theme: ThemePreference; palette: PaletteId };
-const DEFAULT_THEME_PREFS: SavedThemePrefs = { theme: "system", palette: DEFAULT_PALETTE_ID };
-let savedThemePrefs: Promise<SavedThemePrefs> | null = null;
-
-/**
- * The saved theme, read once per launch. It lives on the device, not in the
- * database, so the launch screen can paint the user's own ground before the
- * database opens; the root starts from the same answer. A refused read is the
- * defaults rather than a launch screen that never comes.
- */
-function readSavedThemePrefs(): Promise<SavedThemePrefs> {
-  savedThemePrefs ??= Promise.all([kv.get("helix.theme"), kv.get("helix.palette")]).then(
-    ([theme, palette]) => ({ theme: resolveThemePreference(theme), palette: resolvePaletteId(palette, DEFAULT_PALETTE_ID) }),
-    () => DEFAULT_THEME_PREFS,
-  );
-  return savedThemePrefs;
-}
-
-function themeFor(prefs: SavedThemePrefs, systemScheme: string | null | undefined): ContextType<typeof ThemeContext> {
-  const scheme = prefs.theme === "system" ? (systemScheme === "dark" ? "dark" : "light") : prefs.theme;
-  return { palette: APP_PALETTES[prefs.palette][scheme], scheme, paletteId: prefs.palette };
-}
-
-/** Mounted once the saved theme is read: until then the native splash stays up,
- *  and the mark is drawn on the ground of the theme the app opens in. */
-function LaunchOver({ launched, theme, settled, onGone }: { launched: boolean; theme: ContextType<typeof ThemeContext> | null; settled: boolean; onGone: () => void }) {
-  if (launched || !theme) return null;
-  return (
-    <ThemeContext.Provider value={theme}>
-      <Launch settled={settled} onGone={onGone} />
-    </ThemeContext.Provider>
-  );
-}
-
-export default function RootLayout() {
-  // The static export prerenders with no colour scheme, so the HTML has the light background baked in, and hydration keeps the DOM it finds. Match the prerender for one render, then switch, so React has a change to repaint; the contrast is checked by tests/ui/theme-contrast.test.ts.
-  const liveScheme = useColorScheme();
-  const hydrated = useSyncExternalStore(noSubscription, () => true, () => Platform.OS !== "web");
-  const systemScheme = hydrated ? liveScheme : "light";
-  // Open + migrate the database (async API on every platform) before the app.
-  const [dbReady, setDbReady] = useState(false);
-  const [dbError, setDbError] = useState<string | null>(null);
-  const [databaseRecovery, setDatabaseRecovery] = useState<DatabaseRecoveryNotice | null>(null);
+/** Every screen reads the database, so none draws until it is migrated; a failure gets its own screen. "retrying"
+ *  keeps that screen up with its button busy rather than dropping to plain ground. */
+function useDatabase() {
+  const [database, setDatabase] = useState<"opening" | "ready" | "failed" | "retrying">("opening");
+  const [failure, setFailure] = useState<BootFailure | null>(null);
+  const [recovery, setRecovery] = useState<DatabaseRecoveryNotice | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const bootFailure = dbError == null ? null : classifyBootFailure(dbError);
   // A second tab is a wait, not a failure: it ends by itself when the tab
   // holding the database goes away.
-  const { heldElsewhere } = useDatabaseHandoff(dbReady, bootFailure === "busy");
-  const bootEnding = bootEndingFor(bootFailure, heldElsewhere);
+  const { heldElsewhere } = useDatabaseHandoff(database === "ready", failure === "busy");
 
   useEffect(() => {
     let cancelled = false;
-    setDbError(null);
     // Before any session read: the session reads its keys under the kit's names.
     migrateDb().then(moveSessionKeys).then(
       async () => {
-        const recovery = await readDatabaseRecoveryNotice();
-        if (!cancelled) {
-          setDatabaseRecovery(recovery);
-          setDbReady(true);
-        }
+        const notice = await readDatabaseRecoveryNotice();
+        if (cancelled) return;
+        setRecovery(notice);
+        setFailure(null);
+        setDatabase("ready");
       },
       (error) => {
         devError("database-migration", error);
-        if (!cancelled) setDbError(String(error));
+        if (cancelled) return;
+        setFailure(classifyBootFailure(String(error)));
+        setDatabase("failed");
       },
     );
     return () => {
@@ -293,104 +224,130 @@ export default function RootLayout() {
     };
   }, [attempt]);
 
-  const [savedPrefs, setSavedPrefs] = useState<SavedThemePrefs | null>(null);
-  useEffect(() => {
-    let live = true;
-    void readSavedThemePrefs().then((prefs) => live && setSavedPrefs(prefs));
-    return () => {
-      live = false;
-    };
+  const retry = useCallback(() => {
+    // On web the usual cause is another tab holding the exclusive OPFS access handle, which leaves wa-sqlite's VFS
+    // permanently "Invalid VFS state" FOR THIS DOCUMENT: re-running the migration in the same page fails identically
+    // forever, while a reload (new realm, new worker) succeeds the moment the other tab is gone. `useDatabaseHandoff`
+    // does this without being asked when the other tab closes; this stays for the closures it cannot hear — a crash, a
+    // force-quit. Native has no such realm-scoped VFS: re-opening genuinely retries.
+    if (Platform.OS === "web" && typeof window !== "undefined") return window.location.reload();
+    setDatabase("retrying");
+    setAttempt((n) => n + 1);
   }, []);
-  /** The screens before the database — its failure, its recovery notice — in
-   *  the saved theme, and the default palette only for the
-   *  moment before it is read. The launch screen waits for the saved one. */
-  const bootTheme = useMemo(() => themeFor(savedPrefs ?? DEFAULT_THEME_PREFS, systemScheme), [savedPrefs, systemScheme]);
-  const { background, text: foreground } = bootTheme.palette;
-  const { launched, settled: bootSettled, endLaunch, settleInner } = useLaunchGate({ dbError, dbReady, databaseRecovery });
+  const acknowledge = useCallback(() => {
+    acknowledgeDatabaseRecoveryNotice();
+    setRecovery(null);
+  }, []);
+  return { database, failed: database === "failed" || database === "retrying", ending: bootEndingFor(failure, heldElsewhere), recovery, retry, acknowledge };
+}
 
+export default function RootLayout() {
+  const systemScheme = useColorScheme();
+  const [appearance, setAppearanceState] = useState<Appearance | null>(null);
+  const { database, failed, ending, recovery, retry, acknowledge } = useDatabase();
+  // The first real screen — the routes, or a notice's own — has drawn.
+  const [settled, setSettled] = useState(false);
+  const settle = useCallback(() => setSettled(true), []);
+
+  useEffect(() => {
+    const unsubscribe = subscribeAppearance((next) => setAppearanceState((current) => current && { ...current, ...next }));
+    // Kept on the device, not in the database, so the launch screen paints the chosen ground before the database opens.
+    // The two switches are waited for with them: the first frame then draws the ground and the glass as chosen.
+    Promise.all([kv.get(APPEARANCE_KEYS.theme), kv.get(APPEARANCE_KEYS.palette), groundSwitch.ready, glassSwitch.ready])
+      .catch(() => [null, null] as const)
+      .then(([theme, palette]) => {
+        setAppearanceState({ theme: resolveThemePreference(theme), palette: resolvePaletteId(palette, DEFAULT_PALETTE_ID) });
+      });
+    return unsubscribe;
+  }, []);
+
+  const preference = appearance?.theme ?? "system";
+  const paletteId = appearance?.palette ?? DEFAULT_PALETTE_ID;
+  const scheme = preference === "system" ? (systemScheme === "dark" ? "dark" : "light") : preference;
+  const theme = { palette: APP_PALETTES[paletteId][scheme], scheme, paletteId, preference };
+  const { background, focus } = theme.palette;
+
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof document === "undefined") return;
+    document.documentElement.style.colorScheme = scheme;
+    // The shell painted the theme the page opened in; a browser shows it past the page's ends.
+    document.documentElement.style.background = background;
+    // The ring itself is a `:focus-visible` rule in the shell; only this side knows the live palette's colour for it.
+    document.documentElement.style.setProperty(FOCUS_PROPERTY, focus);
+    // A browser takes the first `theme-color` whose media matches, so the shell's two are
+    // overwritten and lose their media rather than a third being added.
+    document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
+      meta.setAttribute("content", background);
+      meta.removeAttribute("media");
+    });
+  }, [scheme, focus, background]);
+
+  // The root view shows through wherever no screen is drawn: beside a page sliding in, and in a phone's rounded
+  // corners. Unset, expo-system-ui leaves it white (black in dark). Expo Go alone repaints it white each time it comes
+  // to the front, which a store build has no part of.
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+    void SystemUI.setBackgroundColorAsync(background).catch(() => {});
+  }, [background]);
+
+  // Every branch keeps `Launch` in one place: a mark remounted between them starts drawing again from nothing.
   return (
-    <KeyboardSafeRoot>
-      <View style={{ flex: 1 }}>
+    <ThemeContext.Provider value={theme}>
       {Platform.OS === "web" && (
         <Head>
-          {/* Not "Helix" alone. This string is the browser tab, the search
-              result, and the headline of every shared link — the one line
-              somebody who has never used the app reads first, where a bare
-              product name says nothing about what it is for. */}
+          {/* Not "Helix" alone: this is the browser tab, the search result and the headline of every shared link. */}
           <title>{tr.meta.title}</title>
         </Head>
       )}
-      {dbReady ? (
-        databaseRecovery ? (
-          <ThemeContext.Provider value={bootTheme}>
-          <View
-            style={{ flex: 1, backgroundColor: background, justifyContent: "center", alignItems: "center", padding: spacing.xl }}
-          >
-            <View style={{ width: "100%", maxWidth: 520, gap: spacing.md }}>
-              <Text accessibilityRole="header" style={[type.title, { color: foreground, fontWeight: weight.bold }]}>
-                {tr.databaseRecovery.title}
-              </Text>
-              <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={[type.body, { color: foreground }]}>
-                {databaseRecovery.preservedFileName
-                  ? tr.databaseRecovery.preserved(databaseRecovery.preservedFileName)
-                  : tr.databaseRecovery.recreated}
-              </Text>
-              <Text style={[type.body, { color: foreground }]}>{tr.databaseRecovery.next}</Text>
-              <Button
-                label={tr.databaseRecovery.continue}
-                onPress={() => {
-                  acknowledgeDatabaseRecoveryNotice();
-                  setDatabaseRecovery(null);
-                }}
-              />
+      {appearance != null && database !== "opening" ? (
+        // The ground lies outside `KeyboardSafeRoot`, which on a phone is an animated view: Skia's canvas must have no
+        // animated ancestor (`ground.native.tsx`). Its colour is what shows should the ground not draw.
+        <View style={{ flex: 1, backgroundColor: background }}>
+          <Ground />
+          <KeyboardSafeRoot>
+            <View style={{ flex: 1 }}>
+              {failed || recovery ? (
+                <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+                  {recovery ? (
+                    <RecoveryNotice notice={recovery} onShown={settle} onContinue={acknowledge} />
+                  ) : (
+                    <BootNotice ending={ending} retrying={database === "retrying"} onShown={settle} onRetry={retry} />
+                  )}
+                </View>
+              ) : (
+                <ErrorBoundary onShown={settle} onError={recordCrash}>
+                  <Routes onSettled={settle} />
+                </ErrorBoundary>
+              )}
+              <StatusBar style={scheme === "dark" ? "light" : "dark"} />
+              {/* Last, so the palette being left covers everything under it while it fades. */}
+              <ThemeDissolve />
             </View>
-          </View>
-          </ThemeContext.Provider>
-        ) : (
-          <RootLayoutInner launching={!launched} onSettled={settleInner} />
-        )
-      ) : (
-        <ThemeContext.Provider value={bootTheme}>
-        <View style={{ flex: 1, backgroundColor: background, alignItems: "center", justifyContent: "center" }}>
-          {dbError ? (
-            <BootNotice
-              ending={bootEnding}
-              onRetry={() => {
-                // On web the usual cause is another tab holding the exclusive
-                // OPFS access handle, which leaves wa-sqlite's VFS permanently
-                // "Invalid VFS state" FOR THIS DOCUMENT: re-running the
-                // migration in the same page fails identically forever, while a
-                // reload (new realm, new worker) succeeds the moment the other
-                // tab is gone. `useDatabaseHandoff` does this without being
-                // asked when the other tab closes; this stays for the closures
-                // it cannot hear — a crash, a force-quit. Native has no such
-                // realm-scoped VFS: its failures are a locked or corrupt file,
-                // which re-opening genuinely retries.
-                if (Platform.OS === "web" && typeof window !== "undefined") {
-                  window.location.reload();
-                  return;
-                }
-                setDbReady(false);
-                setAttempt((a) => a + 1);
-              }}
-            />
-          ) : launched ? (
-            // A native retry after the launch screen has gone.
-            <DelayedLoadingIndicator />
-          ) : null}
+          </KeyboardSafeRoot>
         </View>
-        </ThemeContext.Provider>
+      ) : (
+        // The web document already wears the stored ground (`+html.tsx`); a colour here would differ between the
+        // static and the first client render, which hydration never repairs.
+        <View style={{ flex: 1, backgroundColor: Platform.OS === "web" ? undefined : background }} />
       )}
-      <LaunchOver launched={launched} theme={savedPrefs && bootTheme} settled={bootSettled} onGone={endLaunch} />
-      </View>
-    </KeyboardSafeRoot>
+      <Launch shown={appearance != null} ready={settled} />
+    </ThemeContext.Provider>
   );
 }
 
-function RootLayoutInner({ launching, onSettled }: { launching: boolean; onSettled: () => void }) {
-  const systemScheme = useColorScheme();
-  const [themePref, setThemePref] = useState<ThemePreference>("system");
-  const [palettePref, setPalettePref] = useState<PaletteId>(DEFAULT_PALETTE_ID);
+const recordCrash = (error: unknown) => devError("error-boundary", error);
+
+// The ground at the root shows through the navigators. React Navigation fills every container it draws with its
+// theme's `background`, so the theme's is cleared for every navigator below, not screen by screen.
+const NAVIGATION = {
+  light: { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: "transparent" } },
+  dark: { ...DarkTheme, colors: { ...DarkTheme.colors, background: "transparent" } },
+};
+
+/** The account decides what is shown: the wait, the lock, the frozen gate or the routes. */
+function Routes({ onSettled }: { onSettled: () => void }) {
+  const { palette, scheme } = useTheme();
+  const launched = useLaunched();
   const { userId, ready, bootstrap, isOnlineSession, isNewSignup, operation } = useSession();
   const lifecycle = useLifecycleIntent();
   const { locked, unlock } = useAppLock(ready, userId);
@@ -420,65 +377,13 @@ function RootLayoutInner({ launching, onSettled }: { launching: boolean; onSettl
     refreshOnboarded: onboardedState.retry,
   });
 
-  const theme = useMemo(
-    () => themeFor({ theme: themePref, palette: palettePref }, systemScheme),
-    [themePref, palettePref, systemScheme],
-  );
-  const { scheme } = theme;
-  // The shell declares one `theme-color` per scheme so the browser chrome is
-  // right before any of this mounts. An explicit in-app theme choice overwrites
-  // those tags, dropping their `media`, rather than adding another: only the
-  // first matching one is ever read.
-  useEffect(() => {
-    if (typeof document === "undefined") return;
-    document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
-      meta.setAttribute("content", theme.palette.background);
-      meta.removeAttribute("media");
-    });
-  }, [theme.palette.background]);
-  // The root view shows through wherever no screen is drawn: beside a page
-  // sliding in, and in a phone's rounded corners. Unset, expo-system-ui leaves
-  // it white (black in dark), not the page's ground, in a store build as much
-  // as in Expo Go. Expo Go alone repaints it white each time it comes to the
-  // front (its `EXAppViewController`), which a store build has no part of.
-  useEffect(() => {
-    if (Platform.OS === "web") return;
-    void SystemUI.setBackgroundColorAsync(theme.palette.background).catch(() => {});
-  }, [theme.palette.background]);
-
-
-  useEffect(() => {
-    if (Platform.OS !== "web" || typeof document === "undefined") return;
-    document.documentElement.style.colorScheme = scheme;
-    // The keyboard focus ring is drawn by a real `:focus-visible` rule in
-    // `+html.tsx` rather than from a Pressable's `focused` flag, because only
-    // the browser knows whether focus arrived from a key or from a click — and
-    // a ring on every mouse press is worse than no ring at all. The rule needs
-    // the live palette, which only this side knows, so the colour crosses over
-    // as a custom property.
-    document.documentElement.style.setProperty("--helix-focus", theme.palette.focus);
-    return () => {
-      document.documentElement.style.removeProperty("color-scheme");
-      document.documentElement.style.removeProperty("--helix-focus");
-    };
-  }, [scheme, theme.palette.focus]);
-
   useEffect(() => {
     void loadDevicePreferences();
-    void readSavedThemePrefs().then((prefs) => {
-      setThemePref(prefs.theme);
-      setPalettePref(prefs.palette);
-    });
-    themePrefListeners.add(setThemePref);
-    palettePrefListeners.add(setPalettePref);
-    return () => {
-      themePrefListeners.delete(setThemePref);
-      palettePrefListeners.delete(setPalettePref);
-    };
   }, []);
 
   useEffect(() => {
-    void bootstrap(); // DB is migrated before this component mounts
+    // DB is migrated before this component mounts. A launch that cannot decide opens on sign-in, not on nothing.
+    bootstrap().catch(() => useSession.setState({ ready: true }));
   }, [bootstrap]);
 
   // The undo bar belongs to the session that raised it: its closure holds the previous account's row, and the store is module-level. Every teardown path changes `userId`, so this is the one place that sees all of them.
@@ -552,31 +457,20 @@ function RootLayoutInner({ launching, onSettled }: { launching: boolean; onSettl
     if (!blank) onSettled();
   }, [blank, onSettled]);
 
-  // Only a cold start reaches this: `ready` and a resolved `locked` never revert, so the launch screen above covers it.
-  // Or, on a cold start, the mark is still drawing (`useMarkDrawn`).
-  if (!drawn || !ready || locked === null) {
-    return <View style={{ flex: 1, backgroundColor: theme.palette.background }} />;
-  }
+  // Only a cold start reaches this, under the launch screen: `ready` and a resolved `locked` never revert.
+  if (!drawn || !ready || locked === null) return null;
 
+  // No dialog and no undo bar beside the lock or the wait: either could name a record.
   if (locked) {
-    return (
-      <ThemeContext.Provider value={theme}>
-        <Screen scroll={false}>
-          <View style={{ flex: 1, justifyContent: "center", gap: 16 }}>
-            <Title>{tr.lock.title}</Title>
-            <Button label={tr.lock.button} onPress={() => void unlock()} />
-          </View>
-        </Screen>
-      </ThemeContext.Provider>
-    );
+    return <EmptyState icon={LockKeyhole} title={tr.lock.title} hint={tr.lock.prompt} action={<Button label={tr.lock.button} onPress={() => void unlock()} />} />;
   }
 
   if (frozenGate) {
     return (
-      <ThemeContext.Provider value={theme}>
+      <>
         <FrozenGate />
         <OverlaySlot />
-      </ThemeContext.Provider>
+      </>
     );
   }
 
@@ -587,104 +481,92 @@ function RootLayoutInner({ launching, onSettled }: { launching: boolean; onSettl
   // its own icon, tone and motion.
   const wait = waitingState(lifecycle, isNewSignup);
   if (guard.view === "wait" || guardQueryFailed) {
-    // This branch renders before the navigator's provider. Keep its retry and
-    // first-pull surfaces inside the same palette, otherwise a dark background
-    // falls back to the light default theme and produces a white card.
     return (
-      <ThemeContext.Provider value={theme}>
-        <View
-          style={{ flex: 1, backgroundColor: theme.palette.background, justifyContent: "center", alignItems: "center" }}
-        >
-          {guardQueryFailed ? (
-            /* The boot screen's sibling: the database opened, but the two queries that decide which screen to show would not answer. */
-            <View
-              accessibilityRole="alert"
-              accessibilityLiveRegion="assertive"
-              style={{ flex: 1, alignSelf: "stretch", maxWidth: contentWidth.form, width: "100%" }}
-            >
-              <EmptyState
-                icon={DatabaseZap}
-                title={tr.errors.bootFailedTitle}
-                hint={tr.errors.bootFailedHint}
-                action={
-                  <Button
-                    label={tr.common.retry}
-                    onPress={() => {
-                      onboardedState.retry();
-                      frozenState.retry();
-                    }}
-                  />
-                }
-              />
-            </View>
-          ) : awaitingFirstPull ? (
-            // A silent spinner after a correct password reads as a stall. This
-            // hold is the account's first pull, and a brand-new account has
-            // nothing to pull — so the two say different things.
-            <WaitingNotice kind={wait.kind} title={wait.title} message={wait.message} />
-          ) : !guard.redirect && !launching ? (
-            // Under the launch screen this would be a second progress bar
-            // that nobody can see and a screen reader still announces.
-            <DelayedLoadingIndicator />
-          ) : null}
-        </View>
-      </ThemeContext.Provider>
+      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+        {guardQueryFailed ? (
+          /* The boot screen's sibling: the database opened, but the two queries that decide which screen to show would not answer. */
+          <View
+            accessibilityRole="alert"
+            accessibilityLiveRegion="assertive"
+            style={{ flex: 1, alignSelf: "stretch", maxWidth: contentWidth.form, width: "100%" }}
+          >
+            <EmptyState
+              icon={DatabaseZap}
+              title={tr.errors.bootFailedTitle}
+              hint={tr.errors.bootFailedHint}
+              action={
+                <Button
+                  label={tr.common.retry}
+                  onPress={() => {
+                    onboardedState.retry();
+                    frozenState.retry();
+                  }}
+                />
+              }
+            />
+          </View>
+        ) : awaitingFirstPull ? (
+          // A silent spinner after a correct password reads as a stall. This
+          // hold is the account's first pull, and a brand-new account has
+          // nothing to pull — so the two say different things.
+          <WaitingNotice kind={wait.kind} title={wait.title} message={wait.message} />
+        ) : !guard.redirect && launched ? (
+          // Under the launch screen this would be a second progress bar
+          // that nobody can see and a screen reader still announces.
+          <DelayedLoadingIndicator />
+        ) : null}
+      </View>
     );
   }
 
   return (
-    <ThemeContext.Provider value={theme}>
-
-      <StatusBar style={scheme === "dark" ? "light" : "dark"} />
-      <View style={{ flex: 1, backgroundColor: theme.palette.background }}>
-        <ErrorBoundary>
-        <Stack
-          screenOptions={pageScreenOptions(theme.palette)}
-        >
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="(auth)/sign-in" options={{ headerShown: false }} />
-          <Stack.Screen name="(onboarding)/setup" options={{ headerShown: false }} />
-          <Stack.Screen name="transaction" options={{ title: tr.tx.new, headerLeft: () => <TransactionBackButton /> }} />
-          <Stack.Screen name="installment-new" options={{ title: tr.installments.newPlan, headerLeft: () => <HeaderBackButton fallback="/(tabs)/cash-flow/installments" /> }} />
-          <Stack.Screen name="installment-refund" options={{ title: tr.installments.refundTitle, headerLeft: () => <HeaderBackButton fallback="/(tabs)/cash-flow/installments" /> }} />
-          <Stack.Screen name="subscription-form" options={{ title: tr.subs.add, headerLeft: () => <HeaderBackButton fallback="/(tabs)/subscriptions" /> }} />
-          <Stack.Screen name="bulk-entry" options={{ title: tr.bulk.title, headerLeft: () => <HeaderBackButton fallback="/(tabs)/cash-flow" /> }} />
-          <Stack.Screen name="cell-editor" options={{ title: tr.cell.title, headerLeft: () => <HeaderBackButton fallback="/(tabs)/cash-flow" /> }} />
-          <Stack.Screen name="import-wizard" options={{ title: tr.importer.title, headerLeft: () => <HeaderBackButton fallback="/(tabs)/settings" /> }} />
-          <Stack.Screen name="workspace-template" options={{ title: tr.template.title, headerLeft: () => <HeaderBackButton fallback="/(tabs)/settings/categories" /> }} />
-          <Stack.Screen name="opening-balance" options={{ title: tr.settings.opening, headerLeft: () => <HeaderBackButton fallback="/(tabs)/cash-flow" /> }} />
-          <Stack.Screen name="account-security" options={{ title: tr.account.security, headerLeft: () => <HeaderBackButton fallback="/(tabs)/settings" /> }} />
-          <Stack.Screen name="data-reset" options={{ title: tr.dataReset.title, headerLeft: () => <HeaderBackButton fallback="/account-security" /> }} />
-          {/* Keep the shared column editor in a normal stack card. An iOS sheet
-              owns the same vertical pan used by the reorder grip, even when
-              swipe-to-dismiss is disabled; the Settings entry point works
-              because it has no sheet recognizer. */}
-          <Stack.Screen name="columns-editor" options={{ title: tr.settings.categories, headerLeft: () => <HeaderBackButton fallback="/(tabs)/cash-flow" /> }} />
-          <Stack.Screen name="statement-import" options={{ title: tr.statement.title, headerLeft: () => <HeaderBackButton fallback="/(tabs)/settings" /> }} />
-          <Stack.Screen name="feedback" options={{ title: tr.feedback.title, headerLeft: () => <HeaderBackButton fallback="/(tabs)/settings" /> }} />
-          {/* Outside the protected group on purpose: the notice has to be
-              readable before an account exists, because the screen that asks
-              for an e-mail address links to it. */}
-          <Stack.Screen name="privacy" options={{ title: tr.legal.title, headerLeft: () => <HeaderBackButton fallback="/(tabs)/settings" /> }} />
-          <Stack.Screen name="sync-issues" options={{ title: tr.settings.syncQuarantineTitle, headerLeft: () => <HeaderBackButton fallback="/(tabs)/settings" /> }} />
-          <Stack.Screen name="attention" options={{ title: tr.attention.title, headerLeft: () => <HeaderBackButton fallback="/(tabs)" /> }} />
-          <Stack.Screen name="upcoming" options={{ title: tr.upcoming.title, headerLeft: () => <HeaderBackButton fallback="/(tabs)" /> }} />
-          <Stack.Screen name="analytics" options={{ title: tr.analysis.title, headerLeft: () => <HeaderBackButton fallback="/(tabs)" /> }} />
-          <Stack.Screen name="installments" options={{ title: tr.installments.title, headerLeft: () => <HeaderBackButton fallback="/(tabs)" /> }} />
-          <Stack.Screen name="card-statement" options={{ title: tr.cardStatement.title, headerLeft: () => <HeaderBackButton fallback="/(tabs)" /> }} />
-          <Stack.Screen name="market-detail" options={{ title: tr.markets.title, headerLeft: () => <HeaderBackButton fallback="/(tabs)" /> }} />
-          <Stack.Screen name="payment-sources" options={{ title: tr.settings.sources, headerLeft: () => <HeaderBackButton fallback="/(tabs)/settings" /> }} />
-          <Stack.Screen name="incomes" options={{ title: tr.settings.incomeRules, headerLeft: () => <HeaderBackButton fallback="/(tabs)/settings" /> }} />
-          <Stack.Screen name="budgets" options={{ title: tr.budgets.title, headerLeft: () => <HeaderBackButton fallback="/(tabs)/settings" /> }} />
-        </Stack>
-        </ErrorBoundary>
-        <UndoSnackbar />
-        <OverlaySlot />
-        <PrivacyCover enabled={Boolean(userId)} />
-        {/* Last child, so the palette being left covers everything under it
-            while it fades. */}
-        <ThemeDissolve />
-      </View>
-    </ThemeContext.Provider>
+    <>
+      {/* A boundary of its own: the root's would take the lock, the undo bar and sync away with a screen that throws. */}
+      <ErrorBoundary onError={recordCrash}>
+        <ThemeProvider value={NAVIGATION[scheme]}>
+          <Stack screenOptions={pageScreenOptions(palette)}>
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="(auth)/sign-in" options={{ headerShown: false }} />
+            <Stack.Screen name="(onboarding)/setup" options={{ headerShown: false }} />
+            <Stack.Screen name="transaction" options={{ title: tr.tx.new, headerLeft: () => <TransactionBackButton /> }} />
+            <Stack.Screen name="installment-new" options={{ title: tr.installments.newPlan, headerLeft: () => <HeaderBackButton fallback="/(tabs)/cash-flow/installments" /> }} />
+            <Stack.Screen name="installment-refund" options={{ title: tr.installments.refundTitle, headerLeft: () => <HeaderBackButton fallback="/(tabs)/cash-flow/installments" /> }} />
+            <Stack.Screen name="subscription-form" options={{ title: tr.subs.add, headerLeft: () => <HeaderBackButton fallback="/(tabs)/subscriptions" /> }} />
+            <Stack.Screen name="bulk-entry" options={{ title: tr.bulk.title, headerLeft: () => <HeaderBackButton fallback="/(tabs)/cash-flow" /> }} />
+            <Stack.Screen name="cell-editor" options={{ title: tr.cell.title, headerLeft: () => <HeaderBackButton fallback="/(tabs)/cash-flow" /> }} />
+            <Stack.Screen name="import-wizard" options={{ title: tr.importer.title, headerLeft: () => <HeaderBackButton fallback="/(tabs)/settings" /> }} />
+            <Stack.Screen name="workspace-template" options={{ title: tr.template.title, headerLeft: () => <HeaderBackButton fallback="/(tabs)/settings/categories" /> }} />
+            <Stack.Screen name="opening-balance" options={{ headerShown: false, title: tr.settings.opening }} />
+            <Stack.Screen name="account-security" options={{ headerShown: false, title: tr.account.security }} />
+            <Stack.Screen name="data-reset" options={{ headerShown: false, title: tr.dataReset.title }} />
+            {/* Keep the shared column editor in a normal stack card. An iOS sheet
+                owns the same vertical pan used by the reorder grip, even when
+                swipe-to-dismiss is disabled; the Settings entry point works
+                because it has no sheet recognizer. */}
+            <Stack.Screen name="columns-editor" options={{ headerShown: false, title: tr.settings.categories }} />
+            <Stack.Screen name="statement-import" options={{ title: tr.statement.title, headerLeft: () => <HeaderBackButton fallback="/(tabs)/settings" /> }} />
+            <Stack.Screen name="feedback" options={{ headerShown: false, title: tr.feedback.title }} />
+            {/* Outside the protected group on purpose: the notice has to be
+                readable before an account exists, because the screen that asks
+                for an e-mail address links to it. */}
+            <Stack.Screen name="privacy" options={{ headerShown: false, title: tr.legal.title }} />
+            <Stack.Screen name="sync-issues" options={{ headerShown: false, title: tr.settings.syncQuarantineTitle }} />
+            <Stack.Screen name="attention" options={{ title: tr.attention.title, headerLeft: () => <HeaderBackButton fallback="/(tabs)" /> }} />
+            <Stack.Screen name="upcoming" options={{ title: tr.upcoming.title, headerLeft: () => <HeaderBackButton fallback="/(tabs)" /> }} />
+            <Stack.Screen name="analytics" options={{ title: tr.analysis.title, headerLeft: () => <HeaderBackButton fallback="/(tabs)" /> }} />
+            <Stack.Screen name="installments" options={{ title: tr.installments.title, headerLeft: () => <HeaderBackButton fallback="/(tabs)" /> }} />
+            <Stack.Screen name="card-statement" options={{ title: tr.cardStatement.title, headerLeft: () => <HeaderBackButton fallback="/(tabs)" /> }} />
+            <Stack.Screen name="market-detail" options={{ title: tr.markets.title, headerLeft: () => <HeaderBackButton fallback="/(tabs)" /> }} />
+            <Stack.Screen name="payment-sources" options={{ headerShown: false, title: tr.settings.sources }} />
+            <Stack.Screen name="incomes" options={{ headerShown: false, title: tr.settings.incomeRules }} />
+            <Stack.Screen name="budgets" options={{ headerShown: false, title: tr.budgets.title }} />
+          </Stack>
+        </ThemeProvider>
+      </ErrorBoundary>
+      {userId && routeArea === "protected" ? <NegativeBalanceHint /> : null}
+      <UndoSnackbar />
+      <OverlaySlot />
+      <PrivacyCover enabled={Boolean(userId)} />
+    </>
   );
 }

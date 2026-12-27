@@ -6,16 +6,18 @@ import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { saveInvestmentProduct } from "../../../data/repo";
 import { useInvestmentProfilesState, useUserId } from "../../../data/hooks";
 import { INVESTMENT_MARKET_TITLES } from "../../../domain/investment-catalog";
+import { INPUT_LIMITS } from "../../../domain/input";
 import { INVESTMENT_ASSET_TYPES, type InvestmentAssetType, type InvestmentOperationKind } from "../../../domain/investments";
 import { ASSET_TYPE_ICONS } from "../../../ui/category-icon";
 import { userMessage } from "../../../kit/domain/user-error";
 import { tr } from "../../../i18n/tr";
 import { scheduleSync } from "../../../sync/engine";
-import { Body, Button, Card, ChoiceTile, DataStateNotice, Field, PanelHeader, Screen, Select } from "../../../ui/components";
+import { Body, Button, Card, CardListSkeleton, ChoiceTile, DataGateScreen, PanelHeader, Row, Screen, Select, TextField } from "../../../ui/components";
 import { navigateBack } from "../../../kit/ui/navigation";
 import { useDirtyExitGuard, useDraftDirty } from "../../../kit/ui/dirty-exit";
-import { useRotatingPlaceholder } from "../../../kit/ui/placeholders";
-import { appType, type Palette, radius, spacing, type, useTheme, weight } from "../../../ui/theme";
+import { radioGroupKeys } from "../../../kit/ui/keys";
+import { TileGrid } from "../../../kit/ui/tiles";
+import { appType, iconSize, type Palette, radius, spacing, type, useTheme, weight } from "../../../ui/theme";
 import { appError } from "../../../kit/ui/dialog";
 
 function metalMark(
@@ -65,8 +67,6 @@ export default function InvestmentProductScreen() {
   // Before the `Redirect` below, because a hook after a conditional return is
   // not a hook this component always runs.
   const { allowExit } = useDirtyExitGuard(useDraftDirty(JSON.stringify({ assetType, marketCode, name, note }), true) && !busy);
-  const productPlaceholder = useRotatingPlaceholder(tr.placeholders.investmentProduct);
-  const notePlaceholder = useRotatingPlaceholder(tr.placeholders.investmentNote);
   const catalog = INVESTMENT_MARKET_TITLES.filter((item) => item.assetType === assetType);
   const catalogMode = assetType === "metal" || assetType === "currency";
   const selectedCatalog = catalog.find((item) => item.code === marketCode);
@@ -78,7 +78,7 @@ export default function InvestmentProductScreen() {
     : name.trim();
 
   if (profilesState.updatedAt == null) {
-    return <Screen><DataStateNotice status={profilesState.status} retry={profilesState.retry} /></Screen>;
+    return <DataGateScreen title={tr.investments.addProduct} back="/(tabs)/investments" status={profilesState.status} retry={profilesState.retry} skeleton={<CardListSkeleton />} />;
   }
   if (profilesState.data.length === 0) return <Redirect href="/investments/setup" />;
 
@@ -110,34 +110,36 @@ export default function InvestmentProductScreen() {
   };
 
   return (
-    <Screen width="form">
-      <Card style={{ marginBottom: spacing.lg }}>
+    <Screen title={tr.investments.addProduct} back="/(tabs)/investments">
+      <Card>
         <PanelHeader icon={Shapes} title={tr.investments.productType} />
         <View
-          accessibilityRole="radiogroup"
+          role="radiogroup"
+          {...radioGroupKeys()}
           accessibilityLabel={tr.investments.productType}
-          style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: spacing.md }}
+          style={{ marginBottom: spacing.md }}
         >
-          {INVESTMENT_ASSET_TYPES.map((typeKey) => {
-            const selected = typeKey === assetType;
-            const Icon = ASSET_TYPE_ICONS[typeKey];
-            return (
-              <ChoiceTile
-                key={typeKey}
-                label={tr.investments.types[typeKey]}
-                selected={selected}
-                basis={102}
-                minHeight={76}
-                onPress={() => {
-                  setAssetType(typeKey);
-                  setMarketCode(null);
-                  setName("");
-                }}
-              >
-                <Icon accessible={false} size={22} color={selected ? palette.primaryText : palette.textSecondary} />
-              </ChoiceTile>
-            );
-          })}
+          <TileGrid wanted={3}>
+            {INVESTMENT_ASSET_TYPES.map((typeKey) => {
+              const selected = typeKey === assetType;
+              const Icon = ASSET_TYPE_ICONS[typeKey];
+              return (
+                <ChoiceTile
+                  key={typeKey}
+                  label={tr.investments.types[typeKey]}
+                  selected={selected}
+                  minHeight={76}
+                  onPress={() => {
+                    setAssetType(typeKey);
+                    setMarketCode(null);
+                    setName("");
+                  }}
+                >
+                  <Icon accessible={false} size={iconSize.tile} color={selected ? palette.accentText : palette.textSecondary} />
+                </ChoiceTile>
+              );
+            })}
+          </TileGrid>
         </View>
         {catalogMode ? (
           <Select
@@ -167,23 +169,25 @@ export default function InvestmentProductScreen() {
           />
         ) : null}
         {!catalogMode || customCatalog ? (
-          <Field
+          <TextField
             testID="investment-product-name"
             label={tr.investments.productName}
             value={name}
             onChangeText={setName}
-            placeholder={productPlaceholder}
+            maxLength={INPUT_LIMITS.text}
+            examples={tr.placeholders.investmentProduct}
             error={attempted && !effectiveName ? tr.required.name : null}
+            style={{ marginBottom: spacing.md }}
           />
         ) : null}
-        <Field label={tr.investments.productNote} value={note} onChangeText={setNote} multiline placeholder={notePlaceholder} />
+        <TextField label={tr.investments.productNote} value={note} onChangeText={setNote} maxLength={INPUT_LIMITS.note} multiline examples={tr.placeholders.investmentNote} />
       </Card>
 
       {effectiveName ? (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, borderRadius: radius.md, backgroundColor: palette.surfaceAlt, marginBottom: spacing.lg }}>
-          <ProductIcon accessible={false} size={20} color={palette.primaryText} />
+        <Row gap={spacing.sm} style={{ marginBottom: spacing.md }}>
+          <ProductIcon accessible={false} size={iconSize.control} color={palette.accentText} />
           <Body style={{ flex: 1 }}>{effectiveName} · {tr.investments.types[assetType]}</Body>
-        </View>
+        </Row>
       ) : null}
       <Button icon={PackagePlus} label={tr.investments.saveProduct} loading={busy} onPress={() => void save()} />
     </Screen>

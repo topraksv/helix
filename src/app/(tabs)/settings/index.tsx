@@ -1,13 +1,14 @@
-/** Settings hub: personalization, notifications, security, backup, sync state. */
+/** Settings hub: the workspace, its backups, how the app looks, what this device does, the account and help. */
 
-import React, { useRef, useState, type ReactNode } from "react";
-import { Platform, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Platform, Text, View } from "react-native";
 import { useContentWidth } from "../../../ui/viewport";
 import { shouldPairFilterCards } from "../../../ui/responsive";
 import { useRouter } from "expo-router";
 import * as DocumentPicker from "expo-document-picker";
 import * as Sharing from "expo-sharing";
 import * as LocalAuthentication from "expo-local-authentication";
+import AlarmClock from "lucide-react-native/icons/alarm-clock";
 import MessageSquare from "lucide-react-native/icons/message-square";
 import Banknote from "lucide-react-native/icons/banknote";
 import Bell from "lucide-react-native/icons/bell";
@@ -15,9 +16,6 @@ import BookOpen from "lucide-react-native/icons/book-open";
 import ShieldCheck from "lucide-react-native/icons/shield-check";
 import Calculator from "lucide-react-native/icons/calculator";
 import CalendarClock from "lucide-react-native/icons/calendar-clock";
-import Check from "lucide-react-native/icons/check";
-import CloudOff from "lucide-react-native/icons/cloud-off";
-import CloudUpload from "lucide-react-native/icons/cloud-upload";
 import Columns3 from "lucide-react-native/icons/columns-3";
 import Eye from "lucide-react-native/icons/eye";
 import FileDown from "lucide-react-native/icons/file-down";
@@ -27,10 +25,9 @@ import FileUp from "lucide-react-native/icons/file-up";
 import Flag from "lucide-react-native/icons/flag";
 import KeyRound from "lucide-react-native/icons/key-round";
 import LogOut from "lucide-react-native/icons/log-out";
-import Monitor from "lucide-react-native/icons/monitor";
-import Moon from "lucide-react-native/icons/moon";
+import Minus from "lucide-react-native/icons/minus";
+import Plus from "lucide-react-native/icons/plus";
 import ScanFace from "lucide-react-native/icons/scan-face";
-import Sun from "lucide-react-native/icons/sun";
 import Target from "lucide-react-native/icons/target";
 import Trash from "lucide-react-native/icons/trash";
 import Users from "lucide-react-native/icons/users";
@@ -38,9 +35,8 @@ import Wallet from "lucide-react-native/icons/wallet";
 import Wrench from "lucide-react-native/icons/wrench";
 import type { LucideIcon } from "lucide-react-native";
 import { SIGN_OUT_PENDING_CHANGES, useSession } from "../../../kit/auth/session";
-import { useSettingsMapState, settingValue, useSyncDeadLettersState, useUserId } from "../../../data/hooks";
+import { useSettingsMapState, settingValue, useUserId } from "../../../data/hooks";
 import { combineLiveStates } from "../../../data/live-state";
-import { asyncFieldState } from "../../../domain/form-state";
 import { pendingSyncChangeCount, setPendingTableVisibility, setReminderDays } from "../../../data/repo";
 import { buildExportText, buildWorkbookBytes, importBundle, saveFile } from "../../../services/export-import";
 import { MAX_BACKUP_BYTES, parseExportBundleText } from "../../../services/backup-validation";
@@ -49,9 +45,7 @@ import { replanReminders } from "../../../kit/services/reminders";
 import { readRemindersOn } from "../../../kit/services/reminder-switch";
 import { disableNotifications, enableNotifications, updateNotificationDetails } from "../../../services/notifications";
 import { scheduleSync, syncNow, unsentAttachments } from "../../../sync/engine";
-import { useSyncStatus } from "../../../kit/sync/status";
 import { isSupabaseConfigured } from "../../../kit/sync/supabase";
-import { setGlobalPalettePreference, setGlobalThemePreference } from "../../_layout";
 import { userMessage } from "../../../kit/domain/user-error";
 import { devError } from "../../../services/logger";
 import { TourModal } from "../../../kit/ui/tour";
@@ -59,11 +53,12 @@ import { lockName } from "../../../kit/services/app-lock";
 import { LOCK_KEY } from "../../../parts/identity";
 import { kv } from "../../../kit/services/kv";
 import { useDevicePreferences } from "../../../services/device-preferences";
-import { dateLabel, dateTimeLabel, tr } from "../../../i18n/tr";
-import { Badge, Body, Button, Card, ChoiceTile, DataStateNotice, Field, ListRow, OperationStatusNotice, Row, Screen, SectionHeader, Toggle } from "../../../ui/components";
-import { OperationCancelledError, useTrackedOperation, type TrackedOperationContext } from "../../../ui/operation-guard";
-import { APP_PALETTES, circle, density, radius, spacing, type, type Palette, type ThemePreference, resolveThemePreference, useTheme, weight } from "../../../ui/theme";
-import { selectionTapIfChanged } from "../../../kit/ui/haptics";
+import { dateLabel, tr } from "../../../i18n/tr";
+import { Body, Card, DataStateNotice, Divider, IconButton, ListRow, OperationStatusNotice, Row, Screen, SectionHeader, ToggleRow } from "../../../ui/components";
+import { OperationCancelledError, useOperationGuard, useTrackedOperation, type TrackedOperationContext } from "../../../ui/operation-guard";
+import { density, radius, spacing, type, useTheme, weight } from "../../../ui/theme";
+import { Appearance, SyncCard } from "../../../kit/ui/settings-blocks";
+import { selectionTap } from "../../../kit/ui/haptics";
 import { todayISO } from "../../../domain/calendar";
 import { formatMinorCompact } from "../../../domain/money";
 import { readPickedText } from "../../../kit/services/picked-file";
@@ -81,7 +76,7 @@ import { showNotice } from "../../../kit/ui/undo";
  */
 function useBiometricLabel(): string {
   const [label, setLabel] = useState<string>(tr.lock.name);
-  React.useEffect(() => {
+  useEffect(() => {
     if (Platform.OS === "web") return;
     let alive = true;
     void LocalAuthentication.supportedAuthenticationTypesAsync()
@@ -106,145 +101,15 @@ function useBiometricLabel(): string {
   return label;
 }
 
-function ThemeChoice({
-  value,
-  label,
-  selected,
-  disabled,
-  chrome,
-  light,
-  dark,
-  onPress,
-}: {
-  value: ThemePreference;
-  label: string;
-  selected: boolean;
-  disabled: boolean;
-  chrome: Palette;
-  light: Palette;
-  dark: Palette;
-  onPress: () => void;
-}) {
-  const Icon = value === "light" ? Sun : value === "dark" ? Moon : Monitor;
-  const iconColor = value === "dark" ? dark.textStrong : light.textStrong;
-  return (
-    <ChoiceTile
-      label={label}
-      selected={selected}
-      disabled={disabled}
-      onPress={onPress}
-      minHeight={82}
-      surface={chrome}
-    >
-      <View
-        accessible={false}
-        style={{
-          width: 58,
-          height: 34,
-          overflow: "hidden",
-          flexDirection: "row",
-          borderRadius: radius.sm,
-          borderWidth: 1,
-          borderColor: selected ? light.primary : light.border,
-        }}
-      >
-        <View style={{ flex: 1, backgroundColor: value === "dark" ? dark.background : light.background }} />
-        {value === "system" ? <View style={{ flex: 1, backgroundColor: dark.background }} /> : null}
-        <View style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center" }}>
-          <Icon accessible={false} size={16} color={iconColor} strokeWidth={2} />
-        </View>
-      </View>
-    </ChoiceTile>
-  );
-}
-
-function PaletteChoice({
-  label,
-  swatch,
-  selected,
-  disabled,
-  stacked,
-  onPress,
-}: {
-  label: string;
-  swatch: Palette;
-  selected: boolean;
-  disabled: boolean;
-  stacked: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <ChoiceTile
-      label={label}
-      selected={selected}
-      disabled={disabled}
-      onPress={onPress}
-      layout={stacked ? "row" : "stack"}
-      basis={stacked ? "100%" : undefined}
-      minHeight={stacked ? 92 : 150}
-      surface={swatch}
-    >
-      <View
-        accessible={false}
-        style={{
-          width: stacked ? 92 : "100%",
-          height: stacked ? 68 : 78,
-          flexShrink: 0,
-          overflow: "hidden",
-          borderRadius: radius.md,
-          borderWidth: 1,
-          borderColor: swatch.border,
-          backgroundColor: swatch.background,
-        }}
-      >
-        <View
-          style={{
-            position: "absolute",
-            left: spacing.sm,
-            top: spacing.sm,
-            right: stacked ? 32 : 42,
-            bottom: spacing.sm,
-            padding: spacing.sm,
-            gap: 5,
-            borderRadius: radius.sm,
-            backgroundColor: swatch.surface,
-          }}
-        >
-          <View style={{ width: "62%", height: 5, borderRadius: 3, backgroundColor: swatch.textStrong }} />
-          <View style={{ width: "84%", height: 3, borderRadius: 2, backgroundColor: swatch.border }} />
-          <View style={{ width: "70%", height: 3, borderRadius: 2, backgroundColor: swatch.surfaceStrong }} />
-        </View>
-        <View style={{ position: "absolute", right: spacing.sm, top: spacing.sm, width: 24, height: 24, borderRadius: circle(24), backgroundColor: swatch.primary }} />
-        <View style={{ position: "absolute", right: spacing.sm, bottom: spacing.sm, flexDirection: "row", gap: 3 }}>
-          <View style={{ width: 7, height: 7, borderRadius: circle(7), backgroundColor: swatch.positive }} />
-          <View style={{ width: 7, height: 7, borderRadius: circle(7), backgroundColor: swatch.negative }} />
-        </View>
-        {selected ? (
-          <View
-            style={{
-              position: "absolute",
-              right: spacing.sm + 3,
-              top: spacing.sm + 3,
-              width: 18,
-              height: 18,
-              borderRadius: circle(18),
-              alignItems: "center",
-              justifyContent: "center",
-              backgroundColor: swatch.primary,
-            }}
-          >
-            <Check accessible={false} size={12} color={swatch.onPrimary} strokeWidth={3} />
-          </View>
-        ) : null}
-      </View>
-    </ChoiceTile>
-  );
-}
+/** The most days `setReminderDays` accepts. */
+const MAX_REMINDER_DAYS = 30;
+/** Room for two figures, so the buttons stay put as nine becomes ten. */
+const REMINDER_FIGURE = 24;
 
 type SettingsDestination = {
   icon: LucideIcon;
   title: string;
-  subtitle: ReactNode;
+  subtitle: string;
   onPress: () => void;
 };
 
@@ -265,7 +130,6 @@ function SettingsDestinationGrid({
           testID={testID}
           style={{
             // Exactly half, no gutter: tiles tile the card.
-            // the odd one out.
             flexBasis: twoColumns ? "50%" : "100%",
             minWidth: 0,
             // The padding a row bleeds into. It lives on the tile rather than
@@ -288,7 +152,7 @@ function SettingsDestinationGrid({
 
 function AccountActionRow({
   testID,
-  icon: Icon,
+  icon,
   title,
   subtitle,
   busy,
@@ -304,7 +168,7 @@ function AccountActionRow({
   return (
     <View testID={testID}>
       <ListRow
-        icon={Icon}
+        icon={icon}
         title={title}
         subtitle={subtitle}
         chevron={!busy}
@@ -320,14 +184,11 @@ export default function SettingsScreen() {
   const { signOut } = useSession();
   const settingsState = useSettingsMapState();
   const settingsData = combineLiveStates([settingsState]);
-  const deadLettersState = useSyncDeadLettersState();
   const settings = settingsState.data;
-  const sync = useSyncStatus();
   const router = useRouter();
   const contentWidth = useContentWidth();
   const pairFilterCards = shouldPairFilterCards(contentWidth);
-  const { palette, paletteId, scheme } = useTheme();
-  const [themePref, setThemePref] = useState<ThemePreference>("system");
+  const { palette } = useTheme();
   const [biometric, setBiometric] = useState(false);
   const biometricLabel = useBiometricLabel();
   const [localPreferencesLoaded, setLocalPreferencesLoaded] = useState(false);
@@ -338,16 +199,27 @@ export default function SettingsScreen() {
   const [notificationBusy, setNotificationBusy] = useState(false);
   const reminderDays = settingValue<number>(settings, "reminder_days", 3);
   const showPending = settingValue<boolean>(settings, "show_pending_in_table", true);
+  /** What was last chosen, until its write has landed: quick taps count from it rather than from the row's old value. */
+  const [reminderDraft, setReminderDraft] = useState<number | null>(null);
+  const shownDays = reminderDraft ?? reminderDays;
+  const stepReminder = (by: number) => {
+    const next = shownDays + by;
+    selectionTap();
+    setReminderDraft(next);
+    void setReminderDays(userId, next)
+      .then(() => {
+        scheduleSync(userId);
+        return replanReminders(userId);
+      })
+      .catch(() => void appError(tr.errors.saveFailed))
+      // Released, so the row follows the stored value again; a newer tap's own choice stays.
+      .finally(() => setReminderDraft((current) => (current === next ? null : current)));
+  };
   // `updatedAt` is the only proof settings loaded; nothing saves while it is null, or an unloaded value is overwritten.
-  const [reminderDraft, setReminderDraft] = useState<string | null>(null);
-  const reminderResolved = settingsState.updatedAt != null ? String(reminderDays) : null;
-  const reminderField = asyncFieldState(reminderDraft, reminderResolved, (value) =>
-    value.trim() !== "" && Number.isInteger(Number(value)) && Number(value) >= 0);
-  const reminderStr = reminderField.value;
+  const settingsLoaded = settingsState.updatedAt != null;
 
-  React.useEffect(() => {
-    void Promise.all([kv.get("helix.theme"), kv.get(LOCK_KEY), readRemindersOn()]).then(([theme, biometricValue, remindersOn]) => {
-      setThemePref(resolveThemePreference(theme));
+  useEffect(() => {
+    void Promise.all([kv.get(LOCK_KEY), readRemindersOn()]).then(([biometricValue, remindersOn]) => {
       setBiometric(biometricValue === "true");
       setNotifications(remindersOn);
     }).finally(() => setLocalPreferencesLoaded(true));
@@ -492,10 +364,9 @@ export default function SettingsScreen() {
     });
   };
 
+  const operationGuard = useOperationGuard();
   const { deleting, deleteAccount: handleDeleteAccount } = useAccountDeletion();
 
-  const syncStateColor =
-    sync.state === "idle" ? palette.success : sync.state === "error" ? palette.error : palette.warning;
   const workspaceDestinations: SettingsDestination[] = [
     { icon: Columns3, title: tr.settings.categories, subtitle: tr.settings.categoriesDesc, onPress: () => router.push("/settings/categories") },
     { icon: Calculator, title: tr.settings.computed, subtitle: tr.settings.computedDesc, onPress: () => router.push("/settings/computed-columns") },
@@ -508,269 +379,22 @@ export default function SettingsScreen() {
   return (
     <Screen title={tr.settings.title} width="workspace">
       <DataStateNotice status={settingsData.status} retry={settingsData.retry} />
-      <SectionHeader>{tr.settings.balanceSection}</SectionHeader>
-      <Card rows>
-        <ListRow icon={Flag} title={tr.settings.opening} subtitle={tr.settings.openingDesc} chevron onPress={() => router.push("/settings/opening-balance")} />
-      </Card>
-
       <SectionHeader>{tr.settings.workspaceSection}</SectionHeader>
       {/* Tiles carry the padding so a row's fill covers its tile exactly. */}
-      <Card rows padded={false}>
+      <Card bleed>
+        <View style={{ paddingHorizontal: density.list.cardPadding }}>
+          <ListRow icon={Flag} title={tr.settings.opening} subtitle={tr.settings.openingDesc} chevron onPress={() => router.push("/settings/opening-balance")} />
+          <Divider flush />
+        </View>
         <SettingsDestinationGrid
           items={workspaceDestinations}
           twoColumns={pairFilterCards}
           testID="settings-workspace-link"
         />
-      </Card>
-
-      <SectionHeader>{tr.settings.tools}</SectionHeader>
-      <Card rows>
-        <ListRow
-          icon={Wrench}
-          title={tr.settings.toolsDestination}
-          subtitle={tr.settings.toolsDesc}
-          chevron
-          onPress={() => router.push("/settings/tools")}
-        />
-      </Card>
-
-      <SectionHeader>{tr.settings.appSection}</SectionHeader>
-      <Card>
-        <Body style={{ marginBottom: spacing.sm }}>{tr.settings.theme}</Body>
-        <View
-          role="radiogroup"
-          accessibilityLabel={tr.settings.theme}
-          style={{ flexDirection: "row", gap: spacing.sm, marginBottom: spacing.lg }}
-        >
-          {([
-            ["system", tr.settings.themeSystem],
-            ["light", tr.settings.themeLight],
-            ["dark", tr.settings.themeDark],
-          ] as const).map(([value, label]) => (
-            <ThemeChoice
-              key={value}
-              value={value}
-              label={label}
-              selected={themePref === value}
-              disabled={!localPreferencesLoaded}
-              chrome={palette}
-              light={APP_PALETTES[paletteId].light}
-              dark={APP_PALETTES[paletteId].dark}
-              onPress={() => {
-                selectionTapIfChanged(themePref, value);
-                setThemePref(value);
-                setGlobalThemePreference(value);
-              }}
-            />
-          ))}
+        <View style={{ paddingHorizontal: density.list.cardPadding }}>
+          <Divider flush />
+          <ListRow icon={Wrench} title={tr.settings.toolsDestination} subtitle={tr.settings.toolsDesc} chevron onPress={() => router.push("/settings/tools")} />
         </View>
-        <Body style={{ marginBottom: spacing.sm }}>{tr.settings.palette}</Body>
-        <View
-          role="radiogroup"
-          accessibilityLabel={tr.settings.palette}
-          style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: spacing.lg }}
-        >
-          {([
-            ["clay", tr.settings.paletteClay],
-            ["ocean", tr.settings.paletteOcean],
-            ["sage", tr.settings.paletteSage],
-          ] as const).map(([id, label]) => (
-            <PaletteChoice
-              key={id}
-              label={label}
-              swatch={APP_PALETTES[id][scheme]}
-              selected={paletteId === id}
-              disabled={!localPreferencesLoaded}
-              stacked={!pairFilterCards}
-              onPress={() => {
-                selectionTapIfChanged(paletteId, id);
-                setGlobalPalettePreference(id);
-              }}
-            />
-          ))}
-        </View>
-        {/* The save button sits beside the short field, not under it. */}
-        <Row gap={spacing.sm} style={{ alignItems: "flex-end", marginBottom: spacing.md }}>
-          <View style={{ flex: 1 }}>
-            <Field
-              label={tr.settings.reminderDays}
-              value={reminderStr}
-              onChangeText={setReminderDraft}
-              keyboardType="number-pad"
-              editable={settingsState.updatedAt != null}
-              noMargin
-            />
-          </View>
-          <Button
-            label={tr.common.save}
-            variant="secondary"
-            // Full size: `sm` is shorter than the field and leaves a step.
-            disabled={!reminderField.canSave}
-            onPress={() => {
-              const next = Number(reminderStr);
-              void setReminderDays(userId, next)
-                // Release the draft so the field follows the persisted value
-                // again instead of pinning the just-saved string over later
-                // changes.
-                .then(() => {
-                  setReminderDraft(null);
-                  scheduleSync(userId);
-                  return replanReminders(userId);
-                })
-                .catch(() => void appError(tr.errors.saveFailed));
-            }}
-          />
-        </Row>
-        {Platform.OS !== "web" ? (
-          <>
-            <ListRow
-              icon={ScanFace}
-              title={biometricLabel}
-              right={
-                <Toggle
-                  label={biometricLabel}
-                  value={biometric}
-                  disabled={!localPreferencesLoaded}
-                  onValueChange={(v) => {
-                    setBiometric(v);
-                    void kv.set(LOCK_KEY, String(v));
-                  }}
-                />
-              }
-            />
-            <ListRow
-              icon={Bell}
-              title={tr.settings.notifications}
-              subtitle={tr.settings.notificationsDeviceHint}
-              right={
-                <Toggle
-                  label={tr.settings.notifications}
-                  value={notifications}
-                  disabled={notificationBusy || !localPreferencesLoaded}
-                  onValueChange={(enabled) => {
-                    if (notificationBusy) return;
-                    setNotificationBusy(true);
-                    void (enabled ? enableNotifications(userId) : disableNotifications())
-                      .then((granted) => {
-                        setNotifications(enabled && granted === true);
-                        if (enabled && granted === false) void appError(tr.settings.notificationsDenied);
-                      })
-                      .catch(() => {
-                        // Put back to what the phone ended with: a failure can land after the switch was stored.
-                        void readRemindersOn().then(setNotifications, () => {});
-                        void appError(tr.errors.saveFailed);
-                      })
-                      .finally(() => setNotificationBusy(false));
-                  }}
-                />
-              }
-            />
-            {notifications ? (
-              <ListRow
-                icon={Eye}
-                title={tr.settings.notificationDetails}
-                subtitle={tr.settings.notificationDetailsHint}
-                right={
-                  <Toggle
-                    label={tr.settings.notificationDetails}
-                    value={notificationDetails}
-                    disabled={notificationBusy || !devicePreferencesLoaded}
-                    onValueChange={(enabled) => {
-                      if (notificationBusy) return;
-                      setNotificationBusy(true);
-                      void (async () => {
-                        if (enabled) {
-                          const accepted = await appConfirm(tr.settings.notificationDetails, tr.settings.notificationDetailsConfirm, tr.settings.notificationDetailsEnable);
-                          if (!accepted) return;
-                        }
-                        await updateNotificationDetails(userId, enabled);
-                      })()
-                        .catch(() => void appError(tr.errors.saveFailed))
-                        .finally(() => setNotificationBusy(false));
-                    }}
-                  />
-                }
-              />
-            ) : null}
-            {/* Showing both versions is what makes this switch a visible choice. */}
-            {notifications ? (
-              <View style={{ paddingBottom: spacing.md, gap: spacing.xs }}>
-                <Body muted style={{ fontSize: type.small.fontSize }}>{tr.settings.notificationPreview}</Body>
-                <View style={{ backgroundColor: palette.surfaceAlt, borderRadius: radius.md, padding: spacing.md, gap: 2 }}>
-                  <Body style={{ fontWeight: weight.medium }}>
-                    {notificationDetails ? tr.notif.upcomingTitle : tr.notif.privateTitle}
-                  </Body>
-                  <Body muted style={{ fontSize: type.small.fontSize }}>
-                    {notificationDetails
-                      ? tr.notif.upcoming(tr.settings.notificationSampleName, dateLabel(todayISO()), formatMinorCompact(29_90))
-                      : tr.notif.privateBody}
-                  </Body>
-                </View>
-              </View>
-            ) : null}
-          </>
-        ) : null}
-        <ListRow
-          icon={CalendarClock}
-          title={tr.settings.showPending}
-          subtitle={tr.settings.showPendingHint}
-          right={(
-            <Toggle
-              label={tr.settings.showPending}
-              value={showPending}
-              disabled={settingsState.updatedAt == null}
-              onValueChange={(value) => {
-                void setPendingTableVisibility(userId, value)
-                  .then(() => scheduleSync(userId))
-                  .catch(() => void appError(tr.errors.saveFailed));
-              }}
-            />
-          )}
-        />
-      </Card>
-
-      <SectionHeader>{tr.settings.syncSection}</SectionHeader>
-      {/* `rows`, because the quarantine row below can be the card's last child
-          and a pressable row at an edge must light all the way to it. The
-          explanation carries the vertical padding the card gives up. */}
-      <Card rows>
-        <ListRow
-          icon={CloudUpload}
-          title={tr.settings.sync}
-          subtitle={
-            tr.settings.syncState[sync.state] +
-            (sync.lastSyncAt ? ` · ${tr.settings.lastSync(dateTimeLabel(new Date(sync.lastSyncAt).toISOString()))}` : "") +
-            (!isSupabaseConfigured ? ` · ${tr.settings.syncUnconfiguredHint}` : "")
-          }
-          iconColor={syncStateColor}
-          right={
-            <Button
-              label={tr.settings.syncNow}
-              variant="secondary"
-              size="sm"
-              onPress={() => void syncNow(userId)}
-              disabled={!isSupabaseConfigured || sync.state === "syncing"}
-              loading={sync.state === "syncing"}
-            />
-          }
-        />
-        {sync.error ? (
-          <Body accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ fontSize: type.small.fontSize, marginTop: spacing.xs, color: palette.errorText }}>{sync.error}</Body>
-        ) : null}
-        <Body muted style={{ fontSize: type.small.fontSize, marginTop: spacing.xs, marginBottom: density.list.cardPadding }}>
-          {tr.settings.syncExplain}
-        </Body>
-        {/* A row, not a panel: nothing here is urgent. */}
-        {deadLettersState.status !== "loading" && deadLettersState.data.length > 0 ? (
-          <ListRow
-            icon={CloudOff}
-            title={tr.settings.syncQuarantineRow}
-            subtitle={tr.settings.syncQuarantineRowHint(deadLettersState.data.length)}
-            right={<Badge text={tr.settings.syncQuarantineCount(deadLettersState.data.length)} tone="muted" />}
-            chevron
-            onPress={() => router.push("/sync-issues")}
-          />
-        ) : null}
       </Card>
 
       <SectionHeader>{tr.settings.transferSection}</SectionHeader>
@@ -783,6 +407,7 @@ export default function SettingsScreen() {
           right={dataBusy === "export" ? <DelayedLoadingIndicator size={7} label={tr.settings.export} /> : undefined}
           onPress={() => void exportJson()}
         />
+        <Divider flush />
         <ListRow
           icon={FileSpreadsheet}
           title={tr.settings.exportWorkbook}
@@ -791,6 +416,7 @@ export default function SettingsScreen() {
           right={dataBusy === "workbook" ? <DelayedLoadingIndicator size={7} label={tr.settings.exportWorkbook} /> : undefined}
           onPress={() => void exportWorkbook()}
         />
+        <Divider flush />
         <ListRow
           icon={FileUp}
           title={tr.settings.import}
@@ -799,7 +425,9 @@ export default function SettingsScreen() {
           right={dataBusy === "import" ? <DelayedLoadingIndicator size={7} label={tr.settings.import} /> : undefined}
           onPress={() => void importJson()}
         />
+        <Divider flush />
         <ListRow icon={FileSpreadsheet} title={tr.importer.title} subtitle={tr.importer.settingsDesc} chevron onPress={() => router.push("/import-wizard")} />
+        <Divider flush />
         <ListRow icon={FileText} title={tr.statement.title} subtitle={tr.statement.settingsDesc} chevron onPress={() => router.push("/statement-import")} />
       </Card>
       <OperationStatusNotice
@@ -814,17 +442,118 @@ export default function SettingsScreen() {
         onCancel={dataOps.cancel}
       />
 
+      <SectionHeader>{tr.settings.appSection}</SectionHeader>
+      <Appearance />
       <Card rows>
-        <ListRow icon={BookOpen} title={tr.tour.replay} subtitle={tr.tour.replayDesc} chevron onPress={() => setTourOpen(true)} />
-        {/* Privacy is reachable from Settings, not only from sign-up. */}
         <ListRow
-          icon={ShieldCheck}
-          title={tr.legal.title}
-          subtitle={tr.legal.subtitle}
-          chevron
-          onPress={() => router.push("/privacy")}
+          icon={AlarmClock}
+          title={tr.settings.reminderDays}
+          right={(
+            <Row gap={spacing.xs}>
+              <IconButton icon={Minus} label={tr.settings.reminderDaysLess} disabled={!settingsLoaded || shownDays <= 0} onPress={() => stepReminder(-1)} />
+              <Text accessibilityLiveRegion="polite" style={[type.body, { color: palette.textStrong, fontWeight: weight.semibold, minWidth: REMINDER_FIGURE, textAlign: "center" }]}>{shownDays}</Text>
+              <IconButton icon={Plus} label={tr.settings.reminderDaysMore} disabled={!settingsLoaded || shownDays >= MAX_REMINDER_DAYS} onPress={() => stepReminder(1)} />
+            </Row>
+          )}
+        />
+        <Divider flush />
+        {Platform.OS !== "web" ? (
+          <>
+            <ToggleRow
+              icon={ScanFace}
+              title={biometricLabel}
+              value={biometric}
+              disabled={!localPreferencesLoaded}
+              onValueChange={(v) => {
+                setBiometric(v);
+                void kv.set(LOCK_KEY, String(v));
+              }}
+            />
+            <Divider flush />
+            <ToggleRow
+              icon={Bell}
+              title={tr.settings.notifications}
+              subtitle={tr.settings.notificationsDeviceHint}
+              value={notifications}
+              disabled={notificationBusy || !localPreferencesLoaded}
+              onValueChange={(enabled) => {
+                if (notificationBusy) return;
+                setNotificationBusy(true);
+                void (enabled ? enableNotifications(userId) : disableNotifications())
+                  .then((granted) => {
+                    setNotifications(enabled && granted === true);
+                    if (enabled && granted === false) void appError(tr.settings.notificationsDenied);
+                  })
+                  .catch(() => {
+                    // Put back to what the phone ended with: a failure can land after the switch was stored.
+                    void readRemindersOn().then(setNotifications, () => {});
+                    void appError(tr.errors.saveFailed);
+                  })
+                  .finally(() => setNotificationBusy(false));
+              }}
+            />
+            <Divider flush />
+            {notifications ? (
+              <>
+                <ToggleRow
+                  icon={Eye}
+                  title={tr.settings.notificationDetails}
+                  subtitle={tr.settings.notificationDetailsHint}
+                  value={notificationDetails}
+                  disabled={notificationBusy || !devicePreferencesLoaded}
+                  onValueChange={(enabled) => {
+                    if (notificationBusy) return;
+                    setNotificationBusy(true);
+                    void (async () => {
+                      if (enabled) {
+                        const accepted = await appConfirm(tr.settings.notificationDetails, tr.settings.notificationDetailsConfirm, tr.settings.notificationDetailsEnable);
+                        if (!accepted) return;
+                      }
+                      await updateNotificationDetails(userId, enabled);
+                    })()
+                      .catch(() => void appError(tr.errors.saveFailed))
+                      .finally(() => setNotificationBusy(false));
+                  }}
+                />
+                {/* Showing both versions is what makes this switch a visible choice. */}
+                <View style={{ paddingBottom: spacing.md, gap: spacing.xs }}>
+                  <Body muted style={type.small}>{tr.settings.notificationPreview}</Body>
+                  <View style={{ backgroundColor: palette.surfaceAlt, borderRadius: radius.md, padding: spacing.md, gap: 2 }}>
+                    <Body style={{ fontWeight: weight.medium }}>
+                      {notificationDetails ? tr.notif.upcomingTitle : tr.notif.privateTitle}
+                    </Body>
+                    <Body muted style={type.small}>
+                      {notificationDetails
+                        ? tr.notif.upcoming(tr.settings.notificationSampleName, dateLabel(todayISO()), formatMinorCompact(29_90))
+                        : tr.notif.privateBody}
+                    </Body>
+                  </View>
+                </View>
+                <Divider flush />
+              </>
+            ) : null}
+          </>
+        ) : null}
+        <ToggleRow
+          icon={CalendarClock}
+          title={tr.settings.showPending}
+          subtitle={tr.settings.showPendingHint}
+          value={showPending}
+          disabled={!settingsLoaded}
+          onValueChange={(value) => {
+            void setPendingTableVisibility(userId, value)
+              .then(() => scheduleSync(userId))
+              .catch(() => void appError(tr.errors.saveFailed));
+          }}
         />
       </Card>
+
+      {isSupabaseConfigured ? (
+        <>
+          <SectionHeader>{tr.settings.syncSection}</SectionHeader>
+          <SyncCard />
+        </>
+      ) : null}
 
       <SectionHeader>{tr.account.section}</SectionHeader>
       {isSupabaseConfigured ? (
@@ -832,20 +561,17 @@ export default function SettingsScreen() {
           <ListRow icon={KeyRound} title={tr.account.security} subtitle={tr.account.securityDesc} chevron onPress={() => router.push("/account-security")} />
         </Card>
       ) : null}
-
-      <Card testID="account-sign-out-card" padded={false}>
-        <View style={{ paddingHorizontal: spacing.md }}>
-          <AccountActionRow
-            testID="account-sign-out-action"
-            icon={LogOut}
-            title={tr.auth.signOut}
-            subtitle={isSupabaseConfigured ? tr.auth.signOutSignatureDescription : tr.auth.localSignOutSignatureDescription}
-            busy={signingOut}
-            onPress={() => void handleSignOut()}
-          />
-        </View>
+      <Card rows testID="account-sign-out-card">
+        <AccountActionRow
+          testID="account-sign-out-action"
+          icon={LogOut}
+          title={tr.auth.signOut}
+          subtitle={isSupabaseConfigured ? tr.auth.signOutSignatureDescription : tr.auth.localSignOutSignatureDescription}
+          busy={signingOut}
+          onPress={() => void handleSignOut()}
+        />
         {signingOut ? (
-          <View style={{ marginHorizontal: spacing.md, marginBottom: spacing.md }}>
+          <View style={{ marginBottom: spacing.md }}>
             <OperationFlow
               kind={isSupabaseConfigured ? "sign-out" : "local-sign-out"}
               label={isSupabaseConfigured ? tr.operation.signingOut : tr.operation.localSigningOut}
@@ -853,48 +579,39 @@ export default function SettingsScreen() {
           </View>
         ) : null}
       </Card>
-
       {/* Cloud accounts end on Account Security; a local workspace has no such screen, so its ending stays here. */}
       {!isSupabaseConfigured ? (
-        <Card testID="account-delete-card" padded={false}>
-          <View style={{ paddingHorizontal: spacing.md }}>
-            <AccountActionRow
-              testID="account-delete-action"
-              icon={Trash}
-              title={tr.account.delete}
-              subtitle={tr.account.deleteSignatureDescription}
-              busy={deleting}
-              onPress={() => void handleDeleteAccount()}
-            />
-          </View>
+        <Card rows testID="account-delete-card">
+          <AccountActionRow
+            testID="account-delete-action"
+            icon={Trash}
+            title={tr.account.delete}
+            subtitle={tr.account.deleteSignatureDescription}
+            busy={deleting}
+            onPress={() => void operationGuard.run(handleDeleteAccount)}
+          />
           {deleting ? (
-            <View style={{ marginHorizontal: spacing.md, marginBottom: spacing.md }}>
+            <View style={{ marginBottom: spacing.md }}>
               <OperationFlow kind="delete" label={tr.operation.deletingAccount} />
             </View>
           ) : null}
         </Card>
       ) : null}
+
+      <SectionHeader>{tr.settings.helpSection}</SectionHeader>
+      <Card rows testID="settings-feedback">
+        <ListRow icon={BookOpen} title={tr.tour.replay} subtitle={tr.tour.replayDesc} chevron onPress={() => setTourOpen(true)} />
+        <Divider flush />
+        {/* Privacy is reachable from Settings, not only from sign-up. */}
+        <ListRow icon={ShieldCheck} title={tr.legal.title} subtitle={tr.legal.subtitle} chevron onPress={() => router.push("/privacy")} />
+        <Divider flush />
+        <ListRow icon={MessageSquare} title={tr.feedback.title} subtitle={tr.feedback.settingsDesc} chevron onPress={() => router.push("/feedback")} />
+      </Card>
       {tourOpen ? <TourModal onClose={() => setTourOpen(false)} /> : null}
 
-      {/* Last, and deliberately after the account endings: this is the one row
-          here that is not about changing the workspace, and a person looking
-          for it is looking for the bottom of the page. */}
-      <SectionHeader>{tr.feedback.title}</SectionHeader>
-      <Card rows testID="settings-feedback">
-        <ListRow
-          icon={MessageSquare}
-          title={tr.feedback.title}
-          subtitle={tr.feedback.settingsDesc}
-          chevron
-          onPress={() => router.push("/feedback")}
-        />
-      </Card>
-
-      <View style={{ alignItems: "center", marginTop: spacing.md }}>
-        <Body muted style={{ fontSize: type.small.fontSize }}>
-          {tr.app.name} · {tr.app.tagline}
-        </Body>
-      </View>
+      <Body muted style={{ ...type.small, textAlign: "center", marginTop: spacing.md }}>
+        {tr.app.name} · {tr.app.tagline}
+      </Body>
     </Screen>
   );
 }

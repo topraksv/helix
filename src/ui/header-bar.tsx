@@ -105,7 +105,8 @@ export function pageScreenOptions(palette: Palette) {
     headerShadowVisible: false,
     // Every route in this stack goes back; none of them close or dismiss.
     gestureEnabled: true,
-    contentStyle: { backgroundColor: palette.background },
+    // The ground at the root shows through a page (`src/app/_layout.tsx`).
+    contentStyle: { backgroundColor: "transparent" },
     header: ({ options }: StackHeaderArgs) => (
       <HeaderBar title={options.title} left={options.headerLeft?.({ canGoBack: true, tintColor: palette.accentText })} />
     ),

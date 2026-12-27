@@ -11,7 +11,7 @@ import Pencil from "lucide-react-native/icons/pencil";
 import Trash from "lucide-react-native/icons/trash";
 import type { LucideIcon } from "lucide-react-native";
 import { tr } from "../i18n/tr";
-import { Amount, Badge, Body, IconButton, Row } from "./components";
+import { Amount, Badge, Body, IconButton, Row } from "./legacy";
 import { interactionBleed, interactionSurface } from "../kit/ui/interaction";
 import { controlSize, radius, spacing, type, useTheme, weight } from "./theme";
 import { shouldStackListActions } from "./responsive";

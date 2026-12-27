@@ -12,7 +12,7 @@ import { addMonthsToKey, daysInMonth, type ISODate, type MonthKey, monthKeyOf, m
 import { dateLabel, monthLabel, tr } from "../i18n/tr";
 import { interactionSurface } from "../kit/ui/interaction";
 import { circle, controlSize, radius, spacing, themeShadow, type, useTheme } from "./theme";
-import { Button, FadeIn, IconButton, Label, controlStateStyle } from "./components";
+import { Button, FadeIn, IconButton, Label, controlStateStyle } from "./legacy";
 import { useModalAccessibility } from "../kit/ui/accessibility";
 import { useReducedMotion } from "../kit/ui/motion";
 import { modalAnimationType } from "./modal-motion";

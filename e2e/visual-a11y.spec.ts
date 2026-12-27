@@ -384,7 +384,7 @@ test("dashboard reflows intact across the viewport and theme matrix", async ({ p
       if (visibleLabels.length > 0) {
         expect(visibleLabels, `${tag} labels are whole or absent`).toEqual(names);
       }
-      await expect(page.getByText("Güncel Bakiye", { exact: true }).first(), tag).toBeVisible();
+      await expect(page.getByTestId("dashboard-current-balance"), tag).toBeVisible();
       await assertNoSidewaysScroll(page, tag);
       expect(await offscreenControls(page), `${tag} controls outside viewport`).toEqual([]);
     }
@@ -467,6 +467,9 @@ test("follow-up forms keep the quiet control system in both themes", async ({ pa
         const sourceName = page.getByRole("textbox", { name: "Yöntem adı", exact: true });
         await sourceName.fill("Görsel yöntem");
         await sourceName.evaluate((element) => (element as HTMLElement).blur());
+      } else if (name === "opening-balance") {
+        // The loaded page draws its own title over the waiting one's, which a reading in between would lose.
+        await expect(page.getByRole("textbox").first()).toBeVisible();
       }
       // Soft, so one failing form still reports the other combinations.
       const title = page.getByRole("heading", { name: heading, exact: true }).first();

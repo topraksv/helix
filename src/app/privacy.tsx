@@ -1,15 +1,16 @@
-/** Route only; the text is `LegalNoticeBody` (src/kit/ui/legal-notice.tsx). Public in app-guard so signed-out readers reach it; `readable` because the screen has no focusable control. */
+/** The KVKK notice on a route that opens before an account exists. Only the route: the
+ *  text is `LegalNoticeBody`, shared with sign-up's sheet so the two cannot drift. */
 
-import { View } from "react-native";
+import { useSession } from "../kit/auth/session";
+import { tr } from "../i18n/tr";
 import { Screen } from "../ui/components";
 import { LegalNoticeBody } from "../kit/ui/legal-notice";
-import { spacing } from "../ui/theme";
 
 export default function PrivacyScreen() {
+  const signedIn = useSession((s) => s.userId != null);
   return (
-    <Screen width="form" readable>
+    <Screen title={tr.legal.title} back={signedIn ? "/settings" : "/sign-in"} width="form">
       <LegalNoticeBody />
-      <View style={{ height: spacing.xxl }} />
     </Screen>
   );
 }

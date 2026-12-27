@@ -27,7 +27,7 @@ import { scheduleSync } from "../sync/engine";
 import { devError } from "../services/logger";
 import { useSyncStatus } from "../kit/sync/status";
 import { ExpectedAmountSheet } from "../ui/expected-amount-sheet";
-import { Amount, Badge, Body, Card, DataStateNotice, EmptyState, Eyebrow, ListRow, Row, Screen, SectionHeader } from "../ui/components";
+import { Amount, Badge, Body, Card, DataStateNotice, EmptyState, Eyebrow, ListRow, Row, Screen, SectionHeader } from "../ui/legacy";
 import { appType, iconSize, radius, spacing, type, useTheme, weight } from "../ui/theme";
 import { appError } from "../kit/ui/dialog";
 import { showNotice } from "../kit/ui/undo";

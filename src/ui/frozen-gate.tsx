@@ -68,9 +68,9 @@ export function FrozenGate() {
           <ShieldCheck accessible={false} size={48} color={palette.primary} />
           <Title>{operation === "reactivating" ? tr.account.reactivatingTitle : operation === "signing-out" ? tr.operation.signingOutTitle : tr.account.frozenTitle}</Title>
           {operation === "reactivating" ? (
-            <OperationFlow kind="reactivate" label={tr.account.reactivatingBody} presentation="hero" />
+            <OperationFlow kind="reactivate" label={tr.account.reactivatingBody} />
           ) : operation === "signing-out" ? (
-            <OperationFlow kind="sign-out" label={tr.operation.signingOut} presentation="hero" />
+            <OperationFlow kind="sign-out" label={tr.operation.signingOut} />
           ) : (
             <Body muted style={{ textAlign: "center" }}>{tr.account.frozenBody}</Body>
           )}

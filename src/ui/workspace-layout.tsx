@@ -4,25 +4,8 @@ import { spacing } from "./theme";
 import { useContentWidth } from "./viewport";
 import { shouldPairByMass } from "./responsive";
 
-/**
- * The geometry of a wide task page, shared with anything that has to line up
- * with it — the column editor's tab strip breaks on the same vertical as the
- * boundary between its two panes, and a strip that guesses at 50/50 lands a
- * finger's width off the card below it.
- */
+/** The geometry of a wide task page. */
 const WORKSPACE_SPLIT = { breakpoint: 900, primaryWeight: 0.9, secondaryWeight: 1.1, gap: spacing.xl } as const;
-
-/**
- * The share of the full width the primary pane takes, gap included, or null
- * below the breakpoint — where the panes are stacked and nothing lines up with
- * anything.
- */
-export function workspaceSplitShares(width: number): [number, number] | null {
-  const { breakpoint, primaryWeight, secondaryWeight, gap } = WORKSPACE_SPLIT;
-  if (width < breakpoint) return null;
-  const primary = (primaryWeight / (primaryWeight + secondaryWeight)) * (width - gap);
-  return [primary, width - primary];
-}
 
 /**
  * Task pages use the same reading order on every device: the active editor

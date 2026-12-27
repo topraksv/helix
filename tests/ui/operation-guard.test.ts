@@ -38,9 +38,6 @@ describe("operation guard", () => {
 describe("operation progress language", () => {
   it("gives every account operation its own meaningful status", () => {
     const labels = [
-      tr.operation.signingIn,
-      tr.operation.creatingAccount,
-      tr.operation.requestingReset,
       tr.auth.restoringData,
       tr.operation.signingOut,
       tr.operation.localSigningOut,
@@ -53,7 +50,7 @@ describe("operation progress language", () => {
   });
 
   it("uses one shared caption without repeating a second waiting message", () => {
-    const components = readFileSync(join(process.cwd(), "src/ui/components.tsx"), "utf8");
+    const components = readFileSync(join(process.cwd(), "src/ui/legacy.tsx"), "utf8");
     const rootLayout = readFileSync(join(process.cwd(), "src/app/_layout.tsx"), "utf8");
     const settings = readFileSync(join(process.cwd(), "src/app/(tabs)/settings/index.tsx"), "utf8");
 
@@ -70,19 +67,19 @@ describe("operation progress language", () => {
   });
 
   it("keeps the first-pull wait in the active theme and uses a compact presentation", () => {
-    const components = readFileSync(join(process.cwd(), "src/ui/components.tsx"), "utf8");
+    const components = readFileSync(join(process.cwd(), "src/ui/legacy.tsx"), "utf8");
     const rootLayout = readFileSync(join(process.cwd(), "src/app/_layout.tsx"), "utf8");
-    const waitStart = rootLayout.indexOf("if (guard.view === \"wait\" || guardQueryFailed)");
-    const waitEnd = rootLayout.indexOf("\n\n  return (\n    <ThemeContext.Provider", waitStart);
-    const waitBranch = rootLayout.slice(waitStart, waitEnd);
-
-    expect(waitBranch).toContain("<ThemeContext.Provider value={theme}>");
+    // One theme over the whole root, so the wait and the lock, drawn before any navigator, cannot fall back to the
+    // light default and put a white card on a dark page.
+    expect(rootLayout.match(/<ThemeContext\.Provider/g)).toHaveLength(1);
+    const provided = rootLayout.slice(rootLayout.indexOf("<ThemeContext.Provider value={theme}>"), rootLayout.indexOf("</ThemeContext.Provider>"));
+    expect(provided).toContain("<Routes ");
+    expect(provided).toContain("<BootNotice ");
     expect(components).toContain('presentation="waiting"');
   });
 
   it("gives each operation a distinct static visual signature", () => {
     const source = readFileSync(join(process.cwd(), "src/ui/operation-flow.tsx"), "utf8");
-    expect(source).toContain('"sign-in": [KeyRound, "primary"]');
     expect(source).toContain('"sign-out": [LogOut, "secondary"]');
     expect(source).toContain('freeze: [Snowflake, "warning"]');
     expect(source).toContain('delete: [Trash, "destructive"]');
@@ -110,12 +107,13 @@ describe("operation progress language", () => {
     // workspace has no Account Security screen at all (no password, no e-mail,
     // nothing to freeze), so its one ending stays in Settings and is gated on
     // exactly that.
-    expect(accountSecurity).toContain('testID="account-delete-action"');
-    expect(accountSecurity).toContain('testID="account-freeze-action"');
+    // Held down, then the password: an ending no undo bar could take back is never one tap.
+    expect(accountSecurity).toContain("<HoldButton label={tr.account.delete} disabled={freezing} onDone={() => void operationGuard.run(handleDeleteAccount)} />");
     expect(settings).toContain("{!isSupabaseConfigured ? (");
     const localOnlyDelete = settings.slice(settings.indexOf("{!isSupabaseConfigured ? ("));
     expect(localOnlyDelete).toContain('testID="account-delete-action"');
-    expect(accountSecurity).toContain("chevron={!freezing}");
-    expect(accountSecurity).toContain("onPress={freezing ? undefined :");
+    expect(localOnlyDelete).toContain("onPress={() => void operationGuard.run(handleDeleteAccount)}");
+    expect(accountSecurity).toContain("chevron={!freezing && !deleting}");
+    expect(accountSecurity).toContain("onPress={freezing || deleting ? undefined :");
   });
 });

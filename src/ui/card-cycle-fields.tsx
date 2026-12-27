@@ -14,7 +14,7 @@ import {
 } from "../domain/card-statements";
 import { MONTH_END_DAY, todayISO } from "../domain/calendar";
 import { tr } from "../i18n/tr";
-import { Body, Row, Select } from "./components";
+import { Body, Row, Select } from "./legacy";
 import { radius as badgeRadius, spacing, type, useTheme, weight } from "./theme";
 
 /**

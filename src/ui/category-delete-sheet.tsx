@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import Trash from "lucide-react-native/icons/trash";
-import { Body, Button, Card, ChipPicker, PanelHeader, Row, Spread } from "./components";
+import { Body, Button, Card, PanelHeader, Spread } from "./components";
 import { useModalAccessibility } from "../kit/ui/accessibility";
 import { Actions, DialogShell } from "../kit/ui/dialog";
+import { HoldButton } from "../kit/ui/hold-button";
 import { interactionSurface } from "../kit/ui/interaction";
+import { Chips } from "../kit/ui/tiles";
 import { tr } from "../i18n/tr";
 import { controlSize, radius, spacing, type, useTheme } from "./theme";
 import type { CategoryReferenceUsage } from "../data/repo";
@@ -127,19 +129,20 @@ export function CategoryDeleteSheet({
   );
 }
 
-/** The panel a person or payment source gets when records still use it: what uses it, then who inherits them. */
-export function ReferenceInUseCard({ title, rows, chooseLabel, note, options, value, onChange, onConfirm, onCancel, busy, confirmDisabled }: {
+/** The panel a person or payment source gets when records still use it: what uses it, who inherits them, and what that does. No undo brings it back, so its button is held. */
+export function ReferenceInUseCard({ title, rows, chooseLabel, note, options, value, onChange, outcome, onConfirm, onCancel, busy }: {
   title: string;
   rows: readonly (readonly [string, number])[];
   chooseLabel: string;
   note?: string;
-  options: { value: string; label: string }[];
+  options: readonly { id: string; name: string }[];
   value: string | null;
   onChange: (value: string) => void;
+  /** What the hold will do, said before it; null while nothing that may inherit is chosen. */
+  outcome: string | null;
   onConfirm: () => void;
   onCancel: () => void;
   busy: boolean;
-  confirmDisabled: boolean;
 }) {
   return (
     <Card>
@@ -150,15 +153,12 @@ export function ReferenceInUseCard({ title, rows, chooseLabel, note, options, va
           <Body>{String(count)}</Body>
         </Spread>
       ))}
-      <Body style={{ marginTop: spacing.sm, marginBottom: spacing.sm }}>{chooseLabel}</Body>
+      <Body style={{ marginTop: spacing.sm, marginBottom: spacing.xs }}>{chooseLabel}</Body>
       {note ? <Body muted style={{ marginBottom: spacing.sm }}>{note}</Body> : null}
-      <ChipPicker options={options} value={value} onChange={onChange} />
-      <Row>
-        <View style={{ flex: 1 }}>
-          <Button label={tr.references.reassignAndDelete} onPress={onConfirm} disabled={busy || confirmDisabled} loading={busy} />
-        </View>
-        <Button label={tr.common.cancel} variant="ghost" onPress={onCancel} disabled={busy} />
-      </Row>
+      <Chips label={chooseLabel} options={options} chosen={value} onChoose={(id) => id != null && onChange(id)} />
+      {outcome ? <Body style={{ marginBottom: spacing.md }}>{outcome}</Body> : null}
+      <HoldButton label={tr.references.reassignAndDelete} onDone={onConfirm} disabled={busy || outcome == null} />
+      <Button label={tr.common.cancel} variant="ghost" onPress={onCancel} disabled={busy} />
     </Card>
   );
 }

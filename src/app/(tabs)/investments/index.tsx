@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useMemo, useState } from "react";
+import { Text, View } from "react-native";
+import type { LucideIcon } from "lucide-react-native";
 import { useRouter } from "expo-router";
 import ArrowDownToLine from "lucide-react-native/icons/arrow-down-to-line";
 import ArrowUpFromLine from "lucide-react-native/icons/arrow-up-from-line";
@@ -19,124 +20,37 @@ import { INVESTMENT_ASSET_TYPES, type InvestmentAssetType } from "../../../domai
 import { formatMinorCompact } from "../../../domain/money";
 import { todayISO } from "../../../domain/calendar";
 import { dateLabel, tr } from "../../../i18n/tr";
-import { Amount, Body, Button, Card, ChipPicker, DataStateNotice, EmptyState, Eyebrow, Heading, HeroCard, IconButton, MetricStrip, Row, Screen, SectionHeader, Spread } from "../../../ui/components";
+import { Amount, Button, Card, CardList, DataStateNotice, Divider, EmptyState, Eyebrow, IconButton, ListRow, MetricStrip, PanelHeader, Row, Screen, SectionHeader } from "../../../ui/components";
 import { Donut, useSeriesColors, walletDonutSlices } from "../../../ui/charts";
 import { interactionSurface } from "../../../kit/ui/interaction";
-import { actionTileMetrics, appDensity, appType, circle, iconSize, radius, spacing, type, useTheme, weight } from "../../../ui/theme";
+import { Press } from "../../../kit/ui/press";
+import { Chips, TileGrid } from "../../../kit/ui/tiles";
+import { appType, borderWidth, density, iconSize, iconStroke, optionTile, spacing, type, useTheme, weight } from "../../../ui/theme";
 import { useContentWidth, useMeasuredWidth } from "../../../ui/viewport";
 import { ASSET_TYPE_ICONS } from "../../../ui/category-icon";
 import { WorkspaceGrid } from "../../../ui/workspace-layout";
 import { scheduleSync } from "../../../sync/engine";
 import { userMessage } from "../../../kit/domain/user-error";
-import { shouldUseCompactInvestmentHero, shouldUseDesktopInvestmentHero, shouldUseTallInvestmentHero } from "../../../ui/responsive";
-import { appConfirm, appError } from "../../../kit/ui/dialog";
+import { shouldUseCompactInvestmentHero, shouldUseDesktopInvestmentHero } from "../../../ui/responsive";
+import { appError } from "../../../kit/ui/dialog";
 import { showUndo } from "../../../kit/ui/undo";
 import { successNotice } from "../../../kit/ui/haptics";
 
 // Every peer section inside the wallet uses one 16pt boundary; internal label/value gaps stay smaller.
 const INVESTMENT_SECTION_GAP = spacing.lg;
 
-function Stat({
-  label,
-  value,
-  accent,
-  compact = false,
-}: {
-  label: string;
-  value: React.ReactNode;
-  accent: string;
-  compact?: boolean;
-}) {
-  const { palette } = useTheme();
-  return (
-    <View
-      style={{
-        flex: 1,
-        minWidth: compact ? 0 : 132,
-        minHeight: compact ? 44 : undefined,
-        paddingLeft: spacing.sm,
-        borderLeftWidth: 3,
-        borderLeftColor: accent,
-      }}
-    >
-      <Text
-        style={[
-          type.small,
-          {
-            color: palette.textSecondary,
-            minHeight: compact ? 24 : 32,
-            ...(compact ? { fontSize: appType.micro.fontSize, lineHeight: appType.micro.fontSize * 1.2 } : null),
-          },
-        ]}
-      >
-        {label}
-      </Text>
-      <View style={{ marginTop: 2 }}>{value}</View>
-    </View>
-  );
-}
-
-function TransferMetric({
-  direction,
-  label,
-  minor,
-  stacked = false,
-}: {
-  direction: "in" | "out";
-  label: string;
-  minor: number;
-  stacked?: boolean;
-}) {
-  const { palette } = useTheme();
-  // Glyphs are wallet-relative (into/out of this wallet). A transfer is neither
-  // income nor expense, so neither direction takes positive ink: money into the
-  // wallet leaves the spendable balance.
-  const Icon = direction === "in" ? ArrowDownToLine : ArrowUpFromLine;
-  return (
-    <View style={{ flex: stacked ? undefined : 1, width: stacked ? "100%" : undefined, minWidth: 0, flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-      <View
-        accessible={false}
-        style={{
-          width: 30,
-          height: 30,
-          flexShrink: 0,
-          borderRadius: radius.full,
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: palette.surfaceAlt,
-        }}
-      >
-        <Icon accessible={false} size={14} color={palette.textSecondary} strokeWidth={2.2} />
-      </View>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={[type.small, { color: palette.textSecondary }]}>{label}</Text>
-        <Amount
-          minor={minor}
-          colorized={false}
-          color={minor === 0 ? palette.textSecondary : palette.text}
-          accessibilityLabel={`${label}: ${formatMinorCompact(minor)}`}
-          // Zero is not a gain, so it takes muted ink.
-          style={[appType.amountSm, { marginTop: 1, textAlign: "left" }]}
-        />
-      </View>
-    </View>
-  );
-}
-
 function InvestmentQuickAction({
   icon: Icon,
   label,
   caption,
-  tone,
   compact,
   disabledReason,
   onPress,
 }: {
-  icon: React.ComponentType<{ size?: number; color?: string; accessible?: boolean; strokeWidth?: number }>;
+  icon: LucideIcon;
   label: string;
   /** What the action does to the money, in three words. */
   caption: string;
-  tone: "primary" | "secondary" | "quiet";
   compact: boolean;
   /** Dimmed, yet a tap says why: a dead tile teaches nothing. */
   disabledReason?: string | null;
@@ -144,21 +58,10 @@ function InvestmentQuickAction({
 }) {
   const { palette } = useTheme();
   const disabled = disabledReason != null;
-  const metrics = actionTileMetrics(compact);
-  const isPrimary = tone === "primary";
-  const foreground = isPrimary
-    ? palette.onPrimary
-    : tone === "secondary"
-      ? palette.secondaryText
-      : palette.textSecondary;
-  const iconBackground = isPrimary
-    ? palette.primaryStrong
-    : tone === "secondary"
-      ? palette.secondarySoft
-      : palette.surfaceStrong;
-  const iconForeground = disabled ? palette.textMuted : foreground;
+  // A phone's tile wraps some of these and not others: both take two lines there, so a row's captions start level.
+  const slot = { width: "100%", minHeight: compact ? type.small.lineHeight * 2 : undefined } as const;
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       accessibilityLabel={`${label}. ${caption}`}
       accessibilityState={{ disabled }}
@@ -166,60 +69,50 @@ function InvestmentQuickAction({
       onPress={disabledReason ? () => void appError(disabledReason) : onPress}
       style={(state) => ({
         flex: 1,
+        flexBasis: 0,
         minWidth: 0,
         alignItems: "center",
-        height: metrics.height,
-        padding: metrics.padding,
-        gap: metrics.gap,
-        justifyContent: "flex-start",
-        borderRadius: radius.md,
-        ...interactionSurface(palette, state, {
-          base: isPrimary && !disabled ? palette.primary : palette.surface,
-          enabled: !disabled,
-        }),
-        opacity: disabled ? 0.45 : 1,
-        transform: [{ translateY: state.pressed && !disabled ? 1 : 0 }],
+        padding: spacing.md,
+        gap: spacing.xs,
+        borderRadius: optionTile.radius,
+        borderCurve: "continuous",
+        borderWidth: borderWidth.outline,
+        borderColor: disabled ? palette.border : palette.controlBorder,
+        ...interactionSurface(palette, state, { base: disabled ? palette.surfaceAlt : palette.surface, enabled: !disabled }),
       })}
     >
-      <View
-        testID="investment-action-icon"
-        accessible={false}
-        style={{
-          width: metrics.iconSize,
-          height: metrics.iconSize,
-          flexShrink: 0,
-          borderRadius: radius.full,
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: iconBackground,
-        }}
-      >
-        <Icon accessible={false} size={iconSize.compact} color={iconForeground} strokeWidth={2.2} />
+      <View testID="investment-action-icon" accessible={false}>
+        <Icon accessible={false} size={iconSize.tile} color={disabled ? palette.textSecondary : palette.accentText} strokeWidth={iconStroke.quiet} />
       </View>
-      <View
-        testID="investment-action-label"
-        style={{ width: "100%", height: metrics.labelHeight, alignItems: "center", justifyContent: "flex-start" }}
-      >
-        <Text
-          style={[appType.micro, { color: disabled ? palette.textMuted : isPrimary ? palette.onPrimary : palette.text, lineHeight: metrics.lineBox, textAlign: "center", fontWeight: weight.semibold }]}
-        >
-          {label}
-        </Text>
+      <View testID="investment-action-label" style={slot}>
+        <Text style={[type.small, { color: disabled ? palette.textSecondary : palette.text, fontWeight: weight.semibold, textAlign: "center" }]}>{label}</Text>
       </View>
-      <View
-        testID="investment-action-caption"
-        style={{ width: "100%", height: metrics.captionHeight, alignItems: "center", justifyContent: "flex-start" }}
-      >
-        <Text
-          style={[appType.micro, { color: palette.textSecondary, lineHeight: metrics.lineBox, textAlign: "center" }]}
-        >
-          {caption}
-        </Text>
+      <View testID="investment-action-caption" style={slot}>
+        <Text style={[type.small, { color: palette.textSecondary, textAlign: "center" }]}>{caption}</Text>
       </View>
-    </Pressable>
+    </Press>
   );
 }
 
+function TransferRow({ icon, label, minor }: { icon: LucideIcon; label: string; minor: number }) {
+  const { palette } = useTheme();
+  return (
+    <ListRow
+      icon={icon}
+      iconColor={palette.textSecondary}
+      title={label}
+      value={(
+        <Amount
+          minor={minor}
+          colorized={false}
+          color={minor === 0 ? palette.textSecondary : palette.text}
+          accessibilityLabel={`${label}: ${formatMinorCompact(minor)}`}
+          style={appType.amountSm}
+        />
+      )}
+    />
+  );
+}
 
 export default function InvestmentsScreen() {
   const router = useRouter();
@@ -227,7 +120,7 @@ export default function InvestmentsScreen() {
   // Measured from the card, not the page column, so the layout is right at every zoom.
   const [heroWidth, onHeroLayout] = useMeasuredWidth(0);
   const contentColumn = useContentWidth();
-  const heroBox = heroWidth > 0 ? heroWidth - appDensity.dashboard.cardPadding * 2 : contentColumn;
+  const heroBox = heroWidth > 0 ? heroWidth - density.list.cardPadding * 2 : contentColumn;
   const compact = shouldUseCompactInvestmentHero(heroBox);
   const desktop = shouldUseDesktopInvestmentHero(heroBox);
   const [productFilter, setProductFilter] = useState<"all" | InvestmentAssetType>("all");
@@ -272,7 +165,6 @@ export default function InvestmentsScreen() {
   const state = wallet.data;
   const productById = new Map(productsState.data.map((product) => [product.id, product]));
   const deleteOperation = async (id: string) => {
-    if (!(await appConfirm(tr.investments.deleteOperation, tr.investments.deleteOperationBody, tr.common.delete))) return;
     try {
       const snapshot = await deleteInvestmentOperation(userId, id);
       if (!snapshot) return;
@@ -281,7 +173,7 @@ export default function InvestmentsScreen() {
       showUndo(tr.investments.operationDeleted, async () => {
         await restoreInvestmentOperation(userId, snapshot);
         scheduleSync(userId);
-      });
+      }, "success", { text: tr.investments.deleteOperationBody });
     } catch (error) {
       void appError(userMessage(error, tr.investments.insufficientCash));
     }
@@ -289,30 +181,14 @@ export default function InvestmentsScreen() {
   if (ready && !profile) {
     return (
       <Screen title={tr.investments.title} width="workspace">
-        <HeroCard style={{ minHeight: shouldUseTallInvestmentHero(contentColumn) ? 420 : 340, marginTop: spacing.md }}>
-        <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-          <View
-            accessible={false}
-            style={{
-              width: 104,
-              height: 104,
-              borderRadius: circle(104),
-              alignItems: "center",
-              justifyContent: "center",
-              backgroundColor: palette.primarySoft,
-              marginBottom: spacing.lg,
-            }}
-          >
-            <View style={{ position: "absolute", width: 82, height: 82, borderRadius: circle(82), borderWidth: 1, borderColor: palette.primary + "65" }} />
-            <Landmark size={40} color={palette.primaryText} />
-          </View>
-          <Heading>{tr.investments.setupTitle}</Heading>
-          <Body style={{ textAlign: "center", maxWidth: 520, marginTop: spacing.sm, marginBottom: spacing.lg }}>
-            {tr.investments.setupBody}
-          </Body>
-          <Button icon={Sparkles} label={tr.investments.setupAction} onPress={() => router.push("/investments/setup")} />
-        </View>
-        </HeroCard>
+        <Card>
+          <EmptyState
+            icon={Landmark}
+            title={tr.investments.setupTitle}
+            hint={tr.investments.setupBody}
+            action={<Button icon={Sparkles} label={tr.investments.setupAction} onPress={() => router.push("/investments/setup")} />}
+          />
+        </Card>
       </Screen>
     );
   }
@@ -356,15 +232,7 @@ export default function InvestmentsScreen() {
   const totalCapital = state.cashMinor + state.investedCostMinor;
   const cashSummary = (
     <View style={compact ? { width: "100%" } : { flex: 1, minWidth: 0 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-        <View style={{ width: 38, height: 38, borderRadius: radius.full, alignItems: "center", justifyContent: "center", backgroundColor: palette.primarySoft }}>
-          <WalletCards accessible={false} size={19} color={palette.primaryText} />
-        </View>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={[type.label, { color: palette.textStrong, fontWeight: weight.semibold }]}>{tr.investments.cash}</Text>
-          <Text style={[type.small, { color: palette.textSecondary }]}>{tr.investments.readyToInvest}</Text>
-        </View>
-      </View>
+      <PanelHeader icon={WalletCards} title={tr.investments.cash} description={tr.investments.readyToInvest} />
       {compact ? (
         <Amount
           minor={state.cashMinor}
@@ -373,7 +241,7 @@ export default function InvestmentsScreen() {
           colorized={false}
           testID="investment-cash-amount"
           accessibilityLabel={`${tr.investments.cash}: ${formatMinorCompact(state.cashMinor)}`}
-          style={{ color: palette.textStrong, textAlign: "left", marginTop: spacing.sm }}
+          style={{ color: palette.textStrong, textAlign: "left" }}
         />
       ) : (
         <View testID="investment-cash-amount">
@@ -383,12 +251,12 @@ export default function InvestmentsScreen() {
             count
             colorized={false}
             accessibilityLabel={`${tr.investments.cash}: ${formatMinorCompact(state.cashMinor)}`}
-            style={{ textAlign: "left", marginTop: spacing.sm }}
+            style={{ textAlign: "left" }}
           />
         </View>
       )}
       {/* The shared compact formatter is the money display policy; a "₺1 Mn" total beside exact parts is that policy, not this line. */}
-      <Text style={[type.small, { color: palette.textSecondary, marginTop: spacing.xs }]}>
+      <Text style={[type.body, { color: palette.textSecondary, marginTop: spacing.xs }]}>
         {tr.investments.portfolioTotal}: {formatMinorCompact(totalCapital)}
       </Text>
     </View>
@@ -402,21 +270,13 @@ export default function InvestmentsScreen() {
       size={Math.round(Math.min(232, Math.max(112, heroBox * (desktop ? 0.24 : 0.2))))}
     />
   );
+  // The marks are wallet-relative (into/out of this wallet). A transfer is neither income nor expense, so neither
+  // takes positive ink: money into the wallet leaves the spendable balance.
   const transferSummary = (
-    <View
-      testID="investment-transfer-summary"
-      style={{
-        // Stacked rows at every width: paired, a phone wraps the labels unevenly.
-        flexDirection: "column",
-        gap: spacing.sm,
-        marginTop: INVESTMENT_SECTION_GAP,
-        padding: spacing.md,
-        borderRadius: radius.md,
-        backgroundColor: palette.surfaceAlt,
-      }}
-    >
-      <TransferMetric direction="in" label={tr.investments.transferredIn} minor={transferredInMinor} stacked />
-      <TransferMetric direction="out" label={tr.investments.transferredOut} minor={transferredOutMinor} stacked />
+    <View testID="investment-transfer-summary" style={{ marginTop: INVESTMENT_SECTION_GAP }}>
+      <TransferRow icon={ArrowDownToLine} label={tr.investments.transferredIn} minor={transferredInMinor} />
+      <Divider flush />
+      <TransferRow icon={ArrowUpFromLine} label={tr.investments.transferredOut} minor={transferredOutMinor} />
     </View>
   );
   const portfolioMetrics = (
@@ -436,11 +296,11 @@ export default function InvestmentsScreen() {
     <Screen
       title={tr.investments.title}
       width="workspace"
-      right={<Button icon={Plus} size="sm" label={tr.investments.addOperation} onPress={() => router.push({ pathname: "/investments/operation", params: { kind: "buy" } })} />}
+      actions={<Button icon={Plus} size="sm" label={tr.investments.addOperation} onPress={() => router.push({ pathname: "/investments/operation", params: { kind: "buy" } })} />}
     >
       <DataStateNotice status={wallet.error ? "stale" : status} retry={retry} />
-      <View testID="investment-wallet-summary">
-        <HeroCard style={{ marginBottom: spacing.lg }} onLayout={onHeroLayout}>
+      <View testID="investment-wallet-summary" onLayout={onHeroLayout}>
+        <Card>
           {compact ? (
             <>
               {cashSummary}
@@ -478,42 +338,32 @@ export default function InvestmentsScreen() {
               </View>
             </View>
           )}
-        </HeroCard>
+        </Card>
       </View>
 
-      {/* The wallet's primary actions span the hero's width; tiles share it evenly. */}
-      <View
-        testID="investment-actions"
-        style={{
-          width: "100%",
-          flexDirection: "row",
-          borderRadius: radius.lg,
-          overflow: "hidden",
-          backgroundColor: palette.surface,
-          borderWidth: StyleSheet.hairlineWidth,
-          borderColor: palette.border,
-          marginBottom: spacing.lg,
-        }}
-      >
-        <InvestmentQuickAction compact={compact} icon={PackagePlus} tone="secondary" label={tr.investments.addProduct} caption={tr.investments.addProductCaption} onPress={() => router.push("/investments/product")} />
-        <InvestmentQuickAction compact={compact} icon={ArrowDownToLine} tone="secondary" label={tr.investments.addExisting} caption={tr.investments.addExistingCaption} onPress={() => router.push({ pathname: "/investments/operation", params: { kind: "existing" } })} />
-        {/* The reason waits for the data: a tile read while the lists are still loading would say there is nothing to sell. */}
-        <InvestmentQuickAction compact={compact} icon={ArrowUpFromLine} tone="quiet" label={tr.investments.sell} caption={tr.investments.sellCaption} disabledReason={ready && active.length === 0 ? tr.investments.noProductToSell : null} onPress={() => router.push({ pathname: "/investments/operation", params: { kind: "sell" } })} />
-        <InvestmentQuickAction compact={compact} icon={WalletCards} tone="secondary" label={tr.investments.refundShort} caption={tr.investments.refundCaption} disabledReason={ready && state.cashMinor <= 0 ? tr.investments.noCashToMove : null} onPress={() => router.push({ pathname: "/transaction", params: { intent: "investment-refund" } })} />
+      <View testID="investment-actions">
+        <TileGrid wanted={desktop ? 4 : 2}>
+          {[
+            <InvestmentQuickAction compact={compact} key="product" icon={PackagePlus} label={tr.investments.addProduct} caption={tr.investments.addProductCaption} onPress={() => router.push("/investments/product")} />,
+            <InvestmentQuickAction compact={compact} key="existing" icon={ArrowDownToLine} label={tr.investments.addExisting} caption={tr.investments.addExistingCaption} onPress={() => router.push({ pathname: "/investments/operation", params: { kind: "existing" } })} />,
+            // The reason waits for the data: a tile read while the lists are still loading would say there is nothing to sell.
+            <InvestmentQuickAction compact={compact} key="sell" icon={ArrowUpFromLine} label={tr.investments.sell} caption={tr.investments.sellCaption} disabledReason={ready && active.length === 0 ? tr.investments.noProductToSell : null} onPress={() => router.push({ pathname: "/investments/operation", params: { kind: "sell" } })} />,
+            <InvestmentQuickAction compact={compact} key="refund" icon={WalletCards} label={tr.investments.refundShort} caption={tr.investments.refundCaption} disabledReason={ready && state.cashMinor <= 0 ? tr.investments.noCashToMove : null} onPress={() => router.push({ pathname: "/transaction", params: { intent: "investment-refund" } })} />,
+          ]}
+        </TileGrid>
       </View>
 
       <SectionHeader>{tr.investments.activeProducts}</SectionHeader>
       {active.length > 0 ? (
-        <View testID="investment-product-filter" style={{ marginBottom: spacing.sm }}>
-          <Text style={[type.small, { color: palette.textSecondary, marginBottom: spacing.xs }]}>{tr.investments.productFilter}</Text>
-          <ChipPicker
-            compact
+        <View testID="investment-product-filter">
+          <Chips
+            label={tr.investments.productFilter}
             options={[
-              { value: "all" as const, label: tr.common.all },
-              ...activeAssetTypes.map((assetType) => ({ value: assetType, label: tr.investments.types[assetType] })),
+              { id: "all" as const, name: tr.common.all },
+              ...activeAssetTypes.map((assetType) => ({ id: assetType, name: tr.investments.types[assetType] })),
             ]}
-            value={productFilter}
-            onChange={setProductFilter}
+            chosen={productFilter}
+            onChoose={setProductFilter}
           />
         </View>
       ) : null}
@@ -528,75 +378,34 @@ export default function InvestmentsScreen() {
       ) : (
         <WorkspaceGrid testID="investment-products" layout="stack">
           {visibleActive.map((product) => {
-            const resultPositive = product.realizedProfitLossMinor >= 0;
-            const ProductIcon = ASSET_TYPE_ICONS[product.assetType];
+            const result = product.realizedProfitLossMinor;
             return (
-              <Card key={product.id} style={{ marginBottom: spacing.md }}>
-                <Spread style={{ alignItems: "center", gap: spacing.sm }}>
-                  <View style={{ width: 42, height: 42, flexShrink: 0, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: palette.primarySoft }}>
-                    <ProductIcon accessible={false} size={21} color={palette.primaryText} />
-                  </View>
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text style={[type.small, { color: palette.textSecondary }]}>{tr.investments.types[product.assetType]}</Text>
-                    <Text style={[type.heading, { color: palette.textStrong, marginTop: 2 }]}>{product.name}</Text>
-                  </View>
-                  <View style={{ maxWidth: compact ? 116 : 220, paddingHorizontal: spacing.sm, paddingVertical: 6, borderRadius: radius.full, backgroundColor: palette.surfaceAlt }}>
-                    <Text style={[type.small, { color: palette.primaryText, fontWeight: weight.semibold, textAlign: "center" }]}>
+              <Card key={product.id}>
+                <ListRow
+                  icon={ASSET_TYPE_ICONS[product.assetType]}
+                  title={product.name}
+                  subtitle={tr.investments.types[product.assetType]}
+                  value={(
+                    <Text style={[type.small, { color: palette.textSecondary, fontWeight: weight.semibold }]}>
                       {product.quantity != null ? tr.investments.quantityHeld(product.quantity) : tr.investments.quantityUnknown}
                     </Text>
-                  </View>
-                </Spread>
-                <Row style={{ marginTop: spacing.lg, alignItems: "stretch", justifyContent: "center" }}>
-                  <Stat
-                    compact={compact}
-                    label={tr.investments.averageCost}
-                    accent={palette.border}
-                    value={product.averageCostMinor == null ? (
-                      <Text style={[appType.amountSm, { color: palette.text }]}>—</Text>
-                    ) : (
-                      <Amount
-                        minor={product.averageCostMinor}
-                        colorized={false}
-                        color={palette.text}
-                        accessibilityLabel={formatMinorCompact(product.averageCostMinor)}
-                        style={[appType.amountSm, { textAlign: "left" }]}
-                      />
-                    )}
-                  />
-                  <Stat
-                    compact={compact}
-                    label={tr.investments.totalCost}
-                    accent={palette.primary}
-                    value={(
-                      <Amount
-                        minor={product.costMinor}
-                        colorized={false}
-                        color={palette.text}
-                        accessibilityLabel={formatMinorCompact(product.costMinor)}
-                        style={[appType.amountSm, { textAlign: "left" }]}
-                      />
-                    )}
-                  />
-                  <Stat
-                    compact={compact}
-                    label={product.realizedProfitLossMinor === 0 ? tr.investments.realizedResult : resultPositive ? tr.investments.realizedProfit : tr.investments.realizedLoss}
-                    accent={product.realizedProfitLossMinor === 0 ? palette.border : resultPositive ? palette.positive : palette.negative}
-                    /* ₺0,00, not "—": the hero states the same quantity as ₺0,00, and a dash would mean "not recorded". */
-                    value={(
-                      <Amount
-                        minor={product.realizedProfitLossMinor}
-                        colorized={false}
-                        color={
-                          product.realizedProfitLossMinor === 0
-                            ? palette.textSecondary
-                            : resultPositive ? palette.positiveText : palette.negativeText
-                        }
-                        accessibilityLabel={formatMinorCompact(product.realizedProfitLossMinor)}
-                        style={[appType.amountSm, { textAlign: "left" }]}
-                      />
-                    )}
-                  />
-                </Row>
+                  )}
+                />
+                <MetricStrip
+                  style={{ marginTop: spacing.sm }}
+                  items={[
+                    product.averageCostMinor == null
+                      ? { label: tr.investments.averageCost, node: <Text style={[appType.amountCell, { color: palette.text }]}>—</Text> }
+                      : { label: tr.investments.averageCost, minor: product.averageCostMinor },
+                    { label: tr.investments.totalCost, minor: product.costMinor },
+                    // ₺0,00, not "—": the wallet states the same quantity as ₺0,00, and a dash would mean "not recorded".
+                    {
+                      label: result === 0 ? tr.investments.realizedResult : result > 0 ? tr.investments.realizedProfit : tr.investments.realizedLoss,
+                      minor: result,
+                      color: result === 0 ? palette.textSecondary : result > 0 ? palette.positiveText : palette.negativeText,
+                    },
+                  ]}
+                />
               </Card>
             );
           })}
@@ -606,64 +415,40 @@ export default function InvestmentsScreen() {
       {operationsState.data.length > 0 ? (
         <>
           <SectionHeader>{tr.investments.history}</SectionHeader>
-          <Card>
-            {[...operationsState.data].reverse().map((operation, index) => {
-              const product = productById.get(operation.productId);
-              const movementTone = operation.kind === "sell"
-                ? { line: palette.positive, text: palette.positiveText }
-                : operation.kind === "buy"
-                  ? { line: palette.negative, text: palette.negativeText }
-                  : operation.kind === "contribution"
-                    ? { line: palette.warning, text: palette.warningText }
-                    : { line: palette.secondary, text: palette.secondaryText };
-              const productName = product?.name ?? tr.investments.product;
+          <CardList
+            items={[...operationsState.data].reverse()}
+            keyExtractor={(operation) => operation.id}
+            renderItem={(operation) => {
+              const productName = productById.get(operation.productId)?.name ?? tr.investments.product;
               const detail = `${tr.investments.operationTitle[operation.kind]} · ${dateLabel(operation.operationDate)}`;
               // Every row draws the same two icons, so the name is what tells a listener which record they act on —
               // everything the row shows, amount included, or two buys on one day read alike.
               const subject = `${productName} · ${detail} · ${formatMinorCompact(operation.totalMinor)}`;
-              return (
-                <View
-                  key={operation.id}
-                  style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: spacing.sm,
-                    paddingVertical: spacing.sm,
-                    borderTopWidth: index === 0 ? 0 : StyleSheet.hairlineWidth,
-                    borderTopColor: palette.border,
-                  }}
-                >
-                  <View style={{ width: 8, height: 36, borderRadius: circle(8), backgroundColor: movementTone.line }} />
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text style={[type.label, { color: palette.text }]}>{productName}</Text>
-                    <Text style={[type.small, { color: palette.textSecondary }]}>{detail}</Text>
-                    {compact ? (
-                      <Amount
-                        minor={operation.totalMinor}
-                        colorized={false}
-                        color={movementTone.text}
-                        accessibilityLabel={formatMinorCompact(operation.totalMinor)}
-                        style={[appType.amountSm, { marginTop: 3, textAlign: "left" }]}
-                      />
-                    ) : null}
-                  </View>
-                  {!compact ? (
-                    <Amount
-                      minor={operation.totalMinor}
-                      colorized={false}
-                      color={movementTone.text}
-                      accessibilityLabel={formatMinorCompact(operation.totalMinor)}
-                      style={[appType.amountSm, { fontSize: type.label.fontSize, textAlign: "right" }]}
-                    />
-                  ) : null}
-                  <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", gap: spacing.xs }}>
-                    <IconButton label={`${tr.common.edit} · ${subject}`} icon={Pencil} onPress={() => router.push({ pathname: "/investments/operation", params: { id: operation.id, kind: operation.kind } })} />
-                    <IconButton label={`${tr.investments.deleteOperation} · ${subject}`} icon={Trash} tone="danger" onPress={() => void deleteOperation(operation.id)} />
-                  </View>
-                </View>
+              const amount = (
+                <Amount
+                  minor={operation.totalMinor}
+                  colorized={false}
+                  color={palette.text}
+                  accessibilityLabel={formatMinorCompact(operation.totalMinor)}
+                  style={[appType.amountSm, { textAlign: compact ? "left" : "right" }]}
+                />
               );
-            })}
-          </Card>
+              return (
+                <ListRow
+                  title={productName}
+                  subtitle={detail}
+                  footer={compact ? amount : undefined}
+                  value={compact ? undefined : amount}
+                  right={(
+                    <Row gap={spacing.xs}>
+                      <IconButton label={`${tr.common.edit} · ${subject}`} icon={Pencil} onPress={() => router.push({ pathname: "/investments/operation", params: { id: operation.id, kind: operation.kind } })} />
+                      <IconButton label={`${tr.investments.deleteOperation} · ${subject}`} icon={Trash} tone="danger" onPress={() => void deleteOperation(operation.id)} />
+                    </Row>
+                  )}
+                />
+              );
+            }}
+          />
         </>
       ) : null}
     </Screen>

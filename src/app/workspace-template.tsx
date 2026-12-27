@@ -17,7 +17,7 @@ import { combineLiveStates } from "../data/live-state";
 import { tr } from "../i18n/tr";
 import { scheduleSync } from "../sync/engine";
 import { categoryIconComponent } from "../ui/category-icon";
-import { Button, DataGateScreen, DataStateNotice, EmptyState, Screen, SectionHeader, SelectionGrid } from "../ui/components";
+import { Button, DataGateScreen, DataStateNotice, EmptyState, Screen, SectionHeader, SelectionGrid } from "../ui/legacy";
 import { navigateBack } from "../kit/ui/navigation";
 import { useOperationGuard } from "../ui/operation-guard";
 import { WorkspaceSplit } from "../ui/workspace-layout";

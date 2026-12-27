@@ -9,7 +9,7 @@
 
 import { Pressable, Text } from "react-native";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
-import { Select } from "./components";
+import { Select } from "./legacy";
 import { SUPPORTED_CURRENCIES, type Currency } from "../services/fx-fetch";
 import { CURRENCY_INFO, currencyLabel } from "../domain/fx-provider";
 import { tr } from "../i18n/tr";

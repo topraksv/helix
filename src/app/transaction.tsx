@@ -44,7 +44,7 @@ import { categoryIconComponent } from "../ui/category-icon";
 import { PaymentSourceLogo } from "../ui/logo";
 import { scheduleSync } from "../sync/engine";
 import { dateLabel, monthLabel, tr } from "../i18n/tr";
-import { Amount, Body, Button, Card, CardList, ChipPicker, ChoiceTile, DataGateScreen, DataStateNotice, Divider, Field, FieldNote, HeroCard, Label, ListRow, MetricStrip, MoneyField, MonthStepper, PanelHeader, Screen, SectionHeader, Select } from "../ui/components";
+import { Amount, Body, Button, Card, CardList, ChipPicker, ChoiceTile, DataGateScreen, DataStateNotice, Divider, Field, FieldNote, HeroCard, Label, ListRow, MetricStrip, MoneyField, MonthStepper, PanelHeader, Screen, SectionHeader, Select } from "../ui/legacy";
 import { useSubmitOnEnter } from "../ui/keyboard";
 import { DateField } from "../ui/calendar";
 import { kv } from "../kit/services/kv";

@@ -14,7 +14,7 @@ import CalendarRange from "lucide-react-native/icons/calendar-range";
 import ChevronLeft from "lucide-react-native/icons/chevron-left";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import ListPlus from "lucide-react-native/icons/list-plus";
-import { Badge, Body, Button, Card, DataGateScreen, DataStateNotice, EmptyState, Heading, IconButton, MoneyField, OperationStatusNotice, PanelHeader, Screen, Spread } from "../ui/components";
+import { Badge, Body, Button, Card, DataGateScreen, DataStateNotice, EmptyState, Heading, IconButton, MoneyField, OperationStatusNotice, PanelHeader, Screen, Spread } from "../ui/legacy";
 import { scheduleSync } from "../sync/engine";
 import { userMessage } from "../kit/domain/user-error";
 import { devError } from "../services/logger";

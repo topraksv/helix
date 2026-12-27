@@ -30,6 +30,7 @@ import {
 } from "../../../data/repo";
 import { PAYMENT_SOURCE_TYPES, type PaymentSourceType } from "../../../domain/types";
 import { dateLabel, monthLabel, tr } from "../../../i18n/tr";
+import { INPUT_LIMITS } from "../../../domain/input";
 import { formatMinorCompact } from "../../../domain/money";
 import { scheduleSync } from "../../../sync/engine";
 import Banknote from "lucide-react-native/icons/banknote";
@@ -40,17 +41,16 @@ import ReceiptText from "lucide-react-native/icons/receipt-text";
 import Trash from "lucide-react-native/icons/trash";
 import WalletCards from "lucide-react-native/icons/wallet-cards";
 import type { LucideIcon } from "lucide-react-native";
-import { Amount, Badge, Body, Button, Card, CardList, ChoiceTile, CardListSkeleton, DataGateScreen, DataStateNotice, EmptyState, Field, IconButton, MoneyField, PanelHeader, Row, Screen, SectionHeader, Spread, useLedeAlignment, useScrollToForm } from "../../../ui/components";
+import { Amount, Badge, Body, Button, Card, CardList, CardListSkeleton, ChoiceTile, DataGateScreen, DataStateNotice, EmptyState, IconButton, ListRow, MoneyField, PanelHeader, Row, Screen, SectionHeader, Spread, TextField, useScrollToForm } from "../../../ui/components";
 import { ReferenceInUseCard } from "../../../ui/category-delete-sheet";
-import { useRotatingPlaceholder } from "../../../kit/ui/placeholders";
-import { spacing, type, useTheme } from "../../../ui/theme";
+import { controlSize, field, iconSize, radius, spacing, type, useTheme } from "../../../ui/theme";
 import { useOperationGuard } from "../../../ui/operation-guard";
 import { confirmDiscard, useDirtyExitGuard } from "../../../kit/ui/dirty-exit";
 import { WorkspaceSplit } from "../../../ui/workspace-layout";
 import { isMonthDay, todayISO } from "../../../domain/calendar";
 import { monthDayLabel } from "../../../ui/month-day-field";
 import { CardCycleFields, CardCycleRing, cardCycleError } from "../../../ui/card-cycle-fields";
-import { selectionTapIfChanged, warningNotice } from "../../../kit/ui/haptics";
+import { warningNotice } from "../../../kit/ui/haptics";
 import { assignedPersonId, PersonAssignment } from "../../../ui/person-assignment";
 import { isValidCardCycle, statementAmounts } from "../../../domain/card-statements";
 import { shouldUseTripleTileGrid } from "../../../ui/responsive";
@@ -59,8 +59,6 @@ import { showUndo } from "../../../kit/ui/undo";
 
 const TYPES = PAYMENT_SOURCE_TYPES.map((value) => ({ value, label: tr.sources[value] }));
 const NO_SOURCE = "__none__";
-/** The list mark's size, shared by the logo and the alignment that centres it. */
-const SOURCE_MARK = 44;
 
 const sourceIcon = (value: PaymentSourceType): LucideIcon =>
   value === "cash"
@@ -91,15 +89,12 @@ function SourceTypePicker({ value, onChange }: { value: PaymentSourceType; onCha
             label={option.label}
             selected={selected}
             layout="row"
-            minHeight={52}
+            minHeight={controlSize.regular}
             // The credit card takes the double-width tile, leaving an even six below.
             basis={option.value === "credit_card" ? (tripleTiles ? "48%" : "100%") : tripleTiles ? "23%" : "47%"}
-            onPress={() => {
-              selectionTapIfChanged(value, option.value);
-              onChange(option.value);
-            }}
+            onPress={() => onChange(option.value)}
           >
-            <Icon accessible={false} size={18} color={selected ? palette.primary : palette.textSecondary} />
+            <Icon accessible={false} size={iconSize.control} color={selected ? palette.primary : palette.textSecondary} />
           </ChoiceTile>
         );
       })}
@@ -107,21 +102,8 @@ function SourceTypePicker({ value, onChange }: { value: PaymentSourceType; onCha
   );
 }
 
-/** One source row, its mark level with the name (useLedeAlignment). A component because the hook cannot run inside renderItem. */
-function PaymentSourceRow({
-  source,
-  ownerName,
-  walletLeftMinor,
-  onEdit,
-  onDelete,
-}: {
-  source: {
-    name: string;
-    type: PaymentSourceType;
-    logoRef: string | null;
-    statementDay: number | null;
-    dueDay: number | null;
-  };
+function PaymentSourceRow({ source, ownerName, walletLeftMinor, onEdit, onDelete }: {
+  source: Source;
   /** Null when the workspace has one person and the line would say nothing. */
   ownerName: string | null;
   /** What a declared wallet still holds; null for every other source. */
@@ -129,49 +111,33 @@ function PaymentSourceRow({
   onEdit: () => void;
   onDelete: () => void;
 }) {
-  const lede = useLedeAlignment(SOURCE_MARK);
+  const badges = source.type === "credit_card"
+    ? source.statementDay && source.dueDay
+      ? (
+        <>
+          {/* The ring shows whether a purchase now lands on this statement or the next. */}
+          <CardCycleRing statementDay={source.statementDay} dueDay={source.dueDay} />
+          <Badge text={`${tr.sources.statementDayShort}: ${monthDayLabel(source.statementDay)}`} />
+          <Badge text={`${tr.sources.dueDayShort}: ${monthDayLabel(source.dueDay)}`} tone="primary" />
+        </>
+      )
+      : <Badge text={tr.sources.cycleMissing} tone="warning" />
+    : walletLeftMinor != null
+      ? <Badge text={tr.sources.walletBadge(formatMinorCompact(walletLeftMinor))} tone={walletLeftMinor < 0 ? "warning" : "primary"} />
+      : null;
   return (
-    <Spread style={{ paddingVertical: spacing.sm, alignItems: "flex-start" }}>
-      <Row gap={spacing.md} style={{ flex: 1, alignItems: "flex-start" }}>
-        <View style={lede.markStyle}>
-          <PaymentSourceLogo name={source.name} type={source.type} logoRef={source.logoRef} size={SOURCE_MARK} />
-        </View>
-        <View style={{ flex: 1, minWidth: 0, ...lede.textStyle }} onLayout={lede.onBlockLayout}>
-          <Body onLayout={lede.onLineLayout}>{source.name}</Body>
-          <Body muted style={{ marginTop: 1 }}>{tr.sources[source.type]}</Body>
-          {ownerName ? (
-            <Body muted style={{ marginTop: 1 }}>
-              {tr.sources.owner}: {ownerName}
-            </Body>
-          ) : null}
-          {source.type === "credit_card" ? (
-            <Row gap={spacing.xs} style={{ flexWrap: "wrap", marginTop: spacing.xs, alignItems: "center" }}>
-              {source.statementDay && source.dueDay ? (
-                <>
-                  {/* The ring shows whether a purchase now lands on this statement or the next. */}
-                  <CardCycleRing statementDay={source.statementDay} dueDay={source.dueDay} />
-                  <Badge text={`${tr.sources.statementDayShort}: ${monthDayLabel(source.statementDay)}`} />
-                  <Badge text={`${tr.sources.dueDayShort}: ${monthDayLabel(source.dueDay)}`} tone="primary" />
-                </>
-              ) : (
-                <Badge text={tr.sources.cycleMissing} tone="warning" />
-              )}
-            </Row>
-          ) : null}
-          {walletLeftMinor != null ? (
-            <Row style={{ marginTop: spacing.xs }}>
-              <Badge text={tr.sources.walletBadge(formatMinorCompact(walletLeftMinor))} tone={walletLeftMinor < 0 ? "warning" : "primary"} />
-            </Row>
-          ) : null}
-        </View>
-      </Row>
-      <View onLayout={lede.onTrailingLayout} style={lede.blockStyle}>
-        <Row gap={spacing.sm}>
+    <ListRow
+      leading={<PaymentSourceLogo name={source.name} type={source.type} logoRef={source.logoRef} size={controlSize.compact} />}
+      title={source.name}
+      subtitle={tr.common.joined(tr.sources[source.type], ownerName ? `${tr.sources.owner}: ${ownerName}` : undefined)}
+      footer={badges ? <Row gap={spacing.xs} style={{ flexWrap: "wrap", marginTop: spacing.xs }}>{badges}</Row> : null}
+      right={(
+        <Row gap={0}>
           <IconButton icon={Pencil} label={`${tr.common.edit} · ${source.name}`} onPress={onEdit} />
-          <IconButton icon={Trash} tone="danger" label={`${tr.common.delete} · ${source.name}`} haptic="none" onPress={onDelete} />
+          <IconButton icon={Trash} tone="danger" label={`${tr.common.delete} · ${source.name}`} onPress={onDelete} />
         </Row>
-      </View>
-    </Spread>
+      )}
+    />
   );
 }
 
@@ -263,7 +229,6 @@ function useSourceRemoval(sources: Source[], [busy, setBusy]: Busy) {
         setReplacementChoice(eligible(source, usage)[0]?.id ?? NO_SOURCE);
         return;
       }
-      if (!(await appConfirm(source.name, tr.references.deleteUnusedSource, tr.common.delete))) return;
       const snapshot = await deleteUnreferencedPaymentSource(userId, source.id);
       scheduleSync(userId);
       if (snapshot) {
@@ -278,15 +243,18 @@ function useSourceRemoval(sources: Source[], [busy, setBusy]: Busy) {
     }
   };
 
-  const reassign = async () => {
-    if (!resolving || busy) return;
-    const replacementId = replacementChoice === NO_SOURCE ? null : replacementChoice;
-    const replacementName = sources.find((source) => source.id === replacementId)?.name ?? tr.references.noSource;
+  const replacementId = replacementChoice === NO_SOURCE ? null : replacementChoice;
+  /** What moving the records does, for whoever is about to hold the button; null while they have nowhere to go. */
+  const outcome = () => {
+    if (!resolving || (replacementId == null && resolving.usage.cardInstallmentPlans > 0)) return null;
+    const message = tr.references.reassignSourceConfirm(resolving.usage.total, sources.find((source) => source.id === replacementId)?.name ?? tr.references.noSource);
     // Moving rows out of a declared wallet counts its payments again; moving rows into one stops counting them.
     const walletMoved = walletStarts.has(resolving.source.id) || (replacementId != null && walletStarts.has(replacementId));
-    const message = tr.references.reassignSourceConfirm(resolving.usage.total, replacementName);
-    const confirmed = await appConfirm(resolving.source.name, walletMoved ? `${message} ${tr.sources.walletMoveWarning}` : message, tr.references.reassignAndDelete);
-    if (!confirmed) return;
+    return walletMoved ? `${message} ${tr.sources.walletMoveWarning}` : message;
+  };
+
+  const reassign = async () => {
+    if (!resolving || busy) return;
     setBusy(true);
     try {
       await reassignAndDeletePaymentSource(userId, resolving.source.id, replacementId);
@@ -300,7 +268,7 @@ function useSourceRemoval(sources: Source[], [busy, setBusy]: Busy) {
     }
   };
 
-  return { resolving, cancel: () => setResolving(null), replacementChoice, setReplacementChoice, remove, reassign, options: resolving ? eligible(resolving.source, resolving.usage) : [] };
+  return { resolving, cancel: () => setResolving(null), replacementChoice, setReplacementChoice, remove, reassign, outcome: outcome(), options: resolving ? eligible(resolving.source, resolving.usage) : [] };
 }
 
 function SourceInUseCard({ removal, busy }: { removal: ReturnType<typeof useSourceRemoval>; busy: boolean }) {
@@ -320,15 +288,15 @@ function SourceInUseCard({ removal, busy }: { removal: ReturnType<typeof useSour
       chooseLabel={tr.references.chooseSource}
       note={cardRequired ? tr.references.cardReplacementRequired : undefined}
       options={[
-        ...(!sourceRequired ? [{ value: NO_SOURCE, label: tr.references.noSource }] : []),
-        ...removal.options.map((source) => ({ value: source.id, label: source.name })),
+        ...(!sourceRequired ? [{ id: NO_SOURCE, name: tr.references.noSource }] : []),
+        ...removal.options.map((source) => ({ id: source.id, name: source.name })),
       ]}
       value={replacementChoice}
       onChange={removal.setReplacementChoice}
+      outcome={removal.outcome}
       onConfirm={() => void removal.reassign()}
       onCancel={removal.cancel}
       busy={busy}
-      confirmDisabled={sourceRequired && replacementChoice === NO_SOURCE}
     />
   );
 }
@@ -359,13 +327,13 @@ function StatementHistoryCard({ cardId }: { cardId: string }) {
           const share = largest > 0 ? Math.max(2, Math.round((Math.abs(amount) / largest) * 100)) : 0;
           const dates = tr.sources.statementDates(dateLabel(statement.statementDate), dateLabel(statement.dueDate));
           return (
-            <View key={statement.id} accessible accessibilityLabel={`${monthLabel(statement.periodMonth)} · ${formatMinorCompact(amount)} · ${dates}`} style={{ gap: 5 }}>
+            <View key={statement.id} accessible accessibilityLabel={`${monthLabel(statement.periodMonth)} · ${formatMinorCompact(amount)} · ${dates}`} style={{ gap: spacing.xs }}>
               <Spread style={{ alignItems: "center" }}>
                 <Body style={{ flex: 1, paddingRight: spacing.sm }}>{monthLabel(statement.periodMonth)}</Body>
                 <Amount minor={amount} colorized={false} accessibilityLabel={formatMinorCompact(amount)} style={{ textAlign: "right" }} />
               </Spread>
-              <View style={{ height: 4, borderRadius: 2, overflow: "hidden", backgroundColor: palette.surfaceAlt }}>
-                <View style={{ width: `${share}%`, height: "100%", borderRadius: 2, backgroundColor: palette.primary }} />
+              <View style={{ height: 4, borderRadius: radius.full, overflow: "hidden", backgroundColor: palette.surfaceAlt }}>
+                <View style={{ width: `${share}%`, height: "100%", borderRadius: radius.full, backgroundColor: palette.primary }} />
               </View>
               <Body muted style={{ fontSize: type.small.fontSize }}>{dates}</Body>
             </View>
@@ -459,10 +427,10 @@ function WalletBalanceCard({ sourceId }: { sourceId: string }) {
         error={attempted && minor == null ? tr.required.amount : null}
         testID="wallet-balance-field"
       />
-      <Button label={tr.sources.walletSave} onPress={() => void save()} loading={busy} />
+      <Button variant="secondary" label={tr.sources.walletSave} onPress={() => void save()} loading={busy} />
       {entry ? (
         <View style={{ marginTop: spacing.lg }}>
-          <SectionHeader>{tr.sources.walletPaidList}</SectionHeader>
+          <SectionHeader flush>{tr.sources.walletPaidList}</SectionHeader>
           {paid.length === 0 ? <Body muted>{tr.sources.walletPaidEmpty}</Body> : null}
           {paid.slice(0, WALLET_PAID_SHOWN).map((tx) => (
             <Spread key={tx.id} style={{ alignItems: "center", paddingVertical: spacing.xs }}>
@@ -485,7 +453,6 @@ function WalletBalanceCard({ sourceId }: { sourceId: string }) {
 }
 
 function SourceFormCard({ form, persons, busy }: { form: ReturnType<typeof useSourceForm>; persons: { id: string; name: string; isSelf: boolean }[]; busy: boolean }) {
-  const sourcePlaceholder = useRotatingPlaceholder(tr.placeholders.source);
   const saveButton = <Button label={form.editingId ? tr.common.save : tr.common.add} onPress={() => void form.save()} loading={busy} />;
   return (
     <Card>
@@ -494,18 +461,21 @@ function SourceFormCard({ form, persons, busy }: { form: ReturnType<typeof useSo
         title={form.editingId ? tr.sources.editTitle : tr.sources.formTitle}
         description={form.editingId ? tr.sources.editHint(form.name || tr.sources.formTitle) : tr.sources.formHint}
       />
-      {/* Live logo preview as the field's leading mark, not a wrapper. */}
-      <View style={{ marginBottom: spacing.sm }}>
-        <Field
-          noMargin
-          leading={<PaymentSourceLogo name={form.name || tr.sources.formTitle} type={form.sourceType} size={46} />}
+      {/* The mark the name will get, held level with the field when an error stands under it. */}
+      <Row style={{ alignItems: "flex-start", marginBottom: spacing.md }}>
+        <View style={{ height: field.float.height, justifyContent: "center" }}>
+          <PaymentSourceLogo name={form.name || tr.sources.formTitle} type={form.sourceType} size={controlSize.minimumTarget} />
+        </View>
+        <TextField
+          style={{ flex: 1 }}
           label={tr.onboarding.addSource}
           value={form.name}
           onChangeText={form.setName}
-          placeholder={sourcePlaceholder}
+          examples={tr.placeholders.source}
+          maxLength={INPUT_LIMITS.text}
           error={form.attempted && !form.name.trim() ? tr.required.name : null}
         />
-      </View>
+      </Row>
       <SourceTypePicker value={form.sourceType} onChange={form.setSourceType} />
       <PersonAssignment label={tr.tx.personOwner} people={persons} value={form.personId} onChange={form.setPersonChoice} />
       {form.sourceType === "credit_card" ? (
@@ -540,9 +510,9 @@ export default function SourcesScreen() {
   const removal = useSourceRemoval(sources, busy);
   const wallets = useWalletOutlooks();
   const { status, ready, retry } = combineLiveStates([sourcesState, statementsState, transactionsState, personsState]);
-  if (!ready) return <DataGateScreen status={status} retry={retry} skeleton={<CardListSkeleton />} />;
+  if (!ready) return <DataGateScreen title={tr.settings.sources} back="/(tabs)/settings" status={status} retry={retry} skeleton={<CardListSkeleton />} />;
   return (
-    <Screen width="workspace" scrollRef={scrollRef}>
+    <Screen title={tr.settings.sources} back="/(tabs)/settings" width="workspace" scrollRef={scrollRef}>
       <DataStateNotice status={status} retry={retry} />
       <WorkspaceSplit
         testID="payment-sources-workspace"

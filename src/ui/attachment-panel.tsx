@@ -20,7 +20,7 @@ import { fetchAttachment } from "../sync/attachment-mirror";
 import { isSupabaseConfigured } from "../kit/sync/supabase";
 import { tr } from "../i18n/tr";
 import { scheduleSync } from "../sync/engine";
-import { Badge, Body, Button, Card, IconButton, Row, SectionHeader } from "./components";
+import { Badge, Body, Button, Card, IconButton, Row, SectionHeader } from "./legacy";
 import { interactionSurface } from "../kit/ui/interaction";
 import { radius, spacing, type, useTheme } from "./theme";
 import { appError } from "../kit/ui/dialog";

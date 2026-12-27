@@ -7,40 +7,34 @@
  * second browser, a private window, cleared site data, a new phone. The flag
  * remembers "already seen"; it does not decide on its own.
  *
- * A source check rather than a render one, deliberately: the component is a
- * `Modal` over a mounted dashboard, and the rule is which SIGNAL it reads.
- * `tests/auth/session.test.ts` already proves when `isNewSignup` is true — only for
- * the session that created the account, cleared by both bootstrap and sign-in
- * — so holding the tour to that signal is the whole of this rule.
+ * A source check rather than a render one: `tests/auth/session.test.ts` already
+ * proves when `isNewSignup` is true — only for the session that created the
+ * account — so holding the tour to that signal is the whole of this rule.
  */
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const tour = readFileSync(join(process.cwd(), "src/kit/ui/tour.tsx"), "utf8");
-const gate = tour.slice(tour.indexOf("export function FirstRunTour("), tour.indexOf("export function TourModal("));
+import { tr } from "../../src/i18n/tr";
+
+const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
+const art = read("src/parts/tour-art.tsx");
+const gate = art.slice(art.indexOf("export async function holdsData("), art.indexOf("function Panel("));
 
 describe("the welcome tour opens once, for a new account", () => {
-  it("reads the session's own answer, not only the device's", () => {
-    expect(gate).toContain("isNewSignup");
-    expect(gate).toContain("isSupabaseConfigured");
-    // The device flag survives as the "already seen" half.
-    expect(gate).toContain("kv.get(TOUR_KEY)");
-    expect(gate).toContain('kv.set(TOUR_KEY, "true")');
+  it("asks the session first: an account used for years never depends on what this browser remembers", () => {
+    expect(gate).toMatch(/if \(isSupabaseConfigured && !useSession\.getState\(\)\.isNewSignup\) return true;/);
+    expect(gate.indexOf("isNewSignup")).toBeLessThan(gate.indexOf("kv.get("));
   });
 
-  it("does not even ask the device when the account is not new", () => {
-    // The early return is the point: a signed-in account that has been used
-    // for years must not depend on what this browser profile happens to
-    // remember, so the flag is never consulted for it.
-    expect(gate).toMatch(/if \(!firstRunOfAnAccount\) return;/);
+  it("does not open again on a device that saw it before the kit's key", () => {
+    expect(art).toContain('const SEEN_BEFORE_KEY = "helix.tour.done";');
+    expect(gate).toContain('return (await kv.get(SEEN_BEFORE_KEY)) === "true";');
   });
 
-  it("keeps a local-only workspace's first run a first run", () => {
-    // There is no sign-up to key on without a cloud account, so the device
-    // flag is the only honest signal there — and it is the right one, because
-    // that workspace cannot exist on a second device.
-    expect(gate).toMatch(/isNewSignup \|\| !isSupabaseConfigured/);
+  it("draws a screen for every slide", () => {
+    // The last drawing is the one no `step ===` names.
+    expect(art.match(/if \(step === \d\)/g)).toHaveLength(tr.tour.slides.length - 1);
   });
 });

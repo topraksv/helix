@@ -81,6 +81,9 @@ export const appDensity = {
 /** The first-open tour's drawings: a skeleton of the screen each slide names, and its step dots. */
 export const tour = { art: 122, text: 66, line: 5, block: 20, mark: 30, dot: { width: 6, active: 18 } } as const;
 
+/** The launch mark's drawing, which the first screen waits for (`src/kit/ui/launch.tsx`). */
+export const brandMark = { launch: { draw: 2000 } } as const;
+
 export const appMotion = {
   loading: 1200,
   /** A chart drawing itself in once, after its data has settled. */
@@ -239,12 +242,15 @@ interface Theme {
   palette: Palette;
   scheme: "light" | "dark";
   paletteId: PaletteId;
+  /** What the person chose; `scheme` is what it resolves to now. */
+  preference: ThemePreference;
 }
 
 export const ThemeContext = createContext<Theme>({
   palette: lightPalette,
   scheme: "light",
   paletteId: DEFAULT_PALETTE_ID,
+  preference: "system",
 });
 
 export function useTheme(): Theme {
@@ -267,3 +273,6 @@ export function matrixColorStyle(
   const role = MARK_ROLE[token];
   return { fill: palette[role] + MATRIX_MARK_FILL_ALPHA, edge: palette[role], ink: palette[`${role}Text`] };
 }
+
+/** A screenshot on a feedback report: enough to tell one from another. */
+export const screenshot = { thumb: 84 } as const;

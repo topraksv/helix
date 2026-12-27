@@ -1,11 +1,6 @@
 /**
  * Report a problem from inside the app (spec §13.1).
  *
- * A root-level route rather than one inside the Settings stack, so closing it
- * returns to wherever it was opened from. It is opened from the foot of
- * Settings today; a future "report this screen" affordance would want the same
- * behaviour.
- *
  * The category is a `ChoiceTile` grid and not a `Select`, because the six
  * options ARE the content of the decision: each carries a sentence saying what
  * belongs in it, and a dropdown would hide exactly the part that makes the
@@ -19,15 +14,12 @@
  */
 
 import { useState } from "react";
-import { Text, View } from "react-native";
-import { useLocalSearchParams, useRouter, type Href } from "expo-router";
+import { View } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { Image } from "expo-image";
 import * as DocumentPicker from "expo-document-picker";
-import ImageIcon from "lucide-react-native/icons/image";
 import ImagePlus from "lucide-react-native/icons/image-plus";
-import MessageSquare from "lucide-react-native/icons/message-square";
 import Send from "lucide-react-native/icons/send";
-import TriangleAlert from "lucide-react-native/icons/triangle-alert";
 import X from "lucide-react-native/icons/x";
 import {
   FEEDBACK_CATEGORIES,
@@ -53,20 +45,21 @@ import { tr } from "../i18n/tr";
 import {
   Body,
   Button,
-  Card,
   ChoiceTile,
-  Field,
+  EMAIL_FIELD,
+  FieldError,
   IconButton,
-  PanelHeader,
-  Row,
+  Notice,
+  rowsOf,
   Screen,
   SectionHeader,
+  TextField,
+  useTileColumns,
 } from "../ui/components";
-import { useRotatingPlaceholder } from "../kit/ui/placeholders";
 import { useDirtyExitGuard } from "../kit/ui/dirty-exit";
-import { shouldUseTripleTileGrid } from "../ui/responsive";
-import { useContentWidth } from "../ui/viewport";
-import { radius, spacing, type, useTheme, weight } from "../ui/theme";
+import { radioGroupKeys } from "../kit/ui/keys";
+import { navigateBack } from "../kit/ui/navigation";
+import { controlSize, radius, screenshot, spacing, type, useTheme } from "../ui/theme";
 import { showNotice } from "../kit/ui/undo";
 import { successNotice } from "../kit/ui/haptics";
 
@@ -79,7 +72,6 @@ interface PickedImage extends FeedbackImage {
 
 const PER_IMAGE_LABEL = byteSizeLabel(MAX_FEEDBACK_IMAGE_BYTES);
 const TOTAL_LABEL = byteSizeLabel(MAX_FEEDBACK_TOTAL_IMAGE_BYTES);
-const THUMBNAIL = 84;
 
 const REFUSED: Record<Exclude<Awaited<ReturnType<typeof sendFeedback>>, "sent">, string> = {
   unconfigured: tr.feedback.unconfigured,
@@ -93,8 +85,9 @@ export default function FeedbackScreen() {
   // Signed out, from sign-in after a failure: an address to answer, and no screenshots.
   const signedIn = useSession((s) => s.userId != null);
   const [replyTo, setReplyTo] = useState(useLocalSearchParams<{ email?: string }>().email ?? "");
+  const home = signedIn ? "/settings" : "/sign-in";
   const { palette } = useTheme();
-  const tripleTiles = shouldUseTripleTileGrid(useContentWidth());
+  const columns = useTileColumns(2);
   const [category, setCategory] = useState<FeedbackCategory>("visual");
   const [message, setMessage] = useState("");
   const [images, setImages] = useState<PickedImage[]>([]);
@@ -114,9 +107,6 @@ export default function FeedbackScreen() {
     : null;
   const usedBytes = feedbackImagesBytes(images.map((image) => ({ byteLength: image.bytes.byteLength })));
   const full = images.length >= MAX_FEEDBACK_IMAGES;
-  // The example cycles only while the field is empty — a placeholder nobody can
-  // see is movement that costs a re-render and shows nothing.
-  const messagePlaceholder = useRotatingPlaceholder(tr.placeholders.feedback, message === "");
 
   /** Why this file cannot join the ones already picked, said with real figures. */
   const refusalText = (reason: FeedbackImageRejection, mimeType: string, byteLength: number): string => {
@@ -211,7 +201,7 @@ export default function FeedbackScreen() {
         // The report has left the device, so there is no draft left to lose:
         // the guard has to be told, or it would ask about discarding the thing
         // it just watched being sent.
-        allowExit(() => router.back());
+        allowExit(() => navigateBack(router, home));
         return;
       }
       setImageError(REFUSED[result]);
@@ -221,186 +211,108 @@ export default function FeedbackScreen() {
   };
 
   return (
-    <Screen width="form">
+    <Screen title={tr.feedback.title} back={home} width="form">
       <Body muted style={{ marginBottom: spacing.lg }}>{tr.feedback.intro}</Body>
 
       <SectionHeader>{tr.feedback.categoryLabel}</SectionHeader>
-      <View
-        role="radiogroup"
-        accessibilityLabel={tr.feedback.categoryLabel}
-        style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: spacing.lg }}
-      >
-        {FEEDBACK_CATEGORIES.map((value) => (
-          <View
-            key={value}
-            style={{ flexBasis: tripleTiles ? "31%" : "47%", flexGrow: 1, minWidth: 0 }}
-          >
-            <ChoiceTile
-              selected={category === value}
-              onPress={() => setCategory(value)}
-              accessibilityRole="radio"
-              label={tr.feedback.category[value]}
-              description={tr.feedback.categoryHint[value]}
-            />
+      <View role="radiogroup" {...radioGroupKeys()} accessibilityLabel={tr.feedback.categoryLabel} style={{ gap: spacing.sm }}>
+        {rowsOf(FEEDBACK_CATEGORIES, columns).map((row, at) => (
+          <View key={at} style={{ flexDirection: "row", gap: spacing.sm }}>
+            {row.map((value) => (
+              <ChoiceTile
+                key={value}
+                label={tr.feedback.category[value]}
+                description={tr.feedback.categoryHint[value]}
+                selected={category === value}
+                minHeight={controlSize.minimumTarget}
+                onPress={() => setCategory(value)}
+              />
+            ))}
           </View>
         ))}
       </View>
 
-      <Card>
-        <PanelHeader
-          icon={MessageSquare}
-          title={tr.feedback.messageLabel}
-          description={tr.feedback.categoryHint[category]}
-        />
-        <Field
-          noMargin
-          label={tr.feedback.messageLabel}
-          value={message}
-          onChangeText={(value) => setMessage(value.slice(0, FEEDBACK_MESSAGE_MAX))}
-          placeholder={messagePlaceholder}
-          multiline
-          error={messageError}
-          testID="feedback-message"
-        />
-        {/* The count is a live fact, not a warning: it turns amber only as the
-            ceiling comes into reach, so it is silent for every ordinary report. */}
-        <Body
-          muted
-          style={{
-            marginTop: spacing.xs,
-            textAlign: "right",
-            fontSize: type.small.fontSize,
-            color: message.length > FEEDBACK_MESSAGE_MAX - 200 ? palette.warningText : palette.textSecondary,
-          }}
-        >
-          {tr.feedback.messageCount(message.length, FEEDBACK_MESSAGE_MAX)}
-        </Body>
-      </Card>
+      <SectionHeader>{tr.feedback.messageLabel}</SectionHeader>
+      <TextField
+        value={message}
+        // By UTF-16 length, as the count and the check read it: the field caps by whole characters.
+        onChangeText={(value) => setMessage(value.slice(0, FEEDBACK_MESSAGE_MAX))}
+        multiline
+        maxLength={FEEDBACK_MESSAGE_MAX}
+        accessibilityLabel={tr.feedback.messageLabel}
+        examples={tr.placeholders.feedback}
+        testID="feedback-message"
+      />
+      {messageError ? <FieldError text={messageError} /> : null}
+      {/* A live fact, not a warning: it turns amber only as the ceiling comes into reach. */}
+      <Body muted style={{ ...type.small, marginTop: spacing.xs, textAlign: "right", color: message.length > FEEDBACK_MESSAGE_MAX - 200 ? palette.warningText : palette.textSecondary }}>
+        {tr.feedback.messageCount(message.length, FEEDBACK_MESSAGE_MAX)}
+      </Body>
 
       {signedIn ? (
         <>
-        <SectionHeader description={tr.feedback.imageHint(MAX_FEEDBACK_IMAGES, PER_IMAGE_LABEL, TOTAL_LABEL)}>
-          {tr.feedback.imageTitle}
-        </SectionHeader>
-        <Card>
+          <SectionHeader>{tr.feedback.imageTitle}</SectionHeader>
+          <Body muted style={{ marginBottom: spacing.md }}>{tr.feedback.imageHint(MAX_FEEDBACK_IMAGES, PER_IMAGE_LABEL, TOTAL_LABEL)}</Body>
           {images.length > 0 ? (
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: spacing.md }}>
               {images.map((image, index) => (
-                <View key={`${image.displayName}-${index}`} style={{ width: THUMBNAIL }}>
-                  <View
-                    style={{
-                      width: THUMBNAIL,
-                      height: THUMBNAIL,
-                      borderRadius: radius.sm,
-                      overflow: "hidden",
-                      backgroundColor: palette.surfaceAlt,
-                    }}
-                  >
-                    {/* The picture itself, not a filename. A person checking
-                        they attached the right screenshot should not have to
-                        read "IMG_4821.PNG" to find out. */}
-                    <Image
-                      alt=""
-                      source={{ uri: image.uri }}
-                      style={{ width: "100%", height: "100%" }}
-                      contentFit="cover"
-                    />
-                  </View>
-                  <Row style={{ alignItems: "center", justifyContent: "space-between", marginTop: 2 }}>
-                    <Body muted style={{ fontSize: type.small.fontSize, flex: 1, minWidth: 0 }}>
-                      {byteSizeLabel(image.bytes.byteLength)}
-                    </Body>
-                    <IconButton
-                      icon={X}
-                      tone="danger"
-                      label={`${tr.feedback.imageRemove} · ${image.displayName}`}
-                      onPress={() => removeImage(index)}
-                    />
-                  </Row>
+                <View key={`${image.displayName}-${index}`} style={{ alignItems: "center" }}>
+                  {/* The picture itself, not a filename: nobody should have to read "IMG_4821.PNG" to check it is the right one. */}
+                  <Image
+                    alt=""
+                    source={{ uri: image.uri }}
+                    style={{ width: screenshot.thumb, height: screenshot.thumb, borderRadius: radius.sm, backgroundColor: palette.surfaceAlt }}
+                    contentFit="cover"
+                  />
+                  <Body muted style={type.small}>{byteSizeLabel(image.bytes.byteLength)}</Body>
+                  <IconButton icon={X} tone="danger" label={`${tr.feedback.imageRemove} · ${image.displayName}`} onPress={() => removeImage(index)} />
                 </View>
               ))}
             </View>
           ) : null}
-
-          <Button
-            icon={images.length > 0 ? ImagePlus : ImageIcon}
-            variant="secondary"
-            label={images.length > 0 ? tr.feedback.imageAddMore : tr.feedback.imageAdd}
-            onPress={() => void pickImages()}
-            disabled={busy || full}
-            testID="feedback-add-image"
-          />
-          {images.length > 0 || full ? (
-            <Body muted style={{ marginTop: spacing.xs, fontSize: type.small.fontSize }}>
-              {full
-                ? tr.feedback.imageFull
-                : tr.feedback.imageCount(images.length, MAX_FEEDBACK_IMAGES, byteSizeLabel(usedBytes))}
+          <View style={{ alignItems: "flex-start" }}>
+            <Button
+              icon={ImagePlus}
+              variant="secondary"
+              label={images.length > 0 ? tr.feedback.imageAddMore : tr.feedback.imageAdd}
+              onPress={() => void pickImages()}
+              disabled={busy || full}
+              testID="feedback-add-image"
+            />
+          </View>
+          {images.length > 0 ? (
+            <Body muted style={{ ...type.small, marginTop: spacing.xs }}>
+              {full ? tr.feedback.imageFull : tr.feedback.imageCount(images.length, MAX_FEEDBACK_IMAGES, byteSizeLabel(usedBytes))}
             </Body>
           ) : null}
-        </Card>
-
         </>
       ) : (
-        <Card>
-          <Field
-            noMargin
-            label={tr.feedback.replyToLabel}
+        <>
+          <SectionHeader>{tr.feedback.replyToLabel}</SectionHeader>
+          <TextField
             value={replyTo}
             onChangeText={setReplyTo}
-            autoCapitalize="none"
-            keyboardType="email-address"
-            autoComplete="email"
-            textContentType="emailAddress"
-            placeholder={tr.placeholders.email}
+            {...EMAIL_FIELD}
+            suggest="email"
+            accessibilityLabel={tr.feedback.replyToLabel}
             error={attempted && !isEmail(replyTo) ? tr.auth.emailInvalid : null}
           />
-        </Card>
+        </>
       )}
 
-      {/* Inline, live, and where the person is already looking. It carries the
-          alert role so a screen reader is told the moment the refusal appears,
-          which a silently-inserted line would not do. */}
+      {/* This form is a collection point: what is typed leaves the device through a third country. So the notice is
+          said, and opened, where it is sent. */}
+      <Body muted style={{ marginTop: spacing.lg }}>{signedIn ? tr.feedback.privacy : tr.feedback.privacySignedOut}</Body>
+      <View style={{ alignItems: "flex-start", marginBottom: spacing.lg }}>
+        <Button label={tr.legal.readNotice} variant="ghost" size="sm" onPress={() => router.push("/privacy")} />
+      </View>
+      {/* Beside the button that was pressed, and heard as it appears. */}
       {imageError ? (
-        <Card tone="warning">
-          <Row gap={spacing.sm} style={{ alignItems: "flex-start" }}>
-            <TriangleAlert accessible={false} size={18} color={palette.warningText} />
-            <Body
-              accessibilityRole="alert"
-              accessibilityLiveRegion="polite"
-              testID="feedback-image-error"
-              style={{ flex: 1, minWidth: 0, color: palette.warningText }}
-            >
-              {imageError}
-            </Body>
-          </Row>
-        </Card>
-      ) : null}
-
-      {/* This form is a collection point: the message, the category and any screenshot leave the device and travel
-          through a third country. So the notice is the last clause of the sentence that says what is sent, at the moment of sending. */}
-      <Body muted style={{ marginBottom: spacing.lg, color: palette.textSecondary }}>
-        {signedIn ? tr.feedback.privacy : tr.feedback.privacySignedOut}{" "}
-        <Text
-          accessibilityRole="link"
-          onPress={() => router.push("/privacy" as Href)}
-          style={{ color: palette.primaryText, fontWeight: weight.semibold }}
-        >
-          {tr.legal.readNotice}
-        </Text>
-      </Body>
-
-      <Row>
-        <View style={{ flex: 1 }}>
-          <Button
-            testID="feedback-send"
-            icon={Send}
-            label={busy ? tr.feedback.sending : tr.feedback.send}
-            onPress={() => void submit()}
-            disabled={busy}
-            loading={busy}
-          />
+        <View testID="feedback-image-error">
+          <Notice tone="error" text={imageError} />
         </View>
-      </Row>
+      ) : null}
+      <Button testID="feedback-send" icon={Send} label={busy ? tr.feedback.sending : tr.feedback.send} onPress={() => void submit()} disabled={busy} loading={busy} />
     </Screen>
   );
 }

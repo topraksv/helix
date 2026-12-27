@@ -1,27 +1,24 @@
 /** Reconcile the balance by stating the real total (one dated adjustment); editing the start month and opening, which recomputes the whole table, is demoted to a collapsed section. Shared by the settings page and the Mali Tablo modal. */
 
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
-import { useRouter } from "expo-router";
+import { View } from "react-native";
+import { useRouter, type Href } from "expo-router";
 import ArrowRight from "lucide-react-native/icons/arrow-right";
-import ChevronLeft from "lucide-react-native/icons/chevron-left";
-import ChevronRight from "lucide-react-native/icons/chevron-right";
 import History from "lucide-react-native/icons/rotate-ccw-clock";
-import Info from "lucide-react-native/icons/info";
 import Scale from "lucide-react-native/icons/scale";
 import Trash from "lucide-react-native/icons/trash";
 import { declareMonthOpeningBalance, deleteBalanceAdjustment, restoreBalanceAdjustment, setBalanceDeclaration, setCurrentBalance, setOpeningBalance } from "../data/repo";
 import { settingValue, useAdjustmentsState, useBalanceColumns, useLedgerState, useSettingsMapState, useTxLike, useUserId } from "../data/hooks";
 import { combineLiveStates } from "../data/live-state";
 import { scheduleSync } from "../sync/engine";
-import { addMonthsToKey, isCurrentOrFutureMonth, type MonthKey, monthKeyOf, todayISO, yearOf } from "../domain/calendar";
+import { addMonthsToKey, type MonthKey, monthKeyOf, todayISO, yearOf } from "../domain/calendar";
 import { balanceDeclarationDrift, declarationAdjustmentMinor, declaredMonthOf, driftCandidates, parseBalanceDeclaration } from "../domain/balance-declaration";
 import { formatMinorCompact, formatMinorInput } from "../domain/money";
 import { dateLabel, monthLabel, tr } from "../i18n/tr";
-import { Amount, Badge, Body, Button, Card, CardList, DataStateNotice, EmptyState, FadeIn, IconButton, ListRow, MoneyField, MonthStepper, PanelHeader, Row, Screen, SectionHeader, Spread } from "./components";
+import { Amount, Body, Button, Card, CardList, CardListSkeleton, DataGateScreen, DataStateNotice, EmptyState, FadeIn, IconButton, Label, ListRow, MoneyField, MonthStepper, Notice, PanelHeader, Row, Screen, SectionHeader, StatusPill } from "./components";
 import { userMessage } from "../kit/domain/user-error";
 import { devError } from "../services/logger";
-import { appType, circle, radius, spacing, type, useTheme } from "./theme";
+import { appType, radius, spacing, type, useTheme } from "./theme";
 import { navigateBack } from "../kit/ui/navigation";
 import { useDirtyExitGuard } from "../kit/ui/dirty-exit";
 import { WorkspaceSplit } from "./workspace-layout";
@@ -209,7 +206,6 @@ function useOpeningForm(settings: ReturnType<typeof useSettingsMapState>["data"]
 }
 
 function CurrentBalanceCard({ form, bundle, settings }: { form: ReturnType<typeof useCurrentBalanceForm>; bundle: Bundle; settings: ReturnType<typeof useSettingsMapState>["data"] }) {
-  const { palette } = useTheme();
   const router = useRouter();
   const balanceColumns = useBalanceColumns();
   const computed = bundle.actualBalanceMinor;
@@ -224,61 +220,50 @@ function CurrentBalanceCard({ form, bundle, settings }: { form: ReturnType<typeo
   const transactions = useTxLike();
   const driftRows = drift == null ? [] : driftCandidates(drift, transactions, todayISO());
   return (
-    <Card>
-      <PanelHeader
-        icon={Scale}
-        title={tr.settings.realBalance}
-        description={tr.settings.currentBalanceFormHint}
-        right={(
-          <Badge
-            text={target.changed ? tr.settings.balanceChangeReady : drift != null ? tr.settings.balanceDriftShort : tr.settings.balanceMatchesShort}
-            tone={target.changed || drift != null ? "warning" : "success"}
+    <>
+      <Card>
+        <PanelHeader icon={Scale} title={tr.settings.realBalance} description={tr.settings.currentBalanceFormHint} />
+        {/* On its own line: beside the title it would break the title in three on a narrow phone. */}
+        <View style={{ alignItems: "flex-start", marginBottom: spacing.md }}>
+          <StatusPill
+            label={target.changed ? tr.settings.balanceChangeReady : drift != null ? tr.settings.balanceDriftShort : tr.settings.balanceMatchesShort}
+            tone={target.changed || drift != null ? "warning" : "ok"}
           />
-        )}
-      />
-      {drift != null && declaration ? (
-        // The whole point of keeping the declaration: say the two numbers out
-        // loud, with the date the user confirmed one of them.
-        <View style={{ marginBottom: spacing.md, padding: spacing.md, borderRadius: radius.md, backgroundColor: palette.warning + "16", borderWidth: StyleSheet.hairlineWidth, borderColor: palette.warning + "70" }}>
-          <Text style={[type.label, { color: palette.warningText }]}>{tr.settings.balanceDriftTitle}</Text>
-          <Body muted style={{ marginTop: spacing.xs }}>
-            {tr.settings.balanceDriftBody(formatMinorCompact(declaration.minor), formatMinorCompact(computed), dateLabel(declaration.at))}
-          </Body>
         </View>
-      ) : null}
+        {drift != null && declaration ? (
+          // The whole point of keeping the declaration: say the two numbers out
+          // loud, with the date the user confirmed one of them.
+          <Notice
+            tone="warning"
+            text={`${tr.settings.balanceDriftTitle}. ${tr.settings.balanceDriftBody(formatMinorCompact(declaration.minor), formatMinorCompact(computed), dateLabel(declaration.at))}`}
+          />
+        ) : null}
+        <MoneyField label={tr.settings.realBalance} value={target.value} onChangeMinor={target.onChange} />
+        <BalanceBridge computedMinor={computed} targetMinor={target.minor ?? computed} />
+        <Body muted style={{ fontSize: type.small.fontSize, marginBottom: spacing.md }}>
+          {`${tr.settings.balanceScopeHint} ${tr.settings.balanceWillMark(balanceColumns.closingLabel)}`}
+        </Body>
+        <Button label={tr.common.save} onPress={() => void form.save()} disabled={!target.changed} loading={form.saving} />
+      </Card>
       {driftRows.length > 0 ? (
-        // In their own card rather than inside the warning: that block states the
-        // problem and this one offers a way in, the pair every other surface makes.
         <>
-          <SectionHeader>{tr.settings.balanceDriftCandidates}</SectionHeader>
-          <Card>
-            <Body muted style={{ fontSize: type.small.fontSize, marginBottom: spacing.sm }}>{tr.settings.balanceDriftCandidatesHint}</Body>
-            <CardList
-              items={driftRows}
-              keyExtractor={(candidate) => candidate.id}
-              renderItem={(candidate) => (
-                <ListRow
-                  title={dateLabel(candidate.date)}
-                  right={<Amount minor={candidate.effectMinor} />}
-                  chevron
-                  onPress={() => router.push({ pathname: "/transaction", params: { id: candidate.id } })}
-                />
-              )}
-            />
-          </Card>
+          <SectionHeader description={tr.settings.balanceDriftCandidatesHint}>{tr.settings.balanceDriftCandidates}</SectionHeader>
+          <CardList
+            items={driftRows}
+            keyExtractor={(candidate) => candidate.id}
+            renderItem={(candidate) => (
+              <ListRow
+                title={dateLabel(candidate.date)}
+                value={<Amount minor={candidate.effectMinor} />}
+                says={formatMinorCompact(candidate.effectMinor)}
+                chevron
+                onPress={() => router.push({ pathname: "/transaction", params: { id: candidate.id } })}
+              />
+            )}
+          />
         </>
       ) : null}
-      <MoneyField label={tr.settings.realBalance} value={target.value} onChangeMinor={target.onChange} />
-      <BalanceBridge computedMinor={computed} targetMinor={target.minor ?? computed} />
-      <Row gap={spacing.sm} style={{ alignItems: "flex-start", padding: spacing.md, borderRadius: radius.md, backgroundColor: palette.surfaceAlt, marginBottom: spacing.md }}>
-        <Info accessible={false} size={17} color={palette.primaryText} style={{ marginTop: 2 }} />
-        <View style={{ flex: 1, gap: spacing.xs }}>
-          <Body muted style={{ fontSize: type.small.fontSize }}>{tr.settings.balanceScopeHint}</Body>
-          <Body muted style={{ fontSize: type.small.fontSize }}>{tr.settings.balanceWillMark(balanceColumns.closingLabel)}</Body>
-        </View>
-      </Row>
-      <Button label={tr.common.save} onPress={() => void form.save()} disabled={!target.changed} loading={form.saving} haptic="none" />
-    </Card>
+    </>
   );
 }
 
@@ -287,14 +272,13 @@ function DeclarationCard({ form, bundle }: { form: ReturnType<typeof useDeclarat
   const firstDeclarable = addMonthsToKey(bundle.startMonth, 1);
   return (
     <>
-      <SectionHeader>{tr.settings.declarationTitle}</SectionHeader>
+      <SectionHeader description={tr.settings.declarationHint}>{tr.settings.declarationTitle}</SectionHeader>
       <Card>
-        <Body muted style={{ fontSize: type.small.fontSize, marginBottom: spacing.md }}>{tr.settings.declarationHint}</Body>
         {firstDeclarable <= form.currentMonth ? (
           <>
             <MonthStepper value={form.month} onChange={form.choose} min={firstDeclarable} max={form.currentMonth} />
             <MoneyField label={tr.settings.declarationAmount(monthLabel(form.month))} value={form.amount.value} onChangeMinor={form.amount.onChange} />
-            <Button label={tr.settings.declarationSave} onPress={() => void form.save()} disabled={!form.amount.changed} loading={form.saving} />
+            <Button variant="secondary" label={tr.settings.declarationSave} onPress={() => void form.save()} disabled={!form.amount.changed} loading={form.saving} />
           </>
         ) : (
           <Body muted>{tr.settings.declarationUnavailable}</Body>
@@ -320,30 +304,23 @@ function AdjustmentList({ adjustments, bundle }: { adjustments: Adjustment[]; bu
   };
   return (
     <>
-      <SectionHeader>{tr.settings.balanceAdjustmentsTitle}</SectionHeader>
-      <Body muted style={{ fontSize: type.small.fontSize, marginBottom: spacing.md }}>{tr.settings.balanceAdjustmentsHint}</Body>
+      <SectionHeader description={tr.settings.balanceAdjustmentsHint}>{tr.settings.balanceAdjustmentsTitle}</SectionHeader>
       <CardList
         items={rows}
         keyExtractor={(adjustment) => adjustment.id}
         renderItem={(adjustment) => {
           const declared = adjustment.declaredMinor;
           return (
-            <Spread>
-              <View style={{ flex: 1, paddingRight: spacing.md }}>
-                <Body>{declared != null ? tr.settings.declarationRow(monthLabel(declaredMonthOf(adjustment.date))) : dateLabel(adjustment.date)}</Body>
-                <Body muted style={{ fontSize: type.small.fontSize }}>
-                  {declared != null
-                    ? [tr.settings.declarationRowHint(formatMinorCompact(declared)), adjustment.note].filter(Boolean).join(" · ")
-                    : adjustment.note ?? tr.settings.balanceAdjustmentFallback}
-                </Body>
-              </View>
-              <Row gap={spacing.sm}>
-                {/* A declaration's stored amount is the difference on the day it
-                    was written; what it corrects now is recomputed. */}
-                <Amount minor={declared != null ? bundle.declarationDeltaById.get(adjustment.id) ?? adjustment.amountMinor : adjustment.amountMinor} />
-                <IconButton icon={Trash} tone="danger" label={`${tr.common.delete} · ${dateLabel(adjustment.date)}`} haptic="none" onPress={() => void remove(adjustment.id)} />
-              </Row>
-            </Spread>
+            <ListRow
+              title={declared != null ? tr.settings.declarationRow(monthLabel(declaredMonthOf(adjustment.date))) : dateLabel(adjustment.date)}
+              subtitle={declared != null
+                ? tr.common.joined(tr.settings.declarationRowHint(formatMinorCompact(declared)), adjustment.note ?? undefined)
+                : adjustment.note ?? tr.settings.balanceAdjustmentFallback}
+              // A declaration's stored amount is the difference on the day it
+              // was written; what it corrects now is recomputed.
+              value={<Amount minor={declared != null ? bundle.declarationDeltaById.get(adjustment.id) ?? adjustment.amountMinor : adjustment.amountMinor} />}
+              right={<IconButton icon={Trash} tone="danger" label={`${tr.common.delete} · ${dateLabel(adjustment.date)}`} onPress={() => void remove(adjustment.id)} />}
+            />
           );
         }}
       />
@@ -353,40 +330,32 @@ function AdjustmentList({ adjustments, bundle }: { adjustments: Adjustment[]; bu
 }
 
 function HistoricalOpeningCard({ form, onSaved }: { form: ReturnType<typeof useOpeningForm>; onSaved: () => void }) {
-  const { palette } = useTheme();
   const [open, setOpen] = useState(false);
-  const { startMonth } = form;
   return (
     <>
-      <SectionHeader>{tr.settings.historyOpeningTitle}</SectionHeader>
+      <SectionHeader description={open ? tr.settings.historyOpeningHint : tr.settings.historyOpeningSummary}>{tr.settings.historyOpeningTitle}</SectionHeader>
       <Card>
-        <Row gap={spacing.md} style={{ alignItems: "flex-start", marginBottom: open ? spacing.lg : spacing.md }}>
-          <View accessible={false} style={{ width: 36, height: 36, borderRadius: circle(36), alignItems: "center", justifyContent: "center", backgroundColor: palette.surfaceAlt }}>
-            <History accessible={false} size={18} color={palette.textSecondary} />
-          </View>
-          <Body muted style={{ flex: 1 }}>{open ? tr.settings.historyOpeningHint : tr.settings.historyOpeningSummary}</Body>
-          {open ? <Button label={tr.common.close} variant="ghost" size="sm" onPress={() => setOpen(false)} /> : null}
-        </Row>
         {open ? (
           <FadeIn>
-            <Body muted style={{ marginBottom: spacing.sm }}>{tr.onboarding.startMonth}</Body>
-            <Spread style={{ marginBottom: spacing.lg }}>
-              <IconButton icon={ChevronLeft} label={tr.onboarding.startMonth} onPress={() => form.setStartChoice(addMonthsToKey(startMonth, -1))} />
-              <Body style={{ fontSize: type.heading.fontSize }}>{monthLabel(startMonth)}</Body>
-              <IconButton icon={ChevronRight} label={tr.onboarding.startMonth} disabled={isCurrentOrFutureMonth(startMonth)} onPress={() => form.setStartChoice(addMonthsToKey(startMonth, 1))} />
-            </Spread>
+            <Label>{tr.onboarding.startMonth}</Label>
+            <MonthStepper value={form.startMonth} onChange={form.setStartChoice} max={monthKeyOf(todayISO())} />
             <MoneyField label={tr.onboarding.openingBalance} value={form.opening.value} onChangeMinor={form.opening.onChange} />
-            <Button label={tr.common.save} onPress={() => void form.save().then((saved) => saved && onSaved())} disabled={!form.dirty || form.opening.minor == null} loading={form.saving} />
+            <Row>
+              <View style={{ flex: 1 }}>
+                <Button variant="secondary" label={tr.common.save} onPress={() => void form.save().then((saved) => saved && onSaved())} disabled={!form.dirty || form.opening.minor == null} loading={form.saving} />
+              </View>
+              <Button label={tr.common.close} variant="ghost" onPress={() => setOpen(false)} />
+            </Row>
           </FadeIn>
         ) : (
-          <Button label={tr.settings.historyOpeningAction} onPress={() => setOpen(true)} />
+          <Button variant="secondary" label={tr.settings.historyOpeningAction} onPress={() => setOpen(true)} />
         )}
       </Card>
     </>
   );
 }
 
-export function OpeningBalanceEditor() {
+export function OpeningBalanceEditor({ back }: { back: Href }) {
   const router = useRouter();
   const settingsState = useSettingsMapState();
   const ledgerState = useLedgerState(yearOf(todayISO()));
@@ -401,15 +370,9 @@ export function OpeningBalanceEditor() {
   );
 
   // Wait for the ledger: its pre-load fallback must not read as a zero balance. An unset opening is not a reason to withhold this screen — it is where it gets set.
-  if (!ready || bundle == null) {
-    return (
-      <Screen>
-        <DataStateNotice status={status} retry={retry} />
-      </Screen>
-    );
-  }
+  if (!ready || bundle == null) return <DataGateScreen title={tr.settings.opening} back={back} status={status} retry={retry} skeleton={<CardListSkeleton />} />;
   return (
-    <Screen width="workspace">
+    <Screen title={tr.settings.opening} back={back} width="workspace">
       <DataStateNotice status={status} retry={retry} />
       <WorkspaceSplit
         testID="balance-workspace"
@@ -418,11 +381,10 @@ export function OpeningBalanceEditor() {
           <View>
             <DeclarationCard form={declaration} bundle={bundle} />
             <AdjustmentList adjustments={adjustmentsState.data} bundle={bundle} />
-            <HistoricalOpeningCard form={opening} onSaved={() => allowExit(() => navigateBack(router, "/(tabs)/cash-flow"))} />
+            <HistoricalOpeningCard form={opening} onSaved={() => allowExit(() => navigateBack(router, back))} />
           </View>
         )}
       />
-      <View style={{ height: spacing.xl }} />
     </Screen>
   );
 }

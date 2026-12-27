@@ -36,7 +36,7 @@ export function StatusPill({ tone, label }: { tone: "error" | "warning" | "ok"; 
 export function PanelHeader({ icon: Icon, title, description, right }: { icon: LucideIcon; title: string; description?: string; right?: ReactNode }) {
   const { palette } = useTheme();
   return (
-    <View style={{ flexDirection: "row", alignItems: "flex-start", gap: spacing.md, marginBottom: spacing.md }}>
+    <View style={{ flexDirection: "row", alignItems: description ? "flex-start" : "center", gap: spacing.md, marginBottom: spacing.md }}>
       <View
         accessible={false}
         style={{

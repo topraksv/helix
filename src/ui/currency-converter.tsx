@@ -7,7 +7,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { useFocusEffect } from "expo-router";
 import ArrowDownUp from "lucide-react-native/icons/arrow-down-up";
 import { formatMinorCompact } from "../domain/money";
@@ -17,9 +17,8 @@ import { CurrencySelect } from "./currency-picker";
 import { marketLastKnownRateTry, useMarkets } from "../services/markets";
 import { useUserId } from "../data/hooks";
 import { clockOrDateTimeLabel, dateLabel, tr } from "../i18n/tr";
-import { Amount, Badge, Body, Label, MoneyField } from "./components";
-import { interactionSurface } from "../kit/ui/interaction";
-import { appIconSize, controlSize, radius, spacing, useTheme } from "./theme";
+import { Amount, Badge, Body, FieldLabel, IconButton, MoneyField } from "./components";
+import { radius, spacing, useTheme } from "./theme";
 
 export function CurrencyConverter() {
   const { palette } = useTheme();
@@ -73,24 +72,10 @@ export function CurrencyConverter() {
       </View>
 
       <View style={{ alignItems: "center", marginVertical: spacing.xs }}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={tr.calc.swap}
-          onPress={swap}
-          style={(state) => ({
-            width: controlSize.minimumTarget,
-            height: controlSize.minimumTarget,
-            borderRadius: radius.xl,
-            ...interactionSurface(palette, state, { base: palette.surfaceAlt }),
-            alignItems: "center",
-            justifyContent: "center",
-          })}
-        >
-          <ArrowDownUp accessible={false} size={appIconSize.accessory} color={palette.primary} />
-        </Pressable>
+        <IconButton icon={ArrowDownUp} label={tr.calc.swap} onPress={swap} />
       </View>
 
-      <Label>{tr.calc.convertTo}</Label>
+      <FieldLabel>{tr.calc.convertTo}</FieldLabel>
       <View style={{ alignItems: "flex-start" }}>
         <CurrencySelect value={to} onChange={setTo} />
       </View>

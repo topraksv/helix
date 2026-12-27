@@ -10,7 +10,7 @@ import { pane } from "./glass";
 import { useReduceTransparency } from "./glass-state";
 import { alphaHex } from "./interaction";
 import { isReducedMotion, useReducedMotion, useSpringTo } from "./motion";
-import { alpha, borderWidth, circle, controlSize, density, emptyState, glass, iconSize, iconStroke, motion, proseLeading, radius, rowSwipe, spacing, tileRadius, type, useTheme } from "../../ui/theme";
+import { alpha, borderWidth, circle, controlSize, density, emptyState, glass, iconSize, iconStroke, motion, proseLeading, radius, rowSwipe, shine, spacing, tileRadius, type, useTheme } from "../../ui/theme";
 import CheckCircle2 from "lucide-react-native/icons/circle-check";
 import AlertCircle from "lucide-react-native/icons/circle-alert";
 import TriangleAlert from "lucide-react-native/icons/triangle-alert";
@@ -166,7 +166,6 @@ const SHEEN_LEAN = Math.sin((Number.parseFloat(SHEEN.angle) * Math.PI) / 180);
 /** The band of light crossing one skeleton card, from wholly outside one edge to wholly outside the other. */
 function Sheen({ pass, box: { width, height } }: { pass: Animated.Value; box: { width: number; height: number } }) {
   const { scheme } = useTheme();
-  const { tint } = glass[scheme];
   // How far a leaning band's corners reach past its upright box; as far above and below, so they never show in the card.
   const reach = height * SHEEN_LEAN;
   const band = width * SHEEN_SHARE;
@@ -178,8 +177,8 @@ function Sheen({ pass, box: { width, height } }: { pass: Animated.Value; box: { 
         top: -reach,
         bottom: -reach,
         width: band,
-        // Clear at its ends in its own tint: `transparent` is black at none, which greys them.
-        backgroundImage: `linear-gradient(90deg, ${tint}${alphaHex(0)}, ${tint}${alphaHex(SHEEN.shine[scheme])}, ${tint}${alphaHex(0)})`,
+        // Clear at its ends in its own white: `transparent` is black at none, which greys them.
+        backgroundImage: `linear-gradient(90deg, ${shine}${alphaHex(0)}, ${shine}${alphaHex(SHEEN.shine[scheme])}, ${shine}${alphaHex(0)})`,
         transform: [{ translateX: pass.interpolate({ inputRange: [0, 1], outputRange: [-band - reach, width + reach] }) }, { rotate: SHEEN.angle }],
       }}
     />

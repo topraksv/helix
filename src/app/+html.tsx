@@ -4,6 +4,8 @@ import { tr } from "../i18n/tr";
 import { darkPalette, lightPalette } from "../ui/theme";
 import { MARKET_DATA_HOST } from "../domain/market";
 import { trustedSupabaseOrigin } from "../kit/domain/web-security";
+import { focusRingCss } from "../kit/ui/focus-ring";
+import { PAINT_GROUND } from "../kit/ui/paint-ground";
 
 const supabaseOrigin = trustedSupabaseOrigin(process.env.EXPO_PUBLIC_SUPABASE_URL);
 
@@ -118,9 +120,10 @@ export default function Root({ children }: PropsWithChildren) {
         {/* One per scheme so the first paint is right; `_layout.tsx` overwrites them because the first matching tag wins. */}
         <meta name="theme-color" media="(prefers-color-scheme: light)" content={LIGHT_BACKGROUND} />
         <meta name="theme-color" media="(prefers-color-scheme: dark)" content={DARK_BACKGROUND} />
-        {/* Meta and CSS both: Chromium's computed style reflects only the CSS rule. Covers the boot screens before `RootLayoutInner` sets the stored scheme. */}
+        {/* Meta and CSS both: Chromium's computed style reflects only the CSS rule. Covers a browser that refuses the script below. */}
         <meta name="color-scheme" content="light dark" />
         <style dangerouslySetInnerHTML={{ __html: ":root{color-scheme:light dark}" }} />
+        <script dangerouslySetInnerHTML={{ __html: PAINT_GROUND }} />
 
         {/* Serialised from an object: an invalid JSON-LD block is skipped silently, and JSON.stringify escapes the content. */}
         <script
@@ -141,14 +144,7 @@ export default function Root({ children }: PropsWithChildren) {
               // Chrome is not selectable; `#root *` outranks react-native-web's per-Text user-select class, and fields opt back in.
               "#root,#root *{-webkit-user-select:none;user-select:none;}" +
               "#root input,#root textarea{-webkit-user-select:text;user-select:text;}" +
-              // `:focus-visible` so mouse presses draw no ring; negative offset so overflow:hidden ancestors cannot clip it.
-              "#root :focus-visible{outline:2px solid var(--helix-focus,#3C6F96);outline-offset:-2px;}" +
-              // react-native-web sets `outline:none` on its own pressables in
-              // some paths; this restores the ring for the elements that
-              // actually take focus without touching anything else.
-              "#root [tabindex]:focus-visible,#root [role=button]:focus-visible,#root [role=tab]:focus-visible," +
-              "#root a:focus-visible,#root input:focus-visible,#root textarea:focus-visible," +
-              "#root select:focus-visible{outline:2px solid var(--helix-focus,#3C6F96);outline-offset:-2px;}" +
+              focusRingCss(lightPalette.focus) +
               // Both layers drawn: the default `-old` on top darkens the midpoint of a light-to-dark change.
               "::view-transition-old(root),::view-transition-new(root){animation-duration:520ms;animation-timing-function:cubic-bezier(0.4,0,0.2,1);mix-blend-mode:normal;}" +
               "@media (prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation-duration:1ms;}}",

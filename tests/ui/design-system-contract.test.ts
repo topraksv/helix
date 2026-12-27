@@ -39,7 +39,7 @@ const SRC = sourceFiles("src", { atLeast: 150 }).map((path) => [path, read(path)
 const THEME_FILES = ["src/kit/ui/theme.ts", "src/ui/theme.ts"];
 
 const canonicalPresentationFiles = [
-  "src/ui/components.tsx",
+  "src/ui/legacy.tsx",
   "src/ui/charts.tsx",
   "src/ui/header-bar.tsx",
   "src/kit/ui/tab-bar.tsx",
@@ -214,7 +214,7 @@ describe("design-system typography contracts", () => {
     for (const [path, source] of SRC) {
       for (const [index, line] of source.split("\n").entries()) {
         if (/fontFamily\s*[:=]/.test(line)) families.push(`${path}:${index + 1}`);
-        if (!THEME_FILES.includes(path) && /fontWeight\s*[:=][^,}]*["'\d]/.test(line)) weights.push(`${path}:${index + 1}`);
+        if (!THEME_FILES.includes(path) && /fontWeight\s*[:=]([^,}]*[?:])?\s*["'\d]/.test(line)) weights.push(`${path}:${index + 1}`);
       }
     }
     expect(families, "a family no file ships").toEqual([]);
@@ -358,7 +358,7 @@ describe("interaction feedback contracts", () => {
   const primitives = read("src/ui/primitives.tsx");
   const fields = read("src/ui/fields.tsx");
   const selectionControls = read("src/ui/selection-controls.tsx");
-  const components = read("src/ui/components.tsx")
+  const components = read("src/ui/legacy.tsx")
     + primitives + fields + selectionControls;
   const calendar = read("src/ui/calendar.tsx");
   const stickyTable = read("src/ui/sticky-table.tsx");
@@ -373,7 +373,7 @@ describe("interaction feedback contracts", () => {
   );
   const iconButton = primitives.slice(primitives.indexOf("export function IconButton("));
   const select = selectionControls.slice(
-    selectionControls.indexOf("export function Select<"),
+    selectionControls.indexOf("export function SelectOptions<"),
     selectionControls.indexOf("export function Segmented<"),
   );
   const toggle = fields.slice(fields.indexOf("export function Toggle("));
@@ -405,6 +405,8 @@ describe("interaction feedback contracts", () => {
         // A background chosen by the pressed or hovered flag is, by definition,
         // an interaction fill.
         if (!/backgroundColor.*\b(pressed|hovered)\b|\b(pressed|hovered)\b.*\?\s*(palette|p)\./.test(line)) continue;
+        // Ink that answers the pointer over a shared fill is not a fill.
+        if (/\bcolor:/.test(line) && !line.includes("backgroundColor")) continue;
         // Already the shared surface with a selected row's base, or the kit's one hover layer that fades.
         if (/interactionSurface\(|hoverPart\(/.test(line)) continue;
         offenders.push(`${path}:${index + 1}`);
@@ -427,8 +429,6 @@ describe("interaction feedback contracts", () => {
     const sanctioned = [
       // Rule 3's delegating inner control: the outer header owns the fill.
       "src/ui/sticky-table.tsx",
-      // The fill under a tab is the travelling selection, not the tab.
-      "src/kit/ui/tab-bar.tsx",
     ];
     const offenders = sourceFiles("src", { atLeast: 150 })
       .filter((path) => /opacity:\s*pressed \? stateOpacity\./.test(readFileSync(path, "utf8")))
@@ -464,7 +464,7 @@ describe("interaction feedback contracts", () => {
   it("keeps the owner's drag-across footer navigation on every viewport", () => {
     expect(tabBar).toContain("PanResponder.create");
     expect(tabBar).toContain("onPanResponderMove");
-    expect(tabBar).toContain("{...pan.panHandlers}");
+    expect(tabBar).toContain("{...knob.panHandlers}");
   });
 
   it("renders semantic card states from the shared primitive instead of invisible border colours", () => {
@@ -537,7 +537,7 @@ describe("centred icons resolve to whole pixels on every supported density", () 
  */
 describe("compact controls own a real minimum target", () => {
   const primitives = read("src/ui/primitives.tsx");
-  const components = read("src/ui/components.tsx")
+  const components = read("src/ui/legacy.tsx")
     + primitives
     + read("src/ui/fields.tsx")
     + read("src/ui/selection-controls.tsx");
@@ -599,7 +599,7 @@ describe("a press lights the control it is on", () => {
       // is centred inside a larger minimum-size target, so the fill IS the
       // control that was pressed. `IconButton` in primitives.tsx, and the
       // calendar's day, whose 34pt circle sits inside a 44pt cell.
-      if (path === "src/ui/components.tsx" || path === "src/ui/primitives.tsx" || path === "src/ui/calendar.tsx") continue;
+      if (path === "src/ui/legacy.tsx" || path === "src/ui/primitives.tsx" || path === "src/ui/calendar.tsx") continue;
       const source = read(path);
       // The children-render form only — `style={({ pressed }) => ({` is the
       // correct one and looks almost identical, so it is excluded explicitly.
@@ -806,7 +806,7 @@ describe("a press lights the control it is on", () => {
         if (/\(\{ pressed \}\)/.test(tag) || /pressed \?/.test(tag) || /state\.pressed/.test(tag)) continue;
         if (/^\s*>?\s*\{\(\{ pressed \}\)/.test(opening) || /^\s*>?\s*\{\(state\) =>/.test(opening)) continue;
         // Shared helpers that return the pressed style for their caller.
-        if (/style=\{\w*[Pp]ressStyle\(/.test(tag)) continue;
+        if (/style=\{\w*[Pp]ressStyle\(|=> fieldAccessoryStyle\(palette, state\)/.test(tag)) continue;
         offenders.push(`${path}:${source.slice(0, index).split("\n").length}`);
       }
     }
@@ -840,8 +840,8 @@ describe("product copy keeps one casing rule per role", () => {
     value.split(" ").every((word) => JOINERS.has(word) || /^[A-ZÇĞİÖŞÜ0-9(₺"“]/.test(word));
 
   const FIELD_COMPONENTS = new Set([
-    "Field", "Select", "MoneyField", "MonthDayField", "DateField",
-    "MonthStepper", "Toggle", "ChipPicker", "SelectionGrid",
+    "Field", "TextField", "Select", "MoneyField", "MonthDayField", "DateField",
+    "MonthStepper", "Toggle", "ChipPicker", "Chips", "Segmented", "SelectionGrid",
   ]);
 
   /**
@@ -1031,7 +1031,7 @@ describe("every animation obeys the same three rules", () => {
  */
 describe("a leading mark centres against its own text", () => {
   const primitives = read("src/ui/primitives.tsx");
-  const components = read("src/ui/components.tsx");
+  const components = read("src/ui/legacy.tsx");
 
   it("caps the centring at three lines", () => {
     expect(primitives).toContain("const LEDE_CENTRE_LINES = 3;");
@@ -1056,21 +1056,11 @@ describe("a leading mark centres against its own text", () => {
 /**
  * Navigation is movement, so it moves.
  *
- * A tab change and a pushed page were both hard cuts — on the web by default,
- * because neither navigator animates there unless told to. The same page
- * furniture with different words in it reads as a repaint rather than as
- * arriving somewhere.
+ * A pushed page is a hard cut on the web unless the navigator is told to move
+ * it, and the same page furniture with different words in it reads as a repaint
+ * rather than as arriving somewhere. A tab change moves only the bar's knob.
  */
 describe("navigation says that it moved", () => {
-  it("crossfades between tabs everywhere, on the patched tab view", () => {
-    const tabs = read("src/app/(tabs)/_layout.tsx");
-    // `fade`, not `shift`: five peers, so nothing should imply a direction —
-    // and gated, because the navigator does not consult `AccessibilityInfo`
-    // itself, which made this the one motion Reduce Motion never reached.
-    expect(tabs).toContain('animation: reducedMotion ? "none" : "fade"');
-    expect(tabs).toContain("useReducedMotion()");
-  });
-
   it("slides a pushed page in the direction its back gesture already implies", () => {
     const header = read("src/ui/header-bar.tsx");
     expect(header).toContain('const STACK_ANIMATION = "slide_from_right" as const;');
@@ -1134,7 +1124,7 @@ describe("only a hero figure counts", () => {
 describe("investment screen", () => {
   const investments = read("src/app/(tabs)/investments/index.tsx");
   const heroStart = investments.indexOf("onLayout={onHeroLayout}");
-  const heroCard = investments.slice(heroStart, investments.indexOf("</HeroCard>", heroStart));
+  const heroCard = investments.slice(heroStart, investments.indexOf("</Card>", heroStart));
 
   it("animates the compact balance instead of replacing the counted figure with text", () => {
     const cashSummary = investments.slice(
@@ -1240,21 +1230,22 @@ describe("investment screen", () => {
 });
 
 describe("theme transition fallback stays active on partial browser APIs", () => {
+  const transition = read("src/kit/ui/theme-transition.tsx");
+
   it("only suppresses the veil when View Transitions is actually callable", () => {
-    const transition = read("src/kit/ui/theme-transition.ts");
-    expect(transition).toContain('typeof doc.startViewTransition === "function"');
+    expect(transition).toContain('typeof doc?.startViewTransition === "function"');
   });
 
-  it("keeps the previous palette available to the native and mobile-web veil", () => {
-    const motionPrimitives = read("src/ui/motion-primitives.tsx");
-    expect(motionPrimitives).toContain("previousPalette");
-    expect(motionPrimitives).toContain("transitionFrom");
+  it("keeps the background being left for the native and mobile-web veil, which the root draws last", () => {
+    expect(transition).toContain("const background = pendingBackground ?? previousBackground.current;");
+    const root = read("src/app/_layout.tsx");
+    expect(root.indexOf("<ThemeDissolve />")).toBeGreaterThan(root.indexOf("<Routes "));
   });
 });
 
 describe("screen motion replays consistently", () => {
   const motionPrimitives = read("src/ui/motion-primitives.tsx");
-  const components = read("src/ui/components.tsx");
+  const components = read("src/ui/legacy.tsx");
 
   it("re-runs both screen scaffold variants without remounting their children", () => {
     const screen = components.slice(components.indexOf("export function Screen("), components.indexOf("export function Card("));
@@ -1364,7 +1355,7 @@ describe("screen motion replays consistently", () => {
 });
 
 describe("native forms can uncover actions below the keyboard", () => {
-  const components = read("src/ui/components.tsx");
+  const components = read("src/ui/legacy.tsx");
   const keyboardSafe = read("src/kit/ui/keyboard-safe.tsx");
   const keyboardSafeNative = read("src/kit/ui/keyboard-safe.native.tsx");
   const dialog = read("src/kit/ui/dialog.tsx");
@@ -1411,12 +1402,8 @@ describe("nothing changes state by cutting to it", () => {
   const selectionControls = read("src/ui/selection-controls.tsx");
 
   it("moves one selection across the tab bar instead of lighting five in turn", () => {
-    expect(tabBar).toContain("Animated.multiply(selection, slotWidth)");
-    // The fill and outline belong to the travelling shape; a tab keeps only its
-    // ink, its weight and its answer to a press.
-    const destination = tabBar.slice(tabBar.indexOf("const destinations ="), tabBar.indexOf("return ("));
-    expect(destination).not.toMatch(/backgroundColor: focused \?/);
-    expect(destination).not.toMatch(/borderWidth: focused \?/);
+    expect(tabBar).toContain("translateX: Animated.multiply(knob.place, slot)");
+    expect(tabBar.match(/<Knob\b/g), "one shape for the whole bar").toHaveLength(1);
   });
 
   it("rotates one chevron rather than swapping two glyphs", () => {
@@ -1562,7 +1549,7 @@ describe("placement contract", () => {
 
   it("keeps a control's own sentence in FieldNote rather than a per-screen pull-up", () => {
     const offenders = placementSources
-      .filter((path) => path !== "src/ui/components.tsx")
+      .filter((path) => path !== "src/ui/legacy.tsx")
       .flatMap((path) => {
         const source = read(path);
         // A negative TOP margin is the field-note pull-up. Negative horizontal
@@ -1703,9 +1690,7 @@ describe("loading and motion boundaries", () => {
 
   it("fires the error haptic from one place", () => {
     // `src/kit/ui/dialog.tsx` plays it for every dialog that REPORTS a failure.
-    // `draggable-list.tsx` is the documented exception: a refused reorder
-    // reverts silently and shows no dialog, so the haptic is the only signal.
-    const allowed = new Set(["src/kit/ui/dialog.tsx", "src/kit/ui/haptics.ts", "src/ui/draggable-list.tsx"]);
+    const allowed = new Set(["src/kit/ui/dialog.tsx", "src/kit/ui/haptics.ts"]);
     const offenders = [...appFiles, ...uiFiles].filter(
       (file) => !allowed.has(file) && /\berrorNotice\(/.test(read(file)),
     );

@@ -276,7 +276,7 @@ describe("live screen contract", () => {
   it("gives every stateful financial-data screen a shared loading/retry notice", () => {
     for (const file of screens.filter((path) => !RENDERS_NOTHING.has(path))) {
       const source = readFileSync(join(ROOT, file), "utf8");
-      if (stateHook.test(source)) expect(source, file).toContain("DataStateNotice");
+      if (stateHook.test(source)) expect(source, file).toMatch(/DataStateNotice|DataGateScreen/);
     }
   });
 

@@ -69,16 +69,16 @@ test.describe("launch", () => {
           }
         }
       }).observe(document, { childList: true, subtree: true });
-    }, tr.dataState.loading);
+    }, tr.common.opening);
     await page.goto("/helix/");
     await expect(page.getByRole("heading", { name: "Hoş geldin", exact: true })).toBeVisible();
-    await expect(page.getByRole("progressbar", { name: tr.dataState.loading })).toHaveCount(0);
+    await expect(page.getByRole("progressbar", { name: tr.common.opening })).toHaveCount(0);
     expect(await page.evaluate(() => (window as unknown as { launchDrawings: () => number }).launchDrawings())).toBe(1);
   });
 });
 
 // Asserts the STATE, not timing (a long-task threshold on CI is a coin toss): `useWarmRoute`
-// preloads the table so its mount does not land on the navigator's fade.
+// preloads the table so its mount does not land on the tab's opening.
 test("has the ledger mounted before its tab is opened", async ({ page }) => {
   await onboard(page);
 

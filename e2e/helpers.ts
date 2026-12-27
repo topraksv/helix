@@ -115,12 +115,9 @@ export async function onboard(page: Page): Promise<void> {
   await expect(page.getByRole("heading", { name: "Hoş geldin", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Hemen Kullanmaya Başla" }).click();
   const skipTour = page.getByRole("button", { name: "Geç", exact: true });
-  // The tour appears after the dashboard mounts; returning/restore flows have none.
-  await skipTour.waitFor({ state: "visible", timeout: 5_000 }).catch(() => {});
-  if (await skipTour.isVisible()) {
-    await skipTour.click();
-    await expect(skipTour).toBeHidden();
-  }
+  // A first run always opens the tour, once the launch has left: on a busy machine that is later than any short wait.
+  await skipTour.click({ timeout: 30_000 });
+  await expect(skipTour).toBeHidden();
   await expect(page.getByRole("tab", { name: "Durum", selected: true })).toBeVisible();
   // Quick start leaves the balance at ₺0, so the first expense would raise the
   // one-time "bakiyen ekside" hint over whatever the test does next; the test

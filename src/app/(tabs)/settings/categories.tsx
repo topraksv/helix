@@ -2,8 +2,8 @@
  *  column visibility all belong to the user (nothing is hardcoded). */
 
 import { useMemo, useState, type ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
-import { useRouter } from "expo-router";
+import { View } from "react-native";
+import { useRouter, type Href } from "expo-router";
 import { useAllTransactionsState, useBalanceColumns, useCategoriesState, useSettingsMapState, useSettingValue, useUserId } from "../../../data/hooks";
 import { todayISO, yearOf } from "../../../domain/calendar";
 import { orderLedgerCategories, resolveYearColumns, type YearLayouts } from "../../../domain/year-columns";
@@ -15,31 +15,29 @@ import { tr } from "../../../i18n/tr";
 import ArrowDownLeft from "lucide-react-native/icons/arrow-down-left";
 import ArrowUpRight from "lucide-react-native/icons/arrow-up-right";
 import CalendarRange from "lucide-react-native/icons/calendar-range";
-import ChevronLeft from "lucide-react-native/icons/chevron-left";
-import ChevronRight from "lucide-react-native/icons/chevron-right";
 import Columns3 from "lucide-react-native/icons/columns-3";
 import Scale from "lucide-react-native/icons/scale";
 import LayoutTemplate from "lucide-react-native/icons/layout-template";
 import Pencil from "lucide-react-native/icons/pencil";
 import Plus from "lucide-react-native/icons/plus";
 import Trash from "lucide-react-native/icons/trash";
-import { Badge, Body, Button, Card, ChipPicker, CardListSkeleton, DataGateScreen, DataStateNotice, Divider, EmptyState, FadeIn, Field, Heading, IconButton, InlineDisclosure, InlineEditRow, PanelHeader, Row, Screen, Spread, Toggle, ToggleRow } from "../../../ui/components";
+import { Badge, Button, Card, CardList, CardListSkeleton, DataGateScreen, DataStateNotice, Divider, EmptyState, IconButton, InlineDisclosure, InlineEditRow, ListRow, NamedToggle, PanelHeader, Row, Screen, Stepper, TextField, Toggle, ToggleRow } from "../../../ui/components";
 import { CategoryDeleteSheet, UNCATEGORIZED_CHOICE } from "../../../ui/category-delete-sheet";
-import { DraggableList, ReorderGrip } from "../../../ui/draggable-list";
-import { useRotatingPlaceholder } from "../../../kit/ui/placeholders";
-import { iconSize, radius, spacing, type, useTheme } from "../../../ui/theme";
+import { INPUT_LIMITS } from "../../../domain/input";
+import { DraggableList, ReorderGrip } from "../../../kit/ui/drag-list";
+import { Chips } from "../../../kit/ui/tiles";
+import { iconSize, spacing } from "../../../ui/theme";
 import { useOperationGuard } from "../../../ui/operation-guard";
 import { confirmDiscard, useDirtyExitGuard } from "../../../kit/ui/dirty-exit";
 import { WorkspaceSplit } from "../../../ui/workspace-layout";
 import { MAX_BALANCE_COLUMN_LABEL } from "../../../domain/matrix-preferences";
-import { appConfirm, appError } from "../../../kit/ui/dialog";
+import { appError } from "../../../kit/ui/dialog";
 import { showUndo } from "../../../kit/ui/undo";
 import { warningNotice } from "../../../kit/ui/haptics";
 
 /** The two balance columns, named by the owner; neither categories nor computed columns. */
 function BalanceColumnsCard() {
   const userId = useUserId();
-  const { palette } = useTheme();
   const current = useBalanceColumns();
   const [editing, setEditing] = useState<"opening" | "closing" | null>(null);
   const [draft, setDraft] = useState("");
@@ -69,51 +67,47 @@ function BalanceColumnsCard() {
     showOpening: current.showOpening,
   });
 
-  const row = (which: "opening" | "closing", name: string, fieldLabel: string, fallback: string, below?: ReactNode) => (
-    <View style={{ paddingVertical: spacing.sm }}>
-      {editing === which ? (
-        <InlineEditRow
-          field={(
-            <Field
-              label={fieldLabel}
-              noMargin
-              autoFocus
-              value={draft}
-              maxLength={MAX_BALANCE_COLUMN_LABEL}
-              placeholder={tr.settings.balanceColumnsPlaceholder(fallback)}
-              onChangeText={setDraft}
-            />
-          )}
-          onCancel={() => setEditing(null)}
-          onSave={() => write(saved(which))}
-        />
-      ) : (
-        <>
-          <Spread>
-            <Body style={{ flex: 1, paddingRight: spacing.sm }}>{name}</Body>
-            <IconButton
-              icon={Pencil}
-              label={`${tr.common.edit} · ${name}`}
-              onPress={() => {
-                setDraft(name);
-                setEditing(which);
-              }}
-            />
-          </Spread>
-          {below}
-        </>
-      )}
-    </View>
-  );
+  const row = (which: "opening" | "closing", name: string, fieldLabel: string, fallback: string, below?: ReactNode) =>
+    editing === which ? (
+      <InlineEditRow
+        field={(
+          <TextField
+            label={fieldLabel}
+            autoFocus
+            value={draft}
+            maxLength={MAX_BALANCE_COLUMN_LABEL}
+            placeholder={tr.settings.balanceColumnsPlaceholder(fallback)}
+            onChangeText={setDraft}
+          />
+        )}
+        onCancel={() => setEditing(null)}
+        onSave={() => write(saved(which))}
+      />
+    ) : (
+      <ListRow
+        title={name}
+        right={(
+          <IconButton
+            icon={Pencil}
+            label={`${tr.common.edit} · ${name}`}
+            onPress={() => {
+              setDraft(name);
+              setEditing(which);
+            }}
+          />
+        )}
+        footer={below}
+      />
+    );
 
   return (
     <Card testID="balance-columns-card">
       <PanelHeader icon={Scale} title={tr.settings.balanceColumnsTitle} description={tr.settings.balanceColumnsHint} />
       {row("closing", current.closingLabel, tr.settings.balanceClosingLabel, tr.cashflow.closing)}
-      <View style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderColor: palette.border }} />
+      <Divider flush />
       {/* The visibility switch belongs to the opening row only; the closing balance is always shown. */}
       {row("opening", current.openingLabel, tr.settings.balanceOpeningLabel, tr.cashflow.opening, (
-        <ToggleRow
+        <NamedToggle
           name={current.openingLabel}
           text={tr.settings.columnVisible}
           value={current.showOpening}
@@ -130,59 +124,17 @@ function BalanceColumnsCard() {
 
 type CategoryItem = ReturnType<typeof useCategoriesState>["data"][number];
 
-function CategoryLedgerMap({ expenseCount, incomeCount }: { expenseCount: number; incomeCount: number }) {
-  const { palette } = useTheme();
-  const node = {
-    width: 52,
-    height: 52,
-    borderRadius: radius.xl,
-    alignItems: "center" as const,
-    justifyContent: "center" as const,
-  };
-  return (
-    <View
-      testID="category-ledger-map"
-      accessible
-      accessibilityRole="image"
-      accessibilityLabel={tr.settings.categoryMapA11y(expenseCount, incomeCount)}
-      style={{ marginBottom: spacing.lg }}
-    >
-      <View style={{ flexDirection: "row", alignItems: "center" }}>
-        <FadeIn style={{ alignItems: "center", gap: spacing.xs }}>
-          <View style={[node, { backgroundColor: palette.negative + "14" }]}>
-            <ArrowUpRight accessible={false} size={20} color={palette.negative} />
-          </View>
-          <Body muted style={{ fontSize: type.small.fontSize }}>{tr.settings.expenseCount(expenseCount)}</Body>
-        </FadeIn>
-        <View style={{ flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: palette.border, marginHorizontal: spacing.sm }} />
-        <FadeIn delay={70} style={{ alignItems: "center", gap: spacing.xs }}>
-          <View style={[node, { backgroundColor: palette.primarySoft }]}>
-            <Columns3 accessible={false} size={21} color={palette.primary} />
-          </View>
-          <Body muted style={{ fontSize: type.small.fontSize }}>{tr.cashflow.title}</Body>
-        </FadeIn>
-        <View style={{ flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: palette.border, marginHorizontal: spacing.sm }} />
-        <FadeIn delay={140} style={{ alignItems: "center", gap: spacing.xs }}>
-          <View style={[node, { backgroundColor: palette.positive + "14" }]}>
-            <ArrowDownLeft accessible={false} size={20} color={palette.positive} />
-          </View>
-          <Body muted style={{ fontSize: type.small.fontSize }}>{tr.settings.incomeCountShort(incomeCount)}</Body>
-        </FadeIn>
-      </View>
-    </View>
-  );
-}
+const idOf = (item: { id: string }) => item.id;
 
 function isEditDirty(category: CategoryItem | null | undefined, name: string, investment: boolean): boolean {
   return category != null && (name.trim() !== category.name || investment !== category.isTransfer);
 }
 
-export default function CategoriesScreen({ header }: { header?: ReactNode } = {}) {
+export default function CategoriesScreen({ header, back = "/(tabs)/settings" }: { header?: ReactNode; back?: Href } = {}) {
   const userId = useUserId();
   const router = useRouter();
   const categoriesState = useCategoriesState();
   const categories = categoriesState.data;
-  const { palette } = useTheme();
   const operationGuard = useOperationGuard();
   const [name, setName] = useState("");
   const [kind, setKind] = useState<"expense" | "income">("expense");
@@ -210,7 +162,6 @@ export default function CategoriesScreen({ header }: { header?: ReactNode } = {}
       setEditInvestment(category.isTransfer);
     });
   };
-  const categoryPlaceholder = useRotatingPlaceholder(tr.placeholders.category);
   // The table is arranged year by year; this screen edits the one chosen here.
   const currentYear = yearOf(todayISO());
   const [year, setYear] = useState(currentYear);
@@ -310,8 +261,7 @@ export default function CategoriesScreen({ header }: { header?: ReactNode } = {}
         setDeleteResolution({ category: c, usage });
         return;
       }
-      const ok = await appConfirm(tr.settings.deleteCategoryTitle, tr.settings.deleteCategoryBody(0), tr.common.delete);
-      if (ok) await deleteCategory(c);
+      await deleteCategory(c);
     } catch {
       void appError(tr.errors.saveFailed);
     }
@@ -327,14 +277,14 @@ export default function CategoriesScreen({ header }: { header?: ReactNode } = {}
 
   if (!dataReady) {
     return (
-      <DataGateScreen status={dataStatus} retry={retryData} skeleton={<CardListSkeleton />}>
+      <DataGateScreen title={tr.settings.categories} back={back} status={dataStatus} retry={retryData} skeleton={<CardListSkeleton />}>
         {header}
       </DataGateScreen>
     );
   }
 
   return (
-    <Screen scrollEnabled={!dragging} width="workspace">
+    <Screen title={tr.settings.categories} back={back} scrollEnabled={!dragging} width="workspace">
       {header}
       <DataStateNotice status={dataStatus} retry={retryData} />
       {deleteResolution ? (
@@ -357,46 +307,34 @@ export default function CategoriesScreen({ header }: { header?: ReactNode } = {}
         testID="categories-workspace"
         wideLayout={categories.length === 0 ? "stack" : "split"}
         primary={(
-          <View>
           <Card>
             <PanelHeader icon={Plus} title={tr.settings.createItemTitle} description={tr.settings.createItemHint} />
-            <CategoryLedgerMap
-              expenseCount={categories.filter((category) => category.kind === "expense").length}
-              incomeCount={categories.filter((category) => category.kind === "income").length}
+            <TextField
+              label={tr.settings.addCategory}
+              value={name}
+              onChangeText={setName}
+              examples={tr.placeholders.category}
+              maxLength={INPUT_LIMITS.text}
+              error={attempted && !name.trim() ? tr.required.name : null}
+              style={{ marginBottom: spacing.md }}
             />
-            <Field label={tr.settings.addCategory} value={name} onChangeText={setName} placeholder={categoryPlaceholder} error={attempted && !name.trim() ? tr.required.name : null} />
-            <ChipPicker
-              options={[
-                { value: "expense", label: tr.settings.kindExpense },
-                { value: "income", label: tr.settings.kindIncome },
-              ]}
-              value={kind}
-              onChange={(value) => {
+            <Chips
+              label={tr.tx.type}
+              options={[{ id: "expense", name: tr.settings.kindExpense }, { id: "income", name: tr.settings.kindIncome }]}
+              chosen={kind}
+              onChoose={(value) => {
                 setKind(value);
                 if (value === "income") setIsInvestment(false);
               }}
             />
             {kind === "expense" ? (
-              <Spread style={{ marginBottom: spacing.md }}>
-                <View style={{ flex: 1, paddingRight: spacing.md }}>
-                  <Body>{tr.settings.investmentCategory}</Body>
-                  <Body muted style={{ fontSize: type.small.fontSize }}>{tr.settings.investmentCategoryDesc}</Body>
-                </View>
-                <Toggle label={tr.settings.investmentCategory} value={isInvestment} onValueChange={setIsInvestment} />
-              </Spread>
+              <ToggleRow title={tr.settings.investmentCategory} subtitle={tr.settings.investmentCategoryDesc} value={isInvestment} onValueChange={setIsInvestment} />
             ) : null}
-            <Button label={tr.common.add} onPress={() => void add()} disabled={adding} loading={adding} />
-            <Button
-              icon={LayoutTemplate}
-              variant="ghost"
-              size="sm"
-              label={tr.settings.addSuggested}
-              onPress={() => router.push("/workspace-template")}
-            />
+            <View style={{ gap: spacing.sm, marginTop: spacing.sm }}>
+              <Button label={tr.common.add} onPress={() => void add()} loading={adding} />
+              <Button icon={LayoutTemplate} variant="ghost" label={tr.settings.addSuggested} onPress={() => router.push("/workspace-template")} />
+            </View>
           </Card>
-          {/* Under the maker: two more columns of the same table, not a page footer. */}
-          <BalanceColumnsCard />
-          </View>
         )}
         secondary={(
           <View>
@@ -406,123 +344,112 @@ export default function CategoriesScreen({ header }: { header?: ReactNode } = {}
                 title={tr.settings.categoriesEmptyTitle}
                 hint={tr.settings.categoriesEmptyHint}
               />
-            ) : (<>
+            ) : (
               <Card testID="categories-year">
                 <PanelHeader icon={CalendarRange} title={tr.settings.columnYearLabel} description={tr.settings.columnYearHint(year)} />
                 {/* A stepper, not a chip per year: imported history wrapped the chips into ragged rows. */}
-                <Spread>
-                  <IconButton icon={ChevronLeft} label={tr.common.previous} haptic="selection" disabled={yearIndex === years.length - 1} onPress={() => pickYear(years[yearIndex + 1]!)} />
-                  <Heading style={{ marginVertical: 0 }}>{year}</Heading>
-                  <IconButton icon={ChevronRight} label={tr.common.next} haptic="selection" disabled={yearIndex === 0} onPress={() => pickYear(years[yearIndex - 1]!)} />
-                </Spread>
+                <Stepper
+                  name={String(year)}
+                  onPrevious={yearIndex === years.length - 1 ? undefined : () => pickYear(years[yearIndex + 1]!)}
+                  onNext={yearIndex === 0 ? undefined : () => pickYear(years[yearIndex - 1]!)}
+                />
               </Card>
-              {(["expense", "income"] as const).map((k) => {
+            )}
+            {(["expense", "income"] as const).map((k) => {
               const group = yearColumns.filter((c) => c.kind === k);
               if (group.length === 0) return null;
               return (
                 <Card key={k}>
-            <PanelHeader
-              icon={k === "expense" ? ArrowUpRight : ArrowDownLeft}
-              title={k === "expense" ? tr.settings.kindExpense : tr.settings.kindIncome}
-              description={tr.settings.reorderHint}
-            />
-            <DraggableList
-              items={group}
-              keyExtractor={(c) => c.id}
-              onReorder={(ids) => applyOrder(k, ids)}
-              onDragStateChange={setDragging}
-              disabled={editingId != null}
-              renderRow={(c, handle, index) =>
-                editingId === c.id ? (
-                  <View>
-                    {/* The name gets the row's full width while it is edited. */}
-                    <InlineEditRow
-                      style={{ paddingVertical: spacing.sm }}
-                      field={<Field accessibilityLabel={`${tr.common.edit} · ${c.name}`} noMargin value={editName} onChangeText={setEditName} />}
-                      onCancel={() => setEditingId(null)}
-                      saveDisabled={!editName.trim()}
-                      onSave={() => {
-                        void update(
-                          c,
-                          c.kind === "expense"
-                            ? { name: editName.trim(), isTransfer: editInvestment }
-                            : { name: editName.trim() },
-                        ).then((saved) => {
-                          if (saved) setEditingId(null);
-                        });
-                      }}
-                    />
-                    {c.kind === "expense" ? (
-                      <Spread style={{ paddingBottom: spacing.sm }}>
-                        <View style={{ flex: 1, paddingRight: spacing.md }}>
-                          <Body style={{ fontSize: type.small.fontSize }}>{tr.settings.investmentCategory}</Body>
-                          <Body muted style={{ fontSize: type.small.fontSize }}>{tr.settings.investmentCategoryDesc}</Body>
-                        </View>
-                        <Toggle
-                          label={`${c.name} · ${tr.settings.investmentCategory}`}
-                          value={editInvestment}
-                          onValueChange={setEditInvestment}
-                        />
-                      </Spread>
-                    ) : null}
-                    {index < group.length - 1 ? <Divider flush /> : null}
-                  </View>
-                ) : (
-                  <View
-                    style={{
-                      paddingVertical: spacing.sm,
-                      borderBottomWidth: index < group.length - 1 ? StyleSheet.hairlineWidth : 0,
-                      borderColor: palette.border,
-                      backgroundColor: handle.active ? palette.surfaceAlt : palette.surface,
-                    }}
-                  >
-                    <Spread>
-                      <Row gap={spacing.sm} style={{ flex: 1, alignItems: "center", paddingRight: spacing.sm }}>
-                        <ReorderGrip handle={handle} position={index + 1} count={group.length} />
-                        <CategoryIcon category={c} size={iconSize.control} />
-                        <Body style={{ flex: 1 }}>{c.name}</Body>
-                        {c.isTransfer ? <Badge testID="category-transfer-marker" text={tr.cashflow.transfer} /> : null}
-                      </Row>
-                      <Row gap={spacing.sm} style={{ alignItems: "center" }}>
-                        <IconButton
-                          icon={Pencil}
-                          label={`${tr.common.edit} · ${c.name}`}
-                          onPress={() => startEditing(c)}
-                        />
-                        <IconButton icon={Trash} tone="danger" label={`${tr.common.delete} · ${c.name}`} haptic="none" onPress={() => void remove(c)} />
-                      </Row>
-                    </Spread>
-                    <ToggleRow name={c.name} text={tr.settings.columnVisibleInYear(year)} value onValueChange={(v) => void showInYear(c, v)} />
-                  </View>
-                )
-              }
-            />
+                  <PanelHeader
+                    icon={k === "expense" ? ArrowUpRight : ArrowDownLeft}
+                    title={k === "expense" ? tr.settings.kindExpense : tr.settings.kindIncome}
+                    description={tr.settings.reorderHint}
+                  />
+                  <DraggableList
+                    items={group}
+                    keyOf={idOf}
+                    gap={0}
+                    onReorder={(ids) => applyOrder(k, ids)}
+                    onDragging={setDragging}
+                    disabled={editingId != null}
+                    renderRow={(c, handle, index) => (
+                      <View>
+                        {editingId === c.id ? (
+                          <>
+                            <InlineEditRow
+                              field={<TextField accessibilityLabel={`${tr.common.edit} · ${c.name}`} value={editName} onChangeText={setEditName} maxLength={INPUT_LIMITS.text} />}
+                              onCancel={() => setEditingId(null)}
+                              saveDisabled={!editName.trim()}
+                              onSave={() => {
+                                void update(
+                                  c,
+                                  c.kind === "expense"
+                                    ? { name: editName.trim(), isTransfer: editInvestment }
+                                    : { name: editName.trim() },
+                                ).then((saved) => {
+                                  if (saved) setEditingId(null);
+                                });
+                              }}
+                            />
+                            {c.kind === "expense" ? (
+                              <ListRow
+                                title={tr.settings.investmentCategory}
+                                subtitle={tr.settings.investmentCategoryDesc}
+                                right={<Toggle label={`${c.name} · ${tr.settings.investmentCategory}`} value={editInvestment} onValueChange={setEditInvestment} />}
+                              />
+                            ) : null}
+                          </>
+                        ) : (
+                          <ListRow
+                            leading={(
+                              <Row gap={spacing.xs}>
+                                <ReorderGrip handle={handle} label={`${tr.settings.reorderHandle} · ${c.name}`} position={index + 1} count={group.length} />
+                                <CategoryIcon category={c} size={iconSize.control} />
+                              </Row>
+                            )}
+                            title={c.name}
+                            value={c.isTransfer ? <Badge testID="category-transfer-marker" text={tr.cashflow.transfer} /> : null}
+                            right={(
+                              <Row gap={0}>
+                                <IconButton icon={Pencil} label={`${tr.common.edit} · ${c.name}`} onPress={() => startEditing(c)} />
+                                <IconButton icon={Trash} tone="danger" label={`${tr.common.delete} · ${c.name}`} onPress={() => void remove(c)} />
+                              </Row>
+                            )}
+                            footer={<NamedToggle name={c.name} text={tr.settings.columnVisibleInYear(year)} value onValueChange={(v) => void showInYear(c, v)} />}
+                          />
+                        )}
+                        {index < group.length - 1 ? <Divider flush /> : null}
+                      </View>
+                    )}
+                  />
                 </Card>
               );
-              })}
-              {categories.length > yearColumns.length ? (
-                <>
-                  <InlineDisclosure
-                    label={tr.settings.columnsOutsideYear(categories.length - yearColumns.length, year)}
-                    expanded={showOthers}
-                    onPress={() => setShowOthers(!showOthers)}
-                  />
-                  {showOthers ? (
-                    <Card testID="categories-outside-year">
-                      {categories.filter((c) => !yearColumns.some((column) => column.id === c.id)).map((c) => (
-                        <Spread key={c.id} style={{ paddingVertical: spacing.xs }}>
-                          <Row gap={spacing.sm} style={{ flex: 1, alignItems: "center", paddingRight: spacing.sm }}>
-                            <CategoryIcon category={c} size={iconSize.control} />
-                            <Body style={{ flex: 1 }}>{c.name}</Body>
-                          </Row>
-                          <IconButton icon={Plus} label={`${tr.settings.columnAddToYear(year)} · ${c.name}`} onPress={() => void showInYear(c, true)} />
-                        </Spread>
-                      ))}
-                    </Card>
-                  ) : null}
-                </>
-              ) : null}
-            </>)}
+            })}
+            <BalanceColumnsCard />
+            {categories.length > yearColumns.length ? (
+              <>
+                <InlineDisclosure
+                  label={tr.settings.columnsOutsideYear(categories.length - yearColumns.length, year)}
+                  expanded={showOthers}
+                  onPress={() => setShowOthers(!showOthers)}
+                />
+                {showOthers ? (
+                  <View testID="categories-outside-year">
+                    <CardList
+                      items={categories.filter((c) => !yearColumns.some((column) => column.id === c.id))}
+                      keyExtractor={idOf}
+                      renderItem={(c) => (
+                        <ListRow
+                          leading={<CategoryIcon category={c} size={iconSize.control} />}
+                          title={c.name}
+                          right={<IconButton icon={Plus} label={`${tr.settings.columnAddToYear(year)} · ${c.name}`} onPress={() => void showInYear(c, true)} />}
+                        />
+                      )}
+                    />
+                  </View>
+                ) : null}
+              </>
+            ) : null}
           </View>
         )}
       />

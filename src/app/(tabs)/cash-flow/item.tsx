@@ -17,7 +17,7 @@ import {
 } from "../../../data/hooks";
 import { combineLiveStates } from "../../../data/live-state";
 import { monthLabel, tr } from "../../../i18n/tr";
-import { Amount, Card, DataGateScreen, DataStateNotice, Screen } from "../../../ui/components";
+import { Amount, Card, DataGateScreen, DataStateNotice, Screen } from "../../../ui/legacy";
 import { interactionSurface } from "../../../kit/ui/interaction";
 import { appType, controlSize, spacing, type, useTheme, weight } from "../../../ui/theme";
 

@@ -320,10 +320,8 @@ test("Enter belongs to the focused control, not the form's primary save", async 
   expect(errors).toEqual([]);
 });
 
-// A test that tabs to the region and presses End passes with the app's fix removed, because Chromium and
-// Firefox make a text-only scroller focusable themselves; `visual-a11y.spec.ts` (axe
-// `scrollable-region-focusable`) fails when the affordance is borrowed. This states the other half:
-// the notice is reachable and readable in the browsers the suite drives.
+// The page's own back control is the tab stop: it sits inside the scroll region, so the keys scroll the notice from it
+// in every browser, whether or not that browser makes a text-only scroller focusable by itself.
 test("the legal notice can be read to the end with a keyboard @cross-browser", async ({ page }) => {
   const errors = collectRuntimeErrors(page);
   await onboard(page);
@@ -337,21 +335,21 @@ test("the legal notice can be read to the end with a keyboard @cross-browser", a
     );
     (window as unknown as { __region?: HTMLElement }).__region = region;
     return region
-      ? { visible: region.clientHeight, total: region.scrollHeight, tabIndex: region.getAttribute("tabindex") }
+      ? { visible: region.clientHeight, total: region.scrollHeight }
       : null;
   });
   // A floor: without overflow everything below passes while proving nothing about a keyboard.
   expect(geometry, "the notice must have a scroll region to test").not.toBeNull();
   expect(geometry!.total, "the notice must be taller than one screen").toBeGreaterThan(geometry!.visible * 2);
-  expect(geometry!.tabIndex, "the notice's scroll region must carry its own tab stop").toBe("0");
 
   let focused = false;
   for (let step = 0; step < 8 && !focused; step += 1) {
     focused = await page.evaluate(() =>
-      document.activeElement === (window as unknown as { __region?: HTMLElement }).__region);
+      document.activeElement?.closest('[role="button"]') != null
+        && (window as unknown as { __region?: HTMLElement }).__region!.contains(document.activeElement));
     if (!focused) await page.keyboard.press("Tab");
   }
-  expect(focused, "Tab never reaches the notice's scroll region").toBe(true);
+  expect(focused, "Tab never reaches a control inside the notice's scroll region").toBe(true);
 
   const scrollTop = () => page.evaluate(() => (window as unknown as { __region: HTMLElement }).__region.scrollTop);
   await page.keyboard.press("End");

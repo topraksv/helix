@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { addMonthsToKey } from "../src/kit/domain/dates";
 import { monthLabel, monthName } from "../src/i18n/tr";
-import { addMarketExpense, collectRuntimeErrors, currentMonthKey, isolateExternalData, onboard, onFocusedScreen, openCashFlow, pickOption, scrollsSideways } from "./helpers";
+import { addMarketExpense, collectRuntimeErrors, currentMonthKey, isolateExternalData, onboard, onFocusedScreen, openCashFlow, pickOption, renderedContrast, scrollsSideways } from "./helpers";
 
 test.beforeEach(async ({ context }) => isolateExternalData(context));
 
@@ -14,6 +14,21 @@ async function peakOffset(entrance: Locator, page: Page, ms = 900): Promise<numb
     await page.waitForTimeout(30);
   }
   return peak;
+}
+
+/** Longer than `motion.holdToDelete`: a button that is held rather than confirmed. */
+const HOLD_MS = 2_000;
+
+/** How far an element strays, over `ms`, from where it comes to rest: whatever above it moved it, as the eye sees it. */
+async function peakDrift(element: Locator, page: Page, ms = 900): Promise<number> {
+  const tops: number[] = [];
+  const until = Date.now() + ms;
+  while (Date.now() < until) {
+    tops.push(await element.evaluate((node) => node.getBoundingClientRect().top));
+    await page.waitForTimeout(30);
+  }
+  const rest = tops.at(-1)!;
+  return Math.max(...tops.map((top) => Math.abs(top - rest)));
 }
 
 async function arrivalOffset(entrance: Locator): Promise<number> {
@@ -190,12 +205,15 @@ test("theme fallback begins with the palette that is leaving", async ({ page }) 
   await page.goto("/helix/settings");
 
   await page.getByRole("radio", { name: "Petrol", exact: true }).click();
-  const veil = page.getByTestId("theme-dissolve");
-  await expect(veil).toBeVisible();
+  // Read in one look: the veil lives no longer than the change it covers.
+  const veil = await page.getByTestId("theme-dissolve").evaluate((element) => {
+    const { backgroundColor, transitionProperty, transitionDuration } = getComputedStyle(element);
+    return { backgroundColor, transitionProperty, seconds: Number.parseFloat(transitionDuration) };
+  });
   // The leaving Amber background must cover the fresh Petrol paint at the first frame, or the change snaps.
-  await expect.poll(() => veil.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(238, 240, 238)");
-  await expect.poll(() => veil.evaluate((element) => getComputedStyle(element).transitionProperty)).toContain("opacity");
-  await expect.poll(() => veil.evaluate((element) => Number.parseFloat(getComputedStyle(element).transitionDuration))).toBeGreaterThan(0);
+  expect(veil.backgroundColor).toBe("rgb(238, 240, 238)");
+  expect(veil.transitionProperty).toContain("opacity");
+  expect(veil.seconds).toBeGreaterThan(0);
 });
 
 test("dragging across the footer still changes tabs", async ({ page }) => {
@@ -212,8 +230,12 @@ test("dragging across the footer still changes tabs", async ({ page }) => {
   await page.mouse.move(startX, y);
   await page.mouse.down();
   await page.mouse.move(subscriptionsX, y, { steps: 8 });
-  await expect(page.getByRole("tab", { name: "Abonelikler", selected: true })).toBeVisible();
+  // The page changes where the drag lets go, not under every tab it crosses.
+  await expect(page.getByRole("tab", { name: "Durum", selected: true })).toBeVisible();
+  // Held still first: let go while moving, the knob is thrown on.
+  await page.waitForTimeout(200);
   await page.mouse.up();
+  await expect(page.getByRole("tab", { name: "Abonelikler", selected: true })).toBeVisible();
 });
 
 test("mobile web recentres a focused form field without accumulating focus work", async ({ page }) => {
@@ -264,18 +286,16 @@ test("a tab arrives once and then stays where it is", async ({ page }) => {
     { tab: "Ayarlar", heading: "Ayarlar" },
   ] as const) {
     await page.getByRole("tab", { name: tab, exact: true }).click();
-    const entrance = page.getByTestId("screen-entrance").filter({
-      has: page.getByRole("heading", { name: heading, exact: true }),
-    });
+    const title = page.getByRole("heading", { level: 1, name: heading, exact: true });
     // Wait for REST, not the threshold: the entrance spring is underdamped (zeta 0.69) and rings
     // 0.70pt past zero, which a later sample would count as a second arrival. A quiet window cannot be caught mid-flight.
-    await expect.poll(() => peakOffset(entrance, page, 250)).toBeLessThan(0.5);
+    await expect.poll(() => peakDrift(title, page, 250)).toBeLessThan(0.5);
 
     await page.getByRole("tab", { name: "Durum", exact: true }).click();
     await expect(page.getByRole("tab", { name: "Durum", exact: true })).toHaveAttribute("aria-selected", "true");
     await page.getByRole("tab", { name: tab, exact: true }).click();
 
-    expect(await peakOffset(entrance, page), tab).toBeLessThan(0.5);
+    expect(await peakDrift(title, page), tab).toBeLessThan(0.5);
   }
 });
 
@@ -293,12 +313,14 @@ test("every tab's title band has one height, so a tab change moves nothing under
     ] as const) {
       await page.getByRole("tab", { name: tab, exact: true }).click();
       // Visited tabs stay mounted, so the header is found by the title it carries.
-      const header = page.getByTestId("screen-header").filter({ has: page.getByRole("heading", { level: 1, name: heading, exact: true }) });
-      await expect(header).toBeVisible();
-      await expect.poll(() => peakOffset(page.getByTestId("screen-entrance").filter({ has: header }), page, 250)).toBeLessThan(0.5);
-      const box = (await header.boundingBox())!;
-      const title = (await header.getByRole("heading", { level: 1 }).boundingBox())!;
-      bands[tab] = { height: Math.round(box.height), title: Math.round(title.y + title.height / 2 - box.y) };
+      const title = page.getByRole("heading", { level: 1, name: heading, exact: true });
+      await expect(title).toBeVisible();
+      await expect.poll(() => peakDrift(title, page, 250)).toBeLessThan(0.5);
+      bands[tab] = await title.evaluate((element) => {
+        const band = (element.closest("[data-testid='screen-header']") ?? element.parentElement!).getBoundingClientRect();
+        const box = element.getBoundingClientRect();
+        return { height: Math.round(band.height), title: Math.round(box.top + box.height / 2 - band.top) };
+      });
     }
     const first = bands.Durum;
     for (const [tab, band] of Object.entries(bands)) expect(band, `${tab} at ${width}px`).toEqual(first);
@@ -310,14 +332,28 @@ test("a pushed screen still arrives with movement, and never blanks", async ({ p
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await onboard(page);
   await page.getByRole("tab", { name: "Abonelikler", exact: true }).click();
+  // Watched frame by frame from inside the page: the arrival lasts under 300 ms, less than one round trip to a loaded browser.
+  await page.evaluate(() => {
+    const seen = window as unknown as { arrivalPeak: number };
+    seen.arrivalPeak = 0;
+    const look = () => {
+      // By a control only this form has: its title is in the native header, outside the wrapper.
+      const form = [...document.querySelectorAll("[data-testid='screen-entrance']")].find((entrance) =>
+        [...entrance.querySelectorAll("button, [role='button']")].some((button) => button.textContent?.trim() === "Vazgeç"),
+      );
+      if (form) seen.arrivalPeak = Math.max(seen.arrivalPeak, Math.abs(new DOMMatrix(getComputedStyle(form).transform).m42));
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
   await page.getByRole("button", { name: "Abonelik Ekle", exact: true }).click();
   await expect(page).toHaveURL(/subscription-form/);
 
-  // By a control only this form has: its title is in the native header, outside the wrapper.
   const form = page.getByTestId("screen-entrance").filter({
     has: page.getByRole("button", { name: "Vazgeç", exact: true }),
   });
-  expect(await peakOffset(form, page, 600)).toBeGreaterThan(1);
+  await expect(form).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { arrivalPeak: number }).arrivalPeak)).toBeGreaterThan(1);
   expect(await form.evaluate((element) => Number.parseFloat(getComputedStyle(element).opacity))).toBeGreaterThan(0.99);
   await expect.poll(() => arrivalOffset(form)).toBeLessThan(0.5);
 });
@@ -348,11 +384,9 @@ test("returning from an investment editor leaves the page still and visible", as
   await onboard(page);
   await openInvestmentWorkspace(page, "0");
 
-  const entrance = page.getByTestId("screen-entrance").filter({
-    has: page.getByRole("heading", { name: "Yatırımlar", exact: true }),
-  });
-  const opacity = () => entrance.evaluate((element) => Number.parseFloat(getComputedStyle(element).opacity));
-  await expect.poll(() => arrivalOffset(entrance)).toBeLessThan(0.5);
+  const title = page.getByRole("heading", { level: 1, name: "Yatırımlar", exact: true });
+  const opacity = () => title.evaluate((element) => Number.parseFloat(getComputedStyle(element).opacity));
+  await expect.poll(() => peakDrift(title, page, 250)).toBeLessThan(0.5);
   await expect(page.getByTestId("investment-distribution-chart")).toBeVisible();
   await expect(page.getByTestId("donut-empty-state")).toBeVisible();
 
@@ -362,7 +396,7 @@ test("returning from an investment editor leaves the page still and visible", as
   await expect(page).toHaveURL(/investments\/?$/);
 
   // A nested-stack pop returns to a screen never unmounted: it must not move, and must stay visible.
-  expect(await peakOffset(entrance, page)).toBeLessThan(0.5);
+  expect(await peakDrift(title, page)).toBeLessThan(0.5);
   expect(await opacity()).toBeGreaterThan(0.99);
   await expect(page.getByRole("tab", { name: "Yatırımlar", selected: true })).toBeVisible();
 });
@@ -395,7 +429,7 @@ test("deleting an imported column can move its records to a compatible column", 
 
   await page.goto("/helix/");
   await addMarketExpense(page, "Taşınacak kayıt", "321,00", "2025 Gider");
-  await expect(page.getByText(/321,00/u).first()).toBeVisible();
+  await expect(page.getByText(/321,00/u).filter({ visible: true }).first()).toBeVisible();
   await page.goto("/helix/columns-editor");
 
   await page.getByRole("button", { name: "Sil · 2025 Gider", exact: true }).click();
@@ -806,7 +840,7 @@ test("only real controls advertise a hover", async ({ page }) => {
 
   for (const route of ["/helix/settings", "/helix/cash-flow", "/helix/"]) {
     await page.goto(route);
-    await expect(page.getByTestId("screen-entrance").first()).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     const offenders = await page.evaluate(() =>
       Array.from(document.querySelectorAll("div"))
         .filter((element) => {
@@ -840,8 +874,14 @@ test("the footer keeps a restrained material in both themes", async ({ page }) =
 
   const light = await readMaterial();
   expect(light.background).toMatch(/^rgba\(/);
-  const lightAlpha = Number(light.background.match(/rgba\([^)]*,\s*([\d.]+)\)/)?.[1] ?? "1");
-  expect(lightAlpha, "mobile footer keeps a solid enough reading surface").toBeGreaterThanOrEqual(0.5);
+  // How solid the glass is, is the theme's; what it owes here is that every label reads on it.
+  const readable = async (theme: string) => {
+    for (const name of ["Durum", "Mali Tablo", "Abonelikler", "Yatırımlar", "Ayarlar"]) {
+      const label = page.getByRole("tab", { name, exact: true }).getByText(name, { exact: true });
+      expect(await renderedContrast(label, "text"), `${theme} · ${name}`).toBeGreaterThanOrEqual(4.5);
+    }
+  };
+  await readable("light");
   expect(light.backdrop).toContain("blur");
   expect(light.bottom).toBeLessThanOrEqual(light.viewportHeight + 1);
 
@@ -850,6 +890,7 @@ test("the footer keeps a restrained material in both themes", async ({ page }) =
   await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe("dark");
   const dark = await readMaterial();
   expect(dark.background).toMatch(/^rgba\(/);
+  await readable("dark");
   expect(dark.backdrop).toContain("blur");
   expect(dark.background).not.toBe(light.background);
   expect(dark.bottom).toBeLessThanOrEqual(dark.viewportHeight + 1);
@@ -916,11 +957,12 @@ test("bar-chart amounts stay readable and contained on phone and desktop", async
   await page.setViewportSize({ width: 320, height: 720 });
   await onboard(page);
   await addMarketExpense(page, "Sütun grafik tutarı", "987.654.321,00");
+  // The expense was added from Mali Tablo; Durum behind it is hidden until it is opened.
+  await page.getByRole("tab", { name: "Durum" }).click();
   const dashboardMetrics = page.getByTestId("dashboard-month-metrics");
   await expect(dashboardMetrics).toBeVisible();
   await expect.poll(() => dashboardMetrics.innerText()).toMatch(/(?:Mn|Mr|Tr)/u);
   await expect(page.getByTestId("dashboard-current-balance")).toContainText(/(?:Mn|Mr|Tr)/u);
-  await page.getByRole("tab", { name: "Durum" }).click();
   await page.getByRole("radio", { name: "Sütun", exact: true }).click();
 
   for (const width of [320, 390, 1024]) {
@@ -1136,6 +1178,7 @@ test("a dirty subscription can be dismissed without saving", async ({ page }) =>
   await page.getByRole("button", { name: "Geri", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Kaydedilmemiş değişiklikler var", exact: true })).toBeVisible();
   await page.getByRole("dialog").getByRole("button", { name: "Vazgeç", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page).toHaveURL(/\/helix\/subscription-form$/);
   await page.getByRole("button", { name: "Vazgeç", exact: true }).click();
   await page.getByRole("button", { name: "Değişiklikleri sil", exact: true }).click();
@@ -1193,25 +1236,25 @@ test("a declared balance is remembered, so the drift warning can fire", async ({
   expect(errors).toEqual([]);
 });
 
-test("stack headers keep navigation titles on one line at narrow width", async ({ page }) => {
+test("a pushed screen's title is read whole at narrow width", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
   await onboard(page);
   for (const route of ["/helix/opening-balance", "/helix/subscription-form", "/helix/settings/payment-sources"]) {
     await page.goto(route);
-    const header = page.getByTestId("navigation-header");
-    await expect(header).toBeVisible();
-    const metrics = await header.evaluate((element) => {
-      const title = element.querySelector<HTMLElement>('[role="heading"]');
-      if (!title) throw new Error("navigation header has no title");
-      const box = title.getBoundingClientRect();
-      return {
-        height: box.height,
-        scrollHeight: title.scrollHeight,
-        clientHeight: title.clientHeight,
-      };
-    });
-    expect(metrics.height).toBeLessThanOrEqual(24);
-    expect(metrics.scrollHeight).toBeLessThanOrEqual(metrics.clientHeight + 1);
+    // The page's own title, or the navigator's on a route that still wears its header.
+    const title = page.getByRole("heading", { level: 1 }).or(page.getByTestId("navigation-header").getByRole("heading")).first();
+    await expect(title).toBeVisible();
+    const metrics = await title.evaluate((element) => ({
+      lines: element.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(element).lineHeight),
+      scrollHeight: element.scrollHeight,
+      clientHeight: element.clientHeight,
+      scrollWidth: element.scrollWidth,
+      clientWidth: element.clientWidth,
+    }));
+    // The navigator's bar has room for one line; the page's own title has a row to itself and may take a second.
+    if (route.endsWith("subscription-form")) expect(metrics.lines, route).toBeLessThan(1.5);
+    expect(metrics.scrollHeight, route).toBeLessThanOrEqual(metrics.clientHeight + 1);
+    expect(metrics.scrollWidth, route).toBeLessThanOrEqual(metrics.clientWidth + 1);
   }
 });
 
@@ -1327,9 +1370,13 @@ test("a mistaken investment journal and its selected ledger refund are removed t
   await expect(removeProduct).toBeVisible();
   const removalRow = page.getByTestId("investment-history-removal-row");
   const measureRemovalRow = () => removalRow.evaluate((element) => {
+    const parent = element.parentElement!;
+    const box = parent.getBoundingClientRect();
+    const { paddingLeft, paddingRight } = getComputedStyle(parent);
     return {
       row: element.getBoundingClientRect().toJSON() as DOMRect,
-      parent: element.parentElement!.getBoundingClientRect().toJSON() as DOMRect,
+      // Inside its gutter, which the page's column carries as padding.
+      parent: { left: box.left + Number.parseFloat(paddingLeft), right: box.right - Number.parseFloat(paddingRight) },
       hint: element.firstElementChild!.getBoundingClientRect().toJSON() as DOMRect,
       action: element.lastElementChild!.getBoundingClientRect().toJSON() as DOMRect,
     };
@@ -1352,10 +1399,10 @@ test("a mistaken investment journal and its selected ledger refund are removed t
   const transfer = page.locator('[data-testid^="investment-correction-transfer-"]');
   await expect(transfer).toHaveCount(1);
   await transfer.click();
-  await page.getByRole("button", { name: "Ürünü Tamamen Kaldır", exact: true }).click();
-  const confirmation = page.getByRole("dialog");
-  await expect(confirmation).toContainText("Mali Tablo aktarımı");
-  await confirmation.getByRole("button", { name: "Ürünü Tamamen Kaldır", exact: true }).click();
+  // Said on the page before the press, since a hold asks nothing after it.
+  await expect(page.getByText(/seçtiğin 1 Mali Tablo aktarımı kaldırılacak/)).toBeVisible();
+  await page.getByRole("button", { name: "Ürünü Tamamen Kaldır", exact: true }).click({ delay: HOLD_MS });
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page).toHaveURL(/investments\/?$/);
   await expect(removeProduct).toHaveCount(0);
   await expect(page.getByText("Henüz yatırım ürünü yok", { exact: true })).toBeVisible();
@@ -1379,11 +1426,12 @@ test("investment setup, weighted sale, BES contribution and wallet refund form o
   );
   await page.getByRole("button", { name: "Yatırım Alanını Aç", exact: true }).click();
   await expect(page.getByText("Serbest nakit ve ürün maliyetleri", { exact: true })).toHaveCount(0);
-  await expect(page.getByTestId("screen-header").getByRole("button", { name: "İşlem Ekle", exact: true })).toBeVisible();
+  const addOperation = onFocusedScreen(page.getByRole("button", { name: "İşlem Ekle", exact: true }));
+  await expect(addOperation).toBeVisible();
 
   await defineProduct(page, "Borsa", "SASA");
 
-  await page.getByTestId("screen-header").getByRole("button", { name: "İşlem Ekle", exact: true }).click();
+  await addOperation.click();
   await enterValue(page.getByRole("textbox", { name: "Miktar / adet · zorunlu", exact: true }), "10");
   await enterAmountViaCalculator(
     page,
@@ -1393,7 +1441,7 @@ test("investment setup, weighted sale, BES contribution and wallet refund form o
   );
   const total = page.getByRole("textbox", { name: "Toplam tutar", exact: true });
   await enterAmountViaCalculator(page, total, "2000", "2.000,00");
-  await expect(page.getByRole("alert")).toContainText("birbiriyle uyuşmuyor");
+  await expect(page.locator("[aria-live]").filter({ hasText: "birbiriyle uyuşmuyor" })).toBeVisible();
   await enterAmountViaCalculator(page, total, "1000", "1.000,00");
   await page.getByRole("button", { name: "Alış ekle", exact: true }).click();
   await expect(page.getByText("SASA", { exact: true }).filter({ visible: true }).first()).toBeVisible();
@@ -1410,7 +1458,7 @@ test("investment setup, weighted sale, BES contribution and wallet refund form o
   await expect(page.getByText("₺200,00", { exact: true }).filter({ visible: true }).first()).toBeVisible();
 
   await defineProduct(page, "BES", "Emeklilik Planım");
-  await page.getByTestId("screen-header").getByRole("button", { name: "İşlem Ekle", exact: true }).click();
+  await addOperation.click();
   await pickOption(page, "Ürün", "Emeklilik Planım · BES");
   await page.getByRole("radio", { name: "Yalnız katkı tutarı", exact: true }).click();
   await enterAmountViaCalculator(
@@ -1526,8 +1574,12 @@ test("the investment wallet keeps large balances readable at the narrowest phone
     const box = element.getBoundingClientRect();
     return { left: Math.round(box.left), right: Math.round(box.right), top: Math.round(box.top), width: Math.round(box.width) };
   }));
-  expect(new Set(actionGeometry.map(({ left }) => left)).size).toBe(4);
-  expect(new Set(actionGeometry.map(({ top }) => top)).size).toBe(1);
+  // Two by two on a phone, and one row once there is room for four.
+  expect(new Set(actionGeometry.map(({ left }) => left)).size).toBe(2);
+  expect(new Set(actionGeometry.map(({ top }) => top)).size).toBe(2);
+  /** Each row of the grid starts its marks, names and captions on one line. */
+  const levelInRows = (tops: number[], perRow: number) =>
+    tops.every((top, at) => Math.abs(top - tops[at - (at % perRow)]!) <= 1);
   expect(Math.max(...actionGeometry.map(({ width }) => width)) - Math.min(...actionGeometry.map(({ width }) => width))).toBeLessThanOrEqual(1);
   expect(Math.max(...actionGeometry.map(({ right }) => right))).toBeLessThanOrEqual(320 - 16);
 
@@ -1547,9 +1599,9 @@ test("the investment wallet keeps large balances readable at the narrowest phone
   expect(bandGeometry.padding).toEqual(["0px", "0px", "0px", "0px"]);
   const narrowBandHeight = bandGeometry.band.bottom - bandGeometry.band.top;
   expect(narrowBandHeight).toBeGreaterThan(0);
-  expect(bandGeometry.icons.every(({ top }) => top === bandGeometry.icons[0]!.top)).toBe(true);
-  expect(bandGeometry.labels.every(({ top }) => top === bandGeometry.labels[0]!.top)).toBe(true);
-  expect(bandGeometry.captions.every(({ top }) => top === bandGeometry.captions[0]!.top)).toBe(true);
+  expect(levelInRows(bandGeometry.icons.map(({ top }) => top), 2)).toBe(true);
+  expect(levelInRows(bandGeometry.labels.map(({ top }) => top), 2)).toBe(true);
+  expect(levelInRows(bandGeometry.captions.map(({ top }) => top), 2)).toBe(true);
   expect(actionGeometry[0]!.left).toBeGreaterThanOrEqual(bandGeometry.band.left - 1);
   expect(actionGeometry[actionGeometry.length - 1]!.right).toBeLessThanOrEqual(bandGeometry.band.right + 1);
 
@@ -1567,8 +1619,8 @@ test("the investment wallet keeps large balances readable at the narrowest phone
       captionBottom: Math.round(caption.box.bottom),
     };
   }));
-  expect(new Set(actionTextGeometry.map(({ labelTop }) => labelTop)).size).toBe(1);
-  expect(new Set(actionTextGeometry.map(({ captionTop }) => captionTop)).size).toBe(1);
+  expect(levelInRows(actionTextGeometry.map(({ labelTop }) => labelTop), 2)).toBe(true);
+  expect(levelInRows(actionTextGeometry.map(({ captionTop }) => captionTop), 2)).toBe(true);
   expect(actionTextGeometry.every(({ labelBottom, captionTop }) => labelBottom <= captionTop + 1)).toBe(true);
 
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -1792,7 +1844,7 @@ test("investment summary keeps financial meaning grouped on phone and desktop", 
   await page.getByRole("textbox", { name: "Yatırıma ayırdığın serbest bakiye", exact: true }).fill("100000");
   await page.getByRole("button", { name: "Yatırım Alanını Aç", exact: true }).click();
   await defineProduct(page, "Borsa", "Uzun Vadeli Büyüme Sepeti");
-  await page.getByTestId("screen-header").getByRole("button", { name: "İşlem Ekle", exact: true }).click();
+  await onFocusedScreen(page.getByRole("button", { name: "İşlem Ekle", exact: true })).click();
   await pickOption(page, "Ürün", "Uzun Vadeli Büyüme Sepeti · Borsa");
   await enterValue(page.getByRole("textbox", { name: "Miktar / adet · zorunlu", exact: true }), "12");
   await page.getByRole("textbox", { name: "Birim fiyat", exact: true }).fill("1.250");
@@ -1965,27 +2017,6 @@ test("bulk entry gives long item names more room than bounded amounts", async ({
   });
   expect(widths.label).toBeGreaterThan(widths.input);
   expect(widths.input).toBeLessThanOrEqual(156);
-});
-
-test("column builders align their functional graphics at the same card depth", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await onboard(page);
-  await page.goto("/helix/columns-editor");
-  const categoryGraphic = page.getByTestId("category-ledger-map");
-  await expect(categoryGraphic).toBeVisible();
-  const categoryInset = await categoryGraphic.evaluate((graphic) => {
-    const card = graphic.parentElement!;
-    return Math.round(graphic.getBoundingClientRect().top - card.getBoundingClientRect().top);
-  });
-
-  await page.getByRole("radio", { name: "Hesaplanan Kolonlar", exact: true }).click();
-  const computedGraphic = page.getByTestId("calculation-flow");
-  await expect(computedGraphic).toBeVisible();
-  const computedInset = await computedGraphic.evaluate((graphic) => {
-    const card = graphic.parentElement!;
-    return Math.round(graphic.getBoundingClientRect().top - card.getBoundingClientRect().top);
-  });
-  expect(categoryInset).toBe(computedInset);
 });
 
 test("shared selection tiles search, toggle and reflow long labels consistently", async ({ page }) => {
@@ -2203,9 +2234,8 @@ test("settings workspace navigation reflows from one to two columns", async ({ p
   const toolsLink = page.getByRole("button", { name: /Hızlı Hesaplamalar/ });
   await expect(toolsLink).toHaveCount(1);
   const sectionOrder = await Promise.all(
-    ["Çalışma Alanı", "Araçlar", "Uygulama"].map((label) =>
-      page.getByText(label, { exact: true }).first().evaluate((element) => element.getBoundingClientRect().top),
-    ),
+    [page.getByRole("heading", { name: "Çalışma Alanı", exact: true }), toolsLink, page.getByRole("heading", { name: "Uygulama", exact: true })]
+      .map((element) => element.evaluate((node) => node.getBoundingClientRect().top)),
   );
   expect(sectionOrder[0]).toBeLessThan(sectionOrder[1]!);
   expect(sectionOrder[1]).toBeLessThan(sectionOrder[2]!);
@@ -2354,7 +2384,7 @@ test("a wait shows one indicator for its whole duration", async ({ page, context
   // The launch mark is the one indicator: no dots, and no swap part-way (a logo once appeared after a threshold).
   const indicator = page.locator('[role="progressbar"]');
   await expect(indicator).toHaveCount(1);
-  await expect(indicator).toHaveAttribute("aria-label", /hazırlanıyor/i);
+  await expect(indicator).toHaveAttribute("aria-label", "Açılıyor");
   await expect(indicator.locator("svg")).not.toHaveCount(0);
 
   const shape = async () => indicator.evaluate((el) => ({

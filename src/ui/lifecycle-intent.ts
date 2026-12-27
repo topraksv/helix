@@ -27,6 +27,12 @@ function emit(): void {
   for (const listener of listeners) listener();
 }
 
+// An intent outlives the operation that set it, since the waiting view reads it while the session tears down. The
+// next session ends it, before anything draws: its first pull would announce the sign-out that came before.
+useSession.subscribe((now, before) => {
+  if (now.userId && now.userId !== before.userId) clearLifecycleIntent();
+});
+
 /** Record what the user just confirmed. Cleared by `clearLifecycleIntent`. */
 export function setLifecycleIntent(intent: LifecycleIntent): void {
   current = intent;
@@ -51,17 +57,14 @@ export function useLifecycleIntent(): LifecycleIntent | null {
 }
 
 /**
- * Deleting the account, from Settings (a local workspace) or Account Security
- * (a cloud account, which re-authenticates first). The intent outlives the
- * call so the waiting screen can name the operation the user confirmed.
+ * Deleting the account, from Settings (a local workspace, asked in a dialog) or Account Security (a cloud account,
+ * whose `confirm` asks for the password). The intent outlives the call so the waiting screen can name the operation.
  */
-export function useAccountDeletion(reauthenticate?: () => Promise<boolean>) {
+export function useAccountDeletion(confirm = () => appConfirm(tr.account.deleteConfirm1Title, tr.account.deleteConfirm1Body, tr.common.delete)) {
   const { deleteAccount, signOut } = useSession();
   const [deleting, setDeleting] = useState(false);
   const run = async () => {
-    if (deleting) return;
-    const accepted = await appConfirm(tr.account.deleteConfirm1Title, tr.account.deleteConfirm1Body, tr.common.delete);
-    if (!accepted || (reauthenticate && !(await reauthenticate()))) return;
+    if (deleting || !(await confirm())) return;
     setLifecycleIntent("delete");
     setDeleting(true);
     try {

@@ -5,10 +5,9 @@
 
 import { useState } from "react";
 import { View } from "react-native";
-import CloudOff from "lucide-react-native/icons/cloud-off";
+import CloudCheck from "lucide-react-native/icons/cloud-check";
 import FileDown from "lucide-react-native/icons/file-down";
 import RefreshCw from "lucide-react-native/icons/refresh-cw";
-import X from "lucide-react-native/icons/x";
 import { isSupabaseConfigured } from "../kit/sync/supabase";
 import * as Sharing from "expo-sharing";
 import { useSyncDeadLettersState, useUserId } from "../data/hooks";
@@ -24,14 +23,11 @@ import {
   Card,
   DataStateNotice,
   EmptyState,
-  IconButton,
-  PanelHeader,
-  Row,
   Screen,
-  Spread,
 } from "../ui/components";
 import { spacing, type, useTheme } from "../ui/theme";
-import { appConfirm, appError } from "../kit/ui/dialog";
+import { appError } from "../kit/ui/dialog";
+import { HoldButton } from "../kit/ui/hold-button";
 import { showNotice } from "../kit/ui/undo";
 import { successNotice } from "../kit/ui/haptics";
 
@@ -95,15 +91,11 @@ export default function SyncIssuesScreen() {
     }
   };
 
-  const dismiss = async (id: number, label: string) => {
+  const dismiss = async (id: number) => {
     if (busy) return;
-    if (!(await appConfirm(label, tr.settings.syncQuarantineDismissConfirm, tr.settings.syncQuarantineDismiss))) return;
     setBusy(true);
     try {
-      if (await dismissSyncDeadLetter(id)) {
-        successNotice();
-        showNotice(tr.settings.syncQuarantineDismissed);
-      }
+      if (await dismissSyncDeadLetter(id)) showNotice(tr.settings.syncQuarantineDismissed);
     } catch (error) {
       devError("sync-issues.dismiss", error);
       void appError(tr.errors.requestFailed);
@@ -134,7 +126,7 @@ export default function SyncIssuesScreen() {
 
   if (deadLettersState.updatedAt == null) {
     return (
-      <Screen width="form">
+      <Screen title={tr.settings.syncQuarantineTitle} back="/settings">
         <DataStateNotice status={deadLettersState.status} retry={deadLettersState.retry} />
       </Screen>
     );
@@ -142,9 +134,9 @@ export default function SyncIssuesScreen() {
 
   if (deadLetters.length === 0) {
     return (
-      <Screen width="form">
+      <Screen title={tr.settings.syncQuarantineTitle} back="/settings">
         <EmptyState
-          icon={CloudOff}
+          icon={CloudCheck}
           title={tr.settings.syncQuarantineEmpty}
           // An empty quarantine means "nothing is stuck", not "everything
           // reached the cloud". On a device with no cloud configured the
@@ -157,33 +149,13 @@ export default function SyncIssuesScreen() {
   }
 
   return (
-    <Screen width="form">
+    <Screen title={tr.settings.syncQuarantineTitle} back="/settings">
       <DataStateNotice status={deadLettersState.status} retry={deadLettersState.retry} />
-      <Card>
-        <PanelHeader
-          icon={CloudOff}
-          title={tr.settings.syncQuarantineTitle}
-          description={tr.settings.syncQuarantineIntro}
-        />
-        <Row gap={spacing.sm} style={{ flexWrap: "wrap" }}>
-          <Button
-            icon={RefreshCw}
-            size="sm"
-            label={tr.settings.syncQuarantineRetry}
-            loading={busy}
-            disabled={busy}
-            onPress={() => void retryAll()}
-          />
-          <Button
-            icon={FileDown}
-            size="sm"
-            variant="secondary"
-            label={tr.settings.syncQuarantineBackup}
-            disabled={busy}
-            onPress={() => void backup()}
-          />
-        </Row>
-      </Card>
+      <Body muted>{tr.settings.syncQuarantineIntro}</Body>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginVertical: spacing.lg }}>
+        <Button icon={RefreshCw} label={tr.settings.syncQuarantineRetry} loading={busy} disabled={busy} onPress={() => void retryAll()} />
+        <Button icon={FileDown} variant="secondary" label={tr.settings.syncQuarantineBackup} disabled={busy} onPress={() => void backup()} />
+      </View>
 
       {deadLetters.map((deadLetter) => {
         // Which record this is, in the owner's own words. A quarantined row is
@@ -204,31 +176,26 @@ export default function SyncIssuesScreen() {
         const dismissible = outcome === "missing" || outcome === "unsupported";
         return (
           <Card key={deadLetter.id}>
-            <Spread style={{ alignItems: "flex-start", gap: spacing.sm }}>
-              <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-                <Body>{subject ? `${title} · ${subject}` : title}</Body>
-                <Body muted style={{ fontSize: type.small.fontSize }}>
-                  {`${reason} · ${dateTimeLabel(deadLetter.quarantinedAt)}`}
-                </Body>
-              </View>
-              {dismissible ? (
-                <IconButton
-                  icon={X}
-                  label={`${tr.settings.syncQuarantineDismiss} · ${title}`}
+            <View style={{ gap: spacing.xs }}>
+              <Body>{subject ? `${title} · ${subject}` : title}</Body>
+              <Body muted style={type.small}>{`${reason} · ${dateTimeLabel(deadLetter.quarantinedAt)}`}</Body>
+              <Body style={{ ...type.small, color: outcome === "requeued" ? palette.successText : palette.textSecondary }}>
+                {outcome ? tr.settings.syncQuarantineOutcome[outcome] : tr.settings.syncQuarantineUntried}
+              </Body>
+            </View>
+            {dismissible ? (
+              <View style={{ gap: spacing.sm, marginTop: spacing.md }}>
+                <Body muted style={type.small}>{tr.settings.syncQuarantineDismissConfirm}</Body>
+                <HoldButton
+                  label={tr.settings.syncQuarantineDismiss}
+                  name={`${tr.settings.syncQuarantineDismiss} · ${title}`}
+                  hint={tr.settings.syncQuarantineDismissHint}
+                  asks={{ body: tr.settings.syncQuarantineDismissConfirm, confirmLabel: tr.settings.syncQuarantineDismiss }}
                   disabled={busy}
-                  onPress={() => void dismiss(deadLetter.id, title)}
+                  onDone={() => void dismiss(deadLetter.id)}
                 />
-              ) : null}
-            </Spread>
-            <Body
-              style={{
-                marginTop: spacing.sm,
-                fontSize: type.small.fontSize,
-                color: outcome === "requeued" ? palette.successText : palette.textSecondary,
-              }}
-            >
-              {outcome ? tr.settings.syncQuarantineOutcome[outcome] : tr.settings.syncQuarantineUntried}
-            </Body>
+              </View>
+            ) : null}
           </Card>
         );
       })}

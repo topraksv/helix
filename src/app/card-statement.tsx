@@ -56,7 +56,7 @@ import {
   Screen,
   SectionHeader,
   Select,
-} from "../ui/components";
+} from "../ui/legacy";
 import { useDirtyExitGuard, useDraftDirty } from "../kit/ui/dirty-exit";
 import { useOperationGuard } from "../ui/operation-guard";
 import { appType, spacing } from "../ui/theme";

@@ -67,7 +67,7 @@ import {
   MonthStepper,
   Screen,
   SectionHeader,
-} from "../ui/components";
+} from "../ui/legacy";
 import { useDirtyExitGuard } from "../kit/ui/dirty-exit";
 import { GuideBullets, ImportArtwork, ImportHero, ImportJourney } from "../ui/import-journey";
 import { Select } from "../ui/selection-controls";

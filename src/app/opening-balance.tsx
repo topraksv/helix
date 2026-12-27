@@ -4,5 +4,5 @@
 import { OpeningBalanceEditor } from "../ui/opening-balance-editor";
 
 export default function OpeningBalanceModal() {
-  return <OpeningBalanceEditor />;
+  return <OpeningBalanceEditor back="/(tabs)/cash-flow" />;
 }

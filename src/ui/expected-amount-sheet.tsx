@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Text, View } from "react-native";
-import { Amount, Body, MoneyField } from "./components";
+import { Amount, Body, MoneyField } from "./legacy";
 import { FormSheet } from "../kit/ui/sheets";
 import { formatMinorCompact } from "../domain/money";
 import { tr } from "../i18n/tr";
