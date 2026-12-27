@@ -75,7 +75,7 @@ import { interactionBleed, interactionSurface } from "../kit/ui/interaction";
 import { appConfirm, appAlert } from "../kit/ui/dialog";
 import { useUndo } from "../kit/ui/undo";
 import { useOperationGuard } from "../ui/operation-guard";
-import { shouldUseWideImportGuide } from "../kit/ui/responsive";
+import { shouldUseWideImportGuide } from "../ui/responsive";
 import { useContentWidth } from "../ui/viewport";
 import { borderWidth, radius, spacing, type, useTheme } from "../ui/theme";
 

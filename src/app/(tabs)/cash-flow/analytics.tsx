@@ -36,11 +36,11 @@ import { Amount, Badge, Body, Button, Card, CardList, DataGateScreen, DataStateN
 import { Bars, ChartFrame, Donut, Lines, distributionDonutData, useSeriesColors } from "../../../ui/charts";
 import { Collapse } from "../../../ui/motion-primitives";
 import { StickyTable } from "../../../ui/sticky-table";
-import { shouldOfferTrendChart, shouldPairFilterCards, shouldUseNarrowAnalytics, shouldUseWideWorkspace } from "../../../kit/ui/responsive";
+import { shouldOfferTrendChart, shouldPairFilterCards, shouldUseNarrowAnalytics, shouldUseWideWorkspace } from "../../../ui/responsive";
 import { useContentWidth } from "../../../ui/viewport";
 import { interactionBleed, interactionSurface } from "../../../kit/ui/interaction";
 import { appType, radius, segmentedMaxWidth, spacing, type, useTheme } from "../../../ui/theme";
-import { renderKeyboardSafeListScroll } from "../../../kit/ui/keyboard-safe";
+import { renderKeyboardSafeListScroll } from "../../../ui/keyboard-list";
 
 type Period = "1m" | "3m" | "6m" | "12m" | "year" | "custom";
 

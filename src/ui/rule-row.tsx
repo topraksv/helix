@@ -14,7 +14,7 @@ import { tr } from "../i18n/tr";
 import { Amount, Badge, Body, IconButton, Row } from "./components";
 import { interactionBleed, interactionSurface } from "../kit/ui/interaction";
 import { controlSize, radius, spacing, type, useTheme, weight } from "./theme";
-import { shouldStackListActions } from "../kit/ui/responsive";
+import { shouldStackListActions } from "./responsive";
 import { useContentWidth } from "./viewport";
 
 export interface RuleBadge {

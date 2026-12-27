@@ -295,10 +295,7 @@ export function MoneyField({
   const labelId = `${fieldId}-label`;
   // Only while the field is empty and only when the caller has not supplied
   // its own sample — a hook that is showing nothing does not subscribe.
-  const rotatingExample = useRotatingPlaceholder(tr.placeholders.amount, {
-    prefix: false,
-    active: placeholder == null && value.trim() === "",
-  });
+  const rotatingExample = useRotatingPlaceholder(tr.placeholders.amount, placeholder == null && value.trim() === "", true);
   const [focused, setFocused] = useState(false);
   // A desktop row has room the phone does not. The inline box was sized for the
   // narrow case and kept that size everywhere, so a month of amounts on a wide

@@ -30,7 +30,7 @@ import type { LucideIcon } from "lucide-react-native";
 import { selectionTap } from "../kit/ui/haptics";
 import { interactionSurface } from "../kit/ui/interaction";
 import { tr } from "../i18n/tr";
-import { fittedCellWidth, isCompactTableCell, tableLabelCharBudget, usesCoarsePointerTable } from "../kit/ui/responsive";
+import { fittedCellWidth, isCompactTableCell, tableLabelCharBudget, usesCoarsePointerTable } from "./responsive";
 import { nextGridPosition } from "./grid-navigation";
 import { maxFontScale, spacing, stateOpacity, type, useTheme, weight, type Palette } from "./theme";
 

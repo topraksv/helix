@@ -56,7 +56,7 @@ import { ExpectedAmountSheet } from "../../ui/expected-amount-sheet";
 import { BrandMark } from "../../ui/brand";
 import { FirstRunTour } from "../../kit/ui/tour";
 import { useUndo } from "../../kit/ui/undo";
-import { marketTileColumns, shouldPairDashboardPanels, shouldSplitDashboardHero, shouldUseCompactChart, shouldUseLargeDonut } from "../../kit/ui/responsive";
+import { marketTileColumns, shouldPairDashboardPanels, shouldSplitDashboardHero, shouldUseCompactChart, shouldUseLargeDonut } from "../../ui/responsive";
 import { useContentWidth, useMeasuredWidth } from "../../ui/viewport";
 import { interactionSurface } from "../../kit/ui/interaction";
 import { useWarmRoute } from "../../ui/route-warmup";

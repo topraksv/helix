@@ -42,7 +42,7 @@ import { spacing, type, useTheme } from "../ui/theme";
 import { useOperationGuard } from "../ui/operation-guard";
 import { useDirtyExitGuard } from "../kit/ui/dirty-exit";
 import { appAlert } from "../kit/ui/dialog";
-import { renderKeyboardSafeListScroll } from "../kit/ui/keyboard-safe";
+import { renderKeyboardSafeListScroll } from "../ui/keyboard-list";
 import { WorkspaceGrid } from "../ui/workspace-layout";
 
 /**

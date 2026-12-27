@@ -27,7 +27,7 @@ import { useModalAccessibility } from "../kit/ui/accessibility";
 import { useReducedMotion } from "../kit/ui/motion";
 import { interactionSurface } from "../kit/ui/interaction";
 import { modalAnimationType } from "./modal-motion";
-import { isShortLandscape } from "../kit/ui/responsive";
+import { isShortLandscape } from "./responsive";
 
 const KEYS: CalcKey[][] = [
   ["C", "⌫", "÷", "×"],
@@ -231,7 +231,7 @@ export function CalculatorModal({
 }) {
   const { palette } = useTheme();
   const reducedMotion = useReducedMotion();
-  const titleRef = useModalAccessibility(true, returnFocusRef);
+  const titleRef = useModalAccessibility(true, undefined, { returnTo: returnFocusRef });
   const { width, height } = useWindowDimensions();
   const shortLandscape = isShortLandscape(width, height);
   return (

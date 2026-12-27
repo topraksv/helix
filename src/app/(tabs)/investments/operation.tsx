@@ -35,7 +35,7 @@ import { navigateBack } from "../../../kit/ui/navigation";
 import { useDirtyExitGuard, useDraftDirty } from "../../../kit/ui/dirty-exit";
 import { useRotatingPlaceholder } from "../../../kit/ui/placeholders";
 import { appType, controlSize, radius, spacing, type, useTheme, weight } from "../../../ui/theme";
-import { shouldPairOperationSummary } from "../../../kit/ui/responsive";
+import { shouldPairOperationSummary } from "../../../ui/responsive";
 import { useContentWidth } from "../../../ui/viewport";
 import { balanceLine, showSaveResult } from "../../../ui/save-result";
 import { useUndo } from "../../../kit/ui/undo";
@@ -416,8 +416,8 @@ function HeldQuantity({ atoms }: { atoms: bigint }) {
 
 function QuoteFields({ draft }: { draft: OperationDraft }) {
   const { quantity, unit, total, quoted } = draft;
-  const quantityPlaceholder = useRotatingPlaceholder(tr.placeholders.investmentQuantity, { prefix: false, active: quantity.length === 0 });
-  const unitPlaceholder = useRotatingPlaceholder(tr.placeholders.investmentUnitPrice, { prefix: false, active: unit.raw.length === 0 || total.raw.length === 0 });
+  const quantityPlaceholder = useRotatingPlaceholder(tr.placeholders.investmentQuantity, quantity.length === 0, true);
+  const unitPlaceholder = useRotatingPlaceholder(tr.placeholders.investmentUnitPrice, unit.raw.length === 0 || total.raw.length === 0, true);
   const onTotal = (raw: string, minor: number | null) => draft.setTotal({ raw, minor });
   if (draft.amountOnly) return <MoneyField label={tr.investments.requiredTotal} value={total.raw} placeholder={unitPlaceholder} onChangeMinor={onTotal} error={draft.missing.total} />;
   return (
@@ -533,7 +533,7 @@ function OperationFields({ draft }: { draft: OperationDraft }) {
   const router = useRouter();
   const { palette } = useTheme();
   const { baseKind, products } = draft;
-  const notePlaceholder = useRotatingPlaceholder(tr.placeholders.investmentNote, { active: draft.note.length === 0 });
+  const notePlaceholder = useRotatingPlaceholder(tr.placeholders.investmentNote, draft.note.length === 0);
   const addProduct = () => router.push({ pathname: "/investments/product", params: { next: baseKind } });
   return (
     <Card style={{ marginBottom: spacing.lg }}>

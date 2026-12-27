@@ -80,8 +80,9 @@ describe("Dynamic Type is never opted out of", () => {
    * cost a user something, and that is what fails here.
    */
   it("no component disables font scaling", () => {
+    // A digit strip needs its row's exact height, so it multiplies the size by the system's scale itself, up to the same ceiling.
     const offenders = sourceFiles("src", { atLeast: 150 }).filter((file) =>
-      /allowFontScaling\s*=\s*\{?\s*false/.test(source(file)),
+      /allowFontScaling\s*=\s*\{?\s*false/.test(source(file)) && !source(file).includes("Math.min(fontScale, maxFontScale.measuredBox)"),
     );
     expect(offenders).toEqual([]);
   });

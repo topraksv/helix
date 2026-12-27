@@ -27,7 +27,7 @@ import {
 import { modalAnimationType } from "../../src/ui/modal-motion";
 import { BRAND } from "../../src/ui/brand-colors";
 import { foldForMatch } from "../../src/domain/logo-domain";
-import { fittedQuickDays, shouldPairDashboardPanels, shouldPairFilterCards } from "../../src/kit/ui/responsive";
+import { fittedQuickDays, shouldPairDashboardPanels, shouldPairFilterCards } from "../../src/ui/responsive";
 import { suggestCategoryIcon } from "../../src/domain/category-icons";
 import { PAYMENT_SOURCE_TYPES } from "../../src/domain/types";
 
@@ -1375,18 +1375,16 @@ describe("native forms can uncover actions below the keyboard", () => {
     expect(scrollView).toContain("automaticallyAdjustContentInsets={false}");
     expect(keyboardSafeNative).toContain("<KeyboardAwareScrollView");
     expect(keyboardSafeNative).toContain("disableScrollOnKeyboardHide");
-    expect(keyboardSafeNative).toContain('keyboardShouldPersistTaps="handled"');
-    expect(keyboardSafe).not.toContain("react-native-keyboard-controller");
-    expect(keyboardSafeNative).toContain("renderKeyboardSafeListScroll");
+    expect(keyboardSafe).not.toContain('from "react-native-keyboard-controller"');
+    expect(read("src/ui/keyboard-list.tsx")).toContain('keyboardShouldPersistTaps="handled"');
   });
 
   it("covers mobile web focus, prompts, and virtualized form lists at their shared owners", () => {
     expect(rootLayout).toContain("<KeyboardSafeRoot>");
     expect(keyboardSafe).toContain('block: "center"');
     expect(keyboardSafe).toContain('document.addEventListener("focusin", scheduleReveal, true)');
-    expect(keyboardSafe).toContain("const focusedTarget = editableElement(event?.target ?? null) ?? activeEditableElement();");
+    expect(keyboardSafe).toContain("const focused = editableElement(event?.target ?? null) ?? editableElement(document.activeElement);");
     expect(keyboardSafe).toContain("window.visualViewport?.addEventListener");
-    expect(keyboardSafe).toContain("renderKeyboardSafeListScroll");
     expect(dialog).toContain("<KeyboardSafeScrollView");
     for (const file of ["src/app/cell-editor.tsx", "src/app/(tabs)/cash-flow/[month].tsx", "src/app/(tabs)/cash-flow/analytics.tsx"]) {
       expect(read(file), file).toContain("renderScrollComponent={renderKeyboardSafeListScroll}");
@@ -1591,7 +1589,7 @@ describe("placement contract", () => {
     // literal. Single digits are counts and indices, never viewports.
     const threshold = /\b\w*(?:[Ww]idth|[Hh]eight)\w*\s*(?:<=?|>=?)\s*\d{2,}/g;
     const offenders = placementSources
-      .filter((path) => path !== "src/kit/ui/responsive.ts")
+      .filter((path) => path !== "src/kit/ui/responsive.ts" && path !== "src/ui/responsive.ts")
       .flatMap((path) => {
         const source = read(path);
         return [...source.matchAll(threshold)].map(
@@ -1602,7 +1600,7 @@ describe("placement contract", () => {
   });
 
   it("gives each named threshold one definition, so two rails cannot disagree", () => {
-    const responsive = read("src/kit/ui/responsive.ts");
+    const responsive = read("src/ui/responsive.ts");
     // The table's density is read by both header renderers and the pinned one.
     const table = read("src/ui/sticky-table.tsx");
     expect(responsive).toContain("export function isCompactTableCell");

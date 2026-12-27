@@ -42,7 +42,8 @@ import { interactionSurface } from "../kit/ui/interaction";
 import { SlideUp } from "./motion-primitives";
 import { Body, DisclosureChevron, FadeIn, Label, Row, controlStateStyle } from "./primitives";
 import { Field, FieldError, webOnlyLabel } from "./fields";
-import { shouldBoundIntrinsicControls, shouldPresentOptionsAsSheet, shouldUseTripleTileGrid } from "../kit/ui/responsive";
+import { shouldBoundIntrinsicControls, shouldUseTripleTileGrid } from "./responsive";
+import { shouldPresentOptionsAsSheet } from "../kit/ui/responsive";
 import { useContentWidth } from "./viewport";
 import { appIconSize, borderWidth, controlSize, iconSize, motion, radius, segmentedMaxWidth, spacing, themeShadow, type, useTheme, weight, type Palette } from "./theme";
 
@@ -127,7 +128,7 @@ export function Select<T extends string>({
   const reducedMotion = useReducedMotion();
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<ViewInstance>(null);
-  const modalTitleRef = useModalAccessibility(open, triggerRef);
+  const modalTitleRef = useModalAccessibility(open, undefined, { returnTo: triggerRef });
   const current = options.find((o) => o.value === value)
     ?? (selectedOption?.value === value ? selectedOption : undefined);
   const sheet = shouldPresentOptionsAsSheet(width);

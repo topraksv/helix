@@ -65,7 +65,7 @@ import {
 import { useRotatingPlaceholder } from "../kit/ui/placeholders";
 import { useUndo } from "../kit/ui/undo";
 import { useDirtyExitGuard } from "../kit/ui/dirty-exit";
-import { shouldUseTripleTileGrid } from "../kit/ui/responsive";
+import { shouldUseTripleTileGrid } from "../ui/responsive";
 import { useContentWidth } from "../ui/viewport";
 import { radius, spacing, type, useTheme, weight } from "../ui/theme";
 
@@ -116,7 +116,7 @@ export default function FeedbackScreen() {
   const full = images.length >= MAX_FEEDBACK_IMAGES;
   // The example cycles only while the field is empty — a placeholder nobody can
   // see is movement that costs a re-render and shows nothing.
-  const messagePlaceholder = useRotatingPlaceholder(tr.placeholders.feedback, { active: message === "" });
+  const messagePlaceholder = useRotatingPlaceholder(tr.placeholders.feedback, message === "");
 
   /** Why this file cannot join the ones already picked, said with real figures. */
   const refusalText = (reason: FeedbackImageRejection, mimeType: string, byteLength: number): string => {

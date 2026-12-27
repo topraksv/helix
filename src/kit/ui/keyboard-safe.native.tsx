@@ -1,34 +1,24 @@
 /** Native half of the keyboard contract; web deliberately resolves keyboard-safe.tsx. */
 
-import React from "react";
-import { Platform, type ScrollViewProps } from "react-native";
-import {
-  KeyboardAwareScrollView,
-  KeyboardProvider,
-  type KeyboardAwareScrollViewRef,
-} from "react-native-keyboard-controller";
+import type { ReactNode, Ref } from "react";
+import { KeyboardAwareScrollView, KeyboardProvider, type KeyboardAwareScrollViewRef } from "react-native-keyboard-controller";
 import type { KeyboardSafeScrollViewProps } from "./keyboard-safe";
 
-// The ref is ScrollView's (Screen also gives it to useScrollToTop); the controller's is ScrollView plus one method, and only ref invariance refuses it.
+/**
+ * The controller follows the keyboard frame and the focused input, rather
+ * than every form keeping its own KeyboardAvoidingView inset — which Android's
+ * edge-to-edge layout no longer resizes for.
+ */
 export function KeyboardSafeScrollView({ ref, ...props }: KeyboardSafeScrollViewProps) {
-  return <KeyboardAwareScrollView ref={ref as React.Ref<KeyboardAwareScrollViewRef>} disableScrollOnKeyboardHide {...props} />;
-}
-
-/** See the web sibling: VirtualizedList calls this callback outside React. */
-export function renderKeyboardSafeListScroll(props: ScrollViewProps) {
-  return (
-    <KeyboardAwareScrollView
-      {...props}
-      bottomOffset={96}
-      extraKeyboardSpace={96}
-      keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
-      keyboardShouldPersistTaps="handled"
-      automaticallyAdjustContentInsets={false}
-    />
-  );
+  // The focused field stays where the person was reading after the keyboard
+  // closes; snapping the whole form back down is disorienting. The ref is
+  // `ScrollView`'s, which `Screen` also gives `useScrollToTop`: the
+  // controller's is a ScrollView with one method more, and only TypeScript's
+  // invariance on a mutable ref refuses it.
+  return <KeyboardAwareScrollView ref={ref as Ref<KeyboardAwareScrollViewRef>} disableScrollOnKeyboardHide {...props} />;
 }
 
 /** Preloading can flash a keyboard on cold launch, so focus remains on demand. */
-export function KeyboardSafeRoot({ children }: { children: React.ReactNode }) {
+export function KeyboardSafeRoot({ children }: { children: ReactNode }) {
   return <KeyboardProvider preload={false}>{children}</KeyboardProvider>;
 }

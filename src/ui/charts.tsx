@@ -14,7 +14,7 @@ import { appMotion, appType, chart, chartSeriesColors, radius, spacing, type, us
 import { selectionTap } from "../kit/ui/haptics";
 import { interactionBleed, interactionSurface } from "../kit/ui/interaction";
 import { useMeasuredWidth } from "./viewport";
-import { shouldUseLargeAxisType } from "../kit/ui/responsive";
+import { shouldUseLargeAxisType } from "./responsive";
 
 /**
  * A chart draws itself in once.

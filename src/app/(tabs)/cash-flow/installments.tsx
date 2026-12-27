@@ -27,7 +27,7 @@ import { Amount, Badge, Body, Button, Card, CardList, CardListSkeleton, DataGate
 import { Bars, ChartFrame, Donut, distributionDonutData, useSeriesColors } from "../../../ui/charts";
 import { appType, radius, segmentedMaxWidth, spacing, type, useTheme, weight } from "../../../ui/theme";
 import { WorkspaceSplit } from "../../../ui/workspace-layout";
-import { shouldUseCompactInstallmentCard, shouldUseWideWorkspace } from "../../../kit/ui/responsive";
+import { shouldUseCompactInstallmentCard, shouldUseWideWorkspace } from "../../../ui/responsive";
 
 /** The viewed month's instalments by category; same month and filter as the header total, in Analiz's chart language so the two screens read alike. */
 function InstallmentCategoryChart({

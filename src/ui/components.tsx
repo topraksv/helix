@@ -44,11 +44,12 @@ import {
 } from "./primitives";
 import { RowMotion } from "../kit/ui/layout-motion";
 import { appDensity, appType, circle, type ContentWidth, contentWidth, density, heroSurface, iconSize, radius, spacing, staggerDelay, type, useTheme, weight } from "./theme";
-import { shouldStackListActions, shouldStackPanelAction, shouldUseWideGutter } from "../kit/ui/responsive";
+import { shouldStackListActions, shouldStackPanelAction } from "./responsive";
+import { shouldUseWideGutter } from "../kit/ui/responsive";
 import { useContentWidth, useNavigationSpace } from "./viewport";
 import { OperationFlow, type OperationFlowKind } from "./operation-flow";
 import { KeyboardSafeScrollView } from "../kit/ui/keyboard-safe";
-import { useKeyboardReachableScroller } from "../kit/ui/accessibility";
+import { useKeyboardReachableScroller } from "./scroll-reach";
 import { ScreenVisitContext, useEntranceProgress, useScreenVisitController } from "./motion-primitives";
 
 export {

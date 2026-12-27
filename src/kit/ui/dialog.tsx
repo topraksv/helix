@@ -349,7 +349,7 @@ export function PromptHost() {
 function PromptBody({ current }: { current: PromptRequest }) {
   const { palette } = useTheme();
   const [value, setValue] = useState("");
-  const titleRef = useModalAccessibility(true, undefined, current.id, false);
+  const titleRef = useModalAccessibility(true, current.id, { heading: false });
 
   const close = (val: string | null) => {
     // A stale closure (the host has not re-rendered yet) must not advance twice.
@@ -421,7 +421,7 @@ export function DialogHost() {
 }
 
 function DialogBody({ current }: { current: DialogRequest }) {
-  const titleRef = useModalAccessibility(true, undefined, current.id);
+  const titleRef = useModalAccessibility(true, current.id);
 
   const close = (ok: boolean) => {
     if (useDialogStore.getState().current !== current) return;

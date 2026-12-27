@@ -1,23 +1,10 @@
-/** Measurable capability breakpoints kept outside React for regression tests. */
-
-const NARROW_ACTION_STACK_WIDTH = 430;
-const COMPACT_CHART_WIDTH = 390;
-const NARROW_ANALYTICS_WIDTH = 520;
-const WIDE_IMPORT_GUIDE_WIDTH = 820;
-const WIDE_WORKSPACE_WIDTH = 900;
+/**
+ * Every width that changes a layout mode, named for what the width buys.
+ */
 
 /**
- * The one desktop threshold. Above it the viewport is pointer-sized and a page
- * keeps a real margin instead of the tight gutter a phone needs to earn its
- * width back.
- *
- * A tablet in portrait belongs on the desktop side of it: paired columns and a
- * real margin are what the device is for. It is a pointer-or-two-hand device,
- * not a big phone.
- *
- * Navigation does NOT change here. A side rail was built at this threshold and
- * removed by the owner — it took a column out of the window and made the app
- * teach two navigations. One bottom bar, every width.
+ * The one desktop threshold. A tablet in portrait is on the desktop side:
+ * navigation never changes here — one bottom bar at every width.
  */
 const DESKTOP_WIDTH = 768;
 
@@ -25,153 +12,17 @@ export function shouldUseWideGutter(viewportWidth: number): boolean {
   return viewportWidth >= DESKTOP_WIDTH;
 }
 
-/**
- * Where a control stops taking its container and starts taking only what it
- * needs.
- *
- * On a phone the container IS the natural bound — a segmented control that fills
- * the column is the convention, and capping it there just leaves a ragged edge
- * beside it. Past this width the container stops being a bound at all (a
- * two-way choice was spanning 1090 px), so the control has to carry its own.
- */
-const INTRINSIC_CONTROL_WIDTH = 600;
+/** A narrow browser has no room for the blur to hide much, so the veil stays denser. */
+const COMPACT_NAV_MATERIAL_WIDTH = 600;
 
-export function shouldBoundIntrinsicControls(viewportWidth: number): boolean {
-  return viewportWidth >= INTRINSIC_CONTROL_WIDTH;
-}
-
-/** The hero needs room for a balance beside a three-value month strip; the panels are short rows, so they pair a little earlier. */
-const DASHBOARD_HERO_SPLIT_WIDTH = 640;
-const DASHBOARD_PANEL_PAIR_WIDTH = 620;
-
-export function shouldSplitDashboardHero(contentWidth: number): boolean {
-  return contentWidth >= DASHBOARD_HERO_SPLIT_WIDTH;
-}
-
-export function shouldPairDashboardPanels(contentWidth: number): boolean {
-  return contentWidth >= DASHBOARD_PANEL_PAIR_WIDTH;
-}
-
-export function shouldStackListActions(viewportWidth: number): boolean {
-  return viewportWidth < NARROW_ACTION_STACK_WIDTH;
-}
-
-export function shouldUseCompactChart(viewportWidth: number): boolean {
-  return viewportWidth < COMPACT_CHART_WIDTH;
-}
-
-export function shouldUseNarrowAnalytics(viewportWidth: number): boolean {
-  return viewportWidth < NARROW_ANALYTICS_WIDTH;
-}
-
-export function shouldUseWideImportGuide(viewportWidth: number): boolean {
-  return viewportWidth >= WIDE_IMPORT_GUIDE_WIDTH;
-}
-
-export function shouldUseWideWorkspace(viewportWidth: number): boolean {
-  return viewportWidth >= WIDE_WORKSPACE_WIDTH;
+export function shouldUseCompactNavigationMaterial(viewportWidth: number): boolean {
+  return viewportWidth < COMPACT_NAV_MATERIAL_WIDTH;
 }
 
 /**
- * Where an instalment card's month figure drops from the heading size to the
- * money-input size. Below it the figure shares a row with the paid count and a
- * watch badge, and at heading size it wrapped the count onto a line of its own.
- * The same width decides the category ring's ceiling on that screen.
+ * Air a tab label keeps from its neighbours. 6 is the boundary
+ * between "tight but separate" at 360px and "one run of text" at 320px.
  */
-const COMPACT_INSTALLMENT_CARD_WIDTH = 560;
-
-export function shouldUseCompactInstallmentCard(contentWidth: number): boolean {
-  return contentWidth < COMPACT_INSTALLMENT_CARD_WIDTH;
-}
-
-/** Two filter cards pair once each fits a six-option period control (~350px). */
-const PAIRED_FILTER_WIDTH = 640;
-
-export function shouldPairFilterCards(contentWidth: number): boolean {
-  return contentWidth >= PAIRED_FILTER_WIDTH;
-}
-
-/** Two columns are only two columns when both of them have something to say. */
-export function shouldPairByMass(masses: number[]): boolean {
-  const present = masses.filter((mass) => mass > 0);
-  if (present.length < 2) return false;
-  const heaviest = Math.max(...present);
-  const lightest = Math.min(...present);
-  // Three to one is the point where two columns stop looking like peers.
-  return heaviest <= lightest * 3;
-}
-
-/** Rounding error a measured grid may differ from its caller's estimate by. */
-const CELL_FIT_TOLERANCE = 8;
-
-/** Pass the whole grid width, never the scrolling body: the body shrinks by one pinned cell, so fitting to it oscillates. */
-export function fittedCellWidth(gridWidth: number, requestedWidth: number): number {
-  if (gridWidth <= 0 || requestedWidth <= 0) return requestedWidth;
-  const cellsAcross = Math.max(1, Math.round(gridWidth / requestedWidth));
-  return Math.abs(gridWidth - cellsAcross * requestedWidth) <= CELL_FIT_TOLERANCE
-    ? Math.floor(gridWidth / cellsAcross)
-    : requestedWidth;
-}
-
-/** How wide a ledger cell has to be before an amount can be read in it. Glyph advances are measured: tabular figures cap at ~6.2px at 11px and ~7.2px at 13px. */
-export function ledgerCellWidth(input: {
-  /** Space the columns share: the content column minus the label rail. */
-  gridWidth: number;
-  /** Longest formatted amount the table will draw, in characters. */
-  valueChars: number;
-  /** Longest column heading, in characters. */
-  headerChars: number;
-  /** How many columns exist at all — never fit more cells than there are. */
-  columnCount: number;
-  /** Phone and tablet density, where headers may wrap and cells may not. */
-  compact: boolean;
-}): number {
-  const { gridWidth, valueChars, headerChars, columnCount, compact } = input;
-  // A financial figure never wraps and never clips, so the amount sets the
-  // floor whatever else wants the space.
-  const valueSafe = compact
-    ? Math.ceil(valueChars * 6.2 + 8)
-    : Math.ceil(valueChars * 7.2 + 16);
-  // Header markers reserve 48px between them; ordinary names get one or two
-  // balanced lines and longer ones wrap and grow the shared header height.
-  const headerSafe = Math.min(168, Math.max(112, Math.ceil(headerChars * 5.8 + 48)));
-  const natural = compact ? Math.max(70, valueSafe) : Math.max(112, valueSafe, headerSafe);
-  const body = Math.max(1, gridWidth);
-  // Complete columns only: a clipped half-header at the right edge signalled
-  // scrolling and looked broken.
-  const wholeCount = columnCount > 0
-    ? Math.min(columnCount, Math.max(1, Math.floor(body / natural)))
-    : 1;
-  const fitted = Math.floor(body / wholeCount);
-  return Math.max(natural, Math.min(compact ? 144 : 320, fitted));
-}
-
-/**
- * A compact chip and the gap after it, measured in the browser at 390pt: the
- * widest two-digit day rendered 38px and the row's gap is 6.
- */
-const CHIP_SLOT = 44;
-
-/**
- * How many quick days a month-day row can offer on one line.
- *
- * A paired field inside a card on a phone gets about 155px, which is three
- * days, not six. Every day is still typeable in the field below, so thinning
- * the shortcuts costs nothing but a tap — and a row that wraps costs a whole
- * control height, which is what shifted the field under it.
- */
-export function fittedQuickDays<T>(boxWidth: number, days: readonly T[]): T[] {
-  if (boxWidth <= 0 || days.length === 0) return [...days];
-  const fits = Math.max(1, Math.floor(boxWidth / CHIP_SLOT));
-  if (fits >= days.length) return [...days];
-  // Keep the ends and thin the middle, so the row still spans the month.
-  const step = (days.length - 1) / (fits - 1 || 1);
-  const kept = new Set<number>();
-  for (let i = 0; i < fits; i += 1) kept.add(Math.round(i * step));
-  return days.filter((_, index) => kept.has(index));
-}
-
-/** Clear space a tab label keeps; at 6 the labels drop only where they read as one run of text. */
 const LABEL_BREATHING = 6;
 
 /** A width the column provably cannot hold, for a label that wrapped. */
@@ -179,208 +30,38 @@ export function tooWide(slotWidth: number): number {
   return slotWidth + LABEL_BREATHING + 1;
 }
 
-/** Zero means not measured yet and reads as fits: a label must render once to be measured. */
+/** Zero means "not measured yet" and reads as fits: a label must render once to be measured. */
 export function tabLabelsFit(labelWidth: number, slotWidth: number): boolean {
   if (labelWidth <= 0 || slotWidth <= 0) return true;
   return labelWidth <= slotWidth - LABEL_BREATHING;
 }
 
-// ---------------------------------------------------------------------------
-// Layout-mode thresholds
-//
-// Every width that changes a layout MODE lives here, named for what the width
-// buys rather than for the number. Written inline they became rules nobody
-// could find: `contentWidth >= 720` appeared in three files deciding three
-// different questions, and the two table headers each carried their own copy
-// of the cell-density constant that has to agree between them.
-//
-// Character budgets and measured glyph arithmetic stay with the component that
-// measures them; this file owns decisions of the form "at this width the
-// surface becomes a different layout".
-// ---------------------------------------------------------------------------
-
-/**
- * Where a tile grid stops fitting two across and fits three.
- *
- * A tile has to hold an icon, a Turkish label and its own 12px inset; measured,
- * three of them need about 240px each before the labels start wrapping to a
- * second line and the grid's rows stop being one height.
- */
-const TRIPLE_TILE_GRID_WIDTH = 720;
-
-export function shouldUseTripleTileGrid(contentWidth: number): boolean {
-  return contentWidth >= TRIPLE_TILE_GRID_WIDTH;
-}
-
-/** The trend is offered while the y gutter leaves the line room (~220px of plot). */
-const TREND_CHART_WIDTH = 280;
-
-export function shouldOfferTrendChart(contentWidth: number): boolean {
-  return contentWidth >= TREND_CHART_WIDTH;
-}
-
-/**
- * The month distribution ring's ceiling class.
- *
- * `Donut` fits whatever box it is given; this only chooses which ceiling it is
- * fitted against, so a ring that owns a whole desktop row is not a small
- * picture in a large frame.
- */
-const LARGE_DONUT_WIDTH = 900;
-
-export function shouldUseLargeDonut(contentWidth: number): boolean {
-  return contentWidth >= LARGE_DONUT_WIDTH;
-}
-
-/**
- * How many market tiles share one row.
- *
- * Measured against the CARD's width, never the window: two columns of a 358px
- * phone card and two columns of a 500px desktop column are different tiles,
- * and the window says nothing about either.
- */
-const MARKET_GRID_WIDE_WIDTH = 620;
-const MARKET_GRID_PAIR_WIDTH = 300;
-
-export function marketTileColumns(cardWidth: number, wideColumns: number): number {
-  if (cardWidth >= MARKET_GRID_WIDE_WIDTH) return wideColumns;
-  return cardWidth >= MARKET_GRID_PAIR_WIDTH ? 2 : 1;
-}
-
-/**
- * Whether the financial table's supplementary details start expanded.
- *
- * A remembered preference overrides this; it is only the first answer on a
- * viewport that has never been asked. Wide enough to show the details beside
- * the table rather than pushing it a screen down.
- */
-const TABLE_DETAILS_OPEN_WIDTH = 600;
-
-export function shouldStartTableDetailsOpen(viewportWidth: number): boolean {
-  return viewportWidth >= TABLE_DETAILS_OPEN_WIDTH;
-}
-
-/** Where the investments empty-state hero earns its taller frame. */
-const TALL_INVESTMENT_HERO_WIDTH = 760;
-
-export function shouldUseTallInvestmentHero(viewportWidth: number): boolean {
-  return viewportWidth >= TALL_INVESTMENT_HERO_WIDTH;
-}
-
-/** Where sign-in puts its brand panel beside the form instead of above it. */
-const SPLIT_AUTH_HERO_WIDTH = 820;
-
-export function shouldSplitAuthHero(viewportWidth: number): boolean {
-  return viewportWidth >= SPLIT_AUTH_HERO_WIDTH;
-}
-
-/**
- * Where an options list is a sheet pulled off the bottom edge rather than a
- * dialog in the middle of the window.
- *
- * The thumb reaches the bottom of a phone and the middle of nothing; a pointer
- * reaches the middle of the window and has no bottom edge to speak of.
- */
-const OPTION_SHEET_WIDTH = 640;
-
-export function shouldPresentOptionsAsSheet(viewportWidth: number): boolean {
-  return viewportWidth < OPTION_SHEET_WIDTH;
-}
-
-/**
- * Where a panel header's trailing cluster drops below its title.
- *
- * A status chip beside a two-word Turkish title runs out of room before any
- * other pairing in the app does, so this sits well below every other threshold.
- */
-const PANEL_ACTION_STACK_WIDTH = 360;
-
-export function shouldStackPanelAction(viewportWidth: number): boolean {
-  return viewportWidth < PANEL_ACTION_STACK_WIDTH;
-}
-
-/** Where an operation's summary sits beside its form. */
-const PAIRED_OPERATION_SUMMARY_WIDTH = 560;
-
-export function shouldPairOperationSummary(contentWidth: number): boolean {
-  return contentWidth >= PAIRED_OPERATION_SUMMARY_WIDTH;
-}
-
-/** Where chart axis labels can afford the larger of the two type sizes. */
-const LARGE_AXIS_TYPE_WIDTH = 480;
-
-export function shouldUseLargeAxisType(chartWidth: number): boolean {
-  return chartWidth >= LARGE_AXIS_TYPE_WIDTH;
-}
-
-/** Where the navigation bar's material stops needing its compact treatment. */
-const COMPACT_NAV_MATERIAL_WIDTH = 600;
-
-export function shouldUseCompactNavigationMaterial(viewportWidth: number): boolean {
-  return viewportWidth < COMPACT_NAV_MATERIAL_WIDTH;
-}
-
-/** Whether a mobile browser's visual viewport can be shrunk by a keyboard; the width is the fallback where emulation misreports pointers. */
+/** Whether a browser's visual viewport can be shrunk by a software keyboard. */
 export function isMobileViewportWidth(viewportWidth: number): boolean {
   return viewportWidth < DESKTOP_WIDTH;
 }
 
 /**
- * Where a financial table's cell stops holding a full-size header.
- *
- * Both header rails read this — the scrolling one and the pinned one — and the
- * whole point of pinning is that a column does not change when it moves, so
- * the two cannot be allowed to carry separate copies of the number.
+ * The same line the dialog asks about: a phone gets a sheet from the bottom
+ * edge its thumb reaches, a pointer gets a centred box.
  */
-const COMPACT_TABLE_CELL_WIDTH = 104;
+const SHEET_WIDTH = 640;
 
-export function isCompactTableCell(cellWidth: number): boolean {
-  return cellWidth < COMPACT_TABLE_CELL_WIDTH;
+export function shouldPresentOptionsAsSheet(viewportWidth: number): boolean {
+  return viewportWidth < SHEET_WIDTH;
 }
 
 /**
- * Whether the ledger's column controls are driven by a finger: the pin is 24x53, under a thumb's 44pt, but cannot grow where the pointer is fine.
- * `isWeb` is a parameter so this stays a pure function a test can hold.
+ * The narrowest a tile holding one short word stands at system text size 1,
+ * its padding and gap included; a weekday's three letters need less.
  */
-export function usesCoarsePointerTable(cellWidth: number, isWeb: boolean): boolean {
-  return !isWeb || isCompactTableCell(cellWidth);
-}
+export const TILE_WIDTH = 92;
+export const WEEKDAY_TILE_WIDTH = 40;
 
 /**
- * How many characters of a table label fit on one soft-wrapped line.
- *
- * Two shapes, because the two rails ask different questions. A column header
- * has three densities — a phone's narrowest cell, a compact cell and a full
- * one. A row label has two: it either has the rail's full width or it does not.
- * Both were written inline three times over, in the two header renderers and
- * the row renderer, so a change to one silently disagreed with the others.
+ * How many of `wanted` tiles fit a row once the system text size applies:
+ * a larger text size takes columns, never letters (`docs/UI.md` section 10).
  */
-const NARROW_TABLE_LABEL_WIDTH = 80;
-
-export function tableLabelCharBudget(width: number, { twoStep = false } = {}): number {
-  if (width < NARROW_TABLE_LABEL_WIDTH) return 8;
-  if (twoStep) return 12;
-  return isCompactTableCell(width) ? 10 : 12;
-}
-
-/** The investments hero's two steps are measured on the card's own box: the page column misreads at browser zoom. */
-const COMPACT_INVESTMENT_HERO_WIDTH = 520;
-const DESKTOP_INVESTMENT_HERO_WIDTH = 860;
-
-export function shouldUseCompactInvestmentHero(heroBoxWidth: number): boolean {
-  return heroBoxWidth < COMPACT_INVESTMENT_HERO_WIDTH;
-}
-
-export function shouldUseDesktopInvestmentHero(heroBoxWidth: number): boolean {
-  return heroBoxWidth >= DESKTOP_INVESTMENT_HERO_WIDTH;
-}
-
-/**
- * A phone on its side, where the calculator's keypad no longer fits under its
- * display and the popup sets the two beside each other instead.
- */
-const SHORT_LANDSCAPE_HEIGHT = 480;
-
-export function isShortLandscape(viewportWidth: number, viewportHeight: number): boolean {
-  return viewportWidth > viewportHeight && viewportHeight <= SHORT_LANDSCAPE_HEIGHT;
+export function tileColumns(contentWidth: number, fontScale: number, wanted: number, tileWidth = TILE_WIDTH): number {
+  return Math.max(1, Math.min(wanted, Math.floor(contentWidth / Math.max(1, fontScale) / tileWidth)));
 }

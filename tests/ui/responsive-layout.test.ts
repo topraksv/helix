@@ -8,7 +8,7 @@ import {
   shouldUseCompactInstallmentCard,
   shouldUseWideWorkspace,
   usesCoarsePointerTable,
-} from "../../src/kit/ui/responsive";
+} from "../../src/ui/responsive";
 
 describe("phone action layouts", () => {
   it("stacks wide payment actions on phones only", () => {

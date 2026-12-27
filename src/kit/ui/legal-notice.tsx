@@ -124,7 +124,7 @@ export function LegalNoticeSheet({ onClose, onAccept }: { onClose: () => void; o
   const reducedMotion = useReducedMotion();
   const { width, height } = useWindowDimensions();
   const asSheet = shouldPresentOptionsAsSheet(width);
-  const titleRef = useModalAccessibility(true, undefined, undefined, false);
+  const titleRef = useModalAccessibility(true, undefined, { heading: false });
 
   return (
     <Modal transparent animationType={modalAnimationType(reducedMotion)} visible onRequestClose={onClose} aria-label={tr.legal.title}>

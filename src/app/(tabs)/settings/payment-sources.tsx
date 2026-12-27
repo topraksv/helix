@@ -55,7 +55,7 @@ import { CardCycleFields, CardCycleRing, cardCycleError } from "../../../ui/card
 import { selectionTapIfChanged } from "../../../kit/ui/haptics";
 import { assignedPersonId, PersonAssignment } from "../../../ui/person-assignment";
 import { isValidCardCycle, statementAmounts } from "../../../domain/card-statements";
-import { shouldUseTripleTileGrid } from "../../../kit/ui/responsive";
+import { shouldUseTripleTileGrid } from "../../../ui/responsive";
 
 const TYPES = PAYMENT_SOURCE_TYPES.map((value) => ({ value, label: tr.sources[value] }));
 const NO_SOURCE = "__none__";

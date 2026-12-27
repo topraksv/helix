@@ -22,7 +22,7 @@ import { useOperationGuard } from "../../ui/operation-guard";
 import { OperationFlow } from "../../ui/operation-flow";
 import { isValidNewPassword } from "../../domain/input";
 import { isEmail } from "../../kit/domain/names";
-import { shouldSplitAuthHero } from "../../kit/ui/responsive";
+import { shouldSplitAuthHero } from "../../ui/responsive";
 import { useContentWidth } from "../../ui/viewport";
 
 function JourneyNode({

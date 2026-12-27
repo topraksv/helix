@@ -189,7 +189,7 @@ function InvestmentRefundForm({ transactionsState }: { transactionsState: Return
   const [monthKey, setMonthKey] = useState<MonthKey>(monthKeyOf(todayISO()));
   const [dateStr, setDateStr] = useState(todayISO());
   const [busy, setBusy] = useState(false);
-  const amountPlaceholder = useRotatingPlaceholder(tr.placeholders.amount, { active: amountRaw.length === 0 });
+  const amountPlaceholder = useRotatingPlaceholder(tr.placeholders.amount, amountRaw.length === 0);
   React.useEffect(() => {
     if (categoryId || transferCategories.length !== 1) return;
     setCategoryId(transferCategories[0]!.id);
@@ -900,7 +900,7 @@ function AssignmentFields({ form }: { form: TransactionFormModel }) {
 function AmountCard({ form }: { form: TransactionFormModel }) {
   const { entry, patch } = form;
   // Only while the field is actually showing one. See `placeholders.ts`.
-  const amountPlaceholder = useRotatingPlaceholder(tr.placeholders.amount, { active: entry.amountRaw.length === 0 });
+  const amountPlaceholder = useRotatingPlaceholder(tr.placeholders.amount, entry.amountRaw.length === 0);
   const transfer = entry.entryType === "transfer";
   return (
     <HeroCard>
@@ -1015,7 +1015,7 @@ function InstallmentDetails({ form }: { form: TransactionFormModel }) {
 function CompletionFields({ form }: { form: TransactionFormModel }) {
   const { entry, existing } = form;
   const attachmentsState = useAttachmentsState();
-  const notePlaceholder = useRotatingPlaceholder(tr.placeholders.note, { active: entry.note.length === 0 });
+  const notePlaceholder = useRotatingPlaceholder(tr.placeholders.note, entry.note.length === 0);
   return (
     <>
       <Divider />

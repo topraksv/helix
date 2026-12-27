@@ -42,7 +42,7 @@ function CalendarSheet({
 }) {
   const { palette } = useTheme();
   const reducedMotion = useReducedMotion();
-  const titleRef = useModalAccessibility(true, returnFocusRef);
+  const titleRef = useModalAccessibility(true, undefined, { returnTo: returnFocusRef });
   const today = todayISO();
   const [month, setMonth] = useState<MonthKey>(value ? monthKeyOf(value) : monthKeyOf(today));
   const total = daysInMonth(yearOf(month), monthOf(month));

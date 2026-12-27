@@ -43,7 +43,7 @@ import { appMotion, appType, controlSize, iconSize, radius, spacing, type, useTh
 import { navigateBack } from "../../../kit/ui/navigation";
 import { useDirtyExitGuard } from "../../../kit/ui/dirty-exit";
 import { appAlert } from "../../../kit/ui/dialog";
-import { renderKeyboardSafeListScroll } from "../../../kit/ui/keyboard-safe";
+import { renderKeyboardSafeListScroll } from "../../../ui/keyboard-list";
 
 type Categories = ReturnType<typeof useCategoriesState>["data"];
 type MonthTransactions = ReturnType<typeof useSettledTransactionsBetweenState>["data"];

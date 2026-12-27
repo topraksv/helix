@@ -30,7 +30,7 @@ import { appAlert, appConfirm } from "../../../kit/ui/dialog";
 import { scheduleSync } from "../../../sync/engine";
 import { userMessage } from "../../../kit/domain/user-error";
 import { useUndo } from "../../../kit/ui/undo";
-import { shouldUseCompactInvestmentHero, shouldUseDesktopInvestmentHero, shouldUseTallInvestmentHero } from "../../../kit/ui/responsive";
+import { shouldUseCompactInvestmentHero, shouldUseDesktopInvestmentHero, shouldUseTallInvestmentHero } from "../../../ui/responsive";
 
 // Every peer section inside the wallet uses one 16pt boundary; internal label/value gaps stay smaller.
 const INVESTMENT_SECTION_GAP = spacing.lg;

@@ -941,7 +941,7 @@ export const tabIcon = {
 export const rowSwipe = { slop: 10, threshold: 88, iconLift: 1.25 } as const;
 
 /** A row lifted to be reordered grows to `scale` over `lift`, while the finger is still holding it in place, and rides above the others at `layer`. */
-export const drag = { scale: 1.03, layer: 10, radius: 12, lift: 300 } as const;
+export const drag = { scale: 1.03, layer: 10, lift: 300 } as const;
 
 /** A new row grows into its place from this share of its size. */
 export const rowBirth = { from: 0.2 } as const;

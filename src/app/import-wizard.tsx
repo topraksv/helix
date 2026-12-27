@@ -39,7 +39,7 @@ import { appType, circle, type Palette, radius, spacing, type, useTheme, weight 
 import { navigateBack } from "../kit/ui/navigation";
 import { OperationCancelledError, useTrackedOperation, type TrackedOperationContext } from "../ui/operation-guard";
 import { useDirtyExitGuard } from "../kit/ui/dirty-exit";
-import { shouldUseWideImportGuide } from "../kit/ui/responsive";
+import { shouldUseWideImportGuide } from "../ui/responsive";
 import { useContentWidth } from "../ui/viewport";
 import { readPickedBytes } from "../kit/services/picked-file";
 import { CardCycleFields, cardCycleError } from "../ui/card-cycle-fields";

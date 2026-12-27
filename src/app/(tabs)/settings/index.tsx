@@ -3,7 +3,7 @@
 import React, { useRef, useState, type ReactNode } from "react";
 import { Platform, View } from "react-native";
 import { useContentWidth } from "../../../ui/viewport";
-import { shouldPairFilterCards } from "../../../kit/ui/responsive";
+import { shouldPairFilterCards } from "../../../ui/responsive";
 import { useRouter } from "expo-router";
 import * as DocumentPicker from "expo-document-picker";
 import * as Sharing from "expo-sharing";
