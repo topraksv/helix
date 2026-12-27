@@ -39,7 +39,7 @@ import { StickyTable } from "../../../ui/sticky-table";
 import { shouldOfferTrendChart, shouldPairFilterCards, shouldUseNarrowAnalytics, shouldUseWideWorkspace } from "../../../kit/ui/responsive";
 import { useContentWidth } from "../../../ui/viewport";
 import { interactionBleed, interactionSurface } from "../../../kit/ui/interaction";
-import { radius, segmentedMaxWidth, spacing, type, useTheme } from "../../../ui/theme";
+import { appType, radius, segmentedMaxWidth, spacing, type, useTheme } from "../../../ui/theme";
 import { renderKeyboardSafeListScroll } from "../../../kit/ui/keyboard-safe";
 
 type Period = "1m" | "3m" | "6m" | "12m" | "year" | "custom";
@@ -486,7 +486,7 @@ function CategoryTable({ rows, monthKeys, currentMonth, compact, selected, onSel
   // The table already scrolls horizontally; size each numeric column for the
   // longest actual value so amounts remain on one line instead of wrapping.
   const cellWidth = Math.min(240, Math.max(compact ? 120 : 128, Math.ceil(maxAmountChars * 7.5) + spacing.lg * 2));
-  const amountStyle = [type.amountSm, { textAlign: "right" as const, paddingHorizontal: spacing.md, fontSize: compact ? 12 : 13 }];
+  const amountStyle = [appType.amountSm, { textAlign: "right" as const, paddingHorizontal: spacing.md, fontSize: compact ? 12 : 13 }];
   if (rows.length === 0) return <EmptyState icon={Inbox} title={tr.cashflow.emptyMonth} />;
   return (
     // `maxHeight`, not `height`: this app never shortens a label, so a long

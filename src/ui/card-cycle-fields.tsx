@@ -15,7 +15,7 @@ import {
 import { MONTH_END_DAY, todayISO } from "../domain/calendar";
 import { tr } from "../i18n/tr";
 import { Body, Row, Select } from "./components";
-import { font, radius as badgeRadius, spacing, type, useTheme } from "./theme";
+import { radius as badgeRadius, spacing, type, useTheme, weight } from "./theme";
 
 /**
  * When the countdown starts warning, in days.
@@ -193,7 +193,7 @@ export function CardCycleRing({
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
         />
       </Svg>
-      <Text style={[type.small, { color: colors.fg, fontFamily: font.medium, flexShrink: 1 }]}>
+      <Text style={[type.small, { color: colors.fg, fontWeight: weight.medium, flexShrink: 1 }]}>
         {tr.sources.cycleDaysLeft(daysLeft)}
       </Text>
     </View>

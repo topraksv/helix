@@ -27,7 +27,7 @@ import type { LucideIcon } from "lucide-react-native";
 import { InitialsBadge } from "./components";
 import { paymentSourceIconComponent } from "./category-icon";
 import type { PaymentSourceType } from "../domain/types";
-import { font, useTheme } from "./theme";
+import { useTheme, weight } from "./theme";
 import { BRAND, brandPlate } from "./brand-colors";
 import { BUNDLED_MARKS } from "./bundled-marks";
 import { catalogueKey, foldForMatch, normalizeLogoDomain, remoteFaviconUrl } from "../domain/logo-domain";
@@ -481,7 +481,7 @@ export function Logo({
             justifyContent: "center",
           }}
         >
-          <Text style={{ color: ink, fontSize: size * (mark.length > 2 ? 0.26 : 0.34), fontFamily: font.bold }}>
+          <Text style={{ color: ink, fontSize: size * (mark.length > 2 ? 0.26 : 0.34), fontWeight: weight.bold }}>
             {mark}
           </Text>
         </View>

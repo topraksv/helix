@@ -11,7 +11,7 @@ import { Animated, Easing, Platform, StyleSheet, View, type StyleProp, type View
 import { NavigationContext } from "expo-router/react-navigation";
 import { useReducedMotion } from "../kit/ui/motion";
 import { createScreenVisitStore, type ScreenVisitStore } from "./screen-visit";
-import { motion, spacing, useTheme } from "./theme";
+import { appMotion, motion, spacing, useTheme } from "./theme";
 import { crossFadesNatively } from "../kit/ui/theme-transition";
 
 /**
@@ -28,7 +28,7 @@ import { crossFadesNatively } from "../kit/ui/theme-transition";
  * answer rather than being introduced to a shape. Reduce Motion lands on 1
  * without a frame of animation, so the chart is simply there.
  */
-export function useDrawIn(active = true, duration = motion.draw, token?: string | number): Animated.Value {
+export function useDrawIn(active = true, duration = appMotion.draw, token?: string | number): Animated.Value {
   const reducedMotion = useReducedMotion();
   const visit = useScreenVisit();
   const [progress] = useState(() => new Animated.Value(0));
@@ -263,7 +263,7 @@ export function useShake(): { style: { transform: { translateX: Animated.Value }
       [8, -6, 4, 0].map((to) =>
         Animated.timing(offset, {
           toValue: to,
-          duration: motion.shake / 4,
+          duration: appMotion.shake / 4,
           easing: Easing.inOut(Easing.quad),
           useNativeDriver: Platform.OS !== "web",
         }),

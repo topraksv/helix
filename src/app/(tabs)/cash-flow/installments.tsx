@@ -25,7 +25,7 @@ import {
 import { combineLiveStates } from "../../../data/live-state";
 import { Amount, Badge, Body, Button, Card, CardList, CardListSkeleton, DataGateScreen, DataStateNotice, EmptyState, Heading, MonthStepper, Screen, SectionHeader, SegmentBar, Segmented, Select } from "../../../ui/components";
 import { Bars, ChartFrame, Donut, distributionDonutData, useSeriesColors } from "../../../ui/charts";
-import { font, radius, segmentedMaxWidth, spacing, type, useTheme } from "../../../ui/theme";
+import { appType, radius, segmentedMaxWidth, spacing, type, useTheme, weight } from "../../../ui/theme";
 import { WorkspaceSplit } from "../../../ui/workspace-layout";
 import { shouldUseCompactInstallmentCard, shouldUseWideWorkspace } from "../../../kit/ui/responsive";
 
@@ -245,7 +245,7 @@ export default function InstallmentsScreen() {
               <Icon accessible={false} size={18} color={plan.kind === "loan" ? palette.secondaryText : palette.primaryText} strokeWidth={2.2} />
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Body style={{ fontFamily: font.medium }}>
+              <Body style={{ fontWeight: weight.medium }}>
                 {title}
               </Body>
               <Body muted style={{ marginTop: 2 }}>{sourceById.get(plan.paymentSourceId ?? "")?.name ?? tr.installments.noSource}</Body>
@@ -258,7 +258,7 @@ export default function InstallmentsScreen() {
               <Text style={[type.small, { color: palette.textSecondary }]}>
                 {asOfToday(plan.id, progress.paid, total)}
               </Text>
-              {inMonth(plan.id) ? <Amount minor={netInMonth(plan.id)} colorized={false} style={{ fontSize: compact ? type.moneyInput.fontSize : type.heading.fontSize, textAlign: "left", marginTop: 2 }} /> : null}
+              {inMonth(plan.id) ? <Amount minor={netInMonth(plan.id)} colorized={false} style={{ fontSize: compact ? appType.moneyInput.fontSize : type.heading.fontSize, textAlign: "left", marginTop: 2 }} /> : null}
             </View>
             <View style={{ alignItems: "flex-end", gap: spacing.xs }}>
               {/* Moves with the bar under it: both answer "where is this plan in

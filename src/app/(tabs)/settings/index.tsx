@@ -63,7 +63,7 @@ import { dateLabel, dateTimeLabel, tr } from "../../../i18n/tr";
 import { Badge, Body, Button, Card, ChoiceTile, DataStateNotice, Field, ListRow, OperationStatusNotice, Row, Screen, SectionHeader, Toggle } from "../../../ui/components";
 import { appAlert, appConfirm } from "../../../kit/ui/dialog";
 import { OperationCancelledError, useTrackedOperation, type TrackedOperationContext } from "../../../ui/operation-guard";
-import { circle, density, font, PALETTES, radius, spacing, type, type Palette, type ThemePreference, resolveThemePreference, useTheme } from "../../../ui/theme";
+import { APP_PALETTES, circle, density, radius, spacing, type, type Palette, type ThemePreference, resolveThemePreference, useTheme, weight } from "../../../ui/theme";
 import { selectionTapIfChanged } from "../../../kit/ui/haptics";
 import { todayISO } from "../../../domain/calendar";
 import { formatMinorCompact } from "../../../domain/money";
@@ -144,7 +144,7 @@ function ThemeChoice({
           flexDirection: "row",
           borderRadius: radius.sm,
           borderWidth: 1,
-          borderColor: selected ? light.primary : light.border + "70",
+          borderColor: selected ? light.primary : light.border,
         }}
       >
         <View style={{ flex: 1, backgroundColor: value === "dark" ? dark.background : light.background }} />
@@ -159,7 +159,6 @@ function ThemeChoice({
 
 function PaletteChoice({
   label,
-  description,
   swatch,
   selected,
   disabled,
@@ -167,7 +166,6 @@ function PaletteChoice({
   onPress,
 }: {
   label: string;
-  description: string;
   swatch: Palette;
   selected: boolean;
   disabled: boolean;
@@ -177,7 +175,6 @@ function PaletteChoice({
   return (
     <ChoiceTile
       label={label}
-      description={description}
       selected={selected}
       disabled={disabled}
       onPress={onPress}
@@ -195,7 +192,7 @@ function PaletteChoice({
           overflow: "hidden",
           borderRadius: radius.md,
           borderWidth: 1,
-          borderColor: swatch.border + "70",
+          borderColor: swatch.border,
           backgroundColor: swatch.background,
         }}
       >
@@ -565,8 +562,8 @@ export default function SettingsScreen() {
               selected={themePref === value}
               disabled={!localPreferencesLoaded}
               chrome={palette}
-              light={PALETTES[paletteId].light}
-              dark={PALETTES[paletteId].dark}
+              light={APP_PALETTES[paletteId].light}
+              dark={APP_PALETTES[paletteId].dark}
               onPress={() => {
                 selectionTapIfChanged(themePref, value);
                 setThemePref(value);
@@ -582,15 +579,14 @@ export default function SettingsScreen() {
           style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: spacing.lg }}
         >
           {([
-            ["clay", tr.settings.paletteClay, tr.settings.paletteClayDesc],
-            ["ocean", tr.settings.paletteOcean, tr.settings.paletteOceanDesc],
-            ["forest", tr.settings.paletteForest, tr.settings.paletteForestDesc],
-          ] as const).map(([id, label, description]) => (
+            ["clay", tr.settings.paletteClay],
+            ["ocean", tr.settings.paletteOcean],
+            ["sage", tr.settings.paletteSage],
+          ] as const).map(([id, label]) => (
             <PaletteChoice
               key={id}
               label={label}
-              description={description}
-              swatch={PALETTES[id][scheme]}
+              swatch={APP_PALETTES[id][scheme]}
               selected={paletteId === id}
               disabled={!localPreferencesLoaded}
               stacked={!pairFilterCards}
@@ -713,7 +709,7 @@ export default function SettingsScreen() {
               <View style={{ paddingBottom: spacing.md, gap: spacing.xs }}>
                 <Body muted style={{ fontSize: type.small.fontSize }}>{tr.settings.notificationPreview}</Body>
                 <View style={{ backgroundColor: palette.surfaceAlt, borderRadius: radius.md, padding: spacing.md, gap: 2 }}>
-                  <Body style={{ fontFamily: font.medium }}>
+                  <Body style={{ fontWeight: weight.medium }}>
                     {notificationDetails ? tr.notif.upcomingTitle : tr.notif.privateTitle}
                   </Body>
                   <Body muted style={{ fontSize: type.small.fontSize }}>

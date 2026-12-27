@@ -1,5 +1,5 @@
-# Native cold start: JavaScript ran, `migrateDb` completed on the native SQLite driver, the splash
-# dismissed and the subset fonts loaded from the bundle. All silent in the browser suite.
+# Native cold start: JavaScript ran, `migrateDb` completed on the native SQLite driver and the splash
+# dismissed. All silent in the browser suite.
 appId: com.toprak.helix
 ---
 - launchApp:
@@ -11,6 +11,4 @@ appId: com.toprak.helix
     timeout: 90000
 # The greeting is one heading beside the mark, the same text in all three auth modes.
 - assertVisible: "Helix'e hoş geldin"
-# The font assertion: ı, ş, ğ and ö live in the ranges `scripts/subset-fonts.mjs` keeps, and a broken
-# subset draws tofu rather than failing loudly.
 - assertVisible: ".*paranın nereye gittiğini gör.*"

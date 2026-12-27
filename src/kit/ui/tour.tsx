@@ -18,7 +18,7 @@ import { useSession } from "../auth/session";
 import { isSupabaseConfigured } from "../sync/supabase";
 import { tr } from "../../i18n/tr";
 import { Button, FadeIn, Row } from "../../ui/components";
-import { circle, font, radius, spacing, type, useTheme } from "../../ui/theme";
+import { circle, radius, spacing, type, useTheme, weight } from "../../ui/theme";
 import { useModalAccessibility } from "./accessibility";
 import { useReducedMotion } from "./motion";
 import { modalAnimationType } from "../../ui/modal-motion";
@@ -46,7 +46,7 @@ function TourArtwork({ step, icon: IconCmp }: { step: number; icon: LucideIcon }
         overflow: "hidden",
         borderRadius: radius.lg,
         borderWidth: 1,
-        borderColor: palette.border + "70",
+        borderColor: palette.border,
         backgroundColor: palette.surfaceAlt,
         alignItems: "center",
         justifyContent: "center",
@@ -210,7 +210,7 @@ export function TourModal({ onClose }: { onClose: () => void }) {
               borderRadius: radius.lg,
               padding: spacing.lg,
               borderWidth: 1,
-              borderColor: palette.border + "70",
+              borderColor: palette.border,
             }}
           >
             <FadeIn key={step} rise={false}>
@@ -233,7 +233,7 @@ export function TourModal({ onClose }: { onClose: () => void }) {
             </FadeIn>
 
             <Row gap={spacing.sm} style={{ justifyContent: "space-between", marginTop: spacing.md, marginBottom: spacing.md }}>
-              <Text style={[type.small, { color: palette.textSecondary, fontFamily: font.semibold }]}>{`${step + 1} / ${SLIDES.length}`}</Text>
+              <Text style={[type.small, { color: palette.textSecondary, fontWeight: weight.semibold }]}>{`${step + 1} / ${SLIDES.length}`}</Text>
               <Row gap={5}>
               {SLIDES.map((_, i) => (
                 <View

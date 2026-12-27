@@ -26,7 +26,7 @@ import { ReferenceInUseCard } from "../../../ui/category-delete-sheet";
 import { appAlert, appConfirm } from "../../../kit/ui/dialog";
 import { useRotatingPlaceholder } from "../../../kit/ui/placeholders";
 import { useUndo } from "../../../kit/ui/undo";
-import { circle, font, radius, spacing, type, useTheme } from "../../../ui/theme";
+import { appType, circle, radius, spacing, type, useTheme, weight } from "../../../ui/theme";
 import { useOperationGuard } from "../../../ui/operation-guard";
 import { useDirtyExitGuard } from "../../../kit/ui/dirty-exit";
 import { WorkspaceSplit } from "../../../ui/workspace-layout";
@@ -65,12 +65,12 @@ function PeopleOverview({ people }: { people: { id: string; name: string; isSelf
         >
           <View style={{ position: "absolute", width: 78, height: 78, borderRadius: circle(78), borderWidth: StyleSheet.hairlineWidth, borderColor: palette.secondary + "80" }} />
           <View style={{ width: 42, height: 42, borderRadius: radius.xl, backgroundColor: palette.primary, alignItems: "center", justifyContent: "center", zIndex: 1 }}>
-            <Text style={[type.heading, { color: palette.onPrimary, fontFamily: font.bold }]}>
+            <Text style={[type.heading, { color: palette.onPrimary, fontWeight: weight.bold }]}>
               {initialOf(self?.name ?? tr.onboarding.me)}
             </Text>
           </View>
           <View style={{ position: "absolute", bottom: 6, borderRadius: radius.full, backgroundColor: palette.surface, paddingHorizontal: 7, paddingVertical: 2, zIndex: 2 }}>
-            <Text style={[type.small, { color: palette.primaryText, fontFamily: font.bold, fontSize: type.micro.fontSize }]}>
+            <Text style={[type.small, { color: palette.primaryText, fontWeight: weight.bold, fontSize: appType.micro.fontSize }]}>
               {tr.persons.selfBadge}
             </Text>
           </View>
@@ -99,7 +99,7 @@ function PeopleOverview({ people }: { people: { id: string; name: string; isSelf
                   positions[index],
                 ]}
               >
-                <Text style={[type.small, { color: palette.secondaryText, fontFamily: font.bold, fontSize: type.micro.fontSize }]}>
+                <Text style={[type.small, { color: palette.secondaryText, fontWeight: weight.bold, fontSize: appType.micro.fontSize }]}>
                   {initialOf(person.name)}
                 </Text>
               </FadeIn>
@@ -313,7 +313,7 @@ export default function PersonsScreen() {
                   )}
                 </View>
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Body style={{ fontFamily: font.semibold }}>{p.name}</Body>
+                  <Body style={{ fontWeight: weight.semibold }}>{p.name}</Body>
                   <Text style={[type.small, { color: p.isSelf ? palette.primaryText : palette.textSecondary, marginTop: 2 }]}>
                     {p.isSelf ? tr.persons.ownerHint : tr.persons.watchedHint}
                   </Text>

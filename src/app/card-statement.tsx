@@ -61,7 +61,7 @@ import { appAlert } from "../kit/ui/dialog";
 import { useDirtyExitGuard, useDraftDirty } from "../kit/ui/dirty-exit";
 import { useOperationGuard } from "../ui/operation-guard";
 import { useUndo } from "../kit/ui/undo";
-import { spacing, type } from "../ui/theme";
+import { appType, spacing } from "../ui/theme";
 import { scheduleSync } from "../sync/engine";
 import { devError } from "../services/logger";
 
@@ -299,7 +299,7 @@ function StatementDetail({
               subtitle={[dateLabel(payment.paidOn), payment.note].filter(Boolean).join(" · ")}
               right={(
                 <Row gap={spacing.sm}>
-                  <Amount minor={payment.amountMinor} colorized={false} style={[type.amountSm, { textAlign: "right" }]} />
+                  <Amount minor={payment.amountMinor} colorized={false} style={[appType.amountSm, { textAlign: "right" }]} />
                   <IconButton
                     icon={Trash}
                     tone="danger"
@@ -324,7 +324,7 @@ function StatementDetail({
             <ListRow
               title={categoryName(tx.categoryId)}
               subtitle={dateLabel(tx.purchaseDate ?? tx.effectiveDate)}
-              right={<Amount minor={financialFlow(tx).amountTryMinor} colorized={false} style={[type.amountSm, { textAlign: "right" }]} />}
+              right={<Amount minor={financialFlow(tx).amountTryMinor} colorized={false} style={[appType.amountSm, { textAlign: "right" }]} />}
             />
           )}
         />

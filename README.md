@@ -153,15 +153,15 @@ kütüphanelerle sınırlı.
 
 ## Tasarım
 
-Sıcak nötrler üzerinde tek bir vurgu rengi; üç palet, iki tema, hepsi ölçülmüş.
+Nötr bir gövde üzerinde tek bir vurgu rengi; üç palet, iki tema, hepsi ölçülmüş.
 
-- **Palet:** Amber (kil), Petrol (mineral mavi), Servi (taş ve koyu yeşil).
+- **Palet:** Amber (kil), Petrol (mineral mavi), Adaçayı (gri yeşil).
   Ayarlar'dan anında değişir, seçim cihazda kalır.
 - **Renk anlam taşır, süs değil.** Gelir yeşil, gider kırmızı, uyarı amber —
   tema ve palet değişse de aynı. Grafik kategorileri de açık ve koyu temada
   aynı ton ailesinde kalır, akşam olunca renk değiştirmez.
-- **Tipografi:** yoğun içerik Inter, marka başlıkları ve büyük toplamlar IBM
-  Plex Serif. Türkçe büyük harf `tr-TR` kurallarıyla — `GÜNCEL BAKİYE`, `NİSAN`.
+- **Tipografi:** cihazın kendi yazı tipi, rakamlar eşit genişlikte. Türkçe büyük
+  harf `tr-TR` kurallarıyla — `GÜNCEL BAKİYE`, `NİSAN`.
 - **Erişilebilirlik ölçülür.** Metin kontrastı iki temada da bileşik arka plana
   karşı hesaplanır; hareket azaltma tercihi her animasyon ailesini kapatır;
   Mali Tablo ok tuşlarıyla gezilir ve tek sekme durağıdır.

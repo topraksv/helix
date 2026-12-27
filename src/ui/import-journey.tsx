@@ -11,7 +11,7 @@ import { Card } from "./components";
 import { SuccessPop } from "./motion-primitives";
 import { Body } from "./primitives";
 import { tr } from "../i18n/tr";
-import { circle, font, radius, spacing, type, useTheme } from "./theme";
+import { circle, radius, spacing, type, useTheme, weight } from "./theme";
 
 /**
  * The picture both importers draw: a document on the left, an arrow that
@@ -154,7 +154,7 @@ export function ImportJourney({ stage, fileIcon }: { stage: ImportStage; fileIco
                   <Icon accessible={false} size={18} color={active ? palette.primaryText : palette.textSecondary} />
                 </View>
               </SuccessPop>
-              <Text style={[type.small, { color: active ? palette.text : palette.textSecondary, fontFamily: active ? font.semibold : font.regular, textAlign: "center" }]}>
+              <Text style={[type.small, { color: active ? palette.text : palette.textSecondary, fontWeight: active ? weight.semibold : weight.regular, textAlign: "center" }]}>
                 {item.label}
               </Text>
             </View>

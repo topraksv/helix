@@ -60,7 +60,7 @@ import { CURRENT_TINT, StickyTable, STICKY_HEADER_HEIGHT, STICKY_ROW_HEIGHT } fr
 import { MatrixColorSheet } from "../../../ui/matrix-color-sheet";
 import { buildColorIndex, matrixColorLabel, MATRIX_COLOR_TOKENS, parseMatrixColorLabels, resolveCellToken, type MatrixColorLabels, type MatrixColorScope, type MatrixColorToken } from "../../../domain/matrix-colors";
 import { interactionSurface } from "../../../kit/ui/interaction";
-import { circle, controlSize, iconSize, matrixColorStyle, radius, spacing, type, useTheme } from "../../../ui/theme";
+import { appType, circle, controlSize, iconSize, matrixColorStyle, radius, spacing, type, useTheme } from "../../../ui/theme";
 import { ledgerCellWidth, shouldStartTableDetailsOpen, shouldUseWideWorkspace } from "../../../kit/ui/responsive";
 import { useContentWidth } from "../../../ui/viewport";
 import { CategoryIcon } from "../../../ui/category-icon";
@@ -136,7 +136,7 @@ function FlowStat({
         minor={amountMinor}
         colorized={false}
         color={foreground}
-        style={[type.amountSm, { textAlign: "center", fontSize: type.small.fontSize, marginTop: 2 }]}
+        style={[appType.amountSm, { textAlign: "center", fontSize: type.small.fontSize, marginTop: 2 }]}
       />
     </View>
   );
@@ -351,7 +351,7 @@ export default function CashflowScreen() {
             borderRadius: radius.md,
             backgroundColor: palette.surface,
             borderWidth: StyleSheet.hairlineWidth,
-            borderColor: palette.border + "70",
+            borderColor: palette.border,
           }}
         >
           <Button icon={Plus} size="sm" label={tr.cashflow.addTransaction} onPress={() => router.push("/transaction")} />
@@ -648,7 +648,7 @@ function MonthFocusTable({
                 minor={value}
                 colorized={false}
                 color={value < 0 ? palette.negativeText : value === 0 ? palette.textSecondary : palette.text}
-                style={[type.amountSm, { width: 108, textAlign: "right", fontSize: type.small.fontSize }]}
+                style={[appType.amountSm, { width: 108, textAlign: "right", fontSize: type.small.fontSize }]}
               />
             </Pressable>
           );
@@ -1201,7 +1201,7 @@ const MatrixCell = React.memo(function MatrixCell({
             minor={value}
             colorized={false}
             color={value < 0 ? palette.negativeText : palette.text}
-            style={[type.amountSm, { maxWidth: "100%", fontSize, textAlign: "right" }]}
+            style={[appType.amountSm, { maxWidth: "100%", fontSize, textAlign: "right" }]}
           />
         </View>
       ) : null}

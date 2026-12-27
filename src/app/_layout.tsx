@@ -14,7 +14,6 @@ import Head from "expo-router/head";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import * as SystemUI from "expo-system-ui";
-import { useFonts } from "expo-font";
 import { migrateDb } from "../kit/db/migrate";
 import {
   acknowledgeDatabaseRecoveryNotice,
@@ -27,18 +26,18 @@ import { useAccountFrozenState, useOnboardedState } from "../data/hooks";
 import { classifyBootFailure, classifyRootRoute, resolveRootGuard, type BootFailure } from "../domain/app-guard";
 import { kv } from "../kit/services/kv";
 import {
-  font,
   radius,
   contentWidth,
   spacing,
   resolvePaletteId,
   resolveThemePreference,
   DEFAULT_PALETTE_ID,
-  PALETTES,
+  APP_PALETTES,
   ThemeContext,
   type,
   circle,
   useTheme,
+  weight,
   type PaletteId,
   type ThemePreference,
 } from "../ui/theme";
@@ -72,14 +71,6 @@ import {
   useNotificationTapRouting,
   useWorkspaceMaintenance,
 } from "../ui/root-lifecycle";
-
-// Subset to the glyphs the app renders, so first paint does not wait on the full font.
-// `scripts/subset-fonts.mjs` builds it; `tests/repo/font-coverage.test.ts` holds what may not be dropped.
-const Inter_400Regular = require("../../assets/fonts/Inter_400Regular.ttf");
-const Inter_500Medium = require("../../assets/fonts/Inter_500Medium.ttf");
-const Inter_600SemiBold = require("../../assets/fonts/Inter_600SemiBold.ttf");
-const Inter_700Bold = require("../../assets/fonts/Inter_700Bold.ttf");
-const IBMPlexSerif_600SemiBold = require("../../assets/fonts/IBMPlexSerif_600SemiBold.ttf");
 
 /** What the guard's waiting view should say, given what the user just did. */
 function waitingState(
@@ -159,7 +150,7 @@ function BootNotice({ ending, onRetry }: { ending: ReturnType<typeof bootEndingF
                 textAlign: "center",
                 backgroundColor: palette.text,
                 color: palette.background,
-                fontFamily: font.bold,
+                fontWeight: weight.bold,
               }]}
             >
               {index + 1}
@@ -171,7 +162,7 @@ function BootNotice({ ending, onRetry }: { ending: ReturnType<typeof bootEndingF
           /* A status, not a refused control: a disabled `Button` is dimmed below contrast (tests/ui/theme-contrast.test.ts), and nothing is meant to happen on press. */
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, borderRadius: radius.md, backgroundColor: palette.surfaceAlt }}>
             <LoadingIndicator color={palette.text} label={ending.action} />
-            <Text style={[type.label, { flex: 1, color: palette.text, fontFamily: font.semibold }]}>{ending.action}</Text>
+            <Text style={[type.label, { flex: 1, color: palette.text, fontWeight: weight.semibold }]}>{ending.action}</Text>
           </View>
         ) : (
           <Button label={ending.action} onPress={onRetry} />
@@ -218,11 +209,10 @@ export function setGlobalPalettePreference(pref: PaletteId) {
 function useLaunchGate(boot: {
   dbError: string | null;
   dbReady: boolean;
-  fontsReady: boolean;
   databaseRecovery: DatabaseRecoveryNotice | null;
 }) {
   const outerSettled =
-    boot.dbError != null || (boot.dbReady && boot.fontsReady && boot.databaseRecovery != null);
+    boot.dbError != null || (boot.dbReady && boot.databaseRecovery != null);
   const [launched, setLaunched] = useState(false);
   const [innerSettled, setInnerSettled] = useState(false);
   const endLaunch = useCallback(() => setLaunched(true), []);
@@ -242,7 +232,7 @@ let savedThemePrefs: Promise<SavedThemePrefs> | null = null;
  */
 function readSavedThemePrefs(): Promise<SavedThemePrefs> {
   savedThemePrefs ??= Promise.all([kv.get("helix.theme"), kv.get("helix.palette")]).then(
-    ([theme, palette]) => ({ theme: resolveThemePreference(theme), palette: resolvePaletteId(palette) }),
+    ([theme, palette]) => ({ theme: resolveThemePreference(theme), palette: resolvePaletteId(palette, DEFAULT_PALETTE_ID) }),
     () => DEFAULT_THEME_PREFS,
   );
   return savedThemePrefs;
@@ -250,7 +240,7 @@ function readSavedThemePrefs(): Promise<SavedThemePrefs> {
 
 function themeFor(prefs: SavedThemePrefs, systemScheme: string | null | undefined): ContextType<typeof ThemeContext> {
   const scheme = prefs.theme === "system" ? (systemScheme === "dark" ? "dark" : "light") : prefs.theme;
-  return { palette: PALETTES[prefs.palette][scheme], scheme, paletteId: prefs.palette };
+  return { palette: APP_PALETTES[prefs.palette][scheme], scheme, paletteId: prefs.palette };
 }
 
 /** Mounted once the saved theme is read: until then the native splash stays up,
@@ -279,15 +269,6 @@ export default function RootLayout() {
   // holding the database goes away.
   const { heldElsewhere } = useDatabaseHandoff(dbReady, bootFailure === "busy");
   const bootEnding = bootEndingFor(bootFailure, heldElsewhere);
-  // Fonts are cosmetic: after a short grace, render with the system fallback rather than hold the app on a blank screen.
-  const [fontGrace, setFontGrace] = useState(false);
-  const [fontsLoaded, fontsError] = useFonts({
-    Inter_400Regular,
-    Inter_500Medium,
-    Inter_600SemiBold,
-    Inter_700Bold,
-    IBMPlexSerif_600SemiBold,
-  });
 
   useEffect(() => {
     let cancelled = false;
@@ -311,12 +292,6 @@ export default function RootLayout() {
     };
   }, [attempt]);
 
-  useEffect(() => {
-    const t = setTimeout(() => setFontGrace(true), 2500);
-    return () => clearTimeout(t);
-  }, []);
-
-  const fontsReady = fontsLoaded || fontsError != null || fontGrace;
   const [savedPrefs, setSavedPrefs] = useState<SavedThemePrefs | null>(null);
   useEffect(() => {
     let live = true;
@@ -330,7 +305,7 @@ export default function RootLayout() {
    *  moment before it is read. The launch screen waits for the saved one. */
   const bootTheme = useMemo(() => themeFor(savedPrefs ?? DEFAULT_THEME_PREFS, systemScheme), [savedPrefs, systemScheme]);
   const { background, text: foreground } = bootTheme.palette;
-  const { launched, settled: bootSettled, endLaunch, settleInner } = useLaunchGate({ dbError, dbReady, fontsReady, databaseRecovery });
+  const { launched, settled: bootSettled, endLaunch, settleInner } = useLaunchGate({ dbError, dbReady, databaseRecovery });
 
   return (
     <KeyboardSafeRoot>
@@ -344,14 +319,14 @@ export default function RootLayout() {
           <title>{tr.meta.title}</title>
         </Head>
       )}
-      {dbReady && fontsReady ? (
+      {dbReady ? (
         databaseRecovery ? (
           <ThemeContext.Provider value={bootTheme}>
           <View
             style={{ flex: 1, backgroundColor: background, justifyContent: "center", alignItems: "center", padding: spacing.xl }}
           >
             <View style={{ width: "100%", maxWidth: 520, gap: spacing.md }}>
-              <Text accessibilityRole="header" style={[type.title, { color: foreground, fontFamily: font.bold }]}>
+              <Text accessibilityRole="header" style={[type.title, { color: foreground, fontWeight: weight.bold }]}>
                 {tr.databaseRecovery.title}
               </Text>
               <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={[type.body, { color: foreground }]}>

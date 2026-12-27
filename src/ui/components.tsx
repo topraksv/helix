@@ -43,7 +43,7 @@ import {
   useLedeAlignment,
 } from "./primitives";
 import { RowMotion } from "../kit/ui/layout-motion";
-import { circle, contentWidth, density, font, heroSurface, iconSize, radius, spacing, staggerDelay, type, type ContentWidth, useTheme } from "./theme";
+import { appDensity, appType, circle, type ContentWidth, contentWidth, density, heroSurface, iconSize, radius, spacing, staggerDelay, type, useTheme, weight } from "./theme";
 import { shouldStackListActions, shouldStackPanelAction, shouldUseWideGutter } from "../kit/ui/responsive";
 import { useContentWidth, useNavigationSpace } from "./viewport";
 import { OperationFlow, type OperationFlowKind } from "./operation-flow";
@@ -282,7 +282,7 @@ export function Card({
     {
       backgroundColor: toneColor ? toneColor + "14" : palette.surface,
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: toneColor ? toneColor + "66" : palette.border + "70",
+      borderColor: toneColor ? toneColor + "66" : palette.border,
       borderRadius: radius.lg,
       paddingHorizontal: padded ? density.list.cardPadding : 0,
       // `rows` gives the card's vertical padding to the rows, inside their pressables, so a hovered first or last row lights to the border (the card clips).
@@ -324,7 +324,7 @@ export function HeroCard({ children, style, onLayout }: { children: ReactNode; s
         {
           backgroundColor: heroSurface(palette, scheme).fill,
           borderRadius: radius.lg,
-          padding: density.dashboard.cardPadding,
+          padding: appDensity.dashboard.cardPadding,
           marginBottom: spacing.md,
           overflow: "hidden",
           borderWidth: 1,
@@ -399,7 +399,7 @@ export function MetricStrip({
             {item.label}
           </Text>
           {/* One bottom edge for the figures: each fits its own column, and a smaller line box sits higher, so the row is as tall as the largest and they hang from its floor. */}
-          <View style={{ marginTop: 2, minHeight: Math.round(type.amount.fontSize * 1.4), justifyContent: "flex-end" }}>
+          <View style={{ marginTop: 2, minHeight: Math.round(appType.amountCell.fontSize * 1.4), justifyContent: "flex-end" }}>
             {item.minor != null ? (
               <Amount
                 minor={item.minor}
@@ -501,7 +501,7 @@ export function PanelHeader({
               accessibilityRole="header"
               aria-level={3}
               onLayout={lede.onLineLayout}
-              style={[type.body, { color: palette.textStrong, fontFamily: font.semibold }]}
+              style={[type.body, { color: palette.textStrong, fontWeight: weight.semibold }]}
             >
               {title}
             </Text>
@@ -792,7 +792,7 @@ export function ListRow({
         </View>
       ) : null}
       <View style={{ flex: 1, minWidth: 0, ...lede.textStyle }} onLayout={lede.onBlockLayout}>
-        <Text onLayout={lede.onLineLayout} style={[type.body, { color: palette.text, fontFamily: font.medium, flexShrink: 1 }]}>
+        <Text onLayout={lede.onLineLayout} style={[type.body, { color: palette.text, fontWeight: weight.medium, flexShrink: 1 }]}>
           {title}
         </Text>
         {typeof subtitle === "string" ? (

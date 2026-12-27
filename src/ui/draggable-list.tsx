@@ -5,7 +5,7 @@ import { Animated, PanResponder, View, type GestureResponderHandlers, type Layou
 import GripVertical from "lucide-react-native/icons/grip-vertical";
 import { mediumTap, selectionTap } from "../kit/ui/haptics";
 import { appAlert } from "../kit/ui/dialog";
-import { controlSize, elevation, layer, spacing, stateOpacity, useTheme } from "./theme";
+import { appStateOpacity, controlSize, elevation, layer, spacing, useTheme } from "./theme";
 import { tr } from "../i18n/tr";
 
 interface DragHandle {
@@ -221,6 +221,7 @@ function DraggableRow({
   onMoveDown: () => void;
   children: (handle: DragHandle) => React.ReactNode;
 }) {
+  const { palette } = useTheme();
   const pan = useRef(
     PanResponder.create({
       // Capture the gesture on the grip before any ancestor ScrollView can, so
@@ -244,7 +245,9 @@ function DraggableRow({
         transform: [{ translateY: dragY }],
         zIndex: layer.dragActive,
         elevation: elevation.dragActive,
-        opacity: stateOpacity.dragActive,
+        opacity: appStateOpacity.dragActive,
+        // A held row's fill is an ink at an alpha; the rows it crosses would show through it.
+        backgroundColor: palette.surface,
       } : undefined}
     >
       {children({

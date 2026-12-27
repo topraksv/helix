@@ -63,6 +63,12 @@ export function isReducedMotion(): boolean {
   return reducedMotion;
 }
 
+/** A token holds CSS's `cubic-bezier(…)` and `Animated.timing` takes a function: the curve is read from it, never retyped. */
+export function curve(css: string): (t: number) => number {
+  const [x1 = 0, y1 = 0, x2 = 1, y2 = 1] = (css.match(/[\d.]+/g) ?? []).map(Number);
+  return Easing.bezier(x1, y1, x2, y2);
+}
+
 /**
  * The spring every moving part shares, so a gesture's settle and a mount's
  * arrival feel alike. `native: false` is for geometry the native driver cannot
@@ -96,11 +102,26 @@ function updateReduceTransparency(next: boolean) {
   for (const listener of transparencyListeners) listener();
 }
 
+let transparencyQuery: MediaQueryList | null = null;
+
+/**
+ * react-native-web's AccessibilityInfo has no transparency query; the browser's media query answers, and its
+ * `matches` is live, so a first render already reads the truth. `null` on the server and without `matchMedia`.
+ */
+function webTransparency(): MediaQueryList | null {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return null;
+  return (transparencyQuery ??= window.matchMedia("(prefers-reduced-transparency: reduce)"));
+}
+
 function subscribeTransparency(listener: () => void) {
+  if (Platform.OS === "web") {
+    const query = webTransparency();
+    query?.addEventListener("change", listener);
+    return () => query?.removeEventListener("change", listener);
+  }
   transparencyListeners.add(listener);
-  // react-native-web ships no transparency query, and calling it unguarded
-  // throws at first render. The setting is iOS-only; absent means false.
-  if (transparencyListeners.size === 1 && typeof AccessibilityInfo.isReduceTransparencyEnabled === "function") {
+  // Android has no such setting: its query always answers false and it sends no change.
+  if (transparencyListeners.size === 1 && Platform.OS === "ios") {
     void AccessibilityInfo.isReduceTransparencyEnabled().then(updateReduceTransparency).catch(() => {});
     transparencySubscription = AccessibilityInfo.addEventListener("reduceTransparencyChanged", updateReduceTransparency);
   }
@@ -113,9 +134,17 @@ function subscribeTransparency(listener: () => void) {
   };
 }
 
-/** iOS "Reduce Transparency". Android and web blur nothing unasked, so false is correct there. */
-export function useReduceTransparency(): boolean {
-  return useSyncExternalStore(subscribeTransparency, () => reduceTransparency, () => false);
+function systemReduceTransparency(): boolean {
+  return Platform.OS === "web" ? webTransparency()?.matches === true : reduceTransparency;
+}
+
+/**
+ * What the system asks: iOS "Reduce Transparency", or a browser's `prefers-reduced-transparency`. Android cannot
+ * report it, so it is false there. What a pane obeys is `useReduceTransparency` in `glass-state.ts`, which adds
+ * the person's own switch.
+ */
+export function useSystemReduceTransparency(): boolean {
+  return useSyncExternalStore(subscribeTransparency, systemReduceTransparency, () => false);
 }
 
 /** A flick counts even when it barely travelled. */

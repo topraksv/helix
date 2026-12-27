@@ -30,7 +30,7 @@ import { RuleRow, type RuleBadge } from "../../ui/rule-row";
 import { Logo } from "../../ui/logo";
 import { useUndo } from "../../kit/ui/undo";
 import { useScreenVisit } from "../../ui/motion-primitives";
-import { circle, font, radius, spacing, type, useTheme } from "../../ui/theme";
+import { appType, circle, radius, spacing, type, useTheme, weight } from "../../ui/theme";
 import { appAlert } from "../../kit/ui/dialog";
 import { WorkspaceGrid } from "../../ui/workspace-layout";
 
@@ -159,7 +159,7 @@ function SubscriptionScheduleOverview({
                   >
                     {/* One type role per kind: a word takes label, a figure takes heading. */}
                     {nextDayOffset === 0 || nextDayOffset === 1 ? (
-                      <Text style={[type.label, { color: palette.primaryText, fontFamily: font.semibold, textAlign: "center" }]}>
+                      <Text style={[type.label, { color: palette.primaryText, fontWeight: weight.semibold, textAlign: "center" }]}>
                         {nextDayOffset === 0 ? tr.subs.todayShort : tr.subs.tomorrowShort}
                       </Text>
                     ) : (
@@ -168,7 +168,7 @@ function SubscriptionScheduleOverview({
                       </Text>
                     )}
                     {nextDayOffset != null && nextDayOffset > 1 ? (
-                      <Text style={[type.small, { color: palette.primaryText, fontSize: type.micro.fontSize }]}>{tr.subs.daysShort}</Text>
+                      <Text style={[type.small, { color: palette.primaryText, fontSize: appType.micro.fontSize }]}>{tr.subs.daysShort}</Text>
                     ) : null}
                   </View>
                   <View style={{ flex: 1, minWidth: 0 }}>
@@ -225,7 +225,7 @@ function SubscriptionScheduleOverview({
                         </Text>
                       ) : null}
                       {stopAmountText(stop.payments) ? (
-                        <Text style={[type.amountSm, { color: palette.text, fontSize: type.caption.fontSize, textAlign: "center", marginTop: 2 }]}>{stopAmountText(stop.payments)}</Text>
+                        <Text style={[appType.amountSm, { color: palette.text, fontSize: type.caption.fontSize, textAlign: "center", marginTop: 2 }]}>{stopAmountText(stop.payments)}</Text>
                       ) : null}
                     </View>
                   </FadeIn>
@@ -281,7 +281,7 @@ function SubscriptionCostSummary({
           <Amount
             minor={summary.annualTryMinor}
             colorized={false}
-            style={{ fontSize: type.amountSm.fontSize, color: palette.textSecondary, textAlign: "right" }}
+            style={{ fontSize: appType.amountSm.fontSize, color: palette.textSecondary, textAlign: "right" }}
           />
         </Spread>
         <Spread style={{ alignItems: "baseline" }}>
@@ -336,7 +336,7 @@ function SubscriptionCostSummary({
               <Text style={[type.small, { color: palette.textSecondary }]}>
                 {formatMinorCompact(change.fromMinor, change.currency)} → {formatMinorCompact(change.toMinor, change.currency)}
               </Text>
-              <Text style={[type.small, { color: palette.textSecondary, fontSize: type.micro.fontSize }]}>
+              <Text style={[type.small, { color: palette.textSecondary, fontSize: appType.micro.fontSize }]}>
                 {shortDateLabel(change.changedOn)}
               </Text>
             </View>

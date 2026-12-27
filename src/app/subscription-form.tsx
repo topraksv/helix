@@ -30,7 +30,7 @@ import { navigateBack } from "../kit/ui/navigation";
 import { useOperationGuard } from "../ui/operation-guard";
 import { useDirtyExitGuard, useDraftDirty } from "../kit/ui/dirty-exit";
 import { MonthDayField } from "../ui/month-day-field";
-import { font, radius, spacing, type, useTheme } from "../ui/theme";
+import { appType, radius, spacing, type, useTheme, weight } from "../ui/theme";
 import { WorkspaceSplit } from "../ui/workspace-layout";
 import { assignedPersonId, PersonAssignment } from "../ui/person-assignment";
 import { categoryCreateAction, sourceCreateActions } from "../ui/inline-create";
@@ -41,9 +41,9 @@ function EquivalentColumn({ label, minor, currency }: { label: string; minor: nu
   const { palette } = useTheme();
   return (
     <View style={{ flex: 1, minWidth: 0 }}>
-      <Text style={[type.small, { color: palette.textSecondary, fontSize: type.micro.fontSize }]}>{label}</Text>
+      <Text style={[type.small, { color: palette.textSecondary, fontSize: appType.micro.fontSize }]}>{label}</Text>
       {minor == null ? (
-        <Text style={[type.amountSm, { color: palette.text, marginTop: 2 }]}>—</Text>
+        <Text style={[appType.amountSm, { color: palette.text, marginTop: 2 }]}>—</Text>
       ) : (
         <Amount minor={minor} currency={currency} colorized={false} style={{ fontSize: type.label.fontSize, textAlign: "left", marginTop: 2 }} />
       )}
@@ -100,7 +100,7 @@ function SubscriptionFormArtwork({
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
         <Logo name={name || tr.subs.title} domain="" size={46} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={[type.heading, { color: palette.text, fontFamily: font.semibold }]}>{name || tr.subs.formIdentity}</Text>
+          <Text style={[type.heading, { color: palette.text, fontWeight: weight.semibold }]}>{name || tr.subs.formIdentity}</Text>
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs, marginTop: spacing.xs }}>
             <Repeat2 accessible={false} size={14} color={palette.primary} />
             <Text style={[type.small, { color: palette.textSecondary }]}>{cycleLabel}</Text>
@@ -137,7 +137,7 @@ function SubscriptionFormArtwork({
           actually true about the rule. */}
       {amountMode === "variable" ? (
         <View>
-          <Text style={[type.small, { color: palette.textSecondary, fontSize: type.micro.fontSize }]}>{tr.tx.amount}</Text>
+          <Text style={[type.small, { color: palette.textSecondary, fontSize: appType.micro.fontSize }]}>{tr.tx.amount}</Text>
           <Text style={[type.label, { color: palette.text, marginTop: 2 }]}>{tr.subs.variesEachMonth}</Text>
           <Text style={[type.small, { color: palette.textSecondary, marginTop: 2 }]}>
             {monthlyMinor == null

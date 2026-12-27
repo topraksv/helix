@@ -101,8 +101,8 @@ function StatementArtwork({ ready }: { ready: boolean }) {
       <View style={{ width: 30, height: 5, borderRadius: 3, backgroundColor: palette.primary, marginBottom: 7 }} />
       {[46, 60, 38, 54, 44].map((width, row) => (
         <View key={row} style={{ flexDirection: "row", alignItems: "center", gap: 4, marginBottom: 5 }}>
-          <View style={{ width: 12, height: 4, borderRadius: 2, backgroundColor: palette.border + "90" }} />
-          <View style={{ width: width * 0.6, height: 4, borderRadius: 2, backgroundColor: palette.border + "60" }} />
+          <View style={{ width: 12, height: 4, borderRadius: 2, backgroundColor: palette.border }} />
+          <View style={{ width: width * 0.6, height: 4, borderRadius: 2, backgroundColor: palette.border }} />
         </View>
       ))}
     </ImportArtwork>

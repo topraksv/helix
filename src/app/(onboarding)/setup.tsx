@@ -26,7 +26,7 @@ import { scheduleSync } from "../../sync/engine";
 import { appAlert } from "../../kit/ui/dialog";
 import { BrandMark } from "../../ui/brand";
 import { useRotatingPlaceholder } from "../../kit/ui/placeholders";
-import { density, font, radius, spacing, type, useTheme } from "../../ui/theme";
+import { density, radius, spacing, type, useTheme, weight } from "../../ui/theme";
 import { useOperationGuard } from "../../ui/operation-guard";
 import { readPickedText } from "../../kit/services/picked-file";
 import { monthDayLabel } from "../../ui/month-day-field";
@@ -70,7 +70,7 @@ function OnboardingJourney() {
         borderRadius: radius.lg,
         backgroundColor: palette.surfaceAlt,
         borderWidth: StyleSheet.hairlineWidth,
-        borderColor: palette.border + "80",
+        borderColor: palette.border,
         padding: spacing.md,
         marginBottom: spacing.md,
         overflow: "hidden",
@@ -84,7 +84,7 @@ function OnboardingJourney() {
               <View style={{ width: 42, height: 42, borderRadius: radius.lg, backgroundColor: step.soft, alignItems: "center", justifyContent: "center" }}>
                 <Icon accessible={false} size={20} color={step.color} strokeWidth={1.9} />
               </View>
-              <Text style={[type.small, { color: palette.text, fontFamily: font.semibold, textAlign: "center", marginTop: spacing.xs }]}>
+              <Text style={[type.small, { color: palette.text, fontWeight: weight.semibold, textAlign: "center", marginTop: spacing.xs }]}>
                 {step.label}
               </Text>
             </View>

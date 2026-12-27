@@ -16,7 +16,7 @@ import { useSubmitOnEnter } from "../../ui/keyboard";
 import { clearLifecycleIntent } from "../../ui/lifecycle-intent";
 import { BrandMark } from "../../ui/brand";
 import { interactionSurface } from "../../kit/ui/interaction";
-import { controlSize, font, maxFontScale, radius, spacing, stateOpacity, type, useTheme } from "../../ui/theme";
+import { appStateOpacity, controlSize, maxFontScale, radius, spacing, type, useTheme, weight } from "../../ui/theme";
 import { tr } from "../../i18n/tr";
 import { useOperationGuard } from "../../ui/operation-guard";
 import { OperationFlow } from "../../ui/operation-flow";
@@ -56,7 +56,7 @@ function JourneyNode({
         maxFontSizeMultiplier={maxFontScale.measuredBox}
         style={[type.small, {
           color: active ? palette.accentText : palette.textSecondary,
-          fontFamily: font.semibold,
+          fontWeight: weight.semibold,
           textAlign: "center",
           marginTop: spacing.xs,
         }]}
@@ -81,7 +81,7 @@ function AuthJourneyArtwork({ compact }: { compact: boolean }) {
         borderRadius: radius.lg,
         backgroundColor: palette.surfaceAlt,
         borderWidth: StyleSheet.hairlineWidth,
-        borderColor: palette.border + "90",
+        borderColor: palette.border,
         overflow: "hidden",
         justifyContent: "center",
         padding: compact ? spacing.md : spacing.xl,
@@ -123,7 +123,7 @@ function AuthJourneyArtwork({ compact }: { compact: boolean }) {
           {[0.72, 0.48, 0.86].map((value, index) => (
             <View key={value} style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
               <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: tones[index] }} />
-              <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: palette.surfaceStrong + "80" }}>
+              <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: palette.surfaceStrong }}>
                 <View style={{ width: `${value * 100}%`, height: 6, borderRadius: 3, backgroundColor: tones[index] }} />
               </View>
             </View>
@@ -148,11 +148,11 @@ function AuthLink({ label, onPress, disabled = false }: { label: string; onPress
         justifyContent: "center",
         paddingHorizontal: spacing.xs,
         borderRadius: radius.sm,
-        opacity: disabled ? stateOpacity.disabled : 1,
+        opacity: disabled ? appStateOpacity.disabled : 1,
         ...interactionSurface(palette, state),
       })}
     >
-      <Text style={[type.small, { color: palette.primaryText, fontFamily: font.semibold }]}>{label}</Text>
+      <Text style={[type.small, { color: palette.primaryText, fontWeight: weight.semibold }]}>{label}</Text>
     </Pressable>
   );
 }

@@ -10,7 +10,7 @@ import { chartFocusActive, chartFocusReducer, EMPTY_CHART_FOCUS } from "./chart-
 import { resolveBarAxis } from "./chart-axis";
 import { Amount } from "./primitives";
 import { useDrawIn } from "./motion-primitives";
-import { chart, chartSeriesColors, font, motion, radius, spacing, type, useTheme } from "./theme";
+import { appMotion, appType, chart, chartSeriesColors, radius, spacing, type, useTheme, weight } from "./theme";
 import { selectionTap } from "../kit/ui/haptics";
 import { interactionBleed, interactionSurface } from "../kit/ui/interaction";
 import { useMeasuredWidth } from "./viewport";
@@ -226,7 +226,7 @@ export function Donut({
   const centreValueSize = Math.max(type.label.fontSize, Math.round(fittedSize * chart.centreValueRatio));
   const circumference = 2 * Math.PI * r;
   // Redrawn whenever the arcs change, not only on first render.
-  const draw = useDrawIn(true, motion.draw, slices.map((s) => `${s.label}:${s.valueMinor}`).join("|"));
+  const draw = useDrawIn(true, appMotion.draw, slices.map((s) => `${s.label}:${s.valueMinor}`).join("|"));
 
   // The readout lives in state, not a shared value: it changes when the finger crosses into another arc, not per frame.
   const focus = useChartFocus();
@@ -302,14 +302,15 @@ export function Donut({
               background colour. A contrast ratio of 1.00, reported as the
               chart disappearing and leaving a total behind it.
 
-              `border` is the token for a structural line meant to be seen on
-              whichever surface it lands on, which is what an empty track is.
+              `controlBorder` is the hairline meant to be seen on whichever
+              surface it lands on, which is what an empty track is; `border`
+              is a divider at 11% ink and reads 1.2:1.
               `tests/ui/theme-contrast.test.ts` holds it against both. */}
           <Circle
             cx={cx}
             cy={cy}
             r={r}
-            stroke={palette.border}
+            stroke={palette.controlBorder}
             strokeWidth={strokeWidth}
             fill="none"
           />
@@ -379,15 +380,14 @@ export function Donut({
           {/* The ring is drawn at 152, 236 or 300 depending on the viewport,
               so its middle is sized from the ring and not from a constant: at
               300 a fixed 13pt figure read as a footnote inside its own chart.
-              Both lines carry a real face — an SvgText inherits nothing, and
-              without one the browser fell back to its default SVG font
-              (Times), so the one number at the centre of the picture was the
-              only text in the app not set in Inter. */}
+              Neither line names a face: in a browser an SvgText takes the
+              page's own, which `+html.tsx` sets on `body`; without it the
+              fallback is Times. */}
           <SvgText
             x={cx}
             y={cy - centreValueSize * 0.55}
             textAnchor="middle"
-            fontFamily={font.semibold}
+            fontWeight={weight.semibold}
             fontSize={centreLabelSize}
             fill={activeSlice ? activeSlice.color : palette.textSecondary}
             pointerEvents="none"
@@ -400,7 +400,7 @@ export function Donut({
             x={cx}
             y={cy + centreValueSize * 0.78}
             textAnchor="middle"
-            fontFamily={font.bold}
+            fontWeight={weight.bold}
             fontSize={centreValueSize}
             fill={palette.text}
             pointerEvents="none"
@@ -449,11 +449,11 @@ export function Donut({
               borderRadius: radius.sm,
               backgroundColor: palette.surfaceAlt,
               borderWidth: 1,
-              borderColor: palette.border + "70",
+              borderColor: palette.border,
               marginBottom: 2,
             }}
           >
-            <Text style={[type.small, { color: palette.text, fontFamily: font.semibold }]}>
+            <Text style={[type.small, { color: palette.text, fontWeight: weight.semibold }]}>
               {tr.analysis.chartLargestShare(largest.label, largestPercent)}
             </Text>
           </View>
@@ -517,7 +517,7 @@ export function Donut({
                 ) : (
                   <View style={{ width: 9, height: 9, borderRadius: 3, backgroundColor: s.color }} />
                 )}
-                <Text style={[type.small, { color: palette.text, flex: 1, fontFamily: isActive ? font.semibold : undefined }]}>{s.label}</Text>
+                <Text style={[type.small, { color: palette.text, flex: 1, fontWeight: isActive ? weight.semibold : weight.regular }]}>{s.label}</Text>
                 <Text
                   style={[type.small, { color: palette.textSecondary, fontVariant: ["tabular-nums"] }]}
                 >
@@ -626,7 +626,7 @@ export function Lines({
 }) {
   const { palette } = useTheme();
   // No right gutter: the one series is named by the card's heading.
-  const draw = useDrawIn(true, motion.draw, series.map((s) => `${s.label}:${s.points.join(",")}`).join("|"));
+  const draw = useDrawIn(true, appMotion.draw, series.map((s) => `${s.label}:${s.points.join(",")}`).join("|"));
   const clipId = `line-reveal-${React.useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   // Which x position the finger is on, or `null`. State, not a shared value: a readout needs a render anyway and changes only when the nearest index does.
   const [scrubIndex, setScrubIndex] = React.useState<number | null>(null);
@@ -736,14 +736,14 @@ export function Lines({
               y1={y(value)}
               x2={padding.left + plotW}
               y2={y(value)}
-              stroke={palette.border}
+              stroke={palette.controlBorder}
               strokeWidth={1}
               opacity={Math.abs(value) < 1 ? chart.baselineOpacity : chart.gridOpacity}
             />
             <SvgText
               x={padding.left - 8}
               y={y(value) + 3}
-              fontFamily={font.medium}
+              fontWeight={weight.medium}
               fontSize={axisFontSize}
               fill={palette.textSecondary}
               textAnchor="end"
@@ -759,7 +759,7 @@ export function Lines({
             y1={padding.top}
             x2={x(i)}
             y2={padding.top + plotH}
-            stroke={palette.border}
+            stroke={palette.controlBorder}
             strokeWidth={1}
             opacity={chart.gridOpacity - 0.06}
           />
@@ -804,7 +804,7 @@ export function Lines({
               key={`x${i}`}
               x={x(i)}
               y={height - 6}
-              fontFamily={font.medium}
+              fontWeight={weight.medium}
               fontSize={axisFontSize}
               fill={palette.textSecondary}
               // Centred everywhere but the two ends, which have nothing to
@@ -932,7 +932,7 @@ export function Bars({
   width?: number;
 }) {
   const { palette } = useTheme();
-  const draw = useDrawIn(true, motion.draw, groups.map((g) => `${g.label}:${g.values.join(",")}`).join("|"));
+  const draw = useDrawIn(true, appMotion.draw, groups.map((g) => `${g.label}:${g.values.join(",")}`).join("|"));
   const clipId = `bar-reveal-${React.useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   // Which column the reader is asking about, or `null`: x labels are thinned to six, so touching a column names it and prints its series without changing the chart's height.
   const focus = useChartFocus();
@@ -1029,7 +1029,7 @@ export function Bars({
                 y1={y(value)}
                 x2={pad.left + plotW}
                 y2={y(value)}
-                stroke={palette.border}
+                stroke={palette.controlBorder}
                 strokeWidth={Math.abs(value) < 1 ? 1.5 : 1}
                 opacity={Math.abs(value) < 1 ? chart.baselineOpacity : chart.gridOpacity + 0.04}
                 strokeDasharray={Math.abs(value) < 1 ? undefined : "3 5"}
@@ -1039,7 +1039,7 @@ export function Bars({
                   testID="bar-axis-label"
                   x={pad.left - 8}
                   y={y(value) + axisFontSize * 0.36}
-                  fontFamily={font.semibold}
+                  fontWeight={weight.semibold}
                   fontSize={axisFontSize}
                   fill={palette.textSecondary}
                   textAnchor="end"
@@ -1068,7 +1068,7 @@ export function Bars({
                 testID="bar-axis-value"
                 x={pad.left - 8}
                 y={y(value) + axisFontSize * 0.36}
-                fontFamily={font.bold}
+                fontWeight={weight.bold}
                 fontSize={axisFontSize}
                 fill={palette.text}
                 textAnchor="end"
@@ -1126,7 +1126,7 @@ export function Bars({
                 key={`l-${gi}`}
                 x={pad.left + gi * groupW + groupW / 2}
                 y={height - 7}
-                fontFamily={font.semibold}
+                fontWeight={weight.semibold}
                 fontSize={chart.axisFontSizeLarge}
                 fill={activeGroup === gi ? palette.text : palette.textSecondary}
                 textAnchor="middle"
@@ -1208,7 +1208,7 @@ export function Bars({
                   type.small,
                   {
                     color: palette.textSecondary,
-                    fontFamily: font.semibold,
+                    fontWeight: weight.semibold,
                     textAlign: groups.length === 1 ? "left" : "center",
                   },
                 ]}
@@ -1254,7 +1254,7 @@ export function Bars({
                         {/* The one money primitive owns the shared compact unit
                             and the size ladder; the chart does not choose a
                             second format for its value ledger. */}
-                        <View style={{ minHeight: Math.round(type.amount.fontSize * 1.4), justifyContent: "flex-end" }}>
+                        <View style={{ minHeight: Math.round(appType.amountCell.fontSize * 1.4), justifyContent: "flex-end" }}>
                         <Amount
                           testID="bar-value-label"
                           minor={value}

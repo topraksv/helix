@@ -46,7 +46,7 @@ import { examplePlaceholder, numericPlaceholderColor } from "./input-placeholder
 import { useRotatingPlaceholder } from "../kit/ui/placeholders";
 import { useContentWidth } from "./viewport";
 import { Body, Button, Heading, IconButton, Label, Row, Spread, controlStateStyle } from "./primitives";
-import { borderWidth, controlSize, iconSize, motion, radius, spacing, stateOpacity, themeShadow, toggleSize, type, useTheme, type Palette } from "./theme";
+import { appControlSize, appIconSize, appMotion, appType, borderWidth, controlSize, type Palette, radius, spacing, stateOpacity, themeShadow, toggleSize, type, useTheme } from "./theme";
 
 export const webOnlyLabel = Platform.OS === "web" ? {} : { accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" as const };
 
@@ -55,7 +55,7 @@ const fieldAccessoryStyle = {
   right: 0,
   top: 0,
   bottom: 0,
-  width: controlSize.inputAccessoryWidth,
+  width: appControlSize.inputAccessoryWidth,
   alignItems: "center",
   justifyContent: "center",
 } as const;
@@ -207,7 +207,7 @@ export function Field({
               ...(props.editable === false ? { borderColor: palette.border } : null),
               borderRadius: radius.sm,
               paddingHorizontal: spacing.md,
-              paddingRight: secure ? controlSize.inputAccessoryInset : spacing.md,
+              paddingRight: secure ? appControlSize.inputAccessoryInset : spacing.md,
               minHeight: controlSize.regular,
               ...type.field,
             },
@@ -226,7 +226,7 @@ export function Field({
             onPress={() => setHidden(!hidden)}
             style={fieldAccessoryPressStyle(palette)}
           >
-            {hidden ? <Eye accessible={false} size={iconSize.accessory} color={palette.textSecondary} /> : <EyeOff accessible={false} size={iconSize.accessory} color={palette.textSecondary} />}
+            {hidden ? <Eye accessible={false} size={appIconSize.accessory} color={palette.textSecondary} /> : <EyeOff accessible={false} size={appIconSize.accessory} color={palette.textSecondary} />}
           </Pressable>
         ) : null}
       </View>
@@ -371,9 +371,9 @@ export function MoneyField({
               color: resolvedError ? palette.errorText : disabled ? palette.textSecondary : palette.text,
               borderRadius: radius.sm,
               paddingHorizontal: spacing.md,
-              paddingRight: controlSize.inputAccessoryInset,
+              paddingRight: appControlSize.inputAccessoryInset,
               minHeight: controlSize.regular,
-              ...type.moneyInput,
+              ...appType.moneyInput,
               ...(disabled ? { borderColor: palette.border } : null),
             }}
           />
@@ -386,7 +386,7 @@ export function MoneyField({
               onPress={() => setCalcOpen(true)}
               style={fieldAccessoryPressStyle(palette)}
             >
-              <CalculatorIcon accessible={false} size={iconSize.accessory} color={palette.textSecondary} />
+              <CalculatorIcon accessible={false} size={appIconSize.accessory} color={palette.textSecondary} />
             </Pressable>
           )}
         </View>
@@ -453,14 +453,14 @@ export function Toggle({
       progress.setValue(value ? 1 : 0);
       return;
     }
-    const animation = Animated.spring(progress, { toValue: value ? 1 : 0, useNativeDriver: false, ...motion.spring.toggle });
+    const animation = Animated.spring(progress, { toValue: value ? 1 : 0, useNativeDriver: false, ...appMotion.toggleSpring });
     animation.start();
     return () => animation.stop();
   }, [value, progress, reducedMotion]);
   // On is the filled state. A pale on beside a darker `surfaceStrong` off reads
   // a settings list back inverted: the switches that are OFF look heavier than
   // the ones that are ON. The brand fill is
-  // 5.3–7.2:1 against every surface it sits on, so the on state carries itself;
+  // 4.7–9.6:1 against every surface it sits on, so the on state carries itself;
   // the off state stays a quiet neutral and keeps the hairline that gives it a
   // shape at all.
   const trackColor = disabled
@@ -478,7 +478,7 @@ export function Toggle({
         selectionTap();
         onValueChange(!value);
       }}
-      // The track is 28pt tall by design. Padding — not `hitSlop`, which the
+      // The track is 32pt tall by design. Padding — not `hitSlop`, which the
       // web ignores — gives the control the platform's minimum height without
       // moving the track a pixel.
       style={({ pressed }) => ({
@@ -487,11 +487,11 @@ export function Toggle({
         opacity: pressed && !disabled ? stateOpacity.pressed : 1,
       })}
     >
-      {/* The off fill is a low-contrast warm neutral (1.1–1.3:1 against the
+      {/* The off fill is a low-contrast neutral (1.1–1.3:1 against the
           app's surfaces), so the boundary is what gives it a shape at all —
           on the refund row, whose background was the same token, the switch
           once disappeared outright. The on fill needs no such help, and a
-          hairline in `controlBorder` would sit at 1.2:1 on it, so the on state
+          hairline in `controlBorder` would sit under 1.9:1 on it, so the on state
           edges itself. */}
       <Animated.View
         style={{
@@ -499,7 +499,7 @@ export function Toggle({
           height: TOGGLE_H,
           borderRadius: TOGGLE_H / 2,
           backgroundColor: trackColor,
-          borderWidth: borderWidth.toggle,
+          borderWidth: borderWidth.outline,
           borderColor: value && !disabled ? palette.primaryStrong : palette.controlBorder,
           justifyContent: "center",
         }}
@@ -523,10 +523,8 @@ export function Toggle({
         </View>
         {/* The thumb carries the tab bar's material language — a crisp hairline
             edge over the shadow, so it reads as a lens sitting on the track
-            rather than a flat dot. The TRACK deliberately stays opaque: its two
-            fills are what `theme-contrast.test.ts` measures, and letting the
-            row behind show through is how this control once vanished
-            completely on the refund row. */}
+            rather than a flat dot. The off TRACK is an ink at an alpha, so it
+            is denser than any row behind it, one in its own token included. */}
         <Animated.View
           style={{
             width: TOGGLE_THUMB,

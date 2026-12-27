@@ -16,7 +16,7 @@ import { appAlert } from "../../../kit/ui/dialog";
 import { navigateBack } from "../../../kit/ui/navigation";
 import { useDirtyExitGuard, useDraftDirty } from "../../../kit/ui/dirty-exit";
 import { useRotatingPlaceholder } from "../../../kit/ui/placeholders";
-import { font, radius, spacing, type, useTheme, type Palette } from "../../../ui/theme";
+import { appType, type Palette, radius, spacing, type, useTheme, weight } from "../../../ui/theme";
 
 function metalMark(
   mark: string,
@@ -39,7 +39,7 @@ function metalMark(
         backgroundColor: colors.backgroundColor,
       }}
     >
-      <Text style={[type.small, { color: colors.color, fontFamily: font.bold, fontSize: type.micro.fontSize, lineHeight: 12 }]}>{mark}</Text>
+      <Text style={[type.small, { color: colors.color, fontWeight: weight.bold, fontSize: appType.micro.fontSize, lineHeight: appType.micro.fontSize * 1.2 }]}>{mark}</Text>
     </View>
   );
 }

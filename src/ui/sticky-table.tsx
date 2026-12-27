@@ -32,7 +32,7 @@ import { interactionSurface } from "../kit/ui/interaction";
 import { tr } from "../i18n/tr";
 import { fittedCellWidth, isCompactTableCell, tableLabelCharBudget, usesCoarsePointerTable } from "../kit/ui/responsive";
 import { nextGridPosition } from "./grid-navigation";
-import { font, maxFontScale, spacing, stateOpacity, type, useTheme, type Palette } from "./theme";
+import { maxFontScale, spacing, stateOpacity, type, useTheme, weight, type Palette } from "./theme";
 
 /** Default fixed metrics; exported so callers can size a table to its content. */
 export const STICKY_ROW_HEIGHT = 52;
@@ -755,7 +755,7 @@ export function StickyTable({
                     maxFontSizeMultiplier={maxFontScale.measuredBox}
                     numberOfLines={LABEL_MAX_LINES}
                     ellipsizeMode="tail"
-                    style={[type.label, { color: r.onLabelPress ? palette.primaryText : palette.text, textAlign: "left", fontFamily: r.labelHighlight ? font.bold : font.semibold }]}
+                    style={[type.label, { color: r.onLabelPress ? palette.primaryText : palette.text, textAlign: "left", fontWeight: r.labelHighlight ? weight.bold : weight.semibold }]}
                     onLayout={(event) => measureLabel(`row:${r.key}`, event.nativeEvent.layout.height)}
                   >
                     {softWrapLabel(r.label, tableLabelCharBudget(headWidth, { twoStep: true }))}

@@ -19,7 +19,7 @@ import { useUserId } from "../data/hooks";
 import { clockOrDateTimeLabel, dateLabel, tr } from "../i18n/tr";
 import { Amount, Badge, Body, Label, MoneyField } from "./components";
 import { interactionSurface } from "../kit/ui/interaction";
-import { controlSize, iconSize, radius, spacing, useTheme } from "./theme";
+import { appIconSize, controlSize, radius, spacing, useTheme } from "./theme";
 
 export function CurrencyConverter() {
   const { palette } = useTheme();
@@ -86,7 +86,7 @@ export function CurrencyConverter() {
             justifyContent: "center",
           })}
         >
-          <ArrowDownUp accessible={false} size={iconSize.accessory} color={palette.primary} />
+          <ArrowDownUp accessible={false} size={appIconSize.accessory} color={palette.primary} />
         </Pressable>
       </View>
 

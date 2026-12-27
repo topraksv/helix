@@ -13,7 +13,7 @@ import React, { useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, Easing, View } from "react-native";
 import { useReducedMotion } from "../kit/ui/motion";
 import { tr } from "../i18n/tr";
-import { circle, loadingSize, motion, radius, useTheme } from "./theme";
+import { appMotion, circle, loadingSize, motion, radius, useTheme } from "./theme";
 
 const DOTS = 3;
 
@@ -55,10 +55,10 @@ export function LoadingIndicator({
     const loops = values.map((value, index) =>
       Animated.loop(
         Animated.sequence([
-          Animated.delay((motion.loading / DOTS) * index),
-          Animated.timing(value, { toValue: 1, duration: motion.loading / 2, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-          Animated.timing(value, { toValue: 0, duration: motion.loading / 2, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-          Animated.delay((motion.loading / DOTS) * (DOTS - 1 - index)),
+          Animated.delay((appMotion.loading / DOTS) * index),
+          Animated.timing(value, { toValue: 1, duration: appMotion.loading / 2, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+          Animated.timing(value, { toValue: 0, duration: appMotion.loading / 2, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+          Animated.delay((appMotion.loading / DOTS) * (DOTS - 1 - index)),
         ]),
       ),
     );

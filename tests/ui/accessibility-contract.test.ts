@@ -17,7 +17,7 @@ import { readFileSync } from "node:fs";
 import { sourceFiles } from "../source-corpus";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { maxFontScale, proseLeading, type } from "../../src/ui/theme";
+import { appType, maxFontScale, proseLeading, type } from "../../src/ui/theme";
 import { tr } from "../../src/i18n/tr";
 
 const root = process.cwd();
@@ -103,26 +103,17 @@ describe("Dynamic Type is never opted out of", () => {
   });
 
   /**
-   * A hard-coded `lineHeight` beside a scaling `fontSize` is the classic Dynamic
-   * Type clipping bug: the glyphs grow, the line box does not, and descenders are
-   * cut. The shared type scale therefore sets `fontSize` only and lets the
-   * platform derive the line box.
+   * A role carries its line box, and React Native scales the two together (iOS
+   * multiplies both by the font-size multiplier, Android reads both as sp), so
+   * Dynamic Type never outgrows it. What clips is a box too tight for its own
+   * size: under 1.1 the marks of ç, ğ and İ are cut.
    *
-   * The rule is stated against the SCALE ITSELF rather than against the text
-   * of the file: a text check rejects the paragraph EXPLAINING why the scale has
-   * no leading, and a test that fails when you document it discourages the
-   * documentation.
-   *
-   * The one place a line box is allowed is `proseLeading`, and it is allowed
-   * because it is none of the things this rule is about: it is a RATIO, applied
-   * on web only, to prose only, derived from the role's own fontSize. Native —
-   * the only platform where Dynamic Type can outgrow a fixed box — never
-   * receives it. See the note on `proseLeading` in `theme.ts`.
+   * `proseLeading` is the one wider box: a RATIO, applied on web only, to prose
+   * only, derived from the role's own fontSize.
    */
-  it("the shared type scale pins no lineHeight against a scaling fontSize", () => {
-    for (const [name, role] of Object.entries(type)) {
-      expect(role, `${name} must declare a size`).toHaveProperty("fontSize");
-      expect(role, `${name} must not pin a line box`).not.toHaveProperty("lineHeight");
+  it("gives every role of the shared type scale a line box its marks fit in", () => {
+    for (const [name, role] of Object.entries({ ...type, ...appType })) {
+      expect(role.lineHeight, `${name} clips its marks`).toBeGreaterThanOrEqual(role.fontSize * 1.1);
     }
   });
 
@@ -130,15 +121,17 @@ describe("Dynamic Type is never opted out of", () => {
     expect(proseLeading).toBeGreaterThan(1.4);
     expect(proseLeading).toBeLessThan(1.7);
     const primitives = source("src/ui/primitives.tsx");
-    // The single call site, and it is guarded and derived rather than written.
+    // Two call sites, and both are derived rather than written: prose, guarded,
+    // and a figure's own role scaled to the size it was fitted to.
     const leadingLines = primitives
       .split("\n")
       // The STYLE property, not a local of the same name (`useLedeAlignment`
       // measures one and calls it that).
       .filter((line) => /lineHeight:/.test(line));
-    expect(leadingLines).toHaveLength(1);
+    expect(leadingLines).toHaveLength(2);
     expect(leadingLines[0]).toContain('Platform.OS === "web"');
     expect(leadingLines[0]).toContain("type.body.fontSize * proseLeading");
+    expect(leadingLines[1]).toContain("(fittedSize * role.lineHeight) / role.fontSize");
   });
 });
 

@@ -17,7 +17,7 @@ import { categoryIconComponent } from "../../../ui/category-icon";
 import { Body, Button, Card, CardList, ChipPicker, CardListSkeleton, DataGateScreen, DataStateNotice, EmptyState, FadeIn, Field, Label, MoneyField, PanelHeader, Row, Screen, SectionHeader, Select, useScrollToForm } from "../../../ui/components";
 import { RuleRow } from "../../../ui/rule-row";
 import { useUndo } from "../../../kit/ui/undo";
-import { font, radius, spacing, type, useTheme } from "../../../ui/theme";
+import { appType, radius, spacing, type, useTheme, weight } from "../../../ui/theme";
 import { useOperationGuard } from "../../../ui/operation-guard";
 import { useDirtyExitGuard } from "../../../kit/ui/dirty-exit";
 import { WorkspaceSplit } from "../../../ui/workspace-layout";
@@ -95,7 +95,7 @@ function IncomeCadence({
                 backgroundColor: index === 0 ? palette.positive + "14" : palette.surfaceAlt,
               }}
             >
-              <Text style={[type.small, { color: index === 0 ? palette.positiveText : palette.text, fontFamily: font.bold, fontSize: type.micro.fontSize }]}>
+              <Text style={[type.small, { color: index === 0 ? palette.positiveText : palette.text, fontWeight: weight.bold, fontSize: appType.micro.fontSize }]}>
                 {shortDateLabel(date).replace(/ \d{4}$/, "")}
               </Text>
             </FadeIn>

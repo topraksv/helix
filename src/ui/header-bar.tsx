@@ -7,7 +7,7 @@
 import { type ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { controlSize, font, spacing, type, useTheme, type Palette } from "./theme";
+import { controlSize, spacing, type, useTheme, weight, type Palette } from "./theme";
 
 /** Header row height, excluding the top safe-area inset. */
 const HEADER_ROW_HEIGHT = 64;
@@ -50,7 +50,7 @@ function HeaderBar({
               type.heading,
               {
                 color: palette.textStrong,
-                fontFamily: font.semibold,
+                fontWeight: weight.semibold,
                 flex: 1,
                 minWidth: 0,
                 flexShrink: 1,
@@ -100,7 +100,7 @@ export function pageScreenOptions(palette: Palette) {
     animation: STACK_ANIMATION,
     headerStyle: { backgroundColor: palette.background },
     headerTintColor: palette.accentText,
-    headerTitleStyle: { color: palette.textStrong, fontFamily: font.semibold },
+    headerTitleStyle: { color: palette.textStrong, fontWeight: weight.semibold },
     headerBackButtonDisplayMode: "minimal" as const,
     headerShadowVisible: false,
     // Every route in this stack goes back; none of them close or dismiss.

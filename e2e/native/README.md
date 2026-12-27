@@ -2,10 +2,9 @@
 
 ## Why these exist
 
-Browser tests cannot exercise native SQLite, bundled fonts, Keychain, UIKit
-navigation, OS dialogs, or app lifecycle. The paths that differ are not small:
-SQLite is a native driver rather than the wasm build, fonts load from the app
-bundle rather than over HTTP, Keychain
+Browser tests cannot exercise native SQLite, Keychain, UIKit navigation, OS
+dialogs, or app lifecycle. The paths that differ are not small: SQLite is a
+native driver rather than the wasm build, Keychain
 replaces `localStorage`, and the navigator, the modals and the animations are
 UIKit rather than DOM. A defect in any of those is invisible to the browser
 suite and reaches the owner as a broken phone.
@@ -77,12 +76,9 @@ scroll and misleads; the real coordinate is the "Try tapping at" line in
 ## What each flow proves
 
 **`01-launch.yaml` — the app opens in a native runtime.**
-Four things at once, all silent in the browser suite: JavaScript ran,
-`migrateDb` completed against the NATIVE SQLite driver, the splash dismissed,
-and the vendored subset fonts loaded from the app bundle. The font assertion is
-deliberately a Turkish sentence — ş, ı, ğ and ü live in the ranges
-`scripts/subset-fonts.mjs` keeps, so a bad subset draws tofu here rather than
-failing loudly anywhere else.
+Three things at once, all silent in the browser suite: JavaScript ran,
+`migrateDb` completed against the NATIVE SQLite driver, and the splash
+dismissed.
 
 **`02-sign-in-surface.yaml` — the cloud entry renders, and consent gates it.**
 The first screen a phone shows, and one the browser suite never sees at all:

@@ -22,7 +22,7 @@ import { dateLabel, tr } from "../../../i18n/tr";
 import { Amount, Body, Button, Card, ChipPicker, DataStateNotice, EmptyState, Eyebrow, Heading, HeroCard, IconButton, MetricStrip, Row, Screen, SectionHeader, Spread } from "../../../ui/components";
 import { Donut, useSeriesColors, walletDonutSlices } from "../../../ui/charts";
 import { interactionSurface } from "../../../kit/ui/interaction";
-import { actionTileMetrics, circle, density, font, iconSize, radius, spacing, type, useTheme } from "../../../ui/theme";
+import { actionTileMetrics, appDensity, appType, circle, iconSize, radius, spacing, type, useTheme, weight } from "../../../ui/theme";
 import { useContentWidth, useMeasuredWidth } from "../../../ui/viewport";
 import { ASSET_TYPE_ICONS } from "../../../ui/category-icon";
 import { WorkspaceGrid } from "../../../ui/workspace-layout";
@@ -64,7 +64,7 @@ function Stat({
           {
             color: palette.textSecondary,
             minHeight: compact ? 24 : 32,
-            ...(compact ? { fontSize: type.micro.fontSize, lineHeight: 12 } : null),
+            ...(compact ? { fontSize: appType.micro.fontSize, lineHeight: appType.micro.fontSize * 1.2 } : null),
           },
         ]}
       >
@@ -115,7 +115,7 @@ function TransferMetric({
           color={minor === 0 ? palette.textSecondary : palette.text}
           accessibilityLabel={`${label}: ${formatMinorCompact(minor)}`}
           // Zero is not a gain, so it takes muted ink.
-          style={[type.amountSm, { marginTop: 1, textAlign: "left" }]}
+          style={[appType.amountSm, { marginTop: 1, textAlign: "left" }]}
         />
       </View>
     </View>
@@ -200,7 +200,7 @@ function InvestmentQuickAction({
         style={{ width: "100%", height: metrics.labelHeight, alignItems: "center", justifyContent: "flex-start" }}
       >
         <Text
-          style={[type.micro, { color: disabled ? palette.textMuted : isPrimary ? palette.onPrimary : palette.text, lineHeight: metrics.lineBox, textAlign: "center", fontFamily: font.semibold }]}
+          style={[appType.micro, { color: disabled ? palette.textMuted : isPrimary ? palette.onPrimary : palette.text, lineHeight: metrics.lineBox, textAlign: "center", fontWeight: weight.semibold }]}
         >
           {label}
         </Text>
@@ -210,7 +210,7 @@ function InvestmentQuickAction({
         style={{ width: "100%", height: metrics.captionHeight, alignItems: "center", justifyContent: "flex-start" }}
       >
         <Text
-          style={[type.micro, { color: palette.textSecondary, lineHeight: metrics.lineBox, textAlign: "center" }]}
+          style={[appType.micro, { color: palette.textSecondary, lineHeight: metrics.lineBox, textAlign: "center" }]}
         >
           {caption}
         </Text>
@@ -227,7 +227,7 @@ export default function InvestmentsScreen() {
   // Measured from the card, not the page column, so the layout is right at every zoom.
   const [heroWidth, onHeroLayout] = useMeasuredWidth(0);
   const contentColumn = useContentWidth();
-  const heroBox = heroWidth > 0 ? heroWidth - density.dashboard.cardPadding * 2 : contentColumn;
+  const heroBox = heroWidth > 0 ? heroWidth - appDensity.dashboard.cardPadding * 2 : contentColumn;
   const compact = shouldUseCompactInvestmentHero(heroBox);
   const desktop = shouldUseDesktopInvestmentHero(heroBox);
   const [productFilter, setProductFilter] = useState<"all" | InvestmentAssetType>("all");
@@ -360,7 +360,7 @@ export default function InvestmentsScreen() {
           <WalletCards accessible={false} size={19} color={palette.primaryText} />
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={[type.label, { color: palette.textStrong, fontFamily: font.semibold }]}>{tr.investments.cash}</Text>
+          <Text style={[type.label, { color: palette.textStrong, fontWeight: weight.semibold }]}>{tr.investments.cash}</Text>
           <Text style={[type.small, { color: palette.textSecondary }]}>{tr.investments.readyToInvest}</Text>
         </View>
       </View>
@@ -382,7 +382,7 @@ export default function InvestmentsScreen() {
             count
             colorized={false}
             accessibilityLabel={`${tr.investments.cash}: ${formatMinorCompact(state.cashMinor)}`}
-            style={{ fontSize: heroBox >= 700 ? type.amountLg.fontSize : type.amountMd.fontSize, textAlign: "left", marginTop: spacing.sm }}
+            style={{ textAlign: "left", marginTop: spacing.sm }}
           />
         </View>
       )}
@@ -425,7 +425,7 @@ export default function InvestmentsScreen() {
       style={{ marginTop: INVESTMENT_SECTION_GAP }}
       items={[
         { label: tr.investments.investedCost, minor: state.investedCostMinor, color: palette.text },
-        { label: tr.investments.activeProducts, node: <Text style={[type.amount, { color: palette.text }]}>{active.length}</Text> },
+        { label: tr.investments.activeProducts, node: <Text style={[appType.amountCell, { color: palette.text }]}>{active.length}</Text> },
         { label: tr.investments.realizedResult, minor: state.realizedProfitLossMinor, color: state.realizedProfitLossMinor >= 0 ? palette.positiveText : palette.negativeText },
       ]}
     />
@@ -490,7 +490,7 @@ export default function InvestmentsScreen() {
           overflow: "hidden",
           backgroundColor: palette.surface,
           borderWidth: StyleSheet.hairlineWidth,
-          borderColor: palette.border + "70",
+          borderColor: palette.border,
           marginBottom: spacing.lg,
         }}
       >
@@ -540,7 +540,7 @@ export default function InvestmentsScreen() {
                     <Text style={[type.heading, { color: palette.textStrong, marginTop: 2 }]}>{product.name}</Text>
                   </View>
                   <View style={{ maxWidth: compact ? 116 : 220, paddingHorizontal: spacing.sm, paddingVertical: 6, borderRadius: radius.full, backgroundColor: palette.surfaceAlt }}>
-                    <Text style={[type.small, { color: palette.primaryText, fontFamily: font.semibold, textAlign: "center" }]}>
+                    <Text style={[type.small, { color: palette.primaryText, fontWeight: weight.semibold, textAlign: "center" }]}>
                       {product.quantity != null ? tr.investments.quantityHeld(product.quantity) : tr.investments.quantityUnknown}
                     </Text>
                   </View>
@@ -551,14 +551,14 @@ export default function InvestmentsScreen() {
                     label={tr.investments.averageCost}
                     accent={palette.border}
                     value={product.averageCostMinor == null ? (
-                      <Text style={[type.amountSm, { color: palette.text }]}>—</Text>
+                      <Text style={[appType.amountSm, { color: palette.text }]}>—</Text>
                     ) : (
                       <Amount
                         minor={product.averageCostMinor}
                         colorized={false}
                         color={palette.text}
                         accessibilityLabel={formatMinorCompact(product.averageCostMinor)}
-                        style={[type.amountSm, { textAlign: "left" }]}
+                        style={[appType.amountSm, { textAlign: "left" }]}
                       />
                     )}
                   />
@@ -572,7 +572,7 @@ export default function InvestmentsScreen() {
                         colorized={false}
                         color={palette.text}
                         accessibilityLabel={formatMinorCompact(product.costMinor)}
-                        style={[type.amountSm, { textAlign: "left" }]}
+                        style={[appType.amountSm, { textAlign: "left" }]}
                       />
                     )}
                   />
@@ -591,7 +591,7 @@ export default function InvestmentsScreen() {
                             : resultPositive ? palette.positiveText : palette.negativeText
                         }
                         accessibilityLabel={formatMinorCompact(product.realizedProfitLossMinor)}
-                        style={[type.amountSm, { textAlign: "left" }]}
+                        style={[appType.amountSm, { textAlign: "left" }]}
                       />
                     )}
                   />
@@ -629,7 +629,7 @@ export default function InvestmentsScreen() {
                     gap: spacing.sm,
                     paddingVertical: spacing.sm,
                     borderTopWidth: index === 0 ? 0 : StyleSheet.hairlineWidth,
-                    borderTopColor: palette.border + "70",
+                    borderTopColor: palette.border,
                   }}
                 >
                   <View style={{ width: 8, height: 36, borderRadius: circle(8), backgroundColor: movementTone.line }} />
@@ -642,7 +642,7 @@ export default function InvestmentsScreen() {
                         colorized={false}
                         color={movementTone.text}
                         accessibilityLabel={formatMinorCompact(operation.totalMinor)}
-                        style={[type.amountSm, { marginTop: 3, textAlign: "left" }]}
+                        style={[appType.amountSm, { marginTop: 3, textAlign: "left" }]}
                       />
                     ) : null}
                   </View>
@@ -652,7 +652,7 @@ export default function InvestmentsScreen() {
                       colorized={false}
                       color={movementTone.text}
                       accessibilityLabel={formatMinorCompact(operation.totalMinor)}
-                      style={[type.amountSm, { fontSize: type.label.fontSize, textAlign: "right" }]}
+                      style={[appType.amountSm, { fontSize: type.label.fontSize, textAlign: "right" }]}
                     />
                   ) : null}
                   <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", gap: spacing.xs }}>

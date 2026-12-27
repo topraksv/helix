@@ -4,7 +4,7 @@ export type AmountScale = "regular" | "large" | "hero";
 const FONT_STEPS: Record<AmountScale, readonly number[]> = {
   regular: [15, 14, 13, 12, 11],
   large: [33, 30, 27, 24, 21, 18, 16, 15],
-  hero: [38, 34, 30, 27, 24, 21, 18, 16, 15],
+  hero: [34, 30, 27, 24, 21, 18, 16, 15],
 };
 
 export function initialAmountFontSize(scale: AmountScale): number {

@@ -8,6 +8,7 @@
     "node": "^22"
   },
   "dependencies": {
+    "@shopify/react-native-skia": "2.14.0",
     "@supabase/supabase-js": "^2.120.0",
     "babel-preset-expo": "~58.0.0",
     "drizzle-orm": "^0.45.4",
@@ -16,7 +17,6 @@
     "expo-crypto": "~58.0.9",
     "expo-document-picker": "~58.0.5",
     "expo-file-system": "~58.0.10",
-    "expo-font": "~58.0.9",
     "expo-haptics": "~58.0.8",
     "expo-image": "~58.0.19",
     "expo-linking": "~58.0.17",
@@ -49,8 +49,6 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.13.0",
-    "@expo-google-fonts/ibm-plex-serif": "^0.4.1",
-    "@expo-google-fonts/inter": "^0.4.3",
     "@playwright/test": "1.66.0",
     "@stryker-mutator/core": "10.1.1",
     "@stryker-mutator/vitest-runner": "10.1.1",
@@ -90,7 +88,6 @@
     "web:export": "expo export -p web --clear",
     "bundle:check": "node scripts/check-web-budget.mjs dist --require-supabase-config",
     "verify:full": "npm run verify && npm run web:export && npm run bundle:check && npm run test:e2e",
-    "fonts:subset": "node scripts/subset-fonts.mjs",
     "test:native": "xcrun simctl keychain booted reset; PATH=\"/opt/homebrew/opt/openjdk@17/bin:$PATH\" maestro test e2e/native",
     "test:native:ios": ": \"${MAESTRO_DEVICE:?Set MAESTRO_DEVICE to an iOS simulator UDID}\"; xcrun simctl keychain \"$MAESTRO_DEVICE\" reset; PATH=\"/opt/homebrew/opt/openjdk@17/bin:$PATH\" maestro --device \"$MAESTRO_DEVICE\" test e2e/native",
     "test:native:android": "PATH=\"/opt/homebrew/opt/openjdk@17/bin:$PATH\" maestro --platform android test e2e/native",

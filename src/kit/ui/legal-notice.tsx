@@ -11,7 +11,7 @@ import { modalAnimationType } from "../../ui/modal-motion";
 import { useReducedMotion } from "./motion";
 import { interactionSurface } from "./interaction";
 import { shouldPresentOptionsAsSheet } from "./responsive";
-import { borderWidth, controlSize, font, radius, spacing, themeShadow, type, useTheme } from "../../ui/theme";
+import { borderWidth, controlSize, radius, spacing, themeShadow, type, useTheme, weight } from "../../ui/theme";
 import { selectionTap } from "./haptics";
 import { tr } from "../../i18n/tr";
 
@@ -34,14 +34,14 @@ function NoticeItem({ text, marker }: { text: string; marker?: string }) {
   return (
     <View style={{ flexDirection: "row", gap: spacing.sm, marginBottom: spacing.sm }}>
       {marker ? (
-        <Body muted style={{ minWidth: 18, color: palette.textSecondary, fontFamily: type.label.fontFamily }}>
+        <Body muted style={{ minWidth: 18, color: palette.textSecondary, fontWeight: type.label.fontWeight }}>
           {marker})
         </Body>
       ) : null}
       <Body muted style={{ flex: 1 }}>
         {match ? (
           <>
-            <Body style={{ color: palette.text, fontFamily: type.label.fontFamily }}>{match[1]}</Body>
+            <Body style={{ color: palette.text, fontWeight: type.label.fontWeight }}>{match[1]}</Body>
             {` ${match[2]}`}
           </>
         ) : text}
@@ -166,7 +166,7 @@ export function LegalNoticeSheet({ onClose, onAccept }: { onClose: () => void; o
               paddingBottom: spacing.md,
             }}
           >
-            <Body accessibilityRole="header" style={{ flex: 1, color: palette.textStrong, fontFamily: type.heading.fontFamily, fontSize: type.heading.fontSize }}>
+            <Body accessibilityRole="header" style={{ flex: 1, color: palette.textStrong, fontWeight: type.heading.fontWeight, fontSize: type.heading.fontSize }}>
               {tr.legal.title}
             </Body>
             <Pressable
@@ -313,7 +313,7 @@ export function LegalConsentControl({
             The whole box is the target; this says what pressing it does now
             that there is nothing left to approve. */}
         {consented ? (
-          <Text style={[type.small, { color: palette.primaryText, fontFamily: font.semibold }]}>
+          <Text style={[type.small, { color: palette.primaryText, fontWeight: weight.semibold }]}>
             {tr.legal.consentView}
           </Text>
         ) : (

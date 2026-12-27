@@ -34,7 +34,7 @@ import { Amount, Body, Button, Card, ChipPicker, CardListSkeleton, DataGateScree
 import { DraggableList, ReorderGrip } from "../../../ui/draggable-list";
 import { useUndo } from "../../../kit/ui/undo";
 import { interactionSurface } from "../../../kit/ui/interaction";
-import { font, radius, spacing, type, useTheme } from "../../../ui/theme";
+import { radius, spacing, type, useTheme, weight } from "../../../ui/theme";
 import { useOperationGuard } from "../../../ui/operation-guard";
 import { useDirtyExitGuard } from "../../../kit/ui/dirty-exit";
 import { WorkspaceSplit } from "../../../ui/workspace-layout";
@@ -80,7 +80,7 @@ function CalculationFlow({
     >
       <View style={{ flexDirection: "row", alignItems: "center" }}>
         <FadeIn key={`inputs-${inputCount}`} style={[node, { width: 52, backgroundColor: palette.surfaceAlt }]}>
-          <Text style={[type.heading, { color: palette.textStrong, fontFamily: font.bold }]}>{inputCount}</Text>
+          <Text style={[type.heading, { color: palette.textStrong, fontWeight: weight.bold }]}>{inputCount}</Text>
         </FadeIn>
         <View style={{ flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: palette.border, marginHorizontal: spacing.sm }} />
         <FadeIn key={op} delay={60} style={[node, { width: 52, backgroundColor: palette.primarySoft }]}>
@@ -329,7 +329,7 @@ export default function ComputedColumnsScreen({ header }: { header?: ReactNode }
           >
             <IconCmp accessible={false} size={20} color={selected ? palette.primary : palette.textSecondary} />
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={[type.body, { color: palette.text, fontFamily: font.semibold }]}>
+              <Text style={[type.body, { color: palette.text, fontWeight: weight.semibold }]}>
                 {tr.computed.ops[value].title}
               </Text>
               <Text style={[type.small, { color: palette.textSecondary }]}>{tr.computed.ops[value].example}</Text>

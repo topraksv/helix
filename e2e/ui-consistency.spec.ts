@@ -53,6 +53,13 @@ async function effectiveControlTextContrast(page: Page, label: string): Promise<
     };
     const blend = (over: [number, number, number], under: [number, number, number], alpha: number) =>
       over.map((channel, index) => alpha * channel + (1 - alpha) * under[index]!) as [number, number, number];
+    // A fill can be an ink at an alpha, so it is laid over whatever is painted beneath it.
+    const painted = (node: HTMLElement | null): [number, number, number] => {
+      if (!node) throw new Error(`No painted surface behind ${expectedLabel}`);
+      const fill = getComputedStyle(node).backgroundColor;
+      const alpha = Number(fill.match(/[\d.]+/g)?.[3] ?? 1);
+      return alpha === 1 ? parse(fill) : blend(parse(fill), painted(node.parentElement), alpha);
+    };
     const luminance = (rgb: [number, number, number]) =>
       rgb
         .map((channel) => channel / 255)
@@ -62,15 +69,10 @@ async function effectiveControlTextContrast(page: Page, label: string): Promise<
     const text = Array.from(button.querySelectorAll<HTMLElement>("*"))
       .find((element) => element.children.length === 0 && element.textContent?.trim() === expectedLabel);
     if (!text) throw new Error(`No text node for ${expectedLabel}`);
-    let surface = button.parentElement;
-    while (surface && getComputedStyle(surface).backgroundColor === "rgba(0, 0, 0, 0)") {
-      surface = surface.parentElement;
-    }
-    if (!surface) throw new Error(`No painted surface behind ${expectedLabel}`);
-    const under = parse(getComputedStyle(surface).backgroundColor);
+    const under = painted(button.parentElement);
     const opacity = Number.parseFloat(getComputedStyle(button).opacity);
     const foreground = blend(parse(getComputedStyle(text).color), under, opacity);
-    const background = blend(parse(getComputedStyle(button).backgroundColor), under, opacity);
+    const background = blend(painted(button as HTMLElement), under, opacity);
     const [lighter, darker] = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
     return (lighter! + 0.05) / (darker! + 0.05);
   }, label);
@@ -162,6 +164,12 @@ test("palette preference repaints immediately and survives a reload", async ({ p
   await page.evaluate(() => localStorage.setItem("helix.palette", "sand"));
   await page.reload();
   await expect(page.getByRole("radio", { name: "Amber", exact: true })).toHaveAttribute("aria-checked", "true");
+
+  // The retired Servi opens as Adaçayı and stays written as it was: an older cached build still knows only that id.
+  await page.evaluate(() => localStorage.setItem("helix.palette", "forest"));
+  await page.reload();
+  await expect(page.getByRole("radio", { name: "Adaçayı", exact: true })).toHaveAttribute("aria-checked", "true");
+  expect(await page.evaluate(() => localStorage.getItem("helix.palette"))).toBe("forest");
 });
 
 test("theme fallback begins with the palette that is leaving", async ({ page }) => {
@@ -176,7 +184,7 @@ test("theme fallback begins with the palette that is leaving", async ({ page }) 
   const veil = page.getByTestId("theme-dissolve");
   await expect(veil).toBeVisible();
   // The leaving Amber background must cover the fresh Petrol paint at the first frame, or the change snaps.
-  await expect.poll(() => veil.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(241, 237, 232)");
+  await expect.poll(() => veil.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(238, 240, 238)");
   await expect.poll(() => veil.evaluate((element) => getComputedStyle(element).transitionProperty)).toContain("opacity");
   await expect.poll(() => veil.evaluate((element) => Number.parseFloat(getComputedStyle(element).transitionDuration))).toBeGreaterThan(0);
 });
@@ -2253,7 +2261,7 @@ test("theme preference keeps browser chrome and native controls in the active sc
 
 test("disabled primary actions remain readable in every theme", async ({ page }) => {
   await onboard(page);
-  for (const palette of ["Amber", "Petrol", "Servi"]) {
+  for (const palette of ["Amber", "Petrol", "Adaçayı"]) {
     for (const scheme of ["Açık", "Koyu"]) {
       await page.goto("/helix/settings");
       await page.getByRole("radio", { name: palette, exact: true }).click();

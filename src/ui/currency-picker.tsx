@@ -14,7 +14,7 @@ import { SUPPORTED_CURRENCIES, type Currency } from "../services/fx-fetch";
 import { CURRENCY_INFO, currencyLabel } from "../domain/fx-provider";
 import { tr } from "../i18n/tr";
 import { interactionSurface } from "../kit/ui/interaction";
-import { borderWidth, controlSize, font, iconSize, radius, spacing, type, useTheme, type Palette } from "./theme";
+import { borderWidth, controlSize, iconSize, radius, spacing, type, useTheme, weight, type Palette } from "./theme";
 
 /** A chip that states one choice of a form, lit while it differs from the default. */
 export const optionChipPressStyle = (palette: Palette, selected: boolean) => (state: Parameters<typeof interactionSurface>[1]) => ({
@@ -55,7 +55,7 @@ export function CurrencySelect({ value, onChange, testID }: { value: string; onC
           onPress={open}
           style={optionChipPressStyle(palette, foreign)}
         >
-          <Text style={[type.label, { color: ink, fontFamily: font.semibold }]}>{currencyLabel(value)}</Text>
+          <Text style={[type.label, { color: ink, fontWeight: weight.semibold }]}>{currencyLabel(value)}</Text>
           <ChevronDown accessible={false} size={iconSize.control} color={ink} />
         </Pressable>
       )}

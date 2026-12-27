@@ -19,7 +19,7 @@ import { combineLiveStates } from "../../../data/live-state";
 import { monthLabel, tr } from "../../../i18n/tr";
 import { Amount, Card, DataGateScreen, DataStateNotice, Screen } from "../../../ui/components";
 import { interactionSurface } from "../../../kit/ui/interaction";
-import { controlSize, font, spacing, type, useTheme } from "../../../ui/theme";
+import { appType, controlSize, spacing, type, useTheme, weight } from "../../../ui/theme";
 
 function MonthValueBar({
   value,
@@ -179,14 +179,14 @@ function ItemBreakdown({
                 })}
               >
                 {/* Fixed label column so twelve bars share an origin and can be compared. */}
-                <Text style={[type.body, { width: 116, paddingRight: spacing.sm, flexShrink: 0, color: isCurrent ? palette.primaryText : palette.text, fontFamily: isCurrent ? font.bold : font.medium }]}>
+                <Text style={[type.body, { width: 116, paddingRight: spacing.sm, flexShrink: 0, color: isCurrent ? palette.primaryText : palette.text, fontWeight: isCurrent ? weight.bold : weight.medium }]}>
                   {monthLabel(r.month)}
                 </Text>
                 <View style={{ flex: 1, minWidth: 32, marginHorizontal: spacing.sm }}>
                   <MonthValueBar value={r.value} maxMagnitude={maxMagnitude} />
                 </View>
                 {r.value == null || r.value === 0 ? (
-                  <Text style={[type.amountSm, { color: palette.textSecondary }]}>—</Text>
+                  <Text style={[appType.amountSm, { color: palette.textSecondary }]}>—</Text>
                 ) : (
                   <View style={{ minWidth: 0, maxWidth: 132, flexShrink: 1, alignItems: "flex-end" }}>
                     <Amount
@@ -194,7 +194,7 @@ function ItemBreakdown({
                       minor={r.value}
                       colorized={false}
                       color={r.value < 0 ? palette.negativeText : palette.text}
-                      style={{ maxWidth: "100%", fontSize: type.amount.fontSize }}
+                      style={{ maxWidth: "100%", fontSize: appType.amountCell.fontSize }}
                     />
                   </View>
                 )}

@@ -34,7 +34,7 @@ import { appAlert, appConfirm } from "../../../kit/ui/dialog";
 import { navigateBack } from "../../../kit/ui/navigation";
 import { useDirtyExitGuard, useDraftDirty } from "../../../kit/ui/dirty-exit";
 import { useRotatingPlaceholder } from "../../../kit/ui/placeholders";
-import { controlSize, font, radius, spacing, type, useTheme } from "../../../ui/theme";
+import { appType, controlSize, radius, spacing, type, useTheme, weight } from "../../../ui/theme";
 import { shouldPairOperationSummary } from "../../../kit/ui/responsive";
 import { useContentWidth } from "../../../ui/viewport";
 import { balanceLine, showSaveResult } from "../../../ui/save-result";
@@ -342,14 +342,14 @@ function OperationSummary({ draft }: { draft: OperationDraft }) {
           {/* Shares the row only when there is room, so the destination text does not wrap to three lines. */}
           {wideSummary ? (
             <View style={{ maxWidth: "38%", paddingHorizontal: spacing.md, paddingVertical: spacing.xs + 1, borderRadius: radius.full, backgroundColor: color + "18", borderWidth: StyleSheet.hairlineWidth, borderColor: color + "70" }}>
-              <Text style={[type.small, { color, fontFamily: font.semibold, textAlign: "center" }]}>{impact}</Text>
+              <Text style={[type.small, { color, fontWeight: weight.semibold, textAlign: "center" }]}>{impact}</Text>
             </View>
           ) : null}
         </View>
         {!wideSummary ? (
           <View style={{ marginTop: spacing.md, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.md, backgroundColor: color + "14", borderWidth: StyleSheet.hairlineWidth, borderColor: color + "60" }}>
             <Icon accessible={false} size={15} color={color} strokeWidth={2.2} />
-            <Text style={[type.small, { color, fontFamily: font.semibold, flex: 1, minWidth: 0 }]}>{impact}</Text>
+            <Text style={[type.small, { color, fontWeight: weight.semibold, flex: 1, minWidth: 0 }]}>{impact}</Text>
           </View>
         ) : null}
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginTop: spacing.lg }}>
@@ -363,12 +363,12 @@ function OperationSummary({ draft }: { draft: OperationDraft }) {
         {!draft.amountOnly ? (
           <View style={{ flexDirection: "row", gap: spacing.sm, marginTop: spacing.sm }}>
             <SummaryTile label={tr.investments.quantity} minWidth={0}>
-              <Text style={[type.amountSm, { color: palette.textStrong, marginTop: 2 }]}>{draft.quantity || "—"}</Text>
+              <Text style={[appType.amountSm, { color: palette.textStrong, marginTop: 2 }]}>{draft.quantity || "—"}</Text>
             </SummaryTile>
             <SummaryTile label={tr.investments.unitPrice} minWidth={0}>
               {unit.minor == null
-                ? <Text style={[type.amountSm, { color: palette.textStrong, marginTop: 2 }]}>—</Text>
-                : <Amount minor={unit.minor} colorized={false} accessibilityLabel={formatMinorCompact(unit.minor)} style={[type.amountSm, { color: palette.textStrong, marginTop: 2, textAlign: "left" }]} />}
+                ? <Text style={[appType.amountSm, { color: palette.textStrong, marginTop: 2 }]}>—</Text>
+                : <Amount minor={unit.minor} colorized={false} accessibilityLabel={formatMinorCompact(unit.minor)} style={[appType.amountSm, { color: palette.textStrong, marginTop: 2, textAlign: "left" }]} />}
             </SummaryTile>
           </View>
         ) : null}
@@ -379,7 +379,7 @@ function OperationSummary({ draft }: { draft: OperationDraft }) {
             <Text style={[type.small, { color: palette.textSecondary, marginTop: 2 }]}>{tr.investments.operationHint[kind]}</Text>
           </View>
           {totalMinor == null
-            ? <Text style={[type.amount, { color: palette.textSecondary, textAlign: "right" }]}>—</Text>
+            ? <Text style={[appType.amountCell, { color: palette.textSecondary, textAlign: "right" }]}>—</Text>
             : <Amount minor={totalMinor} colorized={false} color={color} accessibilityLabel={formatMinorCompact(totalMinor)} style={{ textAlign: "right" }} />}
         </View>
       </View>
@@ -409,7 +409,7 @@ function HeldQuantity({ atoms }: { atoms: bigint }) {
       }}
     >
       <Text style={[type.small, { color: palette.textSecondary }]}>{tr.investments.availableQuantity}</Text>
-      <Text style={[type.amountSm, { color: palette.primaryText, fontFamily: font.semibold, marginTop: 1 }]}>{formatInvestmentQuantityAtoms(atoms)}</Text>
+      <Text style={[appType.amountSm, { color: palette.primaryText, fontWeight: weight.semibold, marginTop: 1 }]}>{formatInvestmentQuantityAtoms(atoms)}</Text>
     </View>
   );
 }

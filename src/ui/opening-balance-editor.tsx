@@ -22,7 +22,7 @@ import { Amount, Badge, Body, Button, Card, CardList, DataStateNotice, EmptyStat
 import { appAlert } from "../kit/ui/dialog";
 import { userMessage } from "../kit/domain/user-error";
 import { devError } from "../services/logger";
-import { circle, radius, spacing, type, useTheme } from "./theme";
+import { appType, circle, radius, spacing, type, useTheme } from "./theme";
 import { useUndo } from "../kit/ui/undo";
 import { navigateBack } from "../kit/ui/navigation";
 import { useDirtyExitGuard } from "../kit/ui/dirty-exit";
@@ -51,7 +51,7 @@ function BalanceBridge({
       }}
     >
       <View style={{ flex: 1, minWidth: 0, justifyContent: "center" }}>
-        <Body muted style={{ fontSize: type.micro.fontSize, marginBottom: spacing.xs }}>{tr.settings.computedBalance}</Body>
+        <Body muted style={{ fontSize: appType.micro.fontSize, marginBottom: spacing.xs }}>{tr.settings.computedBalance}</Body>
         <Amount minor={computedMinor} colorized={false} style={{ fontSize: type.label.fontSize, textAlign: "left" }} />
       </View>
       <View
@@ -74,7 +74,7 @@ function BalanceBridge({
         />
       </View>
       <View style={{ flex: 1, minWidth: 0, justifyContent: "center", alignItems: "flex-end" }}>
-        <Body muted style={{ fontSize: type.micro.fontSize, marginBottom: spacing.xs, textAlign: "right" }}>{tr.settings.realBalance}</Body>
+        <Body muted style={{ fontSize: appType.micro.fontSize, marginBottom: spacing.xs, textAlign: "right" }}>{tr.settings.realBalance}</Body>
         <Amount minor={targetMinor} colorized={false} style={{ fontSize: type.label.fontSize }} />
       </View>
     </View>

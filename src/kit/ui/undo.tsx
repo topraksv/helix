@@ -8,7 +8,7 @@ import TriangleAlert from "lucide-react-native/icons/triangle-alert";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { create } from "zustand";
 import { SlideUp, SuccessPop } from "../../ui/motion-primitives";
-import { controlSize, font, motion, navigationInset, radius, spacing, stateOpacity, themeShadow, type, useTheme } from "../../ui/theme";
+import { controlSize, motion, navigationInset, radius, spacing, stateOpacity, themeShadow, type, useTheme, weight } from "../../ui/theme";
 import { useReducedMotion } from "./motion";
 import { tr } from "../../i18n/tr";
 import { haptic, selectionTap, type HapticKind } from "./haptics";
@@ -243,7 +243,7 @@ export function UndoSnackbar() {
               opacity: pressed ? stateOpacity.pressed : 1,
             })}
           >
-            <Text style={[type.label, { color: palette.background, fontFamily: font.bold, fontSize: type.body.fontSize }]}>
+            <Text style={[type.body, { color: palette.background, fontWeight: weight.bold }]}>
               {detail.action.label}
             </Text>
           </Pressable>
@@ -283,7 +283,7 @@ export function UndoSnackbar() {
                 apart by weight instead of colour. */}
             <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
               <RotateCcw accessible={false} size={14} color={palette.background} />
-              <Text style={[type.label, { color: palette.background, fontFamily: font.bold, fontSize: type.body.fontSize }]}>
+              <Text style={[type.body, { color: palette.background, fontWeight: weight.bold }]}>
                 {tr.common.undo}
               </Text>
             </View>

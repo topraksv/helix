@@ -3,20 +3,24 @@ import { sourceFiles } from "../source-corpus";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  actionTile,
+  actionTileMetrics,
+  appControlSize,
+  appIconSize,
+  appMotion,
+  appStateOpacity,
+  appType,
   borderWidth,
   contentWidth,
   controlSize,
   elevation,
-  font,
-  actionTile,
-  actionTileMetrics,
   iconSize,
   layer,
   motion,
   radius,
   spacing,
-  stateOpacity,
   staggerDelay,
+  stateOpacity,
   toggleSize,
   type,
 } from "../../src/ui/theme";
@@ -30,6 +34,9 @@ import { PAYMENT_SOURCE_TYPES } from "../../src/domain/types";
 const root = process.cwd();
 const read = (file: string): string => readFileSync(join(root, file), "utf8");
 const SRC = sourceFiles("src", { atLeast: 150 }).map((path) => [path, read(path)] as const);
+
+/** The kit's tokens, and the ones Helix adds: the only files a token is written in. */
+const THEME_FILES = ["src/kit/ui/theme.ts", "src/ui/theme.ts"];
 
 const canonicalPresentationFiles = [
   "src/ui/components.tsx",
@@ -81,21 +88,16 @@ describe("design-system metric contracts", () => {
   });
 
   it("keeps compact controls, touch targets and regular fields distinct", () => {
-    expect(controlSize).toEqual({
-      compact: 36,
-      minimumTarget: 44,
-      regular: 48,
-      segmented: 52,
-      inputAccessoryWidth: 42,
-      inputAccessoryInset: 44,
-    });
+    expect(controlSize).toEqual({ check: 26, compact: 36, minimumTarget: 44, regular: 48 });
+    expect(appControlSize).toEqual({ segmented: 52, inputAccessoryWidth: 42, inputAccessoryInset: 44 });
     expect(controlSize.compact).toBeLessThan(controlSize.minimumTarget);
     expect(controlSize.minimumTarget).toBeLessThan(controlSize.regular);
-    expect(controlSize.segmented).toBeGreaterThan(controlSize.regular);
-    expect(iconSize).toEqual({ compact: 15, control: 17, accessory: 18, headerBack: 24 });
+    expect(appControlSize.segmented).toBeGreaterThan(controlSize.regular);
+    expect(iconSize).toEqual({ compact: 15, control: 17, tile: 22, headerBack: 24 });
+    expect(appIconSize).toEqual({ accessory: 18 });
     // `selected` replaces the `selected ? 2 : 1` written into five screens and
     // the `selected ? 1.5 : hairline` written into two more.
-    expect(borderWidth).toEqual({ control: 1.5, toggle: 1, selected: 2 });
+    expect(borderWidth).toEqual({ outline: 1, control: 1.5, selected: 2 });
   });
 
   it("derives dense action rails from the shared type and spacing scale", () => {
@@ -116,34 +118,42 @@ describe("design-system metric contracts", () => {
 
   it("preserves exact geometry while replacing historical arithmetic aliases", () => {
     expect(radius.md).toBe(radius.sm + 2);
-    expect(toggleSize).toEqual({ width: 46, height: 28, padding: 3 });
+    expect(toggleSize).toEqual({
+      width: 52,
+      height: 32,
+      radius: 16,
+      padding: 2,
+      glyph: 11,
+      glyphInset: 7,
+      thumb: { width: 32, height: 28, radius: 14 },
+      travel: 16,
+      held: 1.12,
+    });
     expect(layer.dragActive).toBe(10);
     expect(elevation.dragActive).toBe(6);
   });
 
   it("keeps distinct disabled and transient-state weights intentional", () => {
-    expect(stateOpacity).toEqual({
-      pressed: 0.85,
-      disabled: 0.45,
-      dragActive: 0.96,
-    });
+    expect(stateOpacity).toEqual({ pressed: 0.85, still: 0.8 });
+    expect(appStateOpacity).toEqual({ disabled: 0.45, dragActive: 0.96 });
   });
 
   it("routes animation tuning through named motion families", () => {
     expect(motion.spring.entrance).toEqual({ damping: 18, stiffness: 170, mass: 1 });
-    expect(motion.spring.toggle).toEqual({ speed: 20, bounciness: 6 });
-    expect(motion.loading).toBe(1200);
+    expect(appMotion.toggleSpring).toEqual({ speed: 20, bounciness: 6 });
+    expect(appMotion.loading).toBe(1200);
     expect(motion.reveal).toBe(350);
   });
 });
 
 describe("design-system typography contracts", () => {
-  it("maps semantic control text to the loaded font faces without changing metrics", () => {
-    expect(type.button).toEqual({ fontSize: 15, fontFamily: font.medium });
-    expect(type.buttonCompact).toEqual({ fontSize: 13, fontFamily: font.medium });
-    expect(type.moneyInput).toEqual({
+  it("maps semantic control text to the kit's weights and line boxes", () => {
+    expect(type.button).toEqual({ fontSize: 15, fontWeight: "600", lineHeight: 20 });
+    expect(type.buttonCompact).toEqual({ fontSize: 13, fontWeight: "600", lineHeight: 18 });
+    expect(appType.moneyInput).toEqual({
       fontSize: 17,
-      fontFamily: font.semibold,
+      fontWeight: "600",
+      lineHeight: 23,
       fontVariant: ["tabular-nums"],
     });
   });
@@ -157,7 +167,7 @@ describe("design-system typography contracts", () => {
    * a `TextInput` can carry has to clear it.
    */
   it("never renders an input below the size that stops iOS zooming the page", () => {
-    for (const role of [type.field, type.moneyInput, type.sectionTitle]) {
+    for (const role of [type.field, appType.moneyInput, type.sectionTitle]) {
       expect(role.fontSize).toBeGreaterThanOrEqual(16);
     }
     expect(read("src/ui/fields.tsx")).toContain("...type.field");
@@ -166,18 +176,18 @@ describe("design-system typography contracts", () => {
   /**
    * One scale, and nothing under it.
    *
-   * A size is a decision about hierarchy, so it is made once, in `theme.ts`,
-   * and every screen refers to it. Chart geometry is exempt: an SVG label's size is a
+   * A size is a decision about hierarchy, so it is made once, in the kit's
+   * theme or Helix's, and every screen refers to it. Chart geometry is exempt: an SVG label's size is a
    * drawing input, not a typographic role.
    */
   it("declares every text size in the scale, never at a call site", () => {
     const offenders = sourceFiles("src", { atLeast: 150 })
-      .filter((path) => path !== "src/ui/theme.ts" && path !== "src/ui/charts.tsx")
+      .filter((path) => !THEME_FILES.includes(path) && path !== "src/ui/charts.tsx")
       .filter((path) => /fontSize:\s*\d/.test(read(path)));
     expect(offenders).toEqual([]);
-    const sizes = Object.values(type).map((role) => role.fontSize);
-    expect(Math.min(...sizes)).toBe(type.micro.fontSize);
-    expect(type.micro.fontSize).toBe(10);
+    const sizes = Object.values({ ...type, ...appType }).map((role) => role.fontSize);
+    expect(Math.min(...sizes)).toBe(appType.micro.fontSize);
+    expect(appType.micro.fontSize).toBe(11);
   });
 
   /**
@@ -188,66 +198,42 @@ describe("design-system typography contracts", () => {
    */
   it("gives every surface-sized corner a name", () => {
     const offenders = sourceFiles("src", { atLeast: 150 })
-      .filter((path) => path !== "src/ui/theme.ts")
+      .filter((path) => !THEME_FILES.includes(path))
       .filter((path) => /borderRadius:\s*(?:[89]|[1-9]\d)\b/.test(read(path)));
     expect(offenders).toEqual([]);
   });
 
   /**
-   * The static faces carry one weight each, so a weight has to be chosen by
-   * NAMING a face. `fontWeight` beside them asks the platform to synthesise a
-   * second one, which iOS will do — badly.
-   *
-   * The rule was written in `theme.ts` and then broken in four places, three
-   * of them inside SVG chart labels and the fourth the retry button on the
-   * database-failure screen: the one control a person reaches when something
-   * has already gone wrong was the app's only synthesised bold, and it named
-   * no face at all.
+   * No font ships, so a family named anywhere is one the device may not have,
+   * and the text falls back to a face nobody chose. A weight is one of the
+   * theme's four, so a call site names it rather than writing a number.
    */
-  it("never asks the platform to synthesize a weight", () => {
-    const offenders: string[] = [];
+  it("names no font family, and takes every weight from the theme", () => {
+    const families: string[] = [];
+    const weights: string[] = [];
     for (const [path, source] of SRC) {
       for (const [index, line] of source.split("\n").entries()) {
-        // The property, not the word: both files that still mention it are
-        // explaining why it is banned.
-        if (/fontWeight\s*[:=]/.test(line)) offenders.push(`${path}:${index + 1}`);
+        if (/fontFamily\s*[:=]/.test(line)) families.push(`${path}:${index + 1}`);
+        if (!THEME_FILES.includes(path) && /fontWeight\s*[:=][^,}]*["'\d]/.test(line)) weights.push(`${path}:${index + 1}`);
       }
     }
-    expect(offenders, "a synthesized weight beside a single-weight face").toEqual([]);
+    expect(families, "a family no file ships").toEqual([]);
+    expect(weights, "a weight written at a call site").toEqual([]);
+    for (const [name, role] of Object.entries({ ...type, ...appType })) {
+      expect(["400", "500", "600", "700"], name).toContain(role.fontWeight);
+    }
   });
 
-  it("keeps raw Inter face names inside the theme and font loader only", () => {
-    const offenders = sourceFiles("src", { atLeast: 150 }).filter((path) => {
-      if (path === "src/ui/theme.ts" || path === "src/app/_layout.tsx") return false;
-      return /Inter_[4567]00/.test(read(path));
-    });
-    expect(offenders).toEqual([]);
-  });
-
-  /**
-   * Measured from the shipped TTFs, not assumed.
-   *
-   * The old display face (Fraunces_700Bold) advanced its digits 978–1404 units
-   * at 2000 upem — a 43.6% spread with no `tnum` to correct it — so a serif
-   * figure would jump as a balance updated and would never align down a column.
-   * IBM Plex Serif advances every digit exactly 600 at 1000 upem: tabular by
-   * construction. The ban is nonetheless kept, because the reason a table stays
-   * on one face is legibility at 11–13px and not only alignment, and because
-   * Inter is the face every measured width in this app is calibrated against
-   * (`ledgerCellWidth`, `compactMonthHeadWidth`, `amount-layout`).
-   */
-  it("keeps every figure role on the tabular Inter faces, never the brand serif", () => {
-    for (const [name, role] of Object.entries(type)) {
+  /** A figure without tabular digits jumps as a balance updates and never aligns down a column. */
+  it("keeps every figure role on tabular digits", () => {
+    for (const [name, role] of Object.entries({ ...type, ...appType })) {
       const carriesFigures = "fontVariant" in role || /^amount|^money/.test(name);
       if (!carriesFigures) continue;
-      expect(role.fontFamily, `${name} must not use the serif`).not.toBe(font.serif);
       expect(
         (role as { fontVariant?: readonly string[] }).fontVariant,
         `${name} must request tabular figures`,
       ).toEqual(["tabular-nums"]);
     }
-    expect(type.title.fontFamily, "screen titles carry the brand voice").toBe(font.serif);
-    expect(type.display.fontFamily).toBe(font.serif);
   });
 });
 
@@ -463,8 +449,8 @@ describe("interaction feedback contracts", () => {
   });
 
   it("keeps disabled control content readable instead of fading the whole control", () => {
-    expect(components).not.toMatch(/opacity: disabled \? stateOpacity\./);
-    expect(calendar).not.toMatch(/opacity: disabled \? stateOpacity\./);
+    expect(components).not.toMatch(/opacity: disabled \? (?:appS|s)tateOpacity\./);
+    expect(calendar).not.toMatch(/opacity: disabled \? (?:appS|s)tateOpacity\./);
   });
 
   it("keeps table editing and navigation quiet while pin changes use selection feedback", () => {
@@ -484,7 +470,7 @@ describe("interaction feedback contracts", () => {
   it("renders semantic card states from the shared primitive instead of invisible border colours", () => {
     expect(card).toContain('tone?: "success" | "warning" | "error"');
     expect(card).toContain("borderWidth: StyleSheet.hairlineWidth");
-    expect(card).toContain('borderColor: toneColor ? toneColor + "66" : palette.border + "70"');
+    expect(card).toContain('borderColor: toneColor ? toneColor + "66" : palette.border');
     for (const path of sourceFiles("src/app", { atLeast: 40 })) {
       const source = read(path);
       expect(source, path).not.toMatch(/<Card[^>]*borderColor: palette\.(?:success|warning|error)/);
@@ -532,7 +518,7 @@ describe("centred icons resolve to whole pixels on every supported density", () 
   });
 
   it("keeps the chevron large enough to stay legible in the header", () => {
-    expect(iconSize.headerBack).toBeGreaterThan(iconSize.accessory);
+    expect(iconSize.headerBack).toBeGreaterThan(appIconSize.accessory);
   });
 
   it("draws the back control from the token, not a literal that can drift again", () => {
@@ -1023,8 +1009,8 @@ describe("every animation obeys the same three rules", () => {
     expect(staggerDelay(0, 40)).toBe(0);
     for (const count of [2, 5, 12, 40, 500]) {
       const last = staggerDelay(count - 1, count);
-      expect(last, `${count} items`).toBeLessThanOrEqual(motion.stagger.budget);
-      expect(staggerDelay(1, count)).toBeLessThanOrEqual(motion.stagger.step);
+      expect(last, `${count} items`).toBeLessThanOrEqual(appMotion.stagger.budget);
+      expect(staggerDelay(1, count)).toBeLessThanOrEqual(appMotion.stagger.step);
     }
   });
 });
@@ -1161,7 +1147,7 @@ describe("investment screen", () => {
     // applies to every breakpoint at once.
     const charts = read("src/ui/charts.tsx");
     const donut = charts.slice(charts.indexOf("export function Donut("), charts.indexOf("export function Lines("));
-    expect(donut).toContain("useDrawIn(true, motion.draw");
+    expect(donut).toContain("useDrawIn(true, appMotion.draw");
     expect(donut).toContain("strokeDashoffset={draw.interpolate(");
     expect(investments).not.toContain("useDrawIn");
   });
@@ -1464,7 +1450,7 @@ describe("nothing changes state by cutting to it", () => {
     // A token, not a mount: otherwise switching period or filter replaces one
     // finished picture with another in a single frame.
     expect(motionPrimitives).toContain("token?: string | number");
-    expect([...charts.matchAll(/useDrawIn\(true, motion\.draw, /g)]).toHaveLength(3);
+    expect([...charts.matchAll(/useDrawIn\(true, appMotion\.draw, /g)]).toHaveLength(3);
     expect(charts).not.toMatch(/useDrawIn\(\)/);
   });
 

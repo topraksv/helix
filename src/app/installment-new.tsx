@@ -27,7 +27,7 @@ import { useSubmitOnEnter } from "../ui/keyboard";
 import { appAlert, appConfirm } from "../kit/ui/dialog";
 import { useRotatingPlaceholder } from "../kit/ui/placeholders";
 import { scheduleSync } from "../sync/engine";
-import { font, radius, spacing, type, useTheme } from "../ui/theme";
+import { appType, radius, spacing, type, useTheme, weight } from "../ui/theme";
 import { navigateBack } from "../kit/ui/navigation";
 import { devError } from "../services/logger";
 import { lookupRate, useFxRates } from "../services/fx-fetch";
@@ -70,11 +70,11 @@ function InstallmentTimeline({ count, startMonth }: { count: number; startMonth:
                     backgroundColor: index === 0 ? palette.primary : palette.surfaceAlt,
                   }}
                 >
-                  <Text style={[type.small, { color: index === 0 ? palette.onPrimary : palette.text, fontFamily: font.bold, fontSize: type.micro.fontSize }]}>
+                  <Text style={[type.small, { color: index === 0 ? palette.onPrimary : palette.text, fontWeight: weight.bold, fontSize: appType.micro.fontSize }]}>
                     {index + 1}
                   </Text>
                 </View>
-                <Text style={[type.small, { color: palette.textSecondary, fontSize: type.micro.fontSize, marginTop: 3 }]}>
+                <Text style={[type.small, { color: palette.textSecondary, fontSize: appType.micro.fontSize, marginTop: 3 }]}>
                   {monthLabel(month).slice(0, 3)}
                 </Text>
               </FadeIn>
@@ -161,7 +161,7 @@ function PlanState({ planId }: { planId: string }) {
           {
             label: tr.installments.currentInstallment,
             node: (
-              <Body style={{ fontFamily: font.semibold }}>
+              <Body style={{ fontWeight: weight.semibold }}>
                 {current ? tr.installments.nthOfTotal(current.installmentNo, progress.total) : tr.installments.allPaid}
               </Body>
             ),

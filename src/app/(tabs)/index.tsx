@@ -60,7 +60,7 @@ import { marketTileColumns, shouldPairDashboardPanels, shouldSplitDashboardHero,
 import { useContentWidth, useMeasuredWidth } from "../../ui/viewport";
 import { interactionSurface } from "../../kit/ui/interaction";
 import { useWarmRoute } from "../../ui/route-warmup";
-import { circle, controlSize, density, font, heroSurface, iconSize, radius, spacing, type, useTheme } from "../../ui/theme";
+import { appIconSize, appType, circle, controlSize, density, heroSurface, iconSize, radius, spacing, type, useTheme, weight } from "../../ui/theme";
 import { devError } from "../../services/logger";
 import { useOperationGuard } from "../../ui/operation-guard";
 
@@ -95,7 +95,7 @@ function MarketInstrumentArt({ code, size = 44 }: { code: string; size?: number 
         >
           <View style={{ position: "absolute", left: 3, top: 3, bottom: 3, width: 3, borderRadius: 2, backgroundColor: palette.primary + "90" }} />
           <View style={{ position: "absolute", right: 3, top: 3, bottom: 3, width: 3, borderRadius: 2, backgroundColor: palette.primary + "90" }} />
-          <Text style={[type.heading, { color: palette.primaryText, fontFamily: font.bold, fontSize: type.body.fontSize }]}>{currency}</Text>
+          <Text style={[type.heading, { color: palette.primaryText, fontWeight: weight.bold, fontSize: type.body.fontSize }]}>{currency}</Text>
         </View>
       </View>
     );
@@ -117,7 +117,7 @@ function MarketInstrumentArt({ code, size = 44 }: { code: string; size?: number 
           }}
         >
           <View style={{ position: "absolute", left: 4, right: 4, top: 4, height: 3, borderRadius: 2, backgroundColor: palette.tertiary + "A0" }} />
-          <Text style={[type.small, { color: palette.tertiaryText, fontFamily: font.bold, fontSize: type.micro.fontSize, marginTop: 5 }]}>Au</Text>
+          <Text style={[type.small, { color: palette.tertiaryText, fontWeight: weight.bold, fontSize: appType.micro.fontSize, marginTop: 5 }]}>Au</Text>
         </View>
       </View>
     );
@@ -139,7 +139,7 @@ function MarketInstrumentArt({ code, size = 44 }: { code: string; size?: number 
         }}
       >
         <View style={{ position: "absolute", inset: 3, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: palette.tertiary + "80" }} />
-        <Text style={[type.small, { color: palette.tertiaryText, fontFamily: font.bold, fontSize: type.caption.fontSize }]}>{coinMark}</Text>
+        <Text style={[type.small, { color: palette.tertiaryText, fontWeight: weight.bold, fontSize: type.caption.fontSize }]}>{coinMark}</Text>
       </View>
     </View>
   );
@@ -185,7 +185,7 @@ function QuoteTile({
         padding: spacing.md,
         borderRadius: radius.md,
         borderWidth: StyleSheet.hairlineWidth,
-        borderColor: palette.border + "70",
+        borderColor: palette.border,
         overflow: "hidden",
         // Answers a pointer through the shared fill; dimming on press alone is the dead surface docs/UI.md §3 names.
         ...interactionSurface(palette, state, { base: palette.surfaceAlt }),
@@ -216,7 +216,7 @@ function QuoteTile({
           style={{
             flex: 1,
             minWidth: 0,
-            fontFamily: font.semibold,
+            fontWeight: weight.semibold,
             fontSize: cramped ? type.label.fontSize : undefined,
             lineHeight: cramped ? 16 : undefined,
             textAlignVertical: "center",
@@ -228,11 +228,11 @@ function QuoteTile({
       <View style={{ marginTop: spacing.sm, gap: 3 }}>
         <Spread>
           <Text style={[type.small, { color: palette.textSecondary }]}>{tr.markets.buy}</Text>
-          <Text style={[type.amountSm, { color: palette.textSecondary, textAlign: "right" }]}>{marketRateLabel(price.buyTry)}</Text>
+          <Text style={[appType.amountSm, { color: palette.textSecondary, textAlign: "right" }]}>{marketRateLabel(price.buyTry)}</Text>
         </Spread>
         <Spread>
           <Text style={[type.small, { color: palette.textSecondary }]}>{tr.markets.sell}</Text>
-          <Text style={[type.amount, { color: palette.text, textAlign: "right" }]}>
+          <Text style={[appType.amountCell, { color: palette.text, textAlign: "right" }]}>
             {`${marketRateLabel(price.sellTry)}\u00A0₺`}
           </Text>
         </Spread>
@@ -316,7 +316,7 @@ function MarketsCard({ fill = false, desktopColumns = 2 }: { fill?: boolean; des
                   <Body>{label}</Body>
                   <Text style={[type.small, { color: palette.textSecondary }]}>{tr.markets.referenceRate(dateLabel(rate.rate.rateDate))}</Text>
                 </View>
-                <Text style={[type.amount, { color: palette.text }]}>{`${marketRateLabel(rate.rate.rateTry)} ₺`}</Text>
+                <Text style={[appType.amountCell, { color: palette.text }]}>{`${marketRateLabel(rate.rate.rateTry)} ₺`}</Text>
               </Spread>
             ))}
             <Body muted style={{ marginTop: spacing.sm, fontSize: type.small.fontSize }}>{tr.markets.offlineHint}</Body>
@@ -534,7 +534,7 @@ function BalanceDriftPill() {
           }}
         >
           <TriangleAlert accessible={false} size={iconSize.compact} color={palette.warningText} strokeWidth={2.4} />
-          <Text style={[type.small, { color: palette.warningText, fontFamily: font.semibold }]}>{tr.settings.balanceDriftShort}</Text>
+          <Text style={[type.small, { color: palette.warningText, fontWeight: weight.semibold }]}>{tr.settings.balanceDriftShort}</Text>
         </View>
       )}
     </Pressable>
@@ -567,8 +567,8 @@ function ForecastToggle({ projected, actual, open, onToggle, wide }: { projected
     >
       {/* Direction by glyph, never by colour alone. */}
       {rising
-        ? <TrendingUp accessible={false} size={iconSize.accessory} color={palette.textSecondary} />
-        : <TrendingDown accessible={false} size={iconSize.accessory} color={palette.textSecondary} />}
+        ? <TrendingUp accessible={false} size={appIconSize.accessory} color={palette.textSecondary} />
+        : <TrendingDown accessible={false} size={appIconSize.accessory} color={palette.textSecondary} />}
       <View style={{ flex: 1, gap: 2, minWidth: 0 }}>
         <Text style={[type.label, { color: palette.textSecondary }]}>{tr.dashboard.forecastToggle}</Text>
         <Amount minor={projected} colorized={false} color={projected >= 0 ? palette.positiveText : palette.negativeText} style={{ textAlign: "left" }} />
@@ -589,7 +589,7 @@ function BalanceHero({ data, wide, showForecast, onToggleForecast }: { data: Das
         {/* Same label and amount line heights as the loaded state, so the hero
             does not change height when the figures arrive. */}
         <Skeleton width={120} height={type.label.fontSize} />
-        <Skeleton width={208} height={type.amountLg.fontSize} style={{ marginTop: spacing.xs }} />
+        <Skeleton width={208} height={type.amount.fontSize} style={{ marginTop: spacing.xs }} />
       </HeroCard>
     );
   }
@@ -641,7 +641,7 @@ function BalanceHero({ data, wide, showForecast, onToggleForecast }: { data: Das
           {/* One door per destination: the warning card above already opens Bekleyenler. */}
           {firstRun ? (
             <View style={{ marginTop: spacing.lg }}>
-              <Body style={{ fontFamily: font.semibold }}>{tr.dashboard.firstExpense}</Body>
+              <Body style={{ fontWeight: weight.semibold }}>{tr.dashboard.firstExpense}</Body>
               <Body muted>{tr.dashboard.firstExpenseHint}</Body>
             </View>
           ) : null}
@@ -681,7 +681,7 @@ function ForecastPanel({ data }: { data: DashboardData }) {
       {model.outgoingMinor > 0 ? <ForecastLine label={tr.dashboard.forecastOutgoing} minor={-model.outgoingMinor} color={palette.negativeText} /> : null}
       <Divider />
       <Spread>
-        <Body style={{ fontFamily: font.semibold }}>{tr.dashboard.forecastResult}</Body>
+        <Body style={{ fontWeight: weight.semibold }}>{tr.dashboard.forecastResult}</Body>
         <Amount minor={projected} colorized={false} color={resultColor} />
       </Spread>
       {/* The figure above sums what is KNOWN. This is the month once the spending
@@ -812,7 +812,7 @@ function UpcomingEmpty({ fill }: { fill: boolean }) {
             justifyContent: "center",
             borderRadius: radius.md,
             borderWidth: 1,
-            borderColor: palette.border + "70",
+            borderColor: palette.border,
             backgroundColor: palette.surfaceAlt,
           }}
         >
@@ -834,7 +834,7 @@ function UpcomingEmpty({ fill }: { fill: boolean }) {
                       borderRadius: 3,
                       backgroundColor: index === 17 ? palette.primarySoft : palette.surface,
                       borderWidth: StyleSheet.hairlineWidth,
-                      borderColor: index === 17 ? palette.primary + "70" : palette.border + "50",
+                      borderColor: index === 17 ? palette.primary + "70" : palette.border,
                     }}
                   />
                 ))}

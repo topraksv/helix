@@ -50,7 +50,7 @@ import { appAlert } from "../kit/ui/dialog";
 import { DateField } from "../ui/calendar";
 import { kv } from "../kit/services/kv";
 import { useRotatingPlaceholder } from "../kit/ui/placeholders";
-import { font, iconSize, radius, spacing, type, useTheme } from "../ui/theme";
+import { iconSize, radius, spacing, type, useTheme, weight } from "../ui/theme";
 import { CurrencySelect, optionChipPressStyle } from "../ui/currency-picker";
 import { selectionTapIfChanged } from "../kit/ui/haptics";
 import { navigateBack } from "../kit/ui/navigation";
@@ -827,7 +827,7 @@ function AmountOptions({ form }: { form: TransactionFormModel }) {
             style={chipPressStyle(isReversal)}
           >
             <Undo2 accessible={false} size={iconSize.control} color={ink(isReversal)} />
-            <Text style={[type.label, { color: ink(isReversal), fontFamily: font.semibold }]}>{tr.tx.reversalLabel(entryType)}</Text>
+            <Text style={[type.label, { color: ink(isReversal), fontWeight: weight.semibold }]}>{tr.tx.reversalLabel(entryType)}</Text>
           </Pressable>
         ) : null}
         <CurrencySelect testID="transaction-currency" value={entry.currency} onChange={(currency) => patch({ currency })} />

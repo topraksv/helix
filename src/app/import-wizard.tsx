@@ -35,7 +35,7 @@ import { scheduleSync } from "../sync/engine";
 import { userMessage } from "../kit/domain/user-error";
 import { Amount, Body, Button, Card, DataGateScreen, DataStateNotice, FieldNote, OperationStatusNotice, PanelHeader, Row, Screen, SectionHeader, SelectionGrid, Spread, Toggle } from "../ui/components";
 import { Select } from "../ui/selection-controls";
-import { circle, font, radius, spacing, type, type Palette, useTheme } from "../ui/theme";
+import { appType, circle, type Palette, radius, spacing, type, useTheme, weight } from "../ui/theme";
 import { navigateBack } from "../kit/ui/navigation";
 import { OperationCancelledError, useTrackedOperation, type TrackedOperationContext } from "../ui/operation-guard";
 import { useDirtyExitGuard } from "../kit/ui/dirty-exit";
@@ -65,7 +65,7 @@ function WorkbookArtwork({ ready }: { ready: boolean }) {
                 height: 14,
                 borderRightWidth: 1,
                 borderBottomWidth: 1,
-                borderColor: palette.border + "90",
+                borderColor: palette.border,
                 backgroundColor: row === 0 || column === 0 ? palette.surfaceAlt : "transparent",
               }}
             />
@@ -91,7 +91,7 @@ function MiniCell({ text, tone, palette, big }: { text?: string; tone: "month" |
         backgroundColor: bg,
       }}
     >
-      <Text style={{ fontSize: big ? type.label.fontSize : type.micro.fontSize, color, fontFamily: font.semibold }}>
+      <Text style={{ fontSize: big ? type.label.fontSize : appType.micro.fontSize, color, fontWeight: weight.semibold }}>
         {text ?? "·"}
       </Text>
     </View>
@@ -126,7 +126,7 @@ function SheetLayoutDiagram({ orientation, caption, big }: { orientation: "verti
         borderRadius: radius.md,
         backgroundColor: palette.surfaceAlt,
         borderWidth: 1,
-        borderColor: palette.border + "70",
+        borderColor: palette.border,
       }}
     >
       <View style={{ borderRadius: radius.sm, overflow: "hidden" }}>
@@ -138,7 +138,7 @@ function SheetLayoutDiagram({ orientation, caption, big }: { orientation: "verti
           </View>
         ))}
       </View>
-      <Text style={[big ? type.body : type.small, { color: palette.text, textAlign: "center", fontFamily: font.medium }]}>{caption}</Text>
+      <Text style={[big ? type.body : type.small, { color: palette.text, textAlign: "center", fontWeight: weight.medium }]}>{caption}</Text>
     </View>
   );
 }
@@ -147,7 +147,7 @@ function ExampleRow({ label, value }: { label: string; value: string }) {
   const { palette } = useTheme();
   return (
     <View style={{ flexDirection: "row", marginBottom: spacing.xs, flexWrap: "wrap" }}>
-      <Text style={[type.small, { color: palette.primaryText, fontFamily: font.semibold, width: 78 }]}>{label}</Text>
+      <Text style={[type.small, { color: palette.primaryText, fontWeight: weight.semibold, width: 78 }]}>{label}</Text>
       <Text style={[type.small, { color: palette.textSecondary, flex: 1, minWidth: 180 }]}>{value}</Text>
     </View>
   );
@@ -522,7 +522,7 @@ function SheetPreview({ sheet }: { sheet: ParsedSheet }) {
                     <View key={c.label} style={{ width: 108, flexDirection: "row", alignItems: "center", justifyContent: "flex-end" }}>
                       {hasBreakdown(cell) ? <Text style={{ color: palette.primaryText }}>• </Text> : null}
                       {cell.valueMinor != null ? (
-                        <Amount minor={cell.valueMinor} colorized={false} color={palette.textSecondary} accessibilityLabel={formatMinorCompact(cell.valueMinor)} style={[type.amountSm, { textAlign: "right" }]} />
+                        <Amount minor={cell.valueMinor} colorized={false} color={palette.textSecondary} accessibilityLabel={formatMinorCompact(cell.valueMinor)} style={[appType.amountSm, { textAlign: "right" }]} />
                       ) : null}
                     </View>
                   ) : null;

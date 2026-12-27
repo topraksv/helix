@@ -30,7 +30,7 @@ import { appAlert } from "../kit/ui/dialog";
 import { ExpectedAmountSheet } from "../ui/expected-amount-sheet";
 import { useUndo } from "../kit/ui/undo";
 import { Amount, Badge, Body, Card, DataStateNotice, EmptyState, Eyebrow, ListRow, Row, Screen, SectionHeader } from "../ui/components";
-import { font, iconSize, radius, spacing, type, useTheme } from "../ui/theme";
+import { appType, iconSize, radius, spacing, type, useTheme, weight } from "../ui/theme";
 
 export default function UpcomingScreen() {
   const userId = useUserId();
@@ -173,7 +173,7 @@ export default function UpcomingScreen() {
                           : palette.surfaceAlt,
                     }}
                   >
-                    <Text style={[type.label, { color: item.status === "late" ? palette.errorText : palette.textStrong, fontFamily: font.semibold }]}>
+                    <Text style={[type.label, { color: item.status === "late" ? palette.errorText : palette.textStrong, fontWeight: weight.semibold }]}>
                       {dayOf(item.date)}
                     </Text>
                     <Eyebrow>{shortMonthLabel(monthKeyOf(item.date))}</Eyebrow>
@@ -187,7 +187,7 @@ export default function UpcomingScreen() {
                     {item.status === "late" ? <Badge tone="error" text={tr.dashboard.late} /> : null}
                     {item.amountIsEstimated && !hasUnknownAmount(item) ? <Badge tone="warning" text={tr.subs.estimatedBadge} /> : null}
                     {hasUnknownAmount(item) ? (
-                      <Body muted style={[type.amountSm, { textAlign: "right" }]}>{tr.subs.unknownAmount}</Body>
+                      <Body muted style={[appType.amountSm, { textAlign: "right" }]}>{tr.subs.unknownAmount}</Body>
                     ) : (
                       <Amount
                         minor={item.amountMinor}
@@ -195,7 +195,7 @@ export default function UpcomingScreen() {
                         colorized={false}
                         color={item.status === "late" ? palette.errorText : palette.text}
                         accessibilityLabel={formatMinorCompact(item.amountMinor, item.currency)}
-                        style={[type.amountSm, { textAlign: "right" }]}
+                        style={[appType.amountSm, { textAlign: "right" }]}
                       />
                     )}
                     <ChevronRight accessible={false} size={iconSize.control} color={palette.textSecondary} />

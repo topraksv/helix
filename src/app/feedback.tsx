@@ -67,7 +67,7 @@ import { useUndo } from "../kit/ui/undo";
 import { useDirtyExitGuard } from "../kit/ui/dirty-exit";
 import { shouldUseTripleTileGrid } from "../kit/ui/responsive";
 import { useContentWidth } from "../ui/viewport";
-import { font, radius, spacing, type, useTheme } from "../ui/theme";
+import { radius, spacing, type, useTheme, weight } from "../ui/theme";
 
 /** A picked screenshot, plus what the form needs to show it. */
 interface PickedImage extends FeedbackImage {
@@ -382,7 +382,7 @@ export default function FeedbackScreen() {
         <Text
           accessibilityRole="link"
           onPress={() => router.push("/privacy" as Href)}
-          style={{ color: palette.primaryText, fontFamily: font.semibold }}
+          style={{ color: palette.primaryText, fontWeight: weight.semibold }}
         >
           {tr.legal.readNotice}
         </Text>

@@ -18,7 +18,7 @@ import type { ISODate } from "../domain/calendar";
 import type { TransactionType } from "../domain/types";
 import { dateLabel, tr } from "../i18n/tr";
 import { Amount, Badge, Body, Divider, IconButton, Row, Spread } from "./components";
-import { font, spacing, type, useTheme } from "./theme";
+import { spacing, type, useTheme, weight } from "./theme";
 
 /**
  * A row action named by what tells two rows apart (UI.md §4): two purchases of
@@ -73,7 +73,7 @@ export function TransactionRow({
       <Spread style={{ paddingVertical: spacing.sm }}>
         <View style={{ flex: 1 }}>
           {/* What it was leads; when and what kind follows. */}
-          {title ? <Body style={{ fontFamily: font.medium }}>{title}</Body> : null}
+          {title ? <Body style={{ fontWeight: weight.medium }}>{title}</Body> : null}
           <Body muted={title != null}>{dateText}</Body>
           {note && note !== title ? (
             <Text style={[type.small, { color: palette.textSecondary }]}>{note}</Text>

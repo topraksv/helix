@@ -44,7 +44,7 @@ import { Body, DisclosureChevron, FadeIn, Label, Row, controlStateStyle } from "
 import { Field, FieldError, webOnlyLabel } from "./fields";
 import { shouldBoundIntrinsicControls, shouldPresentOptionsAsSheet, shouldUseTripleTileGrid } from "../kit/ui/responsive";
 import { useContentWidth } from "./viewport";
-import { borderWidth, controlSize, font, iconSize, motion, radius, segmentedMaxWidth, spacing, themeShadow, type, useTheme, type Palette } from "./theme";
+import { appIconSize, borderWidth, controlSize, iconSize, motion, radius, segmentedMaxWidth, spacing, themeShadow, type, useTheme, weight, type Palette } from "./theme";
 
 const SELECT_ICON_W = 22;
 type SelectOptionIcon = string | LucideIcon | React.ReactElement;
@@ -174,7 +174,7 @@ export function Select<T extends string>({
                       maxHeight: modalMaxHeight,
                       overflow: "hidden",
                       borderWidth: StyleSheet.hairlineWidth,
-                      borderColor: palette.border + "90",
+                      borderColor: palette.border,
                     },
                     scheme === "light" && themeShadow.overlay(palette),
                   ]}
@@ -212,7 +212,7 @@ export function Select<T extends string>({
                               paddingHorizontal: spacing.lg,
                               paddingVertical: spacing.md,
                               borderTopWidth: index === 0 ? 0 : StyleSheet.hairlineWidth,
-                              borderTopColor: palette.border + "70",
+                              borderTopColor: palette.border,
                               ...interactionSurface(palette, state, {
                                 base: selected ? palette.primarySoft : "transparent",
                               }),
@@ -234,7 +234,7 @@ export function Select<T extends string>({
                                 {
                                   flex: 1,
                                   color: selected ? palette.primaryText : palette.text,
-                                  fontFamily: selected ? font.semibold : font.regular,
+                                  fontWeight: selected ? weight.semibold : weight.regular,
                                 },
                               ]}
                             >
@@ -264,7 +264,7 @@ export function Select<T extends string>({
                     >
                       <Row gap={spacing.sm}>
                         <Plus accessible={false} size={iconSize.control} color={palette.primary} style={{ width: SELECT_ICON_W }} />
-                        <Text style={[type.body, { flex: 1, color: palette.primaryText, fontFamily: font.medium }]}>
+                        <Text style={[type.body, { flex: 1, color: palette.primaryText, fontWeight: weight.medium }]}>
                           {create.label}
                         </Text>
                       </Row>
@@ -498,7 +498,7 @@ export function Segmented<T extends string>({
                 type.label,
                 {
                   color: disabled ? palette.textSecondary : selected ? palette.textStrong : palette.textSecondary,
-                  fontFamily: font.semibold,
+                  fontWeight: weight.semibold,
                   textAlign: "center",
                   width: "100%",
                 },
@@ -547,7 +547,7 @@ export function Segmented<T extends string>({
         >
           <action.icon
             accessible={false}
-            size={iconSize.accessory}
+            size={appIconSize.accessory}
             color={action.active ? palette.primaryText : palette.textSecondary}
           />
         </Pressable>
@@ -611,7 +611,7 @@ export function SelectionGrid({
       {countLabel ? (
         <View style={{ flexDirection: "row", justifyContent: "flex-end", marginBottom: spacing.xs }}>
           <View style={{ borderRadius: radius.full, backgroundColor: selectedSoft, paddingHorizontal: spacing.sm, paddingVertical: 3 }}>
-            <Text style={[type.small, { color: selectedInk, fontFamily: font.semibold }]}>{countLabel}</Text>
+            <Text style={[type.small, { color: selectedInk, fontWeight: weight.semibold }]}>{countLabel}</Text>
           </View>
         </View>
       ) : null}
@@ -675,7 +675,7 @@ export function SelectionGrid({
                     <Minus accessible={false} size={14} color={palette.textSecondary} />
                   )}
                 </View>
-                <Text style={[type.small, { flex: 1, minWidth: 0, color: selected ? selectedInk : palette.text, fontFamily: font.semibold }]}>
+                <Text style={[type.small, { flex: 1, minWidth: 0, color: selected ? selectedInk : palette.text, fontWeight: weight.semibold }]}>
                   {option.label}
                 </Text>
               </Pressable>
@@ -775,7 +775,7 @@ export function ChoiceTile({
         // Constant weight: a ring that thickens on selection moves everything
         // after it in a wrapping row.
         borderWidth: borderWidth.selected,
-        borderColor: disabled ? p.controlBorder : selected ? accent : p.border + "80",
+        borderColor: disabled ? p.controlBorder : selected ? accent : p.border,
         // Disabled is said in colour, never by fading the tile: a control the
         // user cannot use still has to be readable enough to explain itself.
         ...interactionSurface(p, state, {
@@ -792,7 +792,7 @@ export function ChoiceTile({
             description ? type.body : type.small,
             {
               color: selected ? p.textStrong : p.text,
-              fontFamily: font.semibold,
+              fontWeight: weight.semibold,
               textAlign: layout === "row" ? "left" : "center",
               flexShrink: 1,
               minWidth: 0,
@@ -879,7 +879,7 @@ export function ChipPicker<T extends string>({
                 type.label,
                 {
                   color: unavailable ? palette.textSecondary : selected ? palette.primaryText : palette.text,
-                  fontFamily: font.semibold,
+                  fontWeight: weight.semibold,
                 },
               ]}
             >

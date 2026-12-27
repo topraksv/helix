@@ -25,7 +25,7 @@ import {
 } from "react-native";
 import { create } from "zustand";
 import { Button, FadeIn } from "../../ui/components";
-import { circle, font, radius, spacing, themeShadow, type, useTheme } from "../../ui/theme";
+import { circle, radius, spacing, themeShadow, type, useTheme, weight } from "../../ui/theme";
 import { tr } from "../../i18n/tr";
 import { errorNotice } from "./haptics";
 import { INPUT_LIMITS } from "../../domain/input";
@@ -392,7 +392,7 @@ function PromptBody({ current }: { current: PromptRequest }) {
           backgroundColor: palette.surfaceAlt,
           // Air between the sentence and its field; flush with an operation header otherwise.
           marginTop: spacing.lg,
-          fontFamily: font.regular,
+          fontWeight: weight.regular,
           fontSize: type.field.fontSize,
         }}
       />

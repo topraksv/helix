@@ -24,7 +24,7 @@ import { Body, Button, Card, Label, Row, Screen, Segmented, Title } from "../ui/
 import { ChartFrame, Lines, useSeriesColors } from "../ui/charts";
 import { useScreenFocus } from "../ui/motion-primitives";
 import { DelayedLoadingIndicator } from "../ui/loading-indicator";
-import { radius, spacing, type, useTheme } from "../ui/theme";
+import { appType, radius, spacing, type, useTheme } from "../ui/theme";
 import { WorkspaceGrid } from "../ui/workspace-layout";
 
 const RANGES: readonly MarketRange[] = ["day", "week", "month", "year"];
@@ -97,10 +97,10 @@ function RangeSummary({
         <Row gap={spacing.xs} style={{ alignItems: "center", marginTop: 2 }}>
           {ChangeIcon ? <ChangeIcon accessible={false} size={CHANGE_ARROW} color={changeColor} strokeWidth={2.5} /> : null}
           {/* Between `amount` and the 30pt price hero: the move leads this card, not the screen. */}
-          <Text selectable style={[type.moneyInput, { color: changeColor }]}>{percentText}</Text>
+          <Text selectable style={[appType.moneyInput, { color: changeColor }]}>{percentText}</Text>
         </Row>
         {absoluteText ? (
-          <Text selectable style={[type.amountSm, { color: palette.textSecondary, marginTop: 2 }]}>
+          <Text selectable style={[appType.amountSm, { color: palette.textSecondary, marginTop: 2 }]}>
             {absoluteText}
           </Text>
         ) : null}
@@ -121,7 +121,7 @@ function RangeSummary({
             }}
           >
             <Body muted style={{ fontSize: type.caption.fontSize }}>{label}</Body>
-            <Text selectable style={[type.amountSm, { color: tone, marginTop: 1 }]}>
+            <Text selectable style={[appType.amountSm, { color: tone, marginTop: 1 }]}>
               {`${marketRateLabel(value)} ₺`}
             </Text>
           </View>
@@ -213,11 +213,11 @@ export default function MarketDetailScreen() {
             /* The sell price leads, caption above it (a label that follows a figure is read twice); the buy price sits smaller beneath so the pair reads as one quote. */
             <>
               <Body muted style={{ fontSize: type.small.fontSize, marginTop: spacing.sm }}>{tr.markets.sell}</Body>
-              <Text selectable style={[type.amountMd, { color: palette.text }]}>
+              <Text selectable style={[type.amount, { color: palette.text }]}>
                 {`${marketRateLabel(price.sellTry)} ₺`}
               </Text>
               <Body muted style={{ fontSize: type.small.fontSize, marginTop: spacing.sm }}>{tr.markets.buy}</Body>
-              <Text selectable style={[type.amount, { color: palette.textSecondary }]}>
+              <Text selectable style={[appType.amountCell, { color: palette.textSecondary }]}>
                 {`${marketRateLabel(price.buyTry)} ₺`}
               </Text>
               <Body muted style={{ fontSize: type.small.fontSize, marginTop: spacing.md }}>

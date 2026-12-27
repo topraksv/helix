@@ -35,7 +35,7 @@ import { useReducedMotion } from "../kit/ui/motion";
 import { useCountUp } from "./motion-primitives";
 import { LoadingIndicator } from "./loading-indicator";
 import { upperTR } from "../i18n/tr";
-import { borderWidth, controlSize, font, generatedBadgeForeground, iconSize, motion, proseLeading, radius, spacing, staggerDelay, stateOpacity, type, useTheme, type Palette } from "./theme";
+import { appMotion, appType, borderWidth, controlSize, generatedBadgeForeground, iconSize, motion, type Palette, proseLeading, radius, spacing, staggerDelay, stateOpacity, type, useTheme, weight } from "./theme";
 
 export function controlStateStyle(palette: Palette, active: boolean, error = false) {
   return {
@@ -191,9 +191,8 @@ const LEDE_CENTRE_LINES = 3;
  * Vertical alignment for a mark that leads a block of text.
  *
  * Measures the block and one line of it rather than assuming a line height:
- * the type scale sets `fontSize` only and lets each platform derive the line
- * box, so the number is different on iOS, Android and the web and only the
- * layout knows it.
+ * prose leads wider on the web than its role does, and on a phone the line box
+ * grows with Dynamic Type, so only the layout knows the number.
  */
 export function useLedeAlignment(markHeight: number) {
   const [blockHeight, setBlockHeight] = useState(0);
@@ -264,7 +263,7 @@ export function Body({
       {...props}
       style={[
         type.body,
-        // Prose, and the only role that gets a line box. See `proseLeading`.
+        // Prose alone leads wider than its role on the web. See `proseLeading`.
         Platform.OS === "web" && { lineHeight: Math.round(type.body.fontSize * proseLeading) },
         { color: muted ? palette.textSecondary : palette.text },
         style,
@@ -309,7 +308,7 @@ export function Eyebrow({
     <Text
       accessibilityLabel={web ? undefined : children}
       style={[
-        type.eyebrow,
+        appType.eyebrow,
         { color: color ?? palette.textSecondary },
         web && { textTransform: "uppercase" as const },
         style,
@@ -384,6 +383,7 @@ function Figure({
 }: AmountProps & { shownMinor?: number }) {
   const { palette } = useTheme();
   const { width, fontScale } = useWindowDimensions();
+  const role = large || hero ? type.amount : appType.amountCell;
   const shown = shownMinor ?? minor;
   const resolved = color ?? (colorized && minor < 0 ? palette.negativeText : palette.text);
   const formatted = formatMinorCompact(shown, currency);
@@ -450,7 +450,7 @@ function Figure({
         if (layout.height > singleLineBudget || (shouldProbeOverflow && intrinsicWidth.current > layout.width + 1)) shrinkToNextStep();
       } : undefined}
       style={[
-        large || hero ? type.amountLg : type.amount,
+        role,
         { color: resolved, ...(large || hero ? { alignSelf: "stretch" as const } : null), flexShrink: 1, textAlign: "right" },
         style,
         // A caller may request a smaller starting role, but never gets to
@@ -459,6 +459,8 @@ function Figure({
         // walked down its font ladder.
         {
           fontSize: fittedSize,
+          // With the size: the fit reads a line box left at the role's own as a second line, and shrinks to the end.
+          lineHeight: Math.ceil((fittedSize * role.lineHeight) / role.fontSize),
           minWidth: 0,
           maxWidth: "100%",
           ...(Platform.OS === "web" ? ({ whiteSpace: "nowrap" } as unknown as TextStyle) : {}),
@@ -594,8 +596,8 @@ export function Skeleton({
     }
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: motion.loading, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0, duration: motion.loading, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 1, duration: appMotion.loading, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 0, duration: appMotion.loading, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
       ]),
     );
     loop.start();
@@ -682,7 +684,7 @@ export function IconButton({
             alignItems: "center",
             justifyContent: "center",
             borderWidth: StyleSheet.hairlineWidth,
-            borderColor: palette.border + "90",
+            borderColor: palette.border,
             transform: [{ translateY: state.pressed && !disabled ? 1 : 0 }],
           }}
         >
@@ -737,7 +739,7 @@ export function Badge({
       }}
     >
       {IconCmp ? <IconCmp accessible={false} size={12} color={colors.fg} strokeWidth={2} /> : null}
-      <Text style={[type.small, { color: colors.fg, fontFamily: font.medium, flexShrink: 1 }]}>{text}</Text>
+      <Text style={[type.small, { color: colors.fg, fontWeight: weight.medium, flexShrink: 1 }]}>{text}</Text>
     </View>
   );
 }
@@ -856,7 +858,7 @@ export function InitialsBadge({ name, size = 36 }: { name: string; size?: number
         justifyContent: "center",
       }}
     >
-      <Text style={{ color: generatedBadgeForeground, fontSize: size * 0.38, fontFamily: font.semibold }}>{initials}</Text>
+      <Text style={{ color: generatedBadgeForeground, fontSize: size * 0.38, fontWeight: weight.semibold }}>{initials}</Text>
     </View>
   );
 }

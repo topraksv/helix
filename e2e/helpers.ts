@@ -185,10 +185,19 @@ export async function addMarketExpense(
  */
 export async function renderedContrast(locator: Locator, against: "text" | "boundary"): Promise<number> {
   return locator.evaluate((element, mode) => {
-    const parse = (value: string): [number, number, number] => {
-      const parts = value.match(/[\d.]+/g);
+    /** `value` as it is painted over `under`: a fill and an edge can be an ink at an alpha. */
+    const paint = (value: string, under: () => [number, number, number]): [number, number, number] => {
+      const parts = value.match(/[\d.]+/g)?.map(Number);
       if (!parts || parts.length < 3) throw new Error(`Unsupported color: ${value}`);
-      return [Number(parts[0]), Number(parts[1]), Number(parts[2])];
+      const [red, green, blue, alpha = 1] = parts as [number, number, number, number?];
+      const ink: [number, number, number] = [red, green, blue];
+      if (alpha === 1) return ink;
+      const behind = under();
+      return ink.map((channel, index) => alpha * channel + (1 - alpha) * behind[index]!) as [number, number, number];
+    };
+    const backdrop = (node: HTMLElement | null): [number, number, number] => {
+      if (!node) throw new Error("No painted background found above the element");
+      return paint(getComputedStyle(node).backgroundColor, () => backdrop(node.parentElement));
     };
     const luminance = (rgb: [number, number, number]) =>
       rgb
@@ -200,21 +209,8 @@ export async function renderedContrast(locator: Locator, against: "text" | "boun
     if (mode === "boundary" && Number.parseFloat(style.borderTopWidth) === 0) {
       throw new Error("Control has no painted boundary");
     }
-    const foreground = parse(mode === "boundary" ? style.borderTopColor : style.color);
-    let node: HTMLElement | null = mode === "boundary"
-      ? (element as HTMLElement).parentElement
-      : (element as HTMLElement);
-    let background: [number, number, number] | null = null;
-    while (node) {
-      const painted = getComputedStyle(node).backgroundColor;
-      const alpha = painted.match(/[\d.]+/g)?.[3];
-      if (painted && painted !== "transparent" && alpha !== "0") {
-        background = parse(painted);
-        break;
-      }
-      node = node.parentElement;
-    }
-    if (!background) throw new Error("No painted background found above the element");
+    const background = backdrop(mode === "boundary" ? element.parentElement : (element as HTMLElement));
+    const foreground = paint(mode === "boundary" ? style.borderTopColor : style.color, () => background);
     const [lighter, darker] = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
     return (lighter! + 0.05) / (darker! + 0.05);
   }, against);

@@ -18,7 +18,7 @@ import { motion, useTheme } from "../../ui/theme";
  * The mark's size is `LAUNCH_HEIGHT` in `brand.tsx`.
  */
 
-/** Draw, rest and dissolve; slower than `motion.draw` so the launch is seen. */
+/** Draw, rest and dissolve; slower than `appMotion.draw` so the launch is seen. */
 const LAUNCH = { draw: 2000, rest: 300, fade: 400 } as const;
 
 /** How long the drawing may hold an app that is ready. The drawing starts

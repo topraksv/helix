@@ -41,7 +41,7 @@ import { tr } from "../i18n/tr";
 import { Body, Button, Card, Divider, Label, ListRow, PanelHeader, Screen, Spread, Toggle } from "../ui/components";
 import { DateField } from "../ui/calendar";
 import { appAlert, appConfirm, confirmWithPassword } from "../kit/ui/dialog";
-import { spacing, type, useTheme } from "../ui/theme";
+import { appType, spacing, type, useTheme } from "../ui/theme";
 import { navigateBack } from "../kit/ui/navigation";
 import { useOperationGuard } from "../ui/operation-guard";
 import { WorkspaceGrid } from "../ui/workspace-layout";
@@ -277,7 +277,7 @@ function CloudDataResetScreen() {
               {RESET_SCOPES.filter((scope) => preview.counts[scope] > 0).map((scope) => (
                 <Spread key={scope} style={{ marginBottom: spacing.xs, alignItems: "baseline" }}>
                   <Body style={{ flexShrink: 1 }}>{tr.dataReset.scope[scope]}</Body>
-                  <Body style={type.amount}>{preview.counts[scope]}</Body>
+                  <Body style={appType.amountCell}>{preview.counts[scope]}</Body>
                 </Spread>
               ))}
               <Divider />

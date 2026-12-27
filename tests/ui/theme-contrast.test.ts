@@ -4,7 +4,7 @@ import { BRAND, brandPlate } from "../../src/ui/brand-colors";
 import { badgeHue, initialsBadgeColor } from "../../src/ui/badge-color";
 import { INVESTMENT_ASSET_TYPES } from "../../src/domain/investments";
 import { MATRIX_COLOR_TOKENS } from "../../src/domain/matrix-colors";
-import { chartSeriesColors, composite, darkPalette, DEFAULT_PALETTE_ID, generatedBadgeForeground, heroSurface, INTERACTION_ALPHA, lightPalette, matrixColorStyle, PALETTES, resolvePaletteId, type Palette } from "../../src/ui/theme";
+import { APP_PALETTES, chartSeriesColors, composite, darkPalette, DEFAULT_PALETTE_ID, generatedBadgeForeground, heroSurface, INTERACTION_ALPHA, lightPalette, matrixColorStyle, resolvePaletteId, type Palette } from "../../src/ui/theme";
 
 /** Linearised sRGB channels of a hex colour. */
 function linear(hex: string): [number, number, number] {
@@ -87,14 +87,14 @@ function simulateDeuteranopia(hex: string): string {
     + back(-0.000365 * L - 0.00412 * Md + 0.693513 * S);
 }
 
-const shippedPalettes = Object.values(PALETTES).flatMap(({ light, dark }) => [light, dark]);
+const shippedPalettes = Object.values(APP_PALETTES).flatMap(({ light, dark }) => [light, dark]);
 /** Every shipped palette with its id and scheme. */
-const SCHEMED = Object.entries(PALETTES).flatMap(([id, { light, dark }]) => [[id, light, "light"], [id, dark, "dark"]] as const);
+const SCHEMED = Object.entries(APP_PALETTES).flatMap(([id, { light, dark }]) => [[id, light, "light"], [id, dark, "dark"]] as const);
 
-/** The surfaces a chart mark of this scheme is drawn on. */
+/** The surfaces a chart mark of this scheme is drawn on: the card, the plot, and the band under a chosen column. */
 const groundsFor = (scheme: "light" | "dark"): string[] => shippedPalettes
   .filter((p) => (luminance(p.surface) > 0.5) === (scheme === "light"))
-  .flatMap((p) => [p.surface, p.surfaceAlt]);
+  .flatMap((p) => [p.surface, over(p.surfaceAlt, p.surface), p.primarySoft]);
 
 function luminance(hex: string): number {
   const [red, green, blue] = linear(hex);
@@ -108,12 +108,13 @@ function contrastRatio(a: string, b: string): number {
 }
 
 function expectBodyTextContrast(palette: Palette): void {
+  const fill = over(palette.surfaceAlt, palette.surface);
   const surfacePairs = [
     [palette.text, palette.background],
     [palette.text, palette.surface],
     [palette.textStrong, palette.background],
     [palette.textSecondary, palette.surface],
-    [palette.textSecondary, palette.surfaceAlt],
+    [palette.textSecondary, fill],
     // The page itself, not a card on it. Every full-screen state — the boot
     // failure, the empty states, the recovery notice — paints `background` and
     // puts its explanation in `textSecondary`, and that pair was the one this
@@ -129,10 +130,10 @@ function expectBodyTextContrast(palette: Palette): void {
     [palette.positiveText, palette.surface],
     [palette.negativeText, palette.surface],
     [palette.warningText, palette.surface],
-    [palette.primaryText, palette.surfaceAlt],
-    [palette.positiveText, palette.surfaceAlt],
-    [palette.negativeText, palette.surfaceAlt],
-    [palette.warningText, palette.surfaceAlt],
+    [palette.primaryText, fill],
+    [palette.positiveText, fill],
+    [palette.negativeText, fill],
+    [palette.warningText, fill],
     [palette.accentText, palette.surface],
     // The undo snackbar is the one INVERTED surface in the app: it paints
     // `text` as its background, so both its message and its action label must
@@ -146,7 +147,7 @@ function expectBodyTextContrast(palette: Palette): void {
   // Gital draws a ticked item's mark in it.
   expect(contrastRatio(palette.onSecondary, palette.secondary)).toBeGreaterThanOrEqual(4.5);
   expect(contrastRatio(palette.onDestructive, palette.destructive)).toBeGreaterThanOrEqual(4.5);
-  expect(contrastRatio(palette.focus, palette.surfaceAlt)).toBeGreaterThanOrEqual(3);
+  expect(contrastRatio(palette.focus, fill)).toBeGreaterThanOrEqual(3);
   for (const accent of [palette.primary, palette.success, palette.error, palette.destructive, palette.positive, palette.negative, palette.warning]) {
     expect(contrastRatio(accent, palette.surface)).toBeGreaterThanOrEqual(3);
   }
@@ -172,6 +173,11 @@ function blend(over: string, under: string, alpha: number): string {
 function over(fill: string, surface: string): string {
   const alpha = fill.length === 9 ? Number.parseInt(fill.slice(7, 9), 16) / 255 : 1;
   return blend(fill.slice(0, 7), surface, alpha);
+}
+
+/** `HeroCard` lies on the page itself, not on a card. */
+function heroOnPage(palette: Palette, scheme: "light" | "dark"): string {
+  return over(heroSurface(palette, scheme).fill, palette.background);
 }
 
 /** CIE76 ΔE — enough to say whether two washes read as two colours. */
@@ -211,23 +217,24 @@ function expectSemanticHues(palette: Palette): void {
 
 describe("semantic theme contrast", () => {
   it("ships exactly the approved palette set", () => {
-    expect(Object.keys(PALETTES)).toEqual(["clay", "ocean", "forest"]);
+    expect(Object.keys(APP_PALETTES)).toEqual(["clay", "ocean", "sage"]);
   });
 
   /**
    * A retired palette must resolve, not merely fail validation.
    *
-   * `sand` and `cinnamon` are still written on devices that chose them. Left to
-   * `isPaletteId` alone the caller gets "not a palette" and has to decide what
-   * that means, which is how a stale preference becomes a blank theme.
+   * `sand`, `cinnamon` and `forest` are still written on devices that chose them.
+   * Left to `isPaletteId` alone the caller gets "not a palette" and has to decide
+   * what that means, which is how a stale preference becomes a blank theme.
    */
-  it("resolves a retired, unknown or missing preference to the default", () => {
+  it("resolves a retired, unknown or missing preference to the default, and Servi to sage", () => {
     for (const stored of ["sand", "cinnamon", "violet", "", null]) {
-      expect(resolvePaletteId(stored), `stored: ${String(stored)}`).toBe(DEFAULT_PALETTE_ID);
+      expect(resolvePaletteId(stored, DEFAULT_PALETTE_ID), `stored: ${String(stored)}`).toBe(DEFAULT_PALETTE_ID);
     }
-    for (const id of Object.keys(PALETTES)) {
-      expect(resolvePaletteId(id)).toBe(id);
+    for (const id of Object.keys(APP_PALETTES)) {
+      expect(resolvePaletteId(id, DEFAULT_PALETTE_ID)).toBe(id);
     }
+    expect(resolvePaletteId("forest", DEFAULT_PALETTE_ID)).toBe("sage");
   });
 
   // The floating tab bar paints `surfaceTranslucent` over whatever scrolls
@@ -246,23 +253,23 @@ describe("semantic theme contrast", () => {
 
   /**
    * Clay is the default and therefore the one users see without choosing.
-   * Pinning it keeps the warm Helix ramp intentional for everyone who never
-   * opens the theme picker.
+   * Pinning it keeps the ramp intentional for everyone who never opens the
+   * theme picker.
    */
   it("keeps the default ramp exact", () => {
     expect(lightPalette).toMatchObject({
-      background: "#F1EDE8", surface: "#FFFDFB", surfaceAlt: "#E7DFD7",
-      surfaceStrong: "#C2B2A3", textStrong: "#2A211B",
-      text: "#3A3028", textSecondary: "#62564C", textMuted: "#6D6157",
-      primary: "#A55335", accentText: "#7B3A28", primaryStrong: "#88432D",
-      primarySoft: "#EED8CC", border: "#8B796A",
+      background: "#EEF0EE", surface: "#FFFFFD", surfaceAlt: "#182C4212",
+      surfaceStrong: "#182C4224", textStrong: "#1B1F24",
+      text: "#1B1F24", textSecondary: "#3D4550", textMuted: "#3D4550",
+      primary: "#A55335", accentText: "#753726", primaryStrong: "#88432D",
+      primarySoft: "#EED8CC", border: "#1422321C",
     });
     expect(darkPalette).toMatchObject({
-      background: "#090807", surface: "#191512", surfaceAlt: "#27211D",
-      surfaceStrong: "#473D36", textStrong: "#F2ECE6",
-      text: "#E5DDD6", textSecondary: "#BEB2A8", textMuted: "#9D9289",
+      background: "#0F1419", surface: "#1B2127", surfaceAlt: "#FFFFFF13",
+      surfaceStrong: "#FFFFFF26", textStrong: "#F2F4F6",
+      text: "#F2F4F6", textSecondary: "#C2C9D1", textMuted: "#C2C9D1",
       primary: "#D88967", accentText: "#E7A68B", primaryStrong: "#BE6B4A",
-      primarySoft: "#3C2A22", border: "#807064",
+      primarySoft: "#3C2A22", border: "#FFFFFF1A",
     });
   });
 
@@ -274,18 +281,20 @@ describe("semantic theme contrast", () => {
    * 1.5:1 is what a SELECTED row is allowed, and a pointer passing over
    * something has not selected it.
    *
-   * One alpha of the palette's own ink, composited over whatever is underneath,
-   * is what makes the step identical: it is measured here against three
-   * different surfaces precisely because a row sits on a card, a chip sits on
-   * `surfaceAlt`, and a matrix cell sits on the table.
+   * One alpha of the palette's own ink, laid over an opaque fill or a
+   * translucent one, is what makes the step identical: it is measured here
+   * against three different surfaces precisely because a row sits on a card, a
+   * chip sits on `surfaceAlt`, and a matrix cell sits on the table.
    */
   it("moves every palette by the same amount under a pointer", () => {
     const { hover, pressed } = INTERACTION_ALPHA;
     const steps: number[] = [];
     for (const palette of shippedPalettes) {
-      for (const under of [palette.surface, palette.surfaceAlt, palette.primarySoft] as const) {
-        const hovered = contrastRatio(under, composite(under, palette.textStrong, hover));
-        const held = contrastRatio(under, composite(under, palette.textStrong, pressed));
+      for (const base of [palette.surface, palette.surfaceAlt, palette.primarySoft] as const) {
+        const under = over(base, palette.surface);
+        const lit = (alpha: number) => composite(under, palette.textStrong, alpha);
+        const hovered = contrastRatio(under, lit(hover));
+        const held = contrastRatio(under, lit(pressed));
         // Visible at all — a state nobody can see is a control that gets
         // clicked twice.
         expect(hovered, `hover on ${under}`).toBeGreaterThan(1.05);
@@ -312,11 +321,11 @@ describe("semantic theme contrast", () => {
    */
   it("keeps each surface layer distinguishable from the one under it", () => {
     const ramp = ["background", "surface", "surfaceAlt", "surfaceStrong"] as const;
-    for (const { light, dark } of Object.values(PALETTES)) {
+    for (const { light, dark } of Object.values(APP_PALETTES)) {
       for (const [palette, floor] of [[light, 1.14], [dark, 1.1]] as const) {
         for (let i = 0; i < ramp.length - 1; i++) {
-          const [under, over] = [palette[ramp[i]!], palette[ramp[i + 1]!]];
-          expect(contrastRatio(under, over), `${ramp[i]} → ${ramp[i + 1]} (${under} → ${over})`)
+          const [under, above] = [over(palette[ramp[i]!], palette.surface), over(palette[ramp[i + 1]!], palette.surface)];
+          expect(contrastRatio(under, above), `${ramp[i]} → ${ramp[i + 1]} (${under} → ${above})`)
             .toBeGreaterThanOrEqual(floor);
         }
       }
@@ -328,23 +337,24 @@ describe("semantic theme contrast", () => {
    *
    * Pure white and pure black are the two colours with no temperature at all;
    * every token here carries a trace of its own palette instead, which is what
-   * keeps a dark background a warm charcoal rather than a void.
+   * keeps a dark background a charcoal rather than a void. A white ink at an
+   * alpha is neither: it takes the temperature of what it lies on.
    */
   it("uses no pure white or pure black", () => {
     for (const palette of shippedPalettes) {
       for (const [role, value] of Object.entries(palette)) {
-        expect(value.slice(0, 7).toUpperCase(), `${role}`).not.toBe("#FFFFFF");
-        expect(value.slice(0, 7).toUpperCase(), `${role}`).not.toBe("#000000");
+        expect(value.toUpperCase(), `${role}`).not.toBe("#FFFFFF");
+        expect(value.toUpperCase(), `${role}`).not.toBe("#000000");
       }
     }
   });
 
   it("keeps light semantic accents on the green/red/amber contract", () => {
-    for (const { light } of Object.values(PALETTES)) expectSemanticHues(light);
+    for (const { light } of Object.values(APP_PALETTES)) expectSemanticHues(light);
   });
 
   it("keeps dark semantic accents on the green/red/amber contract", () => {
-    for (const { dark } of Object.values(PALETTES)) expectSemanticHues(dark);
+    for (const { dark } of Object.values(APP_PALETTES)) expectSemanticHues(dark);
   });
 
   it("keeps status, destructive-action and financial-direction roles explicit", () => {
@@ -381,7 +391,8 @@ describe("semantic theme contrast", () => {
   /** The balance stays neutral and must remain readable on both layer depths. */
   it("keeps the balance instrument readable in both schemes", () => {
     for (const [, palette, scheme] of SCHEMED) {
-      const { fill, ink } = heroSurface(palette, scheme);
+      const { ink } = heroSurface(palette, scheme);
+      const fill = heroOnPage(palette, scheme);
       expect(contrastRatio(ink, fill), `${scheme}: ${ink} on ${fill}`).toBeGreaterThanOrEqual(4.5);
     }
   });
@@ -391,18 +402,20 @@ describe("semantic theme contrast", () => {
    * cover a full circle whenever there is anything to draw. It was painted in
    * `surfaceAlt`, which is precisely what `heroSurface` fills a HeroCard with
    * in dark mode, so a wallet holding nothing drew a ring in its own
-   * background: ratio 1.00, and the chart read as missing.
+   * background: ratio 1.00, and the chart read as missing. The role is read
+   * from the chart, so the track that is drawn is the one measured.
    */
   it("keeps an empty chart track visible on the surface it sits on", () => {
+    const role = /<Circle[^>]*stroke=\{palette\.(\w+)\}/.exec(readFileSync("src/ui/charts.tsx", "utf8"))![1] as keyof Palette;
     for (const [, palette, scheme] of SCHEMED) {
       // The two surfaces a donut is ever placed on, and no more: `Card`
       // fills with `surface`, `HeroCard` with `heroSurface`. Asserting
       // against `surfaceAlt` as well would hold the token to a placement
       // that does not exist and buy a heavier ring for it.
-      for (const behind of [palette.surface, heroSurface(palette, scheme).fill]) {
+      for (const behind of [palette.surface, heroOnPage(palette, scheme)]) {
         expect(
-          contrastRatio(palette.border, behind),
-          `${scheme}: empty donut track ${palette.border} on ${behind}`,
+          contrastRatio(over(palette[role], behind), behind),
+          `${scheme}: empty donut track ${palette[role]} on ${behind}`,
         ).toBeGreaterThanOrEqual(3);
       }
     }
@@ -469,16 +482,18 @@ describe("semantic theme contrast", () => {
     const controlSurfaces = ["background", "surface", "surfaceAlt", "primarySoft"] as const;
     for (const palette of shippedPalettes) {
       for (const surface of controlSurfaces) {
+        const behind = over(palette[surface], palette.surface);
         expect(
-          contrastRatio(palette.controlBorder, palette[surface]),
+          contrastRatio(over(palette.controlBorder, behind), behind),
           `controlBorder (${palette.controlBorder}) on ${surface} (${palette[surface]})`,
         ).toBeGreaterThanOrEqual(3);
       }
       // The boundary must also read against the fills it wraps, so neither the
       // on nor the off state can collapse into an unoutlined blob.
       for (const track of ["surfaceStrong", "primarySoft"] as const) {
+        const behind = over(palette[track], palette.surface);
         expect(
-          contrastRatio(palette.controlBorder, palette[track]),
+          contrastRatio(over(palette.controlBorder, behind), behind),
           `controlBorder (${palette.controlBorder}) around ${track} track (${palette[track]})`,
         ).toBeGreaterThanOrEqual(2.5);
       }
@@ -516,9 +531,9 @@ describe("semantic theme contrast", () => {
   it("rules out every surface token as a chart mark", () => {
     for (const palette of shippedPalettes) {
       for (const token of ["surface", "surfaceAlt", "surfaceStrong"] as const) {
-        for (const ground of [palette.surface, palette.surfaceAlt]) {
+        for (const ground of [palette.surface, over(palette.surfaceAlt, palette.surface)]) {
           expect(
-            contrastRatio(palette[token], ground),
+            contrastRatio(over(palette[token], ground), ground),
             `${token} (${palette[token]}) as a mark on ${ground}`,
           ).toBeLessThan(3);
         }
@@ -782,7 +797,7 @@ describe("how a mark is painted", () => {
   });
 
   it("gives each token a distinct edge so a column can be read at a glance", () => {
-    for (const { light, dark } of Object.values(PALETTES)) {
+    for (const { light, dark } of Object.values(APP_PALETTES)) {
       for (const palette of [light, dark]) {
         const edges = MATRIX_COLOR_TOKENS.map((token) => matrixColorStyle(palette, token).edge);
         expect(new Set(edges).size).toBe(MATRIX_COLOR_TOKENS.length);

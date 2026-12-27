@@ -135,7 +135,8 @@ export default function Root({ children }: PropsWithChildren) {
           dangerouslySetInnerHTML={{
             __html:
               "html,body,#root{height:100%;width:100%;max-width:100%;overflow:hidden;overscroll-behavior:none;}" +
-              "body{position:fixed;top:0;left:0;right:0;bottom:0;margin:0;}" +
+              // react-native-web's own stack: its Text names it, but a chart's SVG text takes the page's.
+              "body{position:fixed;top:0;left:0;right:0;bottom:0;margin:0;font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif;}" +
               "*{box-sizing:border-box;}" +
               // Chrome is not selectable; `#root *` outranks react-native-web's per-Text user-select class, and fields opt back in.
               "#root,#root *{-webkit-user-select:none;user-select:none;}" +

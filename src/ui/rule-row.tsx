@@ -13,7 +13,7 @@ import type { LucideIcon } from "lucide-react-native";
 import { tr } from "../i18n/tr";
 import { Amount, Badge, Body, IconButton, Row } from "./components";
 import { interactionBleed, interactionSurface } from "../kit/ui/interaction";
-import { controlSize, font, radius, spacing, type, useTheme } from "./theme";
+import { controlSize, radius, spacing, type, useTheme, weight } from "./theme";
 import { shouldStackListActions } from "../kit/ui/responsive";
 import { useContentWidth } from "./viewport";
 
@@ -55,7 +55,7 @@ export function RuleRow({
   /** Only the label is pressable: a pressable row around the edit and delete buttons is nested-interactive. */
   const label = (
     <View style={{ flex: 1, minWidth: 0 }}>
-      <Body style={{ fontFamily: font.medium }}>{title}</Body>
+      <Body style={{ fontWeight: weight.medium }}>{title}</Body>
       {meta ? (
         <Body muted style={{ fontSize: type.small.fontSize, marginTop: 1 }}>
           {meta}

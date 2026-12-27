@@ -123,7 +123,6 @@
       "expo-local-authentication",
       "expo-notifications",
       "./plugins/with-ios-native-product-name.js",
-      "expo-font",
       "expo-image",
       "expo-sharing",
       "expo-status-bar"

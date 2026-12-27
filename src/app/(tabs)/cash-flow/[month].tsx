@@ -39,7 +39,7 @@ import { ExpectationRow, TransactionRow, transactionBadge } from "../../../ui/tr
 import { useUndo } from "../../../kit/ui/undo";
 import { selectionTapIfChanged } from "../../../kit/ui/haptics";
 import { interactionBleed, interactionSurface } from "../../../kit/ui/interaction";
-import { controlSize, iconSize, motion, radius, spacing, type, useTheme } from "../../../ui/theme";
+import { appMotion, appType, controlSize, iconSize, radius, spacing, type, useTheme } from "../../../ui/theme";
 import { navigateBack } from "../../../kit/ui/navigation";
 import { useDirtyExitGuard } from "../../../kit/ui/dirty-exit";
 import { appAlert } from "../../../kit/ui/dialog";
@@ -59,7 +59,7 @@ type MonthListItem =
 /** The trend is the meaning: the marker enters in the direction of the month's net change. */
 function BalanceBridge({ token, deltaMinor }: { token: string; deltaMinor: number }) {
   const { palette } = useTheme();
-  const draw = useDrawIn(true, motion.draw, token);
+  const draw = useDrawIn(true, appMotion.draw, token);
   const DirectionIcon = deltaMinor > 0 ? TrendingUp : deltaMinor < 0 ? TrendingDown : Minus;
   const directionColor = deltaMinor > 0
     ? palette.positiveText
@@ -226,7 +226,7 @@ function MonthFlowSummary({
                 paddingVertical: spacing.sm,
               }}
             >
-              <Body muted style={{ fontSize: type.micro.fontSize, marginBottom: 2 }}>{delta.label}</Body>
+              <Body muted style={{ fontSize: appType.micro.fontSize, marginBottom: 2 }}>{delta.label}</Body>
               <Amount minor={delta.minor} colorized={false} color={delta.color} style={{ fontSize: type.label.fontSize, textAlign: "left" }} />
             </View>
           ))}

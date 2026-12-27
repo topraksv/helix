@@ -52,7 +52,7 @@ function CalculatorLine({ text, color, main = false }: { text: string; color: st
       contentContainerStyle={{ flexGrow: 1, justifyContent: "flex-end", alignItems: "center" }}
       onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: false })}
     >
-      <Text style={[main ? type.amountLg : type.small, { color, textAlign: "right" }]}>{text}</Text>
+      <Text style={[main ? type.amount : type.small, { color, textAlign: "right" }]}>{text}</Text>
     </ScrollView>
   );
 }

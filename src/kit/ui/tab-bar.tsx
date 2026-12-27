@@ -16,9 +16,10 @@ import {
 } from "react-native";
 import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useReducedMotion, useReduceTransparency } from "./motion";
+import { useReduceTransparency } from "./glass-state";
+import { useReducedMotion } from "./motion";
 import { shouldUseCompactNavigationMaterial, tabLabelsFit, tooWide } from "./responsive";
-import { font, maxFontScale, motion, NAV_GLASS, navigationMaterial, radius, stateOpacity, TAB_BAR, tabBarBottomOffset, tabBarHeight, themeShadow, type, useTheme } from "../../ui/theme";
+import { maxFontScale, motion, NAV_GLASS, navigationMaterial, radius, stateOpacity, TAB_BAR, tabBarBottomOffset, tabBarHeight, themeShadow, type, useTheme, weight } from "../../ui/theme";
 
 /** The bar's own inset. The selection slides inside it, not over its edge. */
 const BAR_PADDING = 2;
@@ -75,7 +76,7 @@ function useKeyboardShown(): boolean {
 }
 
 export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
-  const { palette, scheme } = useTheme();
+  const { palette } = useTheme();
   const insets = useSafeAreaInsets();
   const keyboardShown = useKeyboardShown();
   const { width } = useWindowDimensions();
@@ -165,7 +166,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
   const material: ViewStyle = {
     backgroundColor: materialFill,
     borderWidth: BAR_BORDER,
-    borderColor: palette.border + (scheme === "dark" ? "" : "70"),
+    borderColor: palette.border,
     ...webMaterial,
     ...themeShadow.overlay(palette),
   };
@@ -339,7 +340,7 @@ function TabLabel({ id, label, focused, hidden, slotWidth, onMeasure }: {
         onMeasure(id, lines.length > 1 ? tooWide(slotWidth) : Math.ceil(widest));
       }}
       style={{
-        fontFamily: focused ? font.semibold : font.medium,
+        fontWeight: focused ? weight.semibold : weight.medium,
         fontSize: type.caption.fontSize,
         // No `lineHeight`: a fixed line box clips scaled Turkish descenders.
         textAlign: "center",
