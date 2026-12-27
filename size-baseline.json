@@ -1,8 +1,8 @@
 {
-  "src": 2277706,
-  "srcLines": 61316,
-  "tests": 2186719,
-  "testsLines": 50295,
+  "src": 2302500,
+  "srcLines": 61902,
+  "tests": 2195105,
+  "testsLines": 50549,
   "raised": [
     {
       "on": "2026-12-05",
@@ -355,6 +355,14 @@
       "tests": 2186719,
       "testsLines": 50295,
       "reason": "the pass-6 revert (kit 2afe8c5): this baseline was lowered on the uncommitted pass-6 tree, which the revert undid; it now measures the tree HEAD holds"
+    },
+    {
+      "on": "2026-12-27",
+      "src": 2302500,
+      "srcLines": 61902,
+      "tests": 2195105,
+      "testsLines": 50549,
+      "reason": "the kit's keys, focus ring, tab landing, tour frame, shared strings, motion and request queue, taken ahead of the interface convergence"
     }
   ]
 }

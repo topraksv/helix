@@ -398,6 +398,9 @@ export const density = {
   list: { sectionGap: spacing.lg, cardPadding: spacing.md, rowGap: spacing.sm },
 } as const;
 
+/** The first-open tour's drawings: a skeleton of the screen each slide names, and its step dots. */
+export const tour = { art: 122, text: 66, line: 5, block: 20, mark: 30, dot: { width: 6, active: 18 } } as const;
+
 /** Named motion families. A duration belongs to a user-perceived event, not a
  * screen's private taste. Reduced motion still short-circuits every family. */
 export const motion = {
@@ -405,7 +408,7 @@ export const motion = {
   standard: 220,
   settle: 420,
   loading: 1200,
-  loadingReveal: 350,
+  reveal: 350,
   /** A pointer arriving on, or leaving, a control; longer than `feedback`, which at 120ms flickered as the pointer crossed a list. */
   hover: 170,
   /** A figure counting to its new value. Long enough to be read as movement,

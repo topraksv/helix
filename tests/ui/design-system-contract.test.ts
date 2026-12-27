@@ -133,7 +133,7 @@ describe("design-system metric contracts", () => {
     expect(motion.spring.entrance).toEqual({ damping: 18, stiffness: 170, mass: 1 });
     expect(motion.spring.toggle).toEqual({ speed: 20, bounciness: 6 });
     expect(motion.loading).toBe(1200);
-    expect(motion.loadingReveal).toBe(350);
+    expect(motion.reveal).toBe(350);
   });
 });
 

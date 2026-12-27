@@ -25,7 +25,7 @@ export interface ProgressValue {
 export function DelayedLoading({ children }: { children: ReactNode }) {
   const [visible, setVisible] = useState(false);
   useEffect(() => {
-    const timer = setTimeout(() => setVisible(true), motion.loadingReveal);
+    const timer = setTimeout(() => setVisible(true), motion.reveal);
     return () => clearTimeout(timer);
   }, []);
   return visible ? children : null;
