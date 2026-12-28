@@ -1,7 +1,7 @@
 /** Person management (§2.11): named people; non-self people are watch-only. */
 
-import { useState } from "react";
-import { View } from "react-native";
+import { useRef, useState } from "react";
+import { View, type ViewInstance } from "react-native";
 import { usePersonsState, useUserId } from "../../../data/hooks";
 import { combineLiveStates } from "../../../data/live-state";
 import {
@@ -29,6 +29,7 @@ import { useOperationGuard } from "../../../ui/operation-guard";
 import { confirmDiscard, useDirtyExitGuard } from "../../../kit/ui/dirty-exit";
 import { WorkspaceSplit } from "../../../ui/workspace-layout";
 import { appError } from "../../../kit/ui/dialog";
+import { bornHere } from "../../../kit/ui/row-birth";
 import { showUndo } from "../../../kit/ui/undo";
 import { warningNotice } from "../../../kit/ui/haptics";
 
@@ -40,6 +41,7 @@ export default function PersonsScreen() {
   const operationGuard = useOperationGuard();
   const [name, setName] = useState("");
   const [adding, setAdding] = useState(false);
+  const plus = useRef<ViewInstance>(null);
   const [attempted, setAttempted] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
@@ -66,6 +68,7 @@ export default function PersonsScreen() {
     await operationGuard.run(async () => {
       setAdding(true);
       try {
+        bornHere(plus);
         await createPerson(userId, name);
         scheduleSync(userId);
         setName("");
@@ -156,7 +159,9 @@ export default function PersonsScreen() {
                 maxLength={INPUT_LIMITS.text}
                 error={attempted && !name.trim() ? tr.required.name : null}
               >
-                <Button label={tr.common.add} onPress={() => void add()} loading={adding} />
+                <View ref={plus} collapsable={false}>
+                  <Button label={tr.common.add} onPress={() => void add()} loading={adding} />
+                </View>
               </QuickAddRow>
             </Card>
             {resolving ? (
@@ -181,6 +186,7 @@ export default function PersonsScreen() {
             <CardList
               items={[...persons].sort((a, b) => Number(b.isSelf) - Number(a.isSelf))}
               keyExtractor={(p) => p.id}
+              bornFrom={plus}
               renderItem={(p) => editingId === p.id ? (
                 <InlineEditRow
                   field={<TextField accessibilityLabel={`${tr.common.edit} · ${p.name}`} value={editName} onChangeText={setEditName} maxLength={INPUT_LIMITS.text} />}

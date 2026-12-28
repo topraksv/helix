@@ -23,7 +23,7 @@ import { useDirtyExitGuard } from "../kit/ui/dirty-exit";
 import { WorkspaceSplit } from "./workspace-layout";
 import { appError } from "../kit/ui/dialog";
 import { showNotice, showUndo } from "../kit/ui/undo";
-import { successNotice, warningNotice } from "../kit/ui/haptics";
+import { warningNotice } from "../kit/ui/haptics";
 
 function BalanceBridge({
   computedMinor,
@@ -105,6 +105,8 @@ function useCurrentBalanceForm(computed: number | null) {
   const userId = useUserId();
   const target = useMirroredAmount(computed);
   const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  if (saved && target.touched) setSaved(false);
   const save = async () => {
     if (computed == null || target.minor == null || !target.changed) return;
     setSaving(true);
@@ -121,7 +123,7 @@ function useCurrentBalanceForm(computed: number | null) {
       // it did to the history right below. The field re-derives from the new
       // computed balance once the draft is dropped.
       target.reset();
-      successNotice();
+      setSaved(true);
       showNotice(tr.settings.balanceAdjustmentSaved);
     } catch (e) {
       devError("balance.current", e);
@@ -130,7 +132,7 @@ function useCurrentBalanceForm(computed: number | null) {
       setSaving(false);
     }
   };
-  return { target, saving, save };
+  return { target, saving, saved, save };
 }
 
 /** A month's opening, stated (spec §2.2). Unlike the reconciliation it holds: records entered later before that month leave it where it was. */
@@ -142,6 +144,8 @@ function useDeclarationForm(bundle: Bundle | null, adjustments: Adjustment[]) {
   const opening = bundle?.ledger.find((entry) => entry.month === month)?.openingMinor ?? null;
   const amount = useMirroredAmount(opening);
   const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  if (saved && amount.touched) setSaved(false);
   const save = async () => {
     if (!bundle || !amount.changed || amount.minor == null || opening == null) return;
     setSaving(true);
@@ -152,7 +156,7 @@ function useDeclarationForm(bundle: Bundle | null, adjustments: Adjustment[]) {
       const id = await declareMonthOpeningBalance(userId, month, amount.minor, delta);
       scheduleSync(userId);
       amount.reset();
-      successNotice();
+      setSaved(true);
       showUndo(tr.settings.declarationSaved, () => (before
         ? declareMonthOpeningBalance(userId, month, before.declaredMinor, before.amountMinor)
         : deleteBalanceAdjustment(userId, id)
@@ -169,8 +173,10 @@ function useDeclarationForm(bundle: Bundle | null, adjustments: Adjustment[]) {
     currentMonth,
     amount,
     saving,
+    saved,
     save,
     choose: (next: MonthKey) => {
+      setSaved(false);
       setMonthChoice(next);
       amount.reset();
     },
@@ -243,7 +249,7 @@ function CurrentBalanceCard({ form, bundle, settings }: { form: ReturnType<typeo
         <Body muted style={{ ...type.small, marginBottom: spacing.md }}>
           {`${tr.settings.balanceScopeHint} ${tr.settings.balanceWillMark(balanceColumns.closingLabel)}`}
         </Body>
-        <Button label={tr.common.save} onPress={() => void form.save()} disabled={!target.changed} loading={form.saving} />
+        <Button label={tr.common.save} onPress={() => void form.save()} disabled={!target.changed} loading={form.saving} done={form.saved} />
       </Card>
       {driftRows.length > 0 ? (
         <>
@@ -278,7 +284,7 @@ function DeclarationCard({ form, bundle }: { form: ReturnType<typeof useDeclarat
         <Card>
           <MonthStepper value={form.month} onChange={form.choose} min={firstDeclarable} max={form.currentMonth} />
           <MoneyField label={tr.settings.declarationAmount(monthLabel(form.month))} value={form.amount.value} onChangeMinor={form.amount.onChange} />
-          <Button variant="secondary" label={tr.settings.declarationSave} onPress={() => void form.save()} disabled={!form.amount.changed} loading={form.saving} />
+          <Button variant="secondary" label={tr.settings.declarationSave} onPress={() => void form.save()} disabled={!form.amount.changed} loading={form.saving} done={form.saved} />
         </Card>
       ) : null}
     </>

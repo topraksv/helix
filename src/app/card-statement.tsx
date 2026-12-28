@@ -150,12 +150,15 @@ function StatementDetail({
   // This form saves in place and clears itself rather than navigating, so it
   // needs no `allowExit`: the reset below puts the draft back at its baseline,
   // which is what makes the guard quiet again after a payment.
-  useDirtyExitGuard(useDraftDirty(JSON.stringify({ kind, amountRaw, paidOn, note }), true) && !busy);
+  const dirty = useDraftDirty(JSON.stringify({ kind, amountRaw, paidOn, note }), true) && !busy;
+  useDirtyExitGuard(dirty);
   // A full payment is whatever is still owed; asking for the figure would only
   // invite one that is a kuruş off and quietly records a partial payment.
   const payMinor = kind === "full" ? remainingMinor : amountMinor;
   const valid = payMinor != null && payMinor > 0 && payMinor <= remainingMinor;
   const [attempted, setAttempted] = useState(false);
+  const [saved, setSaved] = useState(false);
+  if (saved && dirty) setSaved(false);
 
   const kindLabel: Record<StatementPaymentKind, string> = {
     full: tr.cardStatement.kindFull,
@@ -193,7 +196,9 @@ function StatementDetail({
         // and leaving it behind is also what would keep the exit guard above
         // warning about a form that no longer holds anything.
         setPaidOn(today);
-        successNotice();
+        // Paying the last of it takes the button away, and an undo would bring it back ticking.
+        setSaved(payMinor < remainingMinor);
+        if (payMinor === remainingMinor) successNotice();
         showUndo(tr.cardStatement.saved, () => deleteStatementPayment(userId, id).then(() => scheduleSync(userId)));
       } catch (error) {
         devError("card-statement.pay", error);
@@ -279,7 +284,7 @@ function StatementDetail({
               <DateField label={tr.cardStatement.paidOn} value={paidOn} onChange={setPaidOn} max={today} />
             </View>
             <TextField label={tr.cardStatement.note} value={note} onChangeText={setNote} maxLength={INPUT_LIMITS.text} style={{ marginBottom: spacing.md }} />
-            <Button icon={Wallet} label={tr.cardStatement.save} onPress={() => void save()} loading={busy} />
+            <Button icon={Wallet} label={tr.cardStatement.save} onPress={() => void save()} loading={busy} done={saved} />
           </>
         )}
       </Card>

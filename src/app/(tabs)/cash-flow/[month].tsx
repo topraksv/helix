@@ -374,6 +374,7 @@ function CellNoteEditor({
 }) {
   const text = draft ?? existing?.body ?? "";
   const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
   const save = async () => {
     if (saving) return;
     setSaving(true);
@@ -381,6 +382,7 @@ function CellNoteEditor({
       await saveCellNote(userId, month, categoryId, text, existing);
       scheduleSync(userId);
       onSaved();
+      setSaved(true);
     } catch {
       void appError(tr.errors.saveFailed);
     } finally {
@@ -389,9 +391,9 @@ function CellNoteEditor({
   };
   return (
     <View style={{ marginTop: spacing.sm, gap: spacing.sm }}>
-      <TextField label={tr.cashflow.cellNote} value={text} onChangeText={onDraftChange} multiline maxLength={INPUT_LIMITS.note} placeholder={tr.cell.notePlaceholder} />
+      <TextField label={tr.cashflow.cellNote} value={text} onChangeText={(next) => { setSaved(false); onDraftChange(next); }} multiline maxLength={INPUT_LIMITS.note} placeholder={tr.cell.notePlaceholder} />
       <View style={{ alignSelf: "flex-start" }}>
-        <Button label={tr.common.save} variant="secondary" size="sm" onPress={() => void save()} disabled={text === (existing?.body ?? "")} loading={saving} />
+        <Button label={tr.common.save} variant="secondary" size="sm" onPress={() => void save()} disabled={text === (existing?.body ?? "")} loading={saving} done={saved} />
       </View>
     </View>
   );

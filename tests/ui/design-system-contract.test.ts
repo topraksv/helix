@@ -17,7 +17,6 @@ import {
   toggleSize,
   type,
 } from "../../src/ui/theme";
-import { modalAnimationType } from "../../src/ui/modal-motion";
 import { BRAND } from "../../src/ui/brand-colors";
 import { foldForMatch } from "../../src/domain/logo-domain";
 import { fittedQuickDays, shouldPairDashboardPanels, shouldPairFilterCards } from "../../src/ui/responsive";
@@ -76,8 +75,10 @@ describe("design-system metric contracts", () => {
   });
 
   it("removes modal transitions when the operating system requests reduced motion", () => {
-    expect(modalAnimationType(true)).toBe("none");
-    expect(modalAnimationType(false)).toBe("fade");
+    // RN Modal animations do not inherit the preference from Animated children.
+    const animations = SRC.flatMap(([path, source]) => [...source.matchAll(/<Modal\b[^>]*?animationType=("\w+"|\{[^}]*\})/g)].map((match) => `${path} ${match[1]}`));
+    expect(animations).toContain('src/kit/ui/dialog.tsx {WEB || reducedMotion ? "none" : "fade"}');
+    expect(animations.filter((animation) => !/ "none"$|reducedMotion \? "none" : "fade"\}$/.test(animation))).toEqual([]);
   });
 
   it("keeps compact controls, touch targets and regular fields distinct", () => {
@@ -972,23 +973,16 @@ describe("navigation says that it moved", () => {
 /**
  * The ledger does not animate its numbers.
  *
- * `Amount` is rendered hundreds of times on the financial table, so the
- * counting animation is opt-in and the opt-in is enforced here: without the
- * guard every cell would run a per-frame `setState` whenever its value
- * changed, which is both the wrong behaviour — twelve numbers moving at once
- * is noise on a surface whose whole job is to be read — and the wrong cost.
+ * `Amount` is rendered hundreds of times on the financial table, so it is plain
+ * text: twelve numbers moving at once is noise on a surface whose whole job is
+ * to be read. The one figure a screen is about rolls, and it is the kit's `Figure`.
  */
-describe("only a hero figure counts", () => {
-  it("keeps the counting hook off every cell that never counts", () => {
-    const motionPrimitives = read("src/ui/motion-primitives.tsx");
+describe("only a hero figure rolls", () => {
+  it("keeps an amount plain text, with no animation and no navigation subscription", () => {
     const primitives = read("src/ui/primitives.tsx");
-    expect(motionPrimitives).toContain("export function useCountUp(value: number");
-    // A separate component owns the hook AND the navigation subscription that
-    // feeds it, so a ledger of six hundred figures runs neither.
-    expect(primitives).toContain("props.count ? <CountingAmount {...props} /> : <Figure {...props} />");
-    expect(primitives).toContain("useCountUp(props.minor)");
-    const figure = primitives.slice(primitives.indexOf("function Figure("));
-    expect(figure).not.toContain("useCountUp");
+    const amount = primitives.slice(primitives.indexOf("export function Amount("), primitives.indexOf("export function Skeleton("));
+    expect(amount).toContain("{formatted}");
+    expect(amount).not.toMatch(/Animated|useScreenVisit|useReducedMotion/);
   });
 
   /**
@@ -996,13 +990,9 @@ describe("only a hero figure counts", () => {
    * animated value for every digit and says "this is what the screen is about": one screen, one of them, but for the
    * two prices a quote is made of, which is one component.
    */
-  it("rolls or counts one figure on a screen, and on these screens alone", () => {
+  it("rolls one figure on a screen, and on these screens alone", () => {
     const count = (path: string, pattern: RegExp): number => (read(path).match(pattern) ?? []).length;
     const askers = (pattern: RegExp) => sourceFiles("src/app", { atLeast: 40 }).filter((path) => count(path, pattern) > 0).sort();
-    const counts = /<Amount[^>]*\scount(\s|\n|\/|>)/g;
-    expect(SRC.filter(([, source]) => source.match(counts) != null).map(([path]) => path)).toEqual(["src/app/(tabs)/investments/index.tsx"]);
-    // Investments animates one figure at two widths, so it is the one file allowed a second occurrence.
-    expect(count("src/app/(tabs)/investments/index.tsx", counts)).toBeLessThanOrEqual(2);
     const rolls = /<(?:Hero)?Figure\b/g;
     const mine = [
       "src/app/(tabs)/cash-flow/[month].tsx",
@@ -1010,6 +1000,7 @@ describe("only a hero figure counts", () => {
       "src/app/(tabs)/cash-flow/installments.tsx",
       "src/app/(tabs)/cash-flow/item.tsx",
       "src/app/(tabs)/index.tsx",
+      "src/app/(tabs)/investments/index.tsx",
       "src/app/(tabs)/subscriptions.tsx",
       "src/app/card-statement.tsx",
       "src/app/cell-editor.tsx",
@@ -1034,15 +1025,13 @@ describe("investment screen", () => {
   // Three cards on a phone and one beside the ring above it, up to the actions that follow the wallet.
   const heroCard = investments.slice(heroStart, investments.indexOf('testID="investment-actions"', heroStart));
 
-  it("animates the compact balance instead of replacing the counted figure with text", () => {
+  it("rolls the free cash at every width instead of replacing it with text", () => {
     const cashSummary = investments.slice(
       investments.indexOf("const cashSummary ="),
       investments.indexOf("const distributionChart ="),
     );
-    const compactStart = cashSummary.indexOf("{compact ? (");
-    const compactBranch = cashSummary.slice(compactStart, cashSummary.indexOf(") : (", compactStart));
-    expect(compactBranch).toContain("<Amount");
-    expect(compactBranch).toContain("count");
+    expect(cashSummary).toMatch(/<View testID="investment-cash-amount">\s*<Figure\b/);
+    expect(cashSummary).not.toContain("<Amount");
   });
 
   it("redraws the distribution on arrival and data changes, at every width", () => {
@@ -1173,32 +1162,9 @@ describe("screen motion replays consistently", () => {
     expect(visit).toContain("createScreenVisitStore");
     expect(visit).toContain("useSyncExternalStore(store.subscribe");
     expect(visit).not.toContain("unsubscribes.push");
-    // A drawing and a figure both replay on every visit, and the difference is
-    // where each one starts.
-    //
     // `useDrawIn` reveals a shape that is already correct, so it replays whole.
-    // `useCountUp` replaces the number on screen, so a full replay from zero
-    // shows a returning reader a briefly wrong balance climbing to the real one,
-    // the strongest cue that the app reloaded. No arrival motion would lose the
-    // climb the owner wants kept, so an arrival starts at ARRIVAL_APPROACH of
-    // the settled figure: the right order of magnitude in every frame, still moving.
-    //
-    // A real change is the case this must not swallow — it still counts from
-    // the value the reader last saw, not from the approach.
     const drawIn = motionPrimitives.slice(motionPrimitives.indexOf("export function useDrawIn("));
     expect(drawIn.slice(0, 1_400), "a drawing replays per visit").toContain("const visit = useScreenVisit();");
-    const countUp = motionPrimitives.slice(motionPrimitives.indexOf("export function useCountUp("));
-    expect(countUp.slice(0, 1_400), "a figure replays on arrival").toContain("const visit = useScreenVisit();");
-    expect(countUp.slice(0, 1_400), "an arrival starts near the answer").toContain(
-      "const from = settled ? Math.round(value * ARRIVAL_APPROACH) : previous.current;",
-    );
-    expect(countUp.slice(0, 1_400), "a change counts from what was last shown").toContain(
-      "const settled = previous.current === value;",
-    );
-    // A near-1 approach is no motion and a low one is the reload cue again.
-    const approach = /const ARRIVAL_APPROACH = (0\.\d+);/.exec(motionPrimitives)?.[1];
-    expect(Number(approach), "the approach stays a short climb").toBeGreaterThanOrEqual(0.85);
-    expect(Number(approach), "the approach stays visible").toBeLessThanOrEqual(0.95);
     // The focus right after mount is the first entrance, not a return; only a
     // focus that follows a real blur increments the counter.
     expect(visit).toContain("if (blurredSinceMount) store.increment()");

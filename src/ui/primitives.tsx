@@ -26,8 +26,8 @@ import { initialAmountFontSize, nextAmountFontSize, type AmountScale, shouldMeas
 import { initialsBadgeColor } from "./badge-color";
 import { Button } from "../kit/ui/controls";
 import { useReducedMotion } from "../kit/ui/motion";
-import { useCountUp } from "./motion-primitives";
-import { appMotion, appType, controlSize, generatedBadgeForeground, iconSize, motion, radius, spacing, staggerDelay, type, useTheme, weight } from "./theme";
+import { Sheen, useSheen } from "../kit/ui/states";
+import { appType, controlSize, generatedBadgeForeground, iconSize, motion, radius, spacing, staggerDelay, type, useTheme, weight } from "./theme";
 
 /**
  * The chevron on anything that opens and closes.
@@ -186,38 +186,14 @@ interface AmountProps {
   hero?: boolean;
   colorized?: boolean;
   color?: string;
-  /**
-   * Count to its value instead of appearing at it, on every arrival.
-   *
-   * Opt-in, and only for a surface's ONE hero figure. A table of amounts must
-   * never do this: twelve numbers moving at once is noise, and the ledger's
-   * whole job is to be read. The accessible label always carries the settled
-   * figure, so assistive technology never hears the intermediate frames.
-   */
-  count?: boolean;
   /** Spoken settled figure when the visible text intentionally uses compact notation. */
   accessibilityLabel?: string;
   style?: StyleProp<TextStyle>;
   testID?: string;
 }
 
-/**
- * Money.
- *
- * Two components, one prop, and the split is the point: the ledger renders
- * hundreds of these, so the counting hook — and the navigation subscription it
- * needs to know when the screen was re-entered — must not exist on a cell that
- * never counts. Only the figure that asked for it pays for it.
- */
-export function Amount(props: AmountProps) {
-  return props.count ? <CountingAmount {...props} /> : <Figure {...props} />;
-}
-
-function CountingAmount(props: AmountProps) {
-  return <Figure {...props} shownMinor={useCountUp(props.minor)} />;
-}
-
-function Figure({
+/** Money. */
+export function Amount({
   minor,
   currency = "TRY",
   large,
@@ -227,15 +203,12 @@ function Figure({
   accessibilityLabel,
   style,
   testID,
-  shownMinor,
-}: AmountProps & { shownMinor?: number }) {
+}: AmountProps) {
   const { palette } = useTheme();
   const { width, fontScale } = useWindowDimensions();
   const role = large || hero ? type.amount : appType.amountCell;
-  const shown = shownMinor ?? minor;
   const resolved = color ?? (colorized && minor < 0 ? palette.negativeText : palette.text);
-  const formatted = formatMinorCompact(shown, currency);
-  const settled = formatMinorCompact(minor, currency);
+  const formatted = formatMinorCompact(minor, currency);
   const scale: AmountScale = hero ? "hero" : large ? "large" : "regular";
   const requestedFontSize = StyleSheet.flatten(style)?.fontSize;
   const initialSize = typeof requestedFontSize === "number"
@@ -243,7 +216,7 @@ function Figure({
     : initialAmountFontSize(scale);
   // Width/font-scale changes start a fresh fit pass so rotation and Dynamic
   // Type can shrink or grow without opting out of system font scaling.
-  const fitKey = `${settled}|${scale}|${width}|${fontScale}|${initialSize}`;
+  const fitKey = `${formatted}|${scale}|${width}|${fontScale}|${initialSize}`;
   const [fit, setFit] = useState({ key: fitKey, size: initialSize });
   const fittedSize = fit.key === fitKey ? fit.size : initialSize;
   const textRef = useRef<TextInstance>(null);
@@ -268,7 +241,7 @@ function Figure({
       ref={textRef}
       testID={testID}
       selectable
-      accessibilityLabel={accessibilityLabel ?? settled}
+      accessibilityLabel={accessibilityLabel ?? formatted}
       // No measurement at all when the caller named the font size. Both
       // handlers below exist to run the fit ladder, and react-native-web
       // implements `onLayout` with a ResizeObserver PER ELEMENT — so a ledger
@@ -320,7 +293,7 @@ function Figure({
   );
 }
 
-/** Placeholder shape for content not yet loaded. Slow and shallow; Reduce Motion holds it at the midpoint because the shape is the message. */
+/** Placeholder shape for content not yet loaded. It stands still; the box it waits in carries the light. */
 export function Skeleton({
   width,
   height,
@@ -333,24 +306,8 @@ export function Skeleton({
   style?: StyleProp<ViewStyle>;
 }) {
   const { palette } = useTheme();
-  const reducedMotion = useReducedMotion();
-  const [pulse] = useState(() => new Animated.Value(reducedMotion ? 0.5 : 0));
-  useEffect(() => {
-    if (reducedMotion) {
-      pulse.setValue(0.5);
-      return;
-    }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: appMotion.loading, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0, duration: appMotion.loading, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [pulse, reducedMotion]);
   return (
-    <Animated.View
+    <View
       accessible={false}
       // The block is scenery while the real thing loads; the screen's own
       // `DataStateNotice` is what announces the wait.
@@ -361,11 +318,22 @@ export function Skeleton({
           height,
           borderRadius: cornerRadius,
           backgroundColor: palette.surfaceAlt,
-          opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] }),
         },
         style,
       ]}
     />
+  );
+}
+
+/** A box of waiting shapes with one light crossing all of it, clipped to the box. */
+export function SkeletonBox({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const [box, setBox] = useState<{ width: number; height: number } | null>(null);
+  const pass = useSheen(box != null);
+  return (
+    <View onLayout={({ nativeEvent: { layout } }) => setBox({ width: layout.width, height: layout.height })} style={[{ overflow: "hidden" }, style]}>
+      {children}
+      {pass && box ? <Sheen pass={pass} box={box} /> : null}
+    </View>
   );
 }
 

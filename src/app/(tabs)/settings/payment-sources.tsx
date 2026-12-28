@@ -171,8 +171,11 @@ function useSourceForm(sources: Source[], persons: { id: string; isSelf: boolean
 
   // The button stays live: a refused press marks what is missing instead.
   const [attempted, setAttempted] = useState(false);
+  const [saved, setSaved] = useState(false);
+  if (saved && dirty) setSaved(false);
   const fill = (source: Source | null) => {
     setAttempted(false);
+    setSaved(false);
     setEditingId(source?.id ?? null);
     if (source) onEditStart();
     setName(source?.name ?? "");
@@ -193,6 +196,7 @@ function useSourceForm(sources: Source[], persons: { id: string; isSelf: boolean
       await upsertPaymentSource(userId, { id: editingId ?? undefined, name, type: sourceType, personId, dueDay, statementDay });
       scheduleSync(userId);
       fill(null);
+      setSaved(true);
     } catch (error) {
       void appError(error instanceof CreditCardCycleRequiredError ? tr.sources.cycleRequired : tr.errors.saveFailed);
     } finally {
@@ -202,7 +206,7 @@ function useSourceForm(sources: Source[], persons: { id: string; isSelf: boolean
 
   return {
     editingId, name, setName, sourceType, setSourceType, personId, setPersonChoice, dueDayStr, setDueDayStr, statementDayStr, setStatementDayStr,
-    valid, attempted, save, reset: () => fill(null), startEdit: (source: Source) => confirmDiscard(dirty && !busy, () => fill(source)),
+    valid, attempted, saved, save, reset: () => fill(null), startEdit: (source: Source) => confirmDiscard(dirty && !busy, () => fill(source)),
   };
 }
 
@@ -367,6 +371,7 @@ function WalletBalanceCard({ sourceId }: { sourceId: string }) {
   const [minor, setMinor] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [attempted, setAttempted] = useState(false);
+  const [saved, setSaved] = useState(false);
   useDirtyExitGuard(raw.trim() !== "" && !busy);
   const nameOf = (tx: { subscriptionId: string | null; categoryId: string | null }) =>
     (tx.subscriptionId ? subscriptions.find((row) => row.id === tx.subscriptionId)?.name : undefined)
@@ -388,6 +393,7 @@ function WalletBalanceCard({ sourceId }: { sourceId: string }) {
       setRaw("");
       setMinor(null);
       setAttempted(false);
+      setSaved(true);
     } catch {
       void appError(tr.errors.saveFailed);
     } finally {
@@ -424,11 +430,12 @@ function WalletBalanceCard({ sourceId }: { sourceId: string }) {
         onChangeMinor={(next, parsed) => {
           setRaw(next);
           setMinor(parsed);
+          setSaved(false);
         }}
         error={attempted && minor == null ? tr.required.amount : null}
         testID="wallet-balance-field"
       />
-      <Button variant="secondary" label={tr.sources.walletSave} onPress={() => void save()} loading={busy} />
+      <Button variant="secondary" label={tr.sources.walletSave} onPress={() => void save()} loading={busy} done={saved} />
       {entry ? (
         <View style={{ marginTop: spacing.lg }}>
           <SectionHeader flush>{tr.sources.walletPaidList}</SectionHeader>
@@ -454,7 +461,7 @@ function WalletBalanceCard({ sourceId }: { sourceId: string }) {
 }
 
 function SourceFormCard({ form, persons, busy }: { form: ReturnType<typeof useSourceForm>; persons: { id: string; name: string; isSelf: boolean }[]; busy: boolean }) {
-  const saveButton = <Button label={form.editingId ? tr.common.save : tr.common.add} onPress={() => void form.save()} loading={busy} />;
+  const saveButton = <Button label={form.editingId ? tr.common.save : tr.common.add} onPress={() => void form.save()} loading={busy} done={form.saved} />;
   return (
     <Card>
       <PanelHeader

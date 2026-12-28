@@ -22,6 +22,8 @@ import { todayISO } from "../../../domain/calendar";
 import { dateLabel, tr } from "../../../i18n/tr";
 import { Amount, Button, Card, CardList, DataStateNotice, Divider, EmptyState, Heading, IconButton, ListRow, MetricStrip, PanelHeader, Row, Screen, SectionHeader } from "../../../ui/components";
 import { Donut, useSeriesColors, walletDonutSlices } from "../../../ui/charts";
+import { initialAmountFontSize } from "../../../ui/amount-layout";
+import { Figure } from "../../../kit/ui/figure";
 import { interactionSurface } from "../../../kit/ui/interaction";
 import { Press } from "../../../kit/ui/press";
 import { usePullSync } from "../../../kit/ui/pull-sync";
@@ -250,28 +252,13 @@ export default function InvestmentsScreen() {
   const cashSummary = (
     <View style={compact ? { width: "100%" } : { flex: 1, minWidth: 0 }}>
       <PanelHeader icon={WalletCards} title={tr.investments.cash} description={tr.investments.readyToInvest} />
-      {compact ? (
-        <Amount
-          minor={state.cashMinor}
-          large
-          count
-          colorized={false}
-          testID="investment-cash-amount"
-          accessibilityLabel={`${tr.investments.cash}: ${formatMinorCompact(state.cashMinor)}`}
-          style={{ color: palette.textStrong, textAlign: "left" }}
+      <View testID="investment-cash-amount">
+        <Figure
+          value={formatMinorCompact(state.cashMinor)}
+          label={`${tr.investments.cash}: ${formatMinorCompact(state.cashMinor)}`}
+          style={{ fontSize: initialAmountFontSize("large"), color: compact ? palette.textStrong : palette.text }}
         />
-      ) : (
-        <View testID="investment-cash-amount">
-          <Amount
-            minor={state.cashMinor}
-            large
-            count
-            colorized={false}
-            accessibilityLabel={`${tr.investments.cash}: ${formatMinorCompact(state.cashMinor)}`}
-            style={{ textAlign: "left" }}
-          />
-        </View>
-      )}
+      </View>
       {/* The shared compact formatter is the money display policy; a "₺1 Mn" total beside exact parts is that policy, not this line. */}
       <Text style={[type.body, { color: palette.textSecondary, marginTop: spacing.xs }]}>
         {tr.investments.portfolioTotal}: {formatMinorCompact(totalCapital)}

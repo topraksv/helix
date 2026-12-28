@@ -1549,7 +1549,7 @@ test("investment setup, weighted sale, BES contribution and wallet refund form o
   // Investments explicitly before resizing.
   await page.getByRole("tab", { name: "Yatırımlar" }).click();
   await expect(page.getByRole("tab", { name: "Yatırımlar", selected: true })).toBeVisible();
-  await expect(page.getByTestId("investment-cash-amount")).toContainText("₺9.000,00");
+  await expect(page.getByTestId("investment-cash-amount").getByRole("img", { name: "Serbest bakiye: ₺9.000,00" })).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 900 });
   await expect(page.getByTestId("investment-distribution-chart")).toBeVisible();
   // Wait for the wide arrangement: the ring is drawn at every breakpoint, so its testID proves nothing.
@@ -1593,7 +1593,7 @@ test("the investment wallet keeps large balances readable at the narrowest phone
 
   const summary = page.getByTestId("investment-wallet-summary");
   const cash = page.getByTestId("investment-cash-amount");
-  await expect(cash).toHaveAttribute("aria-label", /^Serbest bakiye: ₺987\.654\s+Mr$/u);
+  await expect(cash.getByRole("img")).toHaveAttribute("aria-label", /^Serbest bakiye: ₺987\.654\s+Mr$/u);
   const geometry = await summary.evaluate((element) => {
     const parent = element.getBoundingClientRect();
     const cashAmount = element.querySelector<HTMLElement>('[data-testid="investment-cash-amount"]')!;
@@ -1607,7 +1607,8 @@ test("the investment wallet keeps large balances readable at the narrowest phone
       parentRight: parent.right,
       amountLeft: amount.left,
       amountRight: amount.right,
-      amountFontSize: parseFloat(getComputedStyle(cashAmount).fontSize),
+      // The figure is a strip of digits per place: the size is its glyphs', not the box around them.
+      amountFontSize: Math.max(...Array.from(cashAmount.querySelectorAll<HTMLElement>("*"), (glyph) => parseFloat(getComputedStyle(glyph).fontSize))),
       descendantsFit,
     };
   });

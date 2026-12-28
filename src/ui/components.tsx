@@ -14,17 +14,18 @@ import type { LiveQueryStatus } from "../kit/data/live-query";
 import { useEscape } from "../kit/ui/date-field";
 import { Body, Button, Card, Divider, FieldError, fieldAccessoryStyle, FieldLabel, IconButton, Notice, ReadFailed, Screen, TextField, Toggle, useShake } from "../kit/ui/components";
 import { selectionTap } from "../kit/ui/haptics";
-import { interactionSurface } from "../kit/ui/interaction";
+import { interactionBleed, interactionSurface } from "../kit/ui/interaction";
 import type Pad from "../kit/ui/calculator-pad";
 import { RowMotion } from "../kit/ui/layout-motion";
 import { useRotatingPlaceholder } from "../kit/ui/placeholders";
+import type { Birthplace } from "../kit/ui/row-birth";
 import { InCard } from "../kit/ui/rows";
 import { DelayedLoading, LoadingIndicator } from "./loading-indicator";
 import { OperationFlow, type OperationFlowKind } from "./operation-flow";
 import type { TrackedOperationState } from "./operation-guard";
-import { Amount, DisclosureChevron, Heading, Row, Skeleton, Spread } from "./primitives";
+import { Amount, DisclosureChevron, Heading, Row, Skeleton, SkeletonBox, Spread } from "./primitives";
 import { SelectOptionMark, SelectOptions, type CreateAction, type SelectOption } from "./selection-controls";
-import { appType, borderWidth, controlSize, field as fieldBox, iconSize, iconStroke, radius, spacing, type, useTheme, weight } from "./theme";
+import { appType, borderWidth, controlSize, density, field as fieldBox, iconSize, iconStroke, radius, spacing, type, useTheme, weight } from "./theme";
 
 export * from "../kit/ui/components";
 export {
@@ -113,11 +114,12 @@ export function OperationStatusNotice({ state, label, onCancel }: { state: Track
 }
 
 /** A card of rows with a hairline between them; one that arrives or leaves moves the others aside. */
-export function CardList<T>({ items, keyExtractor, renderItem, header }: {
+export function CardList<T>({ items, keyExtractor, renderItem, header, bornFrom }: {
   items: readonly T[];
   keyExtractor: (item: T, index: number) => string;
   renderItem: (item: T, index: number) => ReactNode;
   header?: ReactNode;
+  bornFrom?: Birthplace;
 }) {
   if (items.length === 0) return null;
   return (
@@ -126,7 +128,7 @@ export function CardList<T>({ items, keyExtractor, renderItem, header }: {
       {/* The list draws its own hairlines, since not every row it holds is a `ListRow`, which would bring a second one. */}
       <InCard value="padded">
         {items.map((item, index) => (
-          <RowMotion key={keyExtractor(item, index)}>
+          <RowMotion key={keyExtractor(item, index)} bornFrom={bornFrom}>
             {index > 0 ? <Divider flush /> : null}
             {renderItem(item, index)}
           </RowMotion>
@@ -140,15 +142,18 @@ export function CardList<T>({ items, keyExtractor, renderItem, header }: {
 export function CardListSkeleton() {
   return (
     <Card rows>
-      {[0, 1, 2].map((row) => (
-        <Row key={row} style={{ paddingVertical: spacing.md }}>
-          <Skeleton width={controlSize.compact} height={controlSize.compact} radius={radius.sm} />
-          <View style={{ flex: 1, gap: spacing.sm }}>
-            <Skeleton width="60%" height={type.body.fontSize} />
-            <Skeleton width="40%" height={type.small.fontSize} />
-          </View>
-        </Row>
-      ))}
+      {/* Out to the card's edges, so the light crosses the whole card and not the column its rows keep to. */}
+      <SkeletonBox style={interactionBleed(density.list.cardPadding)}>
+        {[0, 1, 2].map((row) => (
+          <Row key={row} style={{ paddingVertical: spacing.md }}>
+            <Skeleton width={controlSize.compact} height={controlSize.compact} radius={radius.sm} />
+            <View style={{ flex: 1, gap: spacing.sm }}>
+              <Skeleton width="60%" height={type.body.fontSize} />
+              <Skeleton width="40%" height={type.small.fontSize} />
+            </View>
+          </Row>
+        ))}
+      </SkeletonBox>
     </Card>
   );
 }

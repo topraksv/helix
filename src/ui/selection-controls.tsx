@@ -3,27 +3,24 @@
  * picks several. Choosing something never resizes it, and refusal is said in colour rather than by fading.
  */
 
-import React, { useState, type ReactNode } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type StyleProp, type ViewInstance, type ViewStyle } from "react-native";
+import React, { useState } from "react";
+import { Pressable, StyleSheet, Text, View, type ViewInstance } from "react-native";
 import Check from "lucide-react-native/icons/check";
 import Minus from "lucide-react-native/icons/minus";
 import Plus from "lucide-react-native/icons/plus";
 import type { LucideIcon } from "lucide-react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { tr } from "../i18n/tr";
 import { filterSelectionOptions, type SelectionOption } from "./selection-options";
 import { selectionTap, selectionTapIfChanged } from "../kit/ui/haptics";
 import { useModalAccessibility } from "../kit/ui/accessibility";
-import { useReducedMotion } from "../kit/ui/motion";
-import { modalAnimationType } from "./modal-motion";
-import { interactionSurface } from "../kit/ui/interaction";
+import { DialogShell, useAnswer } from "../kit/ui/dialog";
+import { interactionBleed, interactionSurface } from "../kit/ui/interaction";
 import { TextField } from "../kit/ui/fields";
-import { Body, SlideUp } from "../kit/ui/states";
-import { FadeIn, Row } from "./primitives";
+import { Body } from "../kit/ui/states";
+import { Row } from "./primitives";
 import { shouldUseTripleTileGrid } from "./responsive";
-import { shouldPresentOptionsAsSheet } from "../kit/ui/responsive";
 import { useContentWidth } from "./viewport";
-import { borderWidth, iconSize, radius, spacing, themeShadow, type, useTheme, weight } from "./theme";
+import { borderWidth, iconSize, radius, spacing, type, useTheme, weight } from "./theme";
 
 const SELECT_ICON_W = 22;
 type SelectOptionIcon = string | LucideIcon | React.ReactElement;
@@ -61,20 +58,14 @@ export interface SelectOption<T extends string> {
   icon?: SelectOptionIcon;
 }
 
-/**
- * The list a select opens. On a phone this is a sheet pulled up off the bottom
- * edge; on a pointer viewport it is a dialog in the middle of the window. The
- * scrim fades either way — sliding the scrim with the sheet would drag the
- * whole screen. Mounted only while open: a category picker carries hundreds of
- * options, and a closed one builds none of them.
- */
+/** The list a select opens. Mounted only while open: a category picker carries hundreds of options, and a closed one builds none of them. */
 export function SelectOptions<T extends string>({ label, options, value, onChange, onCreate, onClose, returnFocusRef }: {
   label?: string;
   options: readonly SelectOption<T>[];
   value: T | null;
   onChange: (v: T) => void;
   /**
-   * A create action pinned under the options.
+   * A create action under the options.
    *
    * A "manage payment sources" button beside the field would say the right
    * thing in the wrong place — you learn you have nothing to pick only after
@@ -86,173 +77,90 @@ export function SelectOptions<T extends string>({ label, options, value, onChang
   onClose: () => void;
   returnFocusRef: React.RefObject<ViewInstance | null>;
 }) {
-  const { palette, scheme } = useTheme();
-  const { width, height } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
-  const reducedMotion = useReducedMotion();
-  const modalTitleRef = useModalAccessibility(true, undefined, { returnTo: returnFocusRef });
-  const sheet = shouldPresentOptionsAsSheet(width);
+  const { palette } = useTheme();
+  // A create action opens a prompt or a screen of its own, which takes over only once the sheet has given its field the focus back.
+  const { visible, answer, gone } = useAnswer<CreateAction>((create) => {
+    onClose();
+    create.run();
+  });
+  const titleRef = useModalAccessibility(visible, undefined, { returnTo: returnFocusRef });
   const name = label ?? tr.a11y.selectOption;
-  const footRadius = sheet ? 0 : radius.xl;
-  const modalVerticalInset = sheet ? spacing.lg : spacing.lg * 2;
-  const modalMaxHeight = Math.max(0, Math.min(sheet ? 560 : 460, height - modalVerticalInset));
   return (
-    <Modal transparent animationType={modalAnimationType(reducedMotion)} visible onRequestClose={onClose}>
-      <Pressable
-        accessible={false}
-        tabIndex={-1}
-        style={{
-          flex: 1,
-          backgroundColor: palette.scrim,
-          justifyContent: sheet ? "flex-end" : "center",
-          paddingHorizontal: sheet ? spacing.sm : spacing.lg,
-          paddingTop: spacing.lg,
-          paddingBottom: sheet ? 0 : spacing.lg,
-        }}
-        onPress={onClose}
-      >
-        <Pressable
-          accessible={false}
-          tabIndex={-1}
-          accessibilityViewIsModal
-          aria-label={label}
-          onPress={() => {}}
-          style={{ alignSelf: "center", width: "100%", maxWidth: sheet ? 520 : 400 }}
-        >
-          <SheetSurface
-            sheet={sheet}
-            style={[
-              {
-                backgroundColor: palette.surface,
-                borderTopLeftRadius: radius.xl,
-                borderTopRightRadius: radius.xl,
-                borderBottomLeftRadius: footRadius,
-                borderBottomRightRadius: footRadius,
-                maxHeight: modalMaxHeight,
-                overflow: "hidden",
-                borderWidth: StyleSheet.hairlineWidth,
-                borderColor: palette.border,
-              },
-              scheme === "light" && themeShadow.overlay(palette),
-            ]}
-          >
-            {sheet ? (
-              <View accessible={false} style={{ alignItems: "center", paddingTop: spacing.sm }}>
-                <View style={{ width: 36, height: 4, borderRadius: 2, backgroundColor: palette.surfaceStrong }} />
-              </View>
-            ) : null}
-            <View ref={modalTitleRef} accessible accessibilityRole="header" tabIndex={-1}>
-              <Text style={[type.heading, { color: palette.textStrong, paddingHorizontal: spacing.lg, paddingVertical: spacing.md }]}>
-                {name}
-              </Text>
-            </View>
-            <ScrollView
-              role="radiogroup"
-              accessibilityLabel={name}
-              style={{ flexShrink: 1 }}
-            >
-              {options.map((option, index) => {
-                const selected = option.value === value;
-                return (
-                  <Pressable
-                    key={option.value}
-                    accessibilityRole="radio"
-                    aria-checked={selected}
-                    accessibilityState={{ checked: selected, selected }}
-                    onPress={() => {
-                      selectionTapIfChanged(value, option.value);
-                      onChange(option.value);
-                      onClose();
-                    }}
-                    style={(state) => [
-                      {
-                        paddingHorizontal: spacing.lg,
-                        paddingVertical: spacing.md,
-                        borderTopWidth: index === 0 ? 0 : StyleSheet.hairlineWidth,
-                        borderTopColor: palette.border,
-                        ...interactionSurface(palette, state, {
-                          base: selected ? palette.primarySoft : "transparent",
-                        }),
-                      },
-                    ]}
-                  >
-                    <Row gap={spacing.sm}>
-                      {option.icon ? (
-                        // Decorative: the mark repeats the adjacent name,
-                        // so it stays out of the accessible option label.
-                        <SelectOptionMark
-                          icon={option.icon}
-                          color={selected ? palette.primaryText : palette.textSecondary}
-                        />
-                      ) : null}
-                      <Text
-                        style={[
-                          type.body,
-                          {
-                            flex: 1,
-                            color: selected ? palette.primaryText : palette.text,
-                            fontWeight: selected ? weight.semibold : weight.regular,
-                          },
-                        ]}
-                      >
-                        {option.label}
-                      </Text>
-                    </Row>
-                  </Pressable>
-                );
+    <DialogShell title={name} titleRef={titleRef} visible={visible} onGone={gone} onDismiss={onClose} detents>
+      <View role="radiogroup" accessibilityLabel={name}>
+        {options.map((option, index) => {
+          const selected = option.value === value;
+          return (
+            <Pressable
+              key={option.value}
+              accessibilityRole="radio"
+              aria-checked={selected}
+              accessibilityState={{ checked: selected, selected }}
+              onPress={() => {
+                selectionTapIfChanged(value, option.value);
+                onChange(option.value);
+                onClose();
+              }}
+              style={(state) => ({
+                ...interactionBleed(),
+                paddingVertical: spacing.md,
+                borderTopWidth: index === 0 ? 0 : StyleSheet.hairlineWidth,
+                borderTopColor: palette.border,
+                ...interactionSurface(palette, state, {
+                  base: selected ? palette.primarySoft : "transparent",
+                }),
               })}
-            </ScrollView>
-            {(onCreate == null ? [] : "label" in onCreate ? [onCreate] : onCreate).map((create) => (
-              <Pressable
-                key={create.label}
-                accessibilityRole="button"
-                accessibilityLabel={create.label}
-                onPress={() => {
-                  onClose();
-                  create.run();
-                }}
-                style={(state) => ({
-                  paddingHorizontal: spacing.lg,
-                  paddingVertical: spacing.md,
-                  borderTopWidth: StyleSheet.hairlineWidth,
-                  borderTopColor: palette.border,
-                  ...interactionSurface(palette, state, { base: palette.surface }),
-                })}
-              >
-                <Row gap={spacing.sm}>
-                  <Plus accessible={false} size={iconSize.control} color={palette.primary} style={{ width: SELECT_ICON_W }} />
-                  <Text style={[type.body, { flex: 1, color: palette.primaryText, fontWeight: weight.medium }]}>
-                    {create.label}
-                  </Text>
-                </Row>
-              </Pressable>
-            ))}
-            {sheet && insets.bottom > 0 ? (
-              <View accessible={false} style={{ height: insets.bottom, backgroundColor: palette.surface }} />
-            ) : null}
-          </SheetSurface>
+            >
+              <Row gap={spacing.sm}>
+                {option.icon ? (
+                  // Decorative: the mark repeats the adjacent name,
+                  // so it stays out of the accessible option label.
+                  <SelectOptionMark
+                    icon={option.icon}
+                    color={selected ? palette.primaryText : palette.textSecondary}
+                  />
+                ) : null}
+                <Text
+                  style={[
+                    type.body,
+                    {
+                      flex: 1,
+                      color: selected ? palette.primaryText : palette.text,
+                      fontWeight: selected ? weight.semibold : weight.regular,
+                    },
+                  ]}
+                >
+                  {option.label}
+                </Text>
+              </Row>
+            </Pressable>
+          );
+        })}
+      </View>
+      {(onCreate == null ? [] : "label" in onCreate ? [onCreate] : onCreate).map((create) => (
+        <Pressable
+          key={create.label}
+          accessibilityRole="button"
+          accessibilityLabel={create.label}
+          onPress={() => answer(create)}
+          style={(state) => ({
+            ...interactionBleed(),
+            paddingVertical: spacing.md,
+            borderTopWidth: StyleSheet.hairlineWidth,
+            borderTopColor: palette.border,
+            ...interactionSurface(palette, state),
+          })}
+        >
+          <Row gap={spacing.sm}>
+            <Plus accessible={false} size={iconSize.control} color={palette.primary} style={{ width: SELECT_ICON_W }} />
+            <Text style={[type.body, { flex: 1, color: palette.primaryText, fontWeight: weight.medium }]}>
+              {create.label}
+            </Text>
+          </Row>
         </Pressable>
-      </Pressable>
-    </Modal>
+      ))}
+    </DialogShell>
   );
-}
-
-/**
- * The picker's own surface: a sheet off the bottom edge on a phone, a dialog in
- * the middle of the window on a pointer viewport. Written once here because the
- * two differ only in where they come from, and a component boundary is what
- * lets each keep its own animated value across a resize.
- */
-function SheetSurface({
-  sheet,
-  style,
-  children,
-}: {
-  sheet: boolean;
-  style?: StyleProp<ViewStyle>;
-  children: ReactNode;
-}) {
-  return sheet ? <SlideUp distance={40} style={style}>{children}</SlideUp> : <FadeIn style={style}>{children}</FadeIn>;
 }
 
 /**

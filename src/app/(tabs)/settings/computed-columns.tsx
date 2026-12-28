@@ -176,9 +176,12 @@ export default function ComputedColumnsScreen({ header, back = "/(tabs)/settings
   const valid = name.trim() !== "" && definition !== null;
   // The button stays live: a refused press marks what is missing instead.
   const [attempted, setAttempted] = useState(false);
+  const [saved, setSaved] = useState(false);
+  if (saved && computedDraftDirty) setSaved(false);
 
   const resetForm = () => {
     setAttempted(false);
+    setSaved(false);
     setEditingId(null);
     setName("");
     setOp("sum");
@@ -201,6 +204,7 @@ export default function ComputedColumnsScreen({ header, back = "/(tabs)/settings
         });
         scheduleSync(userId);
         resetForm();
+        setSaved(true);
       } catch {
         void appError(tr.errors.saveFailed);
       } finally {
@@ -212,6 +216,7 @@ export default function ComputedColumnsScreen({ header, back = "/(tabs)/settings
   const { scrollRef, scrollToForm } = useScrollToForm();
   const startEdit = (c: (typeof columns)[number]) => {
     confirmDiscard(computedDraftDirty && !busy, () => {
+      setSaved(false);
       setEditingId(c.id);
       setName(c.name);
       scrollToForm();
@@ -375,12 +380,12 @@ export default function ComputedColumnsScreen({ header, back = "/(tabs)/settings
             {editingId ? (
               <Row>
                 <View style={{ flex: 1 }}>
-                  <Button label={tr.computed.saveEdit} onPress={() => void save()} loading={busy} />
+                  <Button label={tr.computed.saveEdit} onPress={() => void save()} loading={busy} done={saved} />
                 </View>
                 <Button variant="ghost" label={tr.computed.cancelEdit} onPress={resetForm} />
               </Row>
             ) : (
-              <Button icon={Plus} label={tr.computed.addAction} onPress={() => void save()} loading={busy} />
+              <Button icon={Plus} label={tr.computed.addAction} onPress={() => void save()} loading={busy} done={saved} />
             )}
           </Card>
         )}

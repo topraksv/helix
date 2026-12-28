@@ -109,8 +109,11 @@ export default function BudgetsScreen() {
 
   // The button stays live: a refused press marks what is missing instead.
   const [attempted, setAttempted] = useState(false);
+  const [saved, setSaved] = useState(false);
+  if (saved && dirty) setSaved(false);
   const reset = () => {
     setAttempted(false);
+    setSaved(false);
     setCategoryChoice(null);
     setAmountRaw("");
     setLoadedAmountRaw("");
@@ -123,6 +126,7 @@ export default function BudgetsScreen() {
     });
   };
   const loadAmount = (minor: number | null) => {
+    setSaved(false);
     const loaded = minor == null ? "" : formatMinorInput(minor);
     setAmountRaw(loaded);
     setLoadedAmountRaw(loaded);
@@ -146,6 +150,7 @@ export default function BudgetsScreen() {
         await upsertCategoryBudget(userId, { month, categoryId, amountMinor });
         scheduleSync(userId);
         reset();
+        setSaved(true);
       } catch {
         void appError(tr.errors.saveFailed);
       } finally {
@@ -210,7 +215,7 @@ export default function BudgetsScreen() {
               />
               <Row>
                 <View style={{ flex: 1 }}>
-                  <Button label={editing ? tr.common.save : tr.budgets.add} onPress={() => void save()} loading={busy} />
+                  <Button label={editing ? tr.common.save : tr.budgets.add} onPress={() => void save()} loading={busy} done={saved} />
                 </View>
                 {editing ? <Button label={tr.common.cancel} variant="ghost" onPress={reset} /> : null}
               </Row>

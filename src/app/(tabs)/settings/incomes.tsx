@@ -197,8 +197,11 @@ function useIncomeForm(incomes: Income[], onEditStart: () => void) {
 
   // The button stays live: a refused press marks what is missing instead.
   const [attempted, setAttempted] = useState(false);
+  const [saved, setSaved] = useState(false);
+  if (saved && dirty) setSaved(false);
   const reset = () => {
     setAttempted(false);
+    setSaved(false);
     setEditingId(null);
     setDraft(newIncomeDraft());
   };
@@ -225,6 +228,7 @@ function useIncomeForm(incomes: Income[], onEditStart: () => void) {
       });
       scheduleSync(userId);
       reset();
+      setSaved(true);
     } catch {
       void appError(tr.errors.saveFailed);
     } finally {
@@ -234,8 +238,9 @@ function useIncomeForm(incomes: Income[], onEditStart: () => void) {
 
   const errors = incomeFieldErrors(draft, attempted, dayValid, categoryId);
   return {
-    editingId, draft, patch, busy, valid, save, reset, errors, persons, personId, incomeCategories, categoryId, dayValid, userId,
+    editingId, draft, patch, busy, valid, saved, save, reset, errors, persons, personId, incomeCategories, categoryId, dayValid, userId,
     startEdit: (income: Income) => confirmDiscard(dirty, () => {
+      setSaved(false);
       setEditingId(income.id);
       setDraft(incomeDraftOf(income));
       onEditStart();
@@ -245,7 +250,7 @@ function useIncomeForm(incomes: Income[], onEditStart: () => void) {
 
 function IncomeFormCard({ form }: { form: ReturnType<typeof useIncomeForm> }) {
   const { draft, patch } = form;
-  const submit = <Button label={form.editingId ? tr.common.save : tr.settings.addIncomeRule} onPress={() => void form.save()} loading={form.busy} />;
+  const submit = <Button label={form.editingId ? tr.common.save : tr.settings.addIncomeRule} onPress={() => void form.save()} loading={form.busy} done={form.saved} />;
   return (
     <Card>
       <PanelHeader icon={Banknote} title={form.editingId ? tr.incomes.editTitle : tr.incomes.formTitle} description={tr.incomes.formHint} />
