@@ -13,9 +13,9 @@
  * the row without recording the payment.
  */
 
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { Text, View } from "react-native";
-import { Stack, useRouter, type Href } from "expo-router";
+import { useRouter, type Href } from "expo-router";
 import BellOff from "lucide-react-native/icons/bell-off";
 import {
   settingValue,
@@ -50,10 +50,10 @@ import { needsVariableAmountEntry, isVariableSubscriptionOccurrence } from "../d
 import { dateLabel, tr } from "../i18n/tr";
 import { scheduleSync } from "../sync/engine";
 import { devError } from "../services/logger";
-import { Badge, Body, Button, Card, DataStateNotice, EmptyState, MoneyField, Row, Screen, SectionHeader, Spread } from "../ui/legacy";
+import { Badge, Body, Button, Card, DataStateNotice, EmptyState, MoneyField, Row, Screen, SectionHeader } from "../ui/components";
 import { confirmDiscard, useDirtyExitGuard } from "../kit/ui/dirty-exit";
 import { useOperationGuard } from "../ui/operation-guard";
-import { spacing, type, useTheme } from "../ui/theme";
+import { offset, spacing, type, useTheme, weight } from "../ui/theme";
 import { WorkspaceGrid } from "../ui/workspace-layout";
 import { appError } from "../kit/ui/dialog";
 import { showNotice, showUndo } from "../kit/ui/undo";
@@ -298,8 +298,7 @@ export default function AttentionScreen() {
 
   if (!ready) {
     return (
-      <Screen>
-        <Stack.Screen options={{ title: tr.attention.title }} />
+      <Screen title={tr.attention.title} back="/(tabs)" width="workspace">
         <DataStateNotice status={status} retry={retry} />
       </Screen>
     );
@@ -308,13 +307,9 @@ export default function AttentionScreen() {
   const unread = unreadCount(items);
 
   return (
-    <Screen width="workspace">
-      <Stack.Screen options={{ title: tr.attention.title }} />
+    <Screen title={tr.attention.title} back="/(tabs)" width="workspace" actions={unread > 0 ? <Badge text={tr.attention.unreadCount(unread)} /> : undefined}>
       <DataStateNotice status={status} retry={retry} />
-      <Spread style={{ alignItems: "center", marginBottom: spacing.sm }}>
-        <Body muted style={{ flex: 1, minWidth: 0 }}>{tr.attention.subtitle}</Body>
-        {unread > 0 ? <Badge text={tr.attention.unreadCount(unread)} tone="primary" /> : null}
-      </Spread>
+      <Body muted style={{ marginBottom: spacing.sm }}>{tr.attention.subtitle}</Body>
 
       {items.length === 0 ? (
         <EmptyState icon={BellOff} title={tr.attention.empty} hint={tr.attention.emptyHint} />
@@ -324,59 +319,38 @@ export default function AttentionScreen() {
             <View key={group.group}>
               <SectionHeader>{tr.attention.groups[group.group]}</SectionHeader>
               {group.items.map((item) => (
-                <Card
-                  key={item.id}
-                  testID={`attention-item-${item.id}`}
-                  tone={item.group === "overdue" ? "error" : undefined}
-                >
-                  <Row gap={spacing.sm} style={{ flexWrap: "wrap" }}>
-                    {/* Unread is a word, not a dot: a coloured mark alone says
-                        nothing to a reader who cannot see it. */}
-                    {item.unread ? <Badge text={tr.attention.unread} tone="primary" /> : null}
-                    <Badge text={tr.attention.kinds[item.kind]} tone={item.group === "overdue" ? "error" : "muted"} />
+                <Card key={item.id} testID={`attention-item-${item.id}`}>
+                  <Row style={{ alignItems: "flex-start" }}>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Body style={{ fontWeight: weight.semibold }}>{item.name ?? tr.attention.kinds[item.kind]}</Body>
+                      <Row gap={spacing.sm} style={{ flexWrap: "wrap", rowGap: 0, marginTop: offset.tight }}>
+                        {item.name ? <Text style={[type.small, { color: palette.textSecondary }]}>{tr.attention.kinds[item.kind]}</Text> : null}
+                        <Text
+                          accessible
+                          accessibilityLabel={tr.attention.itemA11y(
+                            tr.attention.kinds[item.kind],
+                            item.name ?? "",
+                            dateLabel(item.date),
+                            item.unread ? tr.attention.unread : "",
+                          )}
+                          style={[type.small, { color: palette.textSecondary }]}
+                        >
+                          {dateLabel(item.date)}
+                        </Text>
+                        {/* A word, not a dot: a coloured mark alone says nothing to a reader who cannot see it. */}
+                        {item.unread ? <Badge text={tr.attention.unread} /> : null}
+                      </Row>
+                    </View>
+                    {item.amountMinor != null ? (
+                      <Text style={[type.heading, { color: palette.textStrong, fontVariant: ["tabular-nums"] }]}>{formatMinorCompact(item.amountMinor, item.currency)}</Text>
+                    ) : null}
                   </Row>
-                  <Body style={{ marginTop: spacing.xs }}>
-                    {item.name ?? tr.attention.kinds[item.kind]}
-                  </Body>
-                  <Text
-                    accessible
-                    accessibilityLabel={tr.attention.itemA11y(
-                      tr.attention.kinds[item.kind],
-                      item.name ?? "",
-                      dateLabel(item.date),
-                      item.unread ? tr.attention.unread : "",
-                    )}
-                    style={[type.small, { color: palette.textSecondary, marginTop: 2 }]}
-                  >
-                    {dateLabel(item.date)}
-                    {item.amountMinor != null ? ` · ${formatMinorCompact(item.amountMinor, item.currency)}` : ""}
-                  </Text>
                   {expectedActionsFor(item) ?? (
-                    <Row gap={spacing.sm} style={{ marginTop: spacing.sm, flexWrap: "wrap" }}>
-                      <View>
-                        <Button size="sm" label={tr.attention.open} onPress={() => openItem(item)} />
-                      </View>
-                      {item.snoozable ? (
-                        <View>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            label={tr.attention.snooze}
-                            disabled={busyId === item.id}
-                            onPress={() => void snooze(item)}
-                          />
-                        </View>
-                      ) : null}
-                      <View>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          label={tr.attention.done}
-                          disabled={busyId === item.id}
-                          onPress={() => void dismiss(item)}
-                        />
-                      </View>
-                    </Row>
+                    <ActionRow>
+                      <Button size="sm" label={tr.attention.open} onPress={() => openItem(item)} />
+                      {item.snoozable ? <Button size="sm" variant="ghost" label={tr.attention.snooze} disabled={busyId === item.id} onPress={() => void snooze(item)} /> : null}
+                      <Button size="sm" variant="ghost" label={tr.attention.done} disabled={busyId === item.id} onPress={() => void dismiss(item)} />
+                    </ActionRow>
                   )}
                 </Card>
               ))}
@@ -389,6 +363,11 @@ export default function AttentionScreen() {
 }
 
 type ExpectedRow = ReturnType<typeof usePendingExpectedState>["data"][number];
+
+/** The filled answer leads; the quiet ones follow it and wrap under it on a phone. */
+function ActionRow({ children }: { children: ReactNode }) {
+  return <Row gap={spacing.xs} style={{ marginTop: spacing.md, flexWrap: "wrap" }}>{children}</Row>;
+}
 
 /** Paid, paid at another amount, or skipped: the three answers an expected payment can get, on its own row. */
 function ExpectedActions({
@@ -423,39 +402,21 @@ function ExpectedActions({
         />
         <Row>
           <View style={{ flex: 1 }}>
-            <Button label={tr.common.confirm} onPress={() => onConfirmAmount(e)} loading={busy} haptic="none" />
+            <Button label={tr.common.confirm} onPress={() => onConfirmAmount(e)} loading={busy} />
           </View>
           <Button label={tr.common.cancel} variant="ghost" onPress={onCancelEdit} />
         </Row>
       </View>
     );
   }
+  const quiet = (label: string, onPress: () => void) => <Button size="sm" variant="ghost" label={label} accessibilityLabel={tr.common.withDetail(label, name)} disabled={busy} onPress={onPress} />;
+  const settle = needsAmount ? tr.subs.enterAmount : e.direction === "in" ? tr.dashboard.received : tr.dashboard.markPaid;
   return (
-    <Row gap={spacing.sm} style={{ marginTop: spacing.sm, flexWrap: "wrap" }}>
-      <View>
-        <Button
-          size="sm"
-          label={needsAmount ? tr.subs.enterAmount : e.direction === "in" ? tr.dashboard.received : tr.dashboard.markPaid}
-          subject={name}
-          loading={busy}
-          disabled={busy}
-          haptic="none"
-          onPress={() => (needsAmount ? onEdit(e) : onPaid(e))}
-        />
-      </View>
-      {needsAmount ? null : (
-        <View>
-          <Button size="sm" variant="secondary" label={tr.catchup.fixAmount} subject={name} onPress={() => onEdit(e)} />
-        </View>
-      )}
-      {snooze ? (
-        <View>
-          <Button size="sm" variant="ghost" label={tr.attention.snooze} subject={name} disabled={busy} onPress={snooze} />
-        </View>
-      ) : null}
-      <View>
-        <Button size="sm" variant="ghost" label={tr.common.skip} subject={name} disabled={busy} onPress={() => onSkip(e)} />
-      </View>
-    </Row>
+    <ActionRow>
+      <Button size="sm" label={settle} accessibilityLabel={tr.common.withDetail(settle, name)} loading={busy} onPress={() => (needsAmount ? onEdit(e) : onPaid(e))} />
+      {needsAmount ? null : quiet(tr.catchup.fixAmount, () => onEdit(e))}
+      {snooze ? quiet(tr.attention.snooze, snooze) : null}
+      {quiet(tr.common.skip, () => onSkip(e))}
+    </ActionRow>
   );
 }

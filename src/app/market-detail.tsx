@@ -11,21 +11,21 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import TrendingDown from "lucide-react-native/icons/trending-down";
 import TrendingUp from "lucide-react-native/icons/trending-up";
-import type { LucideIcon } from "lucide-react-native";
 import { INVESTMENT_MARKET_TITLES } from "../domain/investment-catalog";
 import { historyDelta, historyExtent, marketBuyRatio, type MarketHistoryPoint, type MarketRange } from "../domain/market";
 import { fetchMarketHistory, useMarkets } from "../services/markets";
 import { clockOrDateTimeLabel, marketRateLabel, tr } from "../i18n/tr";
-import { Body, Button, Card, Label, Row, Screen, Segmented, Title } from "../ui/legacy";
+import { Body, Button, Card, MetricStrip, Notice, Row, Screen, StatusPill } from "../ui/components";
 import { ChartFrame, Lines, useSeriesColors } from "../ui/charts";
 import { useScreenFocus } from "../ui/motion-primitives";
 import { DelayedLoadingIndicator } from "../ui/loading-indicator";
-import { appType, radius, spacing, type, useTheme } from "../ui/theme";
-import { WorkspaceGrid } from "../ui/workspace-layout";
+import { Figure } from "../kit/ui/figure";
+import { Segmented } from "../kit/ui/segmented";
+import { appType, iconSize, iconStroke, spacing, type, useTheme } from "../ui/theme";
 
 const RANGES: readonly MarketRange[] = ["day", "week", "month", "year"];
 /** Selling leads, as on the tile above: it is what buying more would cost. */
@@ -33,6 +33,9 @@ const SIDES = ["sell", "buy"] as const;
 
 /** Only the newest candle moves, at the same rate for every range, so one cadence serves all. */
 const HISTORY_REFRESH_MS = 60_000;
+
+/** Held while the points load, so the card does not grow under a finger. */
+const CHART_HEIGHT = 220;
 
 const CLOCK_FORMAT = new Intl.DateTimeFormat("tr-TR", { hour: "2-digit", minute: "2-digit" });
 
@@ -46,92 +49,53 @@ function pointLabel(at: number, range: MarketRange): string {
     : `${when.getDate()} ${month}`;
 }
 
-/**
- * The three things a price chart leaves unanswered, as one block of figures.
- *
- * No bar: a bar beside a line chart is a second, weaker chart, and it read as
- * a picture of the change. The arrow is drawn on the card's own ground rather
- * than in a tinted pill, where `positive` on `positiveText` lacked contrast.
- */
-function RangeSummary({
-  low,
-  high,
-  current,
-  changeLabel,
-  delta,
-  changeColor,
-  ChangeIcon,
-}: {
+/** One side of the quote: its name over a price that rolls as the feed moves. */
+function Quote({ label, tryPrice }: { label: string; tryPrice: number }) {
+  const { palette } = useTheme();
+  const price = `${marketRateLabel(tryPrice)} ₺`;
+  return (
+    <View style={{ flex: 1, minWidth: 0 }}>
+      <Text style={[type.small, { color: palette.textSecondary }]}>{label}</Text>
+      <Figure value={price} label={tr.common.withDetail(label, price)} style={{ ...appType.amountLead, color: palette.textStrong }} />
+    </View>
+  );
+}
+
+/** What the line above leaves unsaid: how far the price moved over the period, and between which two. */
+function RangeSummary({ low, high, current, changeLabel, delta }: {
   low: number;
   high: number;
   current: number;
   changeLabel: string;
   /** Null when the period holds one quote, so there is no move to state. */
   delta: { absoluteTry: number; ratio: number } | null;
-  changeColor: string;
-  ChangeIcon: LucideIcon | null;
 }) {
   const { palette } = useTheme();
-  const percentText = delta == null ? tr.markets.unchanged : `%${marketRateLabel(delta.ratio * 100)}`;
-  const absoluteText = delta == null
-    ? null
-    : `${delta.absoluteTry > 0 ? "+" : ""}${marketRateLabel(delta.absoluteTry)} ₺`;
-  const figures: [label: string, value: number, tone: string][] = [
-    [tr.markets.rangeLow, low, palette.text],
-    [tr.markets.rangeNow, current, changeColor],
-    [tr.markets.rangeHigh, high, palette.text],
-  ];
+  const ratio = delta?.ratio ?? 0;
+  const color = ratio === 0 ? palette.textSecondary : ratio > 0 ? palette.positiveText : palette.negativeText;
+  const Direction = ratio === 0 ? null : ratio > 0 ? TrendingUp : TrendingDown;
+  const change = delta == null
+    ? tr.markets.unchanged
+    : `%${marketRateLabel(delta.ratio * 100)} · ${delta.absoluteTry > 0 ? "+" : ""}${marketRateLabel(delta.absoluteTry)} ₺`;
+  const price = (value: number) => <Text selectable style={[appType.amountCell, { color: palette.text }]}>{`${marketRateLabel(value)} ₺`}</Text>;
   return (
-    <View
-      style={{
-        marginTop: spacing.md,
-        backgroundColor: palette.surfaceAlt,
-        borderRadius: radius.md,
-        overflow: "hidden",
-      }}
-    >
-      <View style={{ padding: spacing.md }}>
-        <Body muted style={{ fontSize: type.caption.fontSize, letterSpacing: 0.6, textTransform: "uppercase" }}>
-          {changeLabel}
-        </Body>
-        <Row gap={spacing.xs} style={{ alignItems: "center", marginTop: 2 }}>
-          {ChangeIcon ? <ChangeIcon accessible={false} size={CHANGE_ARROW} color={changeColor} strokeWidth={2.5} /> : null}
-          {/* Between `amount` and the 30pt price hero: the move leads this card, not the screen. */}
-          <Text selectable style={[appType.moneyInput, { color: changeColor }]}>{percentText}</Text>
-        </Row>
-        {absoluteText ? (
-          <Text selectable style={[appType.amountSm, { color: palette.textSecondary, marginTop: 2 }]}>
-            {absoluteText}
-          </Text>
-        ) : null}
-      </View>
-
-      <View style={{ flexDirection: "row", borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.border }}>
-        {figures.map(([label, value, tone], index) => (
-          <View
-            key={label}
-            style={{
-              flex: 1,
-              paddingVertical: spacing.sm,
-              paddingHorizontal: spacing.md,
-              // Rules BETWEEN the figures only. A rule on the outside would
-              // draw a box inside a card that already has one.
-              borderLeftWidth: index === 0 ? 0 : StyleSheet.hairlineWidth,
-              borderLeftColor: palette.border,
-            }}
-          >
-            <Body muted style={{ fontSize: type.caption.fontSize }}>{label}</Body>
-            <Text selectable style={[appType.amountSm, { color: tone, marginTop: 1 }]}>
-              {`${marketRateLabel(value)} ₺`}
-            </Text>
-          </View>
-        ))}
-      </View>
-    </View>
+    <>
+      <Row gap={spacing.xs} style={{ marginTop: spacing.md, flexWrap: "wrap" }}>
+        <Text style={[type.label, { color: palette.textSecondary }]}>{changeLabel}</Text>
+        {Direction ? <Direction accessible={false} size={iconSize.compact} color={color} strokeWidth={iconStroke.mark} /> : null}
+        <Text selectable style={[type.label, { color, fontVariant: ["tabular-nums"] }]}>{change}</Text>
+      </Row>
+      <MetricStrip
+        style={{ marginTop: spacing.md }}
+        items={[
+          { label: tr.markets.rangeLow, node: price(low) },
+          { label: tr.markets.rangeNow, node: price(current) },
+          { label: tr.markets.rangeHigh, node: price(high) },
+        ]}
+      />
+    </>
   );
 }
-
-const CHANGE_ARROW = 22;
 
 export default function MarketDetailScreen() {
   const params = useLocalSearchParams<{ code?: string }>();
@@ -187,120 +151,80 @@ export default function MarketDetailScreen() {
   // A code naming no instrument is a hand-edited URL.
   if (!title) {
     return (
-      <Screen width="workspace">
-        <Card>
-          <Title>{tr.markets.unknownInstrument}</Title>
-        </Card>
+      <Screen title={tr.markets.title} back="/(tabs)" width="workspace">
+        <Notice tone="warning" text={tr.markets.unknownInstrument} />
       </Screen>
     );
   }
 
   const delta = points ? historyDelta(points) : null;
   const extent = points ? historyExtent(points) : null;
-  const change = delta?.ratio ?? null;
-  const changeColor = change == null || change === 0
-    ? palette.textSecondary
-    : change > 0 ? palette.positive : palette.negative;
-  const ChangeIcon = change != null && change !== 0 ? (change > 0 ? TrendingUp : TrendingDown) : null;
 
   return (
-    <Screen width="workspace">
-      <WorkspaceGrid testID="market-detail-grid" layout="stack">
-        {/* The live price is what this screen is for, so it is the figure and not a row in a list. */}
-        <Card>
-          <Label>{title.label}</Label>
-          {price ? (
-            /* The sell price leads, caption above it (a label that follows a figure is read twice); the buy price sits smaller beneath so the pair reads as one quote. */
-            <>
-              <Body muted style={{ fontSize: type.small.fontSize, marginTop: spacing.sm }}>{tr.markets.sell}</Body>
-              <Text selectable style={[type.amount, { color: palette.text }]}>
-                {`${marketRateLabel(price.sellTry)} ₺`}
-              </Text>
-              <Body muted style={{ fontSize: type.small.fontSize, marginTop: spacing.sm }}>{tr.markets.buy}</Body>
-              <Text selectable style={[appType.amountCell, { color: palette.textSecondary }]}>
-                {`${marketRateLabel(price.buyTry)} ₺`}
-              </Text>
-              <Body muted style={{ fontSize: type.small.fontSize, marginTop: spacing.md }}>
-                {tr.markets.updatedAt(clockOrDateTimeLabel(price.receivedAt))}
-              </Body>
-              {feedLive ? null : (
-                <Row gap={spacing.xs} style={{ alignItems: "center", marginTop: spacing.xs }}>
-                  <View
-                    accessible={false}
-                    style={{ width: 7, height: 7, borderRadius: radius.full, backgroundColor: palette.textSecondary }}
-                  />
-                  <Body muted style={{ fontSize: type.small.fontSize, flexShrink: 1 }}>
-                    {tr.markets.snapshotNote}
-                  </Body>
-                </Row>
-              )}
-            </>
-          ) : (
-            <Body muted style={{ marginTop: spacing.sm }}>{tr.markets.noData}</Body>
-          )}
-        </Card>
+    <Screen title={title.label} back="/(tabs)" width="workspace" actions={price && feedLive ? <StatusPill tone="ok" label={tr.markets.live} /> : undefined}>
+      <Card>
+        {price ? (
+          <>
+            <Row style={{ alignItems: "flex-start" }}>
+              <Quote label={tr.markets.sell} tryPrice={price.sellTry} />
+              <Quote label={tr.markets.buy} tryPrice={price.buyTry} />
+            </Row>
+            <Text style={[type.small, { color: palette.textSecondary, marginTop: spacing.sm }]}>
+              {feedLive ? tr.markets.updatedAt(clockOrDateTimeLabel(price.receivedAt)) : `${tr.markets.updatedAt(clockOrDateTimeLabel(price.receivedAt))}. ${tr.markets.snapshotNote}`}
+            </Text>
+          </>
+        ) : (
+          <Body muted>{tr.markets.noData}</Body>
+        )}
+      </Card>
 
-        <Card>
-          <Segmented
-            value={side}
-            onChange={setSide}
-            fill
-            options={SIDES.map((value) => ({ value, label: tr.markets[value] }))}
-          />
-          <Segmented
-            value={range}
-            onChange={setRange}
-            fill
-            options={RANGES.map((value) => ({ value, label: tr.markets.range[value] }))}
-          />
-          {loading ? (
-            <View style={{ minHeight: 220, alignItems: "center", justifyContent: "center" }}>
-              <DelayedLoadingIndicator label={tr.markets.historyLoading} />
-            </View>
-          ) : points == null ? (
-            <View style={{ minHeight: 220, alignItems: "center", justifyContent: "center", gap: spacing.md }}>
-              <Body muted style={{ textAlign: "center" }}>
-                {feedLive ? tr.markets.historyUnavailable : tr.markets.historyFeedDown}
-              </Body>
-              <Button label={tr.markets.retryNow} variant="secondary" onPress={retry} />
-            </View>
-          ) : (
-            <>
-              <ChartFrame>
-                {(chartWidth) => (
-                  <Lines
-                    width={chartWidth}
-                    height={220}
-                    baseline="range"
-                    xLabels={points.map((point) => pointLabel(point.at, range))}
-                    series={[{
-                      label: `${title.label} ${tr.markets[side]}`,
-                      color: colors[0]!,
-                      // Minor units, so axis and readout format prices like the ledger formats money.
-                      points: points.map((point) => Math.round(point.valueTry * 100)),
-                    }]}
-                  />
-                )}
-              </ChartFrame>
-              {/* The figures belong under the shape they describe. */}
-              {extent ? (
-                <RangeSummary
-                  low={extent.low}
-                  high={extent.high}
-                  current={points[points.length - 1]?.valueTry ?? extent.high}
-                  changeLabel={tr.markets.rangeChange(tr.markets.range[range])}
-                  delta={delta}
-                  changeColor={changeColor}
-                  ChangeIcon={ChangeIcon}
+      <Card>
+        <View style={{ gap: spacing.sm, marginBottom: spacing.md }}>
+          <Segmented label={tr.markets.side} chosen={side} onChoose={setSide} options={SIDES.map((id) => ({ id, name: tr.markets[id] }))} />
+          <Segmented label={tr.markets.period} chosen={range} onChoose={setRange} options={RANGES.map((id) => ({ id, name: tr.markets.range[id] }))} />
+        </View>
+        {loading ? (
+          <View style={{ minHeight: CHART_HEIGHT, alignItems: "center", justifyContent: "center" }}>
+            <DelayedLoadingIndicator label={tr.markets.historyLoading} />
+          </View>
+        ) : points == null ? (
+          <View style={{ minHeight: CHART_HEIGHT, alignItems: "center", justifyContent: "center", gap: spacing.md }}>
+            <Body muted style={{ textAlign: "center" }}>
+              {feedLive ? tr.markets.historyUnavailable : tr.markets.historyFeedDown}
+            </Body>
+            <Button label={tr.markets.retryNow} variant="secondary" onPress={retry} />
+          </View>
+        ) : (
+          <>
+            <ChartFrame>
+              {(chartWidth) => (
+                <Lines
+                  width={chartWidth}
+                  height={CHART_HEIGHT}
+                  baseline="range"
+                  xLabels={points.map((point) => pointLabel(point.at, range))}
+                  series={[{
+                    label: `${title.label} ${tr.markets[side]}`,
+                    color: colors[0]!,
+                    // Minor units, so axis and readout format prices like the ledger formats money.
+                    points: points.map((point) => Math.round(point.valueTry * 100)),
+                  }]}
                 />
-              ) : null}
-            </>
-          )}
-          <Body muted style={{ fontSize: type.small.fontSize, marginTop: spacing.md }}>
-            {tr.markets.sourceNote}
-          </Body>
-        </Card>
-      </WorkspaceGrid>
+              )}
+            </ChartFrame>
+            {extent ? (
+              <RangeSummary
+                low={extent.low}
+                high={extent.high}
+                current={points[points.length - 1]?.valueTry ?? extent.high}
+                changeLabel={tr.markets.rangeChange(tr.markets.range[range])}
+                delta={delta}
+              />
+            ) : null}
+          </>
+        )}
+      </Card>
+      <Text style={[type.caption, { color: palette.textSecondary, textAlign: "center" }]}>{tr.markets.sourceNote}</Text>
     </Screen>
   );
 }

@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { Text, View } from "react-native";
-import { Amount, Body, MoneyField } from "./legacy";
+import { Amount, Body, MoneyField } from "./components";
 import { FormSheet } from "../kit/ui/sheets";
 import { formatMinorCompact } from "../domain/money";
 import { tr } from "../i18n/tr";
-import { spacing, type, useTheme } from "./theme";
+import { offset, spacing, type, useTheme } from "./theme";
 
 /** The amount an upcoming payment turned out to be, for Durum and Yaklaşan. */
 export function ExpectedAmountSheet({
@@ -44,7 +44,7 @@ export function ExpectedAmountSheet({
 
   return (
     <FormSheet title={tr.subs.amountEntryTitle} visible dirty={amountRaw.trim() !== ""} onClose={onClose} onSave={() => void save()} saving={saving}>
-      <Body muted style={{ marginTop: spacing.xs, marginBottom: spacing.lg }}>{tr.subs.amountEntryHint}</Body>
+      <Body muted style={{ marginBottom: spacing.lg }}>{tr.subs.amountEntryHint}</Body>
       {/* 0 is the "no estimate entered" sentinel for a still-estimated
           row — a real ₺0,00 never reaches this sheet, so there is
           nothing to compare the invoice against yet. */}
@@ -56,7 +56,7 @@ export function ExpectedAmountSheet({
           style={{ marginBottom: spacing.md }}
         >
           <Text style={[type.small, { color: palette.textSecondary }]}>{isEstimated ? tr.subs.estimatedAmount : tr.subs.currentAmount}</Text>
-          <Amount minor={currentMinor} currency={currency} colorized={false} style={{ marginTop: 2, textAlign: "left" }} />
+          <Amount minor={currentMinor} currency={currency} colorized={false} style={{ marginTop: offset.tight, textAlign: "left" }} />
         </View>
       )}
       <MoneyField

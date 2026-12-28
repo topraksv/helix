@@ -20,7 +20,7 @@ import { fetchAttachment } from "../sync/attachment-mirror";
 import { isSupabaseConfigured } from "../kit/sync/supabase";
 import { tr } from "../i18n/tr";
 import { scheduleSync } from "../sync/engine";
-import { Badge, Body, Button, Card, IconButton, Row, SectionHeader } from "./legacy";
+import { Badge, Body, Button, IconButton, PanelHeader, Row } from "./components";
 import { interactionSurface } from "../kit/ui/interaction";
 import { radius, spacing, type, useTheme } from "./theme";
 import { appError } from "../kit/ui/dialog";
@@ -194,89 +194,86 @@ export function AttachmentPanel({
 
   return (
     <View testID="attachment-panel" style={{ marginBottom: spacing.md }}>
-      <SectionHeader description={isSupabaseConfigured ? tr.attachments.hint : tr.attachments.hintLocal}>{tr.attachments.title}</SectionHeader>
-
-      <Card>
-        {attachments.length === 0 ? (
-          <Body muted testID="attachment-empty" style={{ marginBottom: spacing.md }}>{tr.attachments.empty}</Body>
-        ) : (
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: spacing.md }}>
-            {attachments.map((attachment) => {
-              const held = present.has(attachment.storedName);
-              const TypeIcon = attachmentIcon(attachment.mimeType);
-              const uri = thumbnails[attachment.id];
-              return (
-                <View key={attachment.id} style={{ width: THUMBNAIL }}>
-                  {/* The tile is the open control when the file is here. */}
-                  <Pressable
-                    accessibilityRole={held ? "button" : undefined}
-                    accessibilityLabel={[
-                      held ? `${tr.attachments.open} · ${attachment.fileName}` : attachment.fileName,
-                      tr.attachments.sizeLabel(kib(attachment.byteSize)),
-                      held ? null : missingLabel,
-                    ].filter(Boolean).join(" · ")}
-                    disabled={!held}
-                    onPress={() => void open(attachment)}
-                    style={(state) => ({
-                      ...interactionSurface(palette, state, { base: palette.surfaceAlt, enabled: held }),
-                      width: THUMBNAIL,
-                      height: THUMBNAIL,
-                      borderRadius: radius.sm,
-                      overflow: "hidden",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: spacing.xs,
-                    })}
-                  >
-                    {uri ? (
-                      <Image alt="" source={{ uri }} style={{ width: "100%", height: "100%" }} contentFit="cover" />
-                    ) : (
-                      <TypeIcon accessible={false} size={24} color={palette.textSecondary} strokeWidth={1.8} />
-                    )}
-                    {held ? null : (
-                      <Badge testID={`attachment-missing-${attachment.id}`} text={missingLabel} tone="warning" />
-                    )}
-                  </Pressable>
-                  <Row style={{ alignItems: "center", justifyContent: "space-between", marginTop: 2 }}>
-                    <Body muted style={{ fontSize: type.small.fontSize, flex: 1, minWidth: 0 }}>
-                      {tr.attachments.sizeLabel(kib(attachment.byteSize))}
-                    </Body>
-                    <IconButton
-                      icon={X}
-                      tone="danger"
-                      label={`${tr.attachments.remove} · ${attachment.fileName}`}
-                      disabled={busy}
-                      onPress={() => void remove(attachment)}
-                    />
-                  </Row>
-                  {/* Own line: a PDF has no thumbnail to identify it, and beside the remove button the column is ~40px. */}
-                  <Body muted style={{ fontSize: type.small.fontSize }}>
-                    {attachment.fileName}
+      <PanelHeader icon={Paperclip} title={tr.attachments.title} description={isSupabaseConfigured ? tr.attachments.hint : tr.attachments.hintLocal} />
+      {attachments.length === 0 ? (
+        <Body muted testID="attachment-empty" style={{ marginBottom: spacing.md }}>{tr.attachments.empty}</Body>
+      ) : (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: spacing.md }}>
+          {attachments.map((attachment) => {
+            const held = present.has(attachment.storedName);
+            const TypeIcon = attachmentIcon(attachment.mimeType);
+            const uri = thumbnails[attachment.id];
+            return (
+              <View key={attachment.id} style={{ width: THUMBNAIL }}>
+                {/* The tile is the open control when the file is here. */}
+                <Pressable
+                  accessibilityRole={held ? "button" : undefined}
+                  accessibilityLabel={[
+                    held ? `${tr.attachments.open} · ${attachment.fileName}` : attachment.fileName,
+                    tr.attachments.sizeLabel(kib(attachment.byteSize)),
+                    held ? null : missingLabel,
+                  ].filter(Boolean).join(" · ")}
+                  disabled={!held}
+                  onPress={() => void open(attachment)}
+                  style={(state) => ({
+                    ...interactionSurface(palette, state, { base: palette.surfaceAlt, enabled: held }),
+                    width: THUMBNAIL,
+                    height: THUMBNAIL,
+                    borderRadius: radius.sm,
+                    overflow: "hidden",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: spacing.xs,
+                  })}
+                >
+                  {uri ? (
+                    <Image alt="" source={{ uri }} style={{ width: "100%", height: "100%" }} contentFit="cover" />
+                  ) : (
+                    <TypeIcon accessible={false} size={24} color={palette.textSecondary} strokeWidth={1.8} />
+                  )}
+                  {held ? null : (
+                    <Badge testID={`attachment-missing-${attachment.id}`} text={missingLabel} tone="warning" />
+                  )}
+                </Pressable>
+                <Row style={{ alignItems: "center", justifyContent: "space-between", marginTop: 2 }}>
+                  <Body muted style={{ ...type.small, flex: 1, minWidth: 0 }}>
+                    {tr.attachments.sizeLabel(kib(attachment.byteSize))}
                   </Body>
-                </View>
-              );
-            })}
-          </View>
-        )}
+                  <IconButton
+                    icon={X}
+                    tone="danger"
+                    label={`${tr.attachments.remove} · ${attachment.fileName}`}
+                    disabled={busy}
+                    onPress={() => void remove(attachment)}
+                  />
+                </Row>
+                {/* Own line: a PDF has no thumbnail to identify it, and beside the remove button the column is ~40px. */}
+                <Body muted style={type.small}>
+                  {attachment.fileName}
+                </Body>
+              </View>
+            );
+          })}
+        </View>
+      )}
 
-        {supported ? (
-          <Button
-            testID="attachment-add"
-            icon={Paperclip}
-            variant="secondary"
-            label={tr.attachments.add}
-            disabled={busy}
-            onPress={() => void pick()}
-          />
-        ) : (
-          <Body muted testID="attachment-unsupported">{tr.attachments.unsupported}</Body>
-        )}
-        {attachments.length > 0 ? (
-          <Body muted style={{ marginTop: spacing.xs, fontSize: type.small.fontSize }}>
-            {tr.attachments.count(attachments.length, kib(totalBytes))}
-          </Body>
-        ) : null}
-      </Card>
+      {supported ? (
+        <Button
+          testID="attachment-add"
+          icon={Paperclip}
+          variant="secondary"
+          label={tr.attachments.add}
+          disabled={busy}
+          onPress={() => void pick()}
+        />
+      ) : (
+        <Body muted testID="attachment-unsupported">{tr.attachments.unsupported}</Body>
+      )}
+      {attachments.length > 0 ? (
+        <Body muted style={{ ...type.small, marginTop: spacing.xs }}>
+          {tr.attachments.count(attachments.length, kib(totalBytes))}
+        </Body>
+      ) : null}
     </View>
   );
 }

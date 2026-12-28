@@ -20,7 +20,8 @@ async function expectKeyboardFocusVisible(page: Page, target: Locator): Promise<
   await page.keyboard.press("Tab");
   await expect(target).toBeFocused();
   const focus = await target.evaluate((element) => {
-    const style = getComputedStyle(element);
+    // A control whose hit area is a larger invisible square draws the ring round the box inside it (`FOCUS_BOX`).
+    const style = getComputedStyle(element.querySelector(":scope > [data-focus-box]") ?? element);
     return {
       visible: element.matches(":focus-visible"),
       outlineStyle: style.outlineStyle,
@@ -59,27 +60,24 @@ test("form fields expose a programmatic label and announce their errors @cross-b
   await page.goto("/helix/transaction");
   await expect(page.getByRole("heading", { name: "Yeni İşlem" })).toBeVisible();
 
-  // aria-labelledby must name an existing id with label text. Hydration can expose aria-label before
-  // aria-labelledby, so wait on the contract itself.
-  const labelledFields = page.locator("input[aria-labelledby], textarea[aria-labelledby]");
-  await expect(labelledFields.first()).toBeVisible();
-  const labelled = await labelledFields.evaluateAll((fields) =>
-    fields.map((el) => {
-      const id = el.getAttribute("aria-labelledby")!;
-      const target = document.getElementById(id);
-      return { id, resolved: target != null, text: (target?.textContent ?? "").trim() };
-    }));
-  expect(labelled.length, "no aria-labelledby field rendered — the probe is dead").toBeGreaterThan(0);
-  for (const field of labelled) {
-    expect(field.resolved, `aria-labelledby="${field.id}" points at nothing`).toBe(true);
-    expect(field.text.length, `label ${field.id} is empty`).toBeGreaterThan(0);
+  // Each field carries the name that is drawn over it or inside it: a name only one of the two has is a field the
+  // eye and a screen reader know by different words.
+  const fields = page.locator("input, textarea");
+  await expect(fields.first()).toBeVisible();
+  const names = await fields.evaluateAll((elements) => elements.map((element) => element.getAttribute("aria-label")));
+  expect(names.length, "no field rendered — the probe is dead").toBeGreaterThan(1);
+  for (const name of names) {
+    expect(name, "a field with no name").toBeTruthy();
+    await expect(page.getByText(name!, { exact: true }).first()).toBeVisible();
   }
 
-  // An amount over the ceiling renders an assertive live region, announced without moving focus.
-  await page.getByRole("textbox", { name: "Tutar · TRY" }).fill("9999999999999");
-  const alert = page.locator('[role="alert"]').first();
-  await expect(alert).toBeVisible();
-  await expect(alert).toHaveAttribute("aria-live", "assertive");
+  // An amount over the ceiling says so in a live region, announced without moving focus.
+  const amount = page.getByRole("textbox", { name: "Tutar · TRY" });
+  await amount.fill("9999999999999");
+  const refusal = page.locator("[aria-live]").filter({ hasText: "desteklenen sınırı aşıyor" });
+  await expect(refusal).toBeVisible();
+  await expect(refusal).toHaveAttribute("aria-live", "polite");
+  await expect(amount).toBeFocused();
 
   expect(errors).toEqual([]);
 });

@@ -56,7 +56,6 @@ import { FOCUS_PROPERTY } from "../kit/ui/focus-ring";
 import { glassSwitch } from "../kit/ui/glass-state";
 import { Ground } from "../kit/ui/ground";
 import { groundSwitch } from "../kit/ui/ground-state";
-import { HeaderBackButton, TransactionBackButton } from "../ui/header-back";
 import { pageScreenOptions } from "../ui/header-bar";
 
 import { devError, installCrashHandlers } from "../services/logger";
@@ -528,14 +527,14 @@ function Routes({ onSettled }: { onSettled: () => void }) {
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="(auth)/sign-in" options={{ headerShown: false }} />
             <Stack.Screen name="(onboarding)/setup" options={{ headerShown: false }} />
-            <Stack.Screen name="transaction" options={{ title: tr.tx.new, headerLeft: () => <TransactionBackButton /> }} />
-            <Stack.Screen name="installment-new" options={{ title: tr.installments.newPlan, headerLeft: () => <HeaderBackButton fallback="/(tabs)/cash-flow/installments" /> }} />
-            <Stack.Screen name="installment-refund" options={{ title: tr.installments.refundTitle, headerLeft: () => <HeaderBackButton fallback="/(tabs)/cash-flow/installments" /> }} />
-            <Stack.Screen name="subscription-form" options={{ title: tr.subs.add, headerLeft: () => <HeaderBackButton fallback="/(tabs)/subscriptions" /> }} />
-            <Stack.Screen name="bulk-entry" options={{ title: tr.bulk.title, headerLeft: () => <HeaderBackButton fallback="/(tabs)/cash-flow" /> }} />
-            <Stack.Screen name="cell-editor" options={{ title: tr.cell.title, headerLeft: () => <HeaderBackButton fallback="/(tabs)/cash-flow" /> }} />
-            <Stack.Screen name="import-wizard" options={{ title: tr.importer.title, headerLeft: () => <HeaderBackButton fallback="/(tabs)/settings" /> }} />
-            <Stack.Screen name="workspace-template" options={{ title: tr.template.title, headerLeft: () => <HeaderBackButton fallback="/(tabs)/settings/categories" /> }} />
+            <Stack.Screen name="transaction" options={{ headerShown: false, title: tr.tx.new }} />
+            <Stack.Screen name="installment-new" options={{ headerShown: false, title: tr.installments.newPlan }} />
+            <Stack.Screen name="installment-refund" options={{ headerShown: false, title: tr.installments.refundTitle }} />
+            <Stack.Screen name="subscription-form" options={{ headerShown: false, title: tr.subs.add }} />
+            <Stack.Screen name="bulk-entry" options={{ headerShown: false, title: tr.bulk.title }} />
+            <Stack.Screen name="cell-editor" options={{ headerShown: false, title: tr.cell.title }} />
+            <Stack.Screen name="import-wizard" options={{ headerShown: false, title: tr.importer.title }} />
+            <Stack.Screen name="workspace-template" options={{ headerShown: false, title: tr.template.title }} />
             <Stack.Screen name="opening-balance" options={{ headerShown: false, title: tr.settings.opening }} />
             <Stack.Screen name="account-security" options={{ headerShown: false, title: tr.account.security }} />
             <Stack.Screen name="data-reset" options={{ headerShown: false, title: tr.dataReset.title }} />
@@ -544,19 +543,19 @@ function Routes({ onSettled }: { onSettled: () => void }) {
                 swipe-to-dismiss is disabled; the Settings entry point works
                 because it has no sheet recognizer. */}
             <Stack.Screen name="columns-editor" options={{ headerShown: false, title: tr.settings.categories }} />
-            <Stack.Screen name="statement-import" options={{ title: tr.statement.title, headerLeft: () => <HeaderBackButton fallback="/(tabs)/settings" /> }} />
+            <Stack.Screen name="statement-import" options={{ headerShown: false, title: tr.statement.title }} />
             <Stack.Screen name="feedback" options={{ headerShown: false, title: tr.feedback.title }} />
             {/* Outside the protected group on purpose: the notice has to be
                 readable before an account exists, because the screen that asks
                 for an e-mail address links to it. */}
             <Stack.Screen name="privacy" options={{ headerShown: false, title: tr.legal.title }} />
             <Stack.Screen name="sync-issues" options={{ headerShown: false, title: tr.settings.syncQuarantineTitle }} />
-            <Stack.Screen name="attention" options={{ title: tr.attention.title, headerLeft: () => <HeaderBackButton fallback="/(tabs)" /> }} />
-            <Stack.Screen name="upcoming" options={{ title: tr.upcoming.title, headerLeft: () => <HeaderBackButton fallback="/(tabs)" /> }} />
-            <Stack.Screen name="analytics" options={{ title: tr.analysis.title, headerLeft: () => <HeaderBackButton fallback="/(tabs)" /> }} />
-            <Stack.Screen name="installments" options={{ title: tr.installments.title, headerLeft: () => <HeaderBackButton fallback="/(tabs)" /> }} />
-            <Stack.Screen name="card-statement" options={{ title: tr.cardStatement.title, headerLeft: () => <HeaderBackButton fallback="/(tabs)" /> }} />
-            <Stack.Screen name="market-detail" options={{ title: tr.markets.title, headerLeft: () => <HeaderBackButton fallback="/(tabs)" /> }} />
+            <Stack.Screen name="attention" options={{ headerShown: false, title: tr.attention.title }} />
+            <Stack.Screen name="upcoming" options={{ headerShown: false, title: tr.upcoming.title }} />
+            <Stack.Screen name="analytics" options={{ headerShown: false, title: tr.analysis.title }} />
+            <Stack.Screen name="installments" options={{ headerShown: false, title: tr.installments.title }} />
+            <Stack.Screen name="card-statement" options={{ headerShown: false, title: tr.cardStatement.title }} />
+            <Stack.Screen name="market-detail" options={{ headerShown: false, title: tr.markets.title }} />
             <Stack.Screen name="payment-sources" options={{ headerShown: false, title: tr.settings.sources }} />
             <Stack.Screen name="incomes" options={{ headerShown: false, title: tr.settings.incomeRules }} />
             <Stack.Screen name="budgets" options={{ headerShown: false, title: tr.budgets.title }} />

@@ -24,7 +24,7 @@ import Trash from "lucide-react-native/icons/trash";
 import Wifi from "lucide-react-native/icons/wifi";
 import Zap from "lucide-react-native/icons/zap";
 import type { LucideIcon } from "lucide-react-native";
-import { InitialsBadge } from "./legacy";
+import { InitialsBadge } from "./primitives";
 import { paymentSourceIconComponent } from "./category-icon";
 import type { PaymentSourceType } from "../domain/types";
 import { useTheme, weight } from "./theme";

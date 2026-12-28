@@ -1,9 +1,6 @@
 /**
- * The leaf layer of the design system: text roles, the two action controls, and
- * the small status marks. Nothing here renders another Helix component, so
- * nothing here can take part in an import cycle.
- *
- * Leaf layer: renders no other Helix component, so nothing here can join an import cycle. `components.tsx` re-exports it.
+ * Helix's own text roles, amounts and small status marks. Leaf layer: renders no other Helix component, so nothing
+ * here can join an import cycle. `components.tsx` re-exports it.
  */
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -11,12 +8,10 @@ import {
   Animated,
   Easing,
   Platform,
-  Pressable,
   StyleSheet,
   Text,
   View,
   useWindowDimensions,
-  type LayoutChangeEvent,
   type StyleProp,
   type TextProps,
   type TextStyle,
@@ -29,21 +24,11 @@ import type { LucideIcon } from "lucide-react-native";
 import { formatMinorCompact } from "../domain/money";
 import { initialAmountFontSize, nextAmountFontSize, type AmountScale, shouldMeasureAmountFit } from "./amount-layout";
 import { initialsBadgeColor } from "./badge-color";
-import { haptic, type HapticKind } from "../kit/ui/haptics";
-import { interactionSurface } from "../kit/ui/interaction";
+import { Button } from "../kit/ui/controls";
 import { useReducedMotion } from "../kit/ui/motion";
 import { useCountUp } from "./motion-primitives";
-import { LoadingIndicator } from "./loading-indicator";
 import { upperTR } from "../i18n/tr";
-import { appMotion, appType, borderWidth, controlSize, generatedBadgeForeground, iconSize, motion, type Palette, proseLeading, radius, spacing, staggerDelay, stateOpacity, type, useTheme, weight } from "./theme";
-
-export function controlStateStyle(palette: Palette, active: boolean, error = false) {
-  return {
-    backgroundColor: palette.surface,
-    borderWidth: active || error ? borderWidth.control : StyleSheet.hairlineWidth,
-    borderColor: error ? palette.error : active ? palette.focus : palette.controlBorder,
-  };
-}
+import { appMotion, appType, controlSize, generatedBadgeForeground, iconSize, motion, radius, spacing, staggerDelay, type, useTheme, weight } from "./theme";
 
 /**
  * The chevron on anything that opens and closes.
@@ -173,70 +158,6 @@ export function Spread({ children, style, ...props }: {
   return <View {...props} style={[{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }, style]}>{children}</View>;
 }
 
-/**
- * How many lines of text a leading mark still centres itself against.
- *
- * A mark pinned to the top of a title-and-description block sits level with
- * the first line's cap height and looks dropped in from above. Centring against the whole block is wrong the
- * other way: a five-line description drags the mark to the middle of a
- * paragraph it does not belong to.
- *
- * Three is the compromise the owner asked for — centre honestly while the text
- * is short, and past that behave as though the block were three lines, so the
- * mark keeps a little air above it and stops travelling.
- */
-const LEDE_CENTRE_LINES = 3;
-
-/**
- * Vertical alignment for a mark that leads a block of text.
- *
- * Measures the block and one line of it rather than assuming a line height:
- * prose leads wider on the web than its role does, and on a phone the line box
- * grows with Dynamic Type, so only the layout knows the number.
- */
-export function useLedeAlignment(markHeight: number) {
-  const [blockHeight, setBlockHeight] = useState(0);
-  const [lineHeight, setLineHeight] = useState(0);
-  const [trailingHeight, setTrailingHeight] = useState(0);
-  const cap = lineHeight > 0 ? lineHeight * LEDE_CENTRE_LINES : 0;
-  const textBand = cap > 0 ? Math.min(blockHeight, cap) : blockHeight;
-  /**
-   * The band everything in the row centres on.
-   *
-   * Usually the text is the tallest thing and this IS the text band, which is
-   * the case every rule above was written for. It is not the case when a
-   * one-line title carries a control: an iOS switch is 31pt against a 22pt
-   * title, so the row was 9pt taller than its own words and all nine sat
-   * UNDER them — "Face ID Kilidi" rode high against its toggle and the space
-   * before the next row read as a section break rather than a row gap. Taking
-   * the taller of the two puts that slack half above and half below, which is
-   * what every other row in the list already looks like.
-   */
-  const band = Math.max(textBand, trailingHeight);
-  return {
-    /** Spread onto the mark's own container. */
-    markStyle: { marginTop: Math.max(0, Math.round((band - markHeight) / 2)) },
-    /**
-     * For a trailing cluster whose height is its own business — a button, a
-     * badge, a chevron. `markStyle` centres a KNOWN mark height; a 44pt action
-     * given the 17pt icon's offset sat well above the text it belongs to.
-     */
-    blockStyle: { minHeight: band, justifyContent: "center" as const },
-    /**
-     * For the text column itself. A no-op while the text is the tallest thing
-     * in the row — `minHeight` below its own height changes nothing — and the
-     * whole fix when it is not.
-     */
-    textStyle: { minHeight: band, justifyContent: "center" as const },
-    /** `onLayout` for the whole text block. */
-    onBlockLayout: (event: LayoutChangeEvent) => setBlockHeight(event.nativeEvent.layout.height),
-    /** `onLayout` for the block's first line — its title. */
-    onLineLayout: (event: LayoutChangeEvent) => setLineHeight(event.nativeEvent.layout.height),
-    /** `onLayout` for the trailing cluster, so the row can centre on it. */
-    onTrailingLayout: (event: LayoutChangeEvent) => setTrailingHeight(event.nativeEvent.layout.height),
-  };
-}
-
 export function Title({ children }: { children: ReactNode }) {
   const { palette } = useTheme();
   return <Text accessibilityRole="header" style={[type.title, { color: palette.textStrong, marginBottom: spacing.md }]}>{children}</Text>;
@@ -245,33 +166,6 @@ export function Title({ children }: { children: ReactNode }) {
 export function Heading({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) {
   const { palette } = useTheme();
   return <Text accessibilityRole="header" style={[type.heading, { color: palette.text, marginVertical: spacing.sm }, style]}>{children}</Text>;
-}
-
-export function Body({
-  children,
-  muted,
-  style,
-  ...props
-}: {
-  children: ReactNode;
-  muted?: boolean;
-  style?: StyleProp<TextStyle>;
-} & Omit<TextProps, "children" | "style">) {
-  const { palette } = useTheme();
-  return (
-    <Text
-      {...props}
-      style={[
-        type.body,
-        // Prose alone leads wider than its role on the web. See `proseLeading`.
-        Platform.OS === "web" && { lineHeight: Math.round(type.body.fontSize * proseLeading) },
-        { color: muted ? palette.textSecondary : palette.text },
-        style,
-      ]}
-    >
-      {children}
-    </Text>
-  );
 }
 
 /**
@@ -472,108 +366,6 @@ function Figure({
   );
 }
 
-export function Button({
-  label,
-  onPress,
-  variant = "primary",
-  tone,
-  disabled,
-  loading,
-  icon: IconCmp,
-  size = "md",
-  haptic: hapticKind = "none",
-  subject,
-  expanded,
-  testID,
-}: {
-  label: string;
-  onPress: () => void;
-  variant?: "primary" | "secondary" | "danger" | "ghost";
-  /**
-   * What the action does to the money, for the quiet variants only.
-   *
-   * A row of "Alındı" and "Ödendi" buttons rendered as identical beige blocks:
-   * the two opposite things you can confirm looked the same, and neither
-   * belonged to the app's colour language. The fill stays quiet — this is a
-   * list, not a call to action — and the outline and label carry the meaning.
-   */
-  tone?: "positive" | "primary";
-  disabled?: boolean;
-  loading?: boolean;
-  icon?: LucideIcon;
-  size?: "md" | "sm";
-  haptic?: HapticKind;
-  /** The record it acts on, spoken after the label where a list repeats the same verb per row (UI.md §4). */
-  subject?: string;
-  expanded?: boolean;
-  testID?: string;
-}) {
-  const { palette } = useTheme();
-  const enabledColors = {
-    primary: { background: palette.primary, foreground: palette.onPrimary },
-    secondary: { background: palette.surfaceAlt, foreground: palette.text },
-    danger: { background: palette.destructive, foreground: palette.onDestructive },
-    ghost: { background: "transparent", foreground: palette.accentText },
-  }[variant];
-  const visuallyDisabled = Boolean(disabled && !loading);
-  const colors = visuallyDisabled
-    ? {
-        background: variant === "ghost" ? "transparent" : palette.surfaceAlt,
-        foreground: palette.textSecondary,
-      }
-    : enabledColors;
-  const toneColor = tone === "positive" ? palette.positiveText : tone === "primary" ? palette.primaryText : null;
-  const toned = toneColor != null && !visuallyDisabled && (variant === "secondary" || variant === "ghost");
-  const small = size === "sm";
-  return (
-    <Pressable
-      testID={testID}
-      accessibilityRole="button"
-      accessibilityLabel={subject ? `${label} · ${subject}` : label}
-      aria-expanded={expanded}
-      accessibilityState={{ disabled: Boolean(disabled || loading), busy: Boolean(loading), expanded }}
-      disabled={disabled || loading}
-      // The box is the target; `hitSlop` does nothing on web.
-      onPress={() => {
-        haptic(hapticKind);
-        onPress();
-      }}
-      style={(state) => [
-        {
-          ...interactionSurface(palette, state, { base: colors.background, enabled: !visuallyDisabled }),
-          borderRadius: radius.md,
-          borderCurve: "continuous",
-          paddingVertical: small ? spacing.sm : spacing.md + 1,
-          paddingHorizontal: small ? spacing.md : spacing.lg,
-          minHeight: small ? controlSize.minimumTarget : controlSize.regular,
-          flexDirection: "row",
-          gap: spacing.sm,
-          alignItems: "center",
-          justifyContent: "center",
-          // Primary fill, secondary fill + outline, disabled fill alone — distinguishable by more than text colour.
-          borderWidth: visuallyDisabled ? 0 : variant === "secondary" ? borderWidth.control : 0,
-          borderColor: toned ? toneColor + "8C" : palette.controlBorder,
-          opacity: state.pressed && variant === "danger" ? stateOpacity.pressed : 1,
-          transform: [{ translateY: state.pressed && !visuallyDisabled ? 1 : 0 }],
-        },
-      ]}
-    >
-      {loading ? (
-        <LoadingIndicator size={6} label={label} color={colors.foreground} />
-      ) : (
-        <>
-          {IconCmp ? <IconCmp accessible={false} size={small ? iconSize.compact : iconSize.control} color={toned ? toneColor : colors.foreground} strokeWidth={2.2} /> : null}
-          <Text
-            style={[small ? type.buttonCompact : type.button, { color: toned ? toneColor : colors.foreground, textAlign: "center", flexShrink: 1 }]}
-          >
-            {label}
-          </Text>
-        </>
-      )}
-    </Pressable>
-  );
-}
-
 /** Placeholder shape for content not yet loaded. Slow and shallow; Reduce Motion holds it at the midpoint because the shape is the message. */
 export function Skeleton({
   width,
@@ -624,79 +416,6 @@ export function Skeleton({
 }
 
 /** Circular icon-only button (navigation arrows, close, inline actions). */
-
-export function IconButton({
-  icon: IconCmp,
-  onPress,
-  disabled,
-  tone = "default",
-  size = controlSize.compact,
-  label,
-  haptic: hapticKind = "none",
-}: {
-  icon: LucideIcon;
-  onPress: () => void;
-  disabled?: boolean;
-  tone?: "default" | "danger" | "primary";
-  size?: number;
-  label?: string;
-  haptic?: HapticKind;
-}) {
-  const { palette } = useTheme();
-  const color = disabled
-    ? palette.textSecondary
-    : tone === "danger"
-      ? palette.destructive
-      : tone === "primary"
-        ? palette.accentText
-        : palette.textSecondary;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: Boolean(disabled) }}
-      disabled={disabled}
-      onPress={() => {
-        haptic(hapticKind);
-        onPress();
-      }}
-      // The pressable box is the platform minimum; the painted chip inside it
-      // is the compact one. `hitSlop` alone cannot carry this: it is a no-op in
-      // react-native-web — only the legacy `Touchable` implements it — so on the
-      // web every row's edit and delete control would measure 32x32.
-      style={{
-        minWidth: controlSize.minimumTarget,
-        minHeight: controlSize.minimumTarget,
-        alignItems: "center",
-        justifyContent: "center",
-      }}
-    >
-      {(state) => (
-        <View
-          style={{
-            width: size,
-            height: size,
-            borderRadius: radius.sm,
-            ...interactionSurface(palette, state, {
-              base: tone === "primary" ? palette.primarySoft : palette.surface,
-              enabled: !disabled,
-            }),
-            alignItems: "center",
-            justifyContent: "center",
-            borderWidth: StyleSheet.hairlineWidth,
-            borderColor: palette.border,
-            transform: [{ translateY: state.pressed && !disabled ? 1 : 0 }],
-          }}
-        >
-          <IconCmp accessible={false} size={Math.round(size * 0.5)} color={color} strokeWidth={2.2} />
-        </View>
-      )}
-    </Pressable>
-  );
-}
-
-/** Shared width for a status column and the control that replaces it. */
-export const STATUS_W = 88;
 
 export function Badge({
   text,
@@ -760,20 +479,6 @@ export function InlineDisclosure(props: Parameters<typeof Button>[0]) {
     >
       <Button {...props} size="sm" variant="ghost" />
     </View>
-  );
-}
-
-/** Between rows use `flush`: a ListRow pads inside its pressable, so outer margin leaves an unlit band between the hover fill and the rule. */
-export function Divider({ flush = false }: { flush?: boolean } = {}) {
-  const { palette } = useTheme();
-  return (
-    <View
-      style={{
-        height: StyleSheet.hairlineWidth,
-        backgroundColor: palette.border,
-        marginVertical: flush ? 0 : spacing.sm,
-      }}
-    />
   );
 }
 

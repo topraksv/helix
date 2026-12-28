@@ -14,7 +14,7 @@ import {
 } from "../domain/card-statements";
 import { MONTH_END_DAY, todayISO } from "../domain/calendar";
 import { tr } from "../i18n/tr";
-import { Body, Row, Select } from "./legacy";
+import { Body, Button, Row, Select } from "./components";
 import { radius as badgeRadius, spacing, type, useTheme, weight } from "./theme";
 
 /**
@@ -112,7 +112,7 @@ export function CardCycleFields({
           />
         </View>
       </Row>
-      <Body muted style={{ fontSize: type.small.fontSize, marginBottom: spacing.md }}>
+      <Body muted style={{ ...type.small, marginBottom: spacing.md }}>
         {grace != null ? tr.sources.cycleExplained(statementDay!, dueDay!, grace) : tr.sources.cycleExample}
       </Body>
     </>
@@ -196,6 +196,16 @@ export function CardCycleRing({
       <Text style={[type.small, { color: colors.fg, fontWeight: weight.medium, flexShrink: 1 }]}>
         {tr.sources.cycleDaysLeft(daysLeft)}
       </Text>
+    </View>
+  );
+}
+
+/** Stands where a card without its two days was chosen, with the way to the screen that completes it. */
+export function CardCycleMissing({ onOpen }: { onOpen: () => void }) {
+  return (
+    <View style={{ alignItems: "flex-start", gap: spacing.xs, marginBottom: spacing.md }}>
+      <Body muted style={type.small}>{tr.tx.cardCycleMissing}</Body>
+      <Button size="sm" variant="secondary" label={tr.settings.sources} onPress={onOpen} />
     </View>
   );
 }

@@ -6,7 +6,7 @@
  * (spec §2.6).
  */
 
-import { Text, View } from "react-native";
+import { StyleSheet, Text, View, type ViewStyle } from "react-native";
 import Paperclip from "lucide-react-native/icons/paperclip";
 import Pencil from "lucide-react-native/icons/pencil";
 import Repeat from "lucide-react-native/icons/repeat";
@@ -17,8 +17,40 @@ import { isWalletDraw } from "../domain/balance-declaration";
 import type { ISODate } from "../domain/calendar";
 import type { TransactionType } from "../domain/types";
 import { dateLabel, tr } from "../i18n/tr";
-import { Amount, Badge, Body, Divider, IconButton, Row, Spread } from "./legacy";
-import { spacing, type, useTheme, weight } from "./theme";
+import { pane } from "../kit/ui/glass";
+import { useReduceTransparency } from "../kit/ui/glass-state";
+import { Amount, Badge, Body, cardEdge, Divider, IconButton, Row, Spread } from "./components";
+import { density, offset, radius, spacing, type, useTheme, weight } from "./theme";
+
+/**
+ * The card's look for one row of a virtualised list, whose rows cannot share a `Card`. A row that is the whole card
+ * wears the glass; a slice of one takes the same tint without its blur and its rim, which would draw a seam at every
+ * row, and a hairline where the card ends.
+ */
+export function useCardSlice(): (at: { first: boolean; last: boolean }) => ViewStyle {
+  const { palette, scheme } = useTheme();
+  const glass = pane(scheme, "card", useReduceTransparency());
+  return ({ first, last }) => {
+    const below = last ? spacing.md : 0;
+    if (first && last) return { ...glass, ...cardEdge(scheme), paddingVertical: 0, marginBottom: below };
+    const corner = { top: first ? radius.xl : 0, bottom: last ? radius.xl : 0 };
+    return {
+      backgroundColor: glass.backgroundColor,
+      paddingHorizontal: density.list.cardPadding,
+      marginBottom: below,
+      borderCurve: "continuous",
+      borderTopLeftRadius: corner.top,
+      borderTopRightRadius: corner.top,
+      borderBottomLeftRadius: corner.bottom,
+      borderBottomRightRadius: corner.bottom,
+      borderColor: palette.border,
+      borderLeftWidth: StyleSheet.hairlineWidth,
+      borderRightWidth: StyleSheet.hairlineWidth,
+      borderTopWidth: first ? StyleSheet.hairlineWidth : 0,
+      borderBottomWidth: last ? StyleSheet.hairlineWidth : 0,
+    };
+  };
+}
 
 /**
  * A row action named by what tells two rows apart (UI.md §4): two purchases of
@@ -27,16 +59,16 @@ import { spacing, type, useTheme, weight } from "./theme";
  */
 const actionLabel = (verb: string, title: string | null, dateText: string) => [verb, title, dateText].filter(Boolean).join(" · ");
 
-export type TransactionBadge = { text: string; tone: "negative" | "positive" | "muted" };
+export type TransactionBadge = { text: string };
 
 /** The marker a row wears when it is a workbook remainder or a reversal, so the three lists name them alike. */
 export function transactionBadge(
   t: Parameters<typeof isWorkbookRemainderRow>[0] & { type: TransactionType; amountTryMinor: number; paymentSourceId: string | null; effectiveDate: ISODate },
   walletStarts: ReadonlyMap<string, ISODate>,
 ): TransactionBadge | null {
-  if (isWorkbookRemainderRow(t)) return { text: tr.analysis.remainderBadge, tone: "muted" };
-  if (isWalletDraw(t, walletStarts)) return { text: tr.sources.walletPaid, tone: "muted" };
-  return t.amountTryMinor < 0 ? { text: tr.tx.reversalLabel(t.type), tone: t.type === "income" ? "negative" : "positive" } : null;
+  if (isWorkbookRemainderRow(t)) return { text: tr.analysis.remainderBadge };
+  if (isWalletDraw(t, walletStarts)) return { text: tr.sources.walletPaid };
+  return t.amountTryMinor < 0 ? { text: tr.tx.reversalLabel(t.type) } : null;
 }
 
 export function TransactionRow({
@@ -73,24 +105,30 @@ export function TransactionRow({
       <Spread style={{ paddingVertical: spacing.sm }}>
         <View style={{ flex: 1 }}>
           {/* What it was leads; when and what kind follows. */}
-          {title ? <Body style={{ fontWeight: weight.medium }}>{title}</Body> : null}
-          <Body muted={title != null}>{dateText}</Body>
+          {title ? (
+            <>
+              <Body style={{ fontWeight: weight.medium }}>{title}</Body>
+              <Body muted style={type.small}>{dateText}</Body>
+            </>
+          ) : (
+            <Body>{dateText}</Body>
+          )}
           {note && note !== title ? (
             <Text style={[type.small, { color: palette.textSecondary }]}>{note}</Text>
           ) : null}
           {reversalBadge || pending || hasDocuments || automatic ? (
-            <Row gap={spacing.sm} style={{ marginTop: 2, flexWrap: "wrap" }}>
-              {reversalBadge ? <Badge text={reversalBadge.text} tone={reversalBadge.tone} /> : null}
+            <Row gap={spacing.sm} style={{ marginTop: offset.tight, flexWrap: "wrap" }}>
+              {reversalBadge ? <Badge text={reversalBadge.text} /> : null}
               {pending ? <Badge text={tr.tx.futureNote} tone="warning" /> : null}
-              {automatic ? <Badge icon={Repeat} text={tr.tx.autoConfirmed} tone="primary" /> : null}
-              {hasDocuments ? <Badge icon={Paperclip} text={tr.attachments.onTransaction} tone="primary" /> : null}
+              {automatic ? <Badge icon={Repeat} text={tr.tx.autoConfirmed} /> : null}
+              {hasDocuments ? <Badge icon={Paperclip} text={tr.attachments.onTransaction} /> : null}
             </Row>
           ) : null}
         </View>
-        <Row gap={spacing.sm}>
+        <Row gap={spacing.xs}>
           <Amount minor={amountMinor} />
           <IconButton icon={Pencil} label={actionLabel(tr.common.edit, title, dateText)} onPress={onEdit} />
-          {onDelete ? <IconButton icon={Trash} tone="danger" label={actionLabel(tr.common.delete, title, dateText)} haptic="none" onPress={onDelete} /> : null}
+          {onDelete ? <IconButton icon={Trash} tone="danger" label={actionLabel(tr.common.delete, title, dateText)} onPress={onDelete} /> : null}
         </Row>
       </Spread>
       {divider ? <Divider flush /> : null}

@@ -16,17 +16,16 @@ import { shortDateLabel, tr } from "../../../i18n/tr";
 import { categoryIconComponent } from "../../../ui/category-icon";
 import { Body, Button, Card, CardList, CardListSkeleton, DataGateScreen, DataStateNotice, EmptyState, FadeIn, Label, MoneyField, PanelHeader, Row, Screen, SectionHeader, Select, TextField, useScrollToForm } from "../../../ui/components";
 import { INPUT_LIMITS } from "../../../domain/input";
-import { examplePlaceholder } from "../../../ui/input-placeholder";
 import { Chips } from "../../../kit/ui/tiles";
 import { RuleRow } from "../../../ui/rule-row";
-import { appType, radius, spacing, type, useTheme, weight } from "../../../ui/theme";
+import { radius, spacing, type, useTheme, weight } from "../../../ui/theme";
 import { useOperationGuard } from "../../../ui/operation-guard";
 import { confirmDiscard, useDirtyExitGuard } from "../../../kit/ui/dirty-exit";
 import { WorkspaceSplit } from "../../../ui/workspace-layout";
 import { addDaysISO, addMonthsToKey, dayOf, daysBetweenISO, isISODate, isMonthDay, type ISODate, monthKeyOf, todayISO } from "../../../domain/calendar";
 import { dueDateInMonth } from "../../../domain/recurrence";
 import { formatMinorInput } from "../../../domain/money";
-import { DateField } from "../../../ui/calendar";
+import { DateField } from "../../../kit/ui/date-field";
 import { MonthDayField } from "../../../ui/month-day-field";
 import { assignedPersonId, PersonAssignment } from "../../../ui/person-assignment";
 import { categoryCreateAction } from "../../../ui/inline-create";
@@ -99,14 +98,14 @@ function IncomeCadence({
                 backgroundColor: index === 0 ? palette.positive + "14" : palette.surfaceAlt,
               }}
             >
-              <Text style={[type.small, { color: index === 0 ? palette.positiveText : palette.text, fontWeight: weight.bold, fontSize: appType.micro.fontSize }]}>
+              <Text style={[type.caption, { color: index === 0 ? palette.positiveText : palette.text, fontWeight: weight.bold }]}>
                 {shortDateLabel(date).replace(/ \d{4}$/, "")}
               </Text>
             </FadeIn>
           </React.Fragment>
         ))}
       </View>
-      <Body muted style={{ fontSize: type.caption.fontSize, textAlign: "center", marginTop: spacing.sm }}>{description}</Body>
+      <Body muted style={{ ...type.caption, textAlign: "center", marginTop: spacing.sm }}>{description}</Body>
     </View>
   );
 }
@@ -257,7 +256,7 @@ function IncomeFormCard({ form }: { form: ReturnType<typeof useIncomeForm> }) {
         label={tr.incomes.nameLabel}
         value={draft.nameTouched ? draft.name : ""}
         onChangeText={(name) => patch({ name, nameTouched: true })}
-        placeholder={examplePlaceholder(tr.incomeKinds[draft.kind])}
+        placeholder={tr.placeholders.example(tr.incomeKinds[draft.kind])}
         maxLength={INPUT_LIMITS.text}
         style={{ marginBottom: spacing.md }}
       />
@@ -282,7 +281,9 @@ function IncomeFormCard({ form }: { form: ReturnType<typeof useIncomeForm> }) {
           error={form.errors.day}
         />
       ) : (
-        <DateField label={tr.incomes.firstPaymentDate} value={draft.anchorDate} onChange={(anchorDate) => patch({ anchorDate: anchorDate as ISODate })} />
+        <View style={{ marginBottom: spacing.md }}>
+          <DateField label={tr.incomes.firstPaymentDate} value={draft.anchorDate} onChange={(anchorDate) => patch({ anchorDate })} />
+        </View>
       )}
       <PersonAssignment label={tr.tx.personIncome} people={form.persons} value={form.personId} onChange={(personChoice) => patch({ personChoice })} />
       <Select
@@ -331,7 +332,7 @@ export default function IncomeRulesScreen() {
   };
 
   const title = tr.settings.incomeRules;
-  if (!ready) return <DataGateScreen title={title} back="/(tabs)/settings" status={status} retry={retry} skeleton={<CardListSkeleton />} />;
+  if (!ready) return <DataGateScreen width="workspace" title={title} back="/(tabs)/settings" status={status} retry={retry} skeleton={<CardListSkeleton />} />;
   return (
     <Screen title={title} back="/(tabs)/settings" width="workspace" scrollRef={scrollRef}>
       <DataStateNotice status={status} retry={retry} />

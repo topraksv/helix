@@ -1,8 +1,8 @@
 /** Item breakdown: one column's value in every month of the year; a row opens that month's detail. */
 
 import { useMemo } from "react";
-import { Pressable, Text, View } from "react-native";
-import { Redirect, Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { Text, View } from "react-native";
+import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { creditCardSplitsByMonth } from "../../../domain/analytics";
 import { evaluateMonthColumn, parseDefinition } from "../../../domain/computed-columns";
 import { makeMonthKey, monthKeyOf, todayISO } from "../../../domain/calendar";
@@ -16,46 +16,15 @@ import {
   useSourcesState,
 } from "../../../data/hooks";
 import { combineLiveStates } from "../../../data/live-state";
-import { monthLabel, tr } from "../../../i18n/tr";
-import { Amount, Card, DataGateScreen, DataStateNotice, Screen } from "../../../ui/legacy";
-import { interactionSurface } from "../../../kit/ui/interaction";
-import { appType, controlSize, spacing, type, useTheme, weight } from "../../../ui/theme";
+import { monthLabel, monthName, tr } from "../../../i18n/tr";
+import { Amount, Card, DataGateScreen, DataStateNotice, Divider, ProgressBar, Screen } from "../../../ui/components";
+import { Figure } from "../../../kit/ui/figure";
+import { interactionBleed, interactionSurface } from "../../../kit/ui/interaction";
+import { Press } from "../../../kit/ui/press";
+import { appType, controlSize, radius, spacing, type, useTheme, weight } from "../../../ui/theme";
 
-function MonthValueBar({
-  value,
-  maxMagnitude,
-}: {
-  value: number | null;
-  maxMagnitude: number;
-}) {
-  const { palette } = useTheme();
-  const ratio = value == null ? 0 : Math.min(1, Math.abs(value) / maxMagnitude);
-  return (
-    <View
-      testID="month-value-bar"
-      accessible={false}
-      style={{
-        width: "100%",
-        minWidth: 32,
-        height: 6,
-        borderRadius: 3,
-        backgroundColor: palette.surfaceAlt,
-        overflow: "hidden",
-      }}
-    >
-      {ratio > 0 ? (
-        <View
-          style={{
-            width: `${ratio * 100}%` as `${number}%`,
-            height: "100%",
-            borderRadius: 3,
-            backgroundColor: value! < 0 ? palette.negative : palette.primary,
-          }}
-        />
-      ) : null}
-    </View>
-  );
-}
+/** Wide enough for the longest month, so twelve bars share an origin and can be compared. */
+const MONTH_COLUMN = 64;
 
 /**
  * `col`, `year` and `kind` are hostile input — the route is directly
@@ -136,72 +105,65 @@ function ItemBreakdown({
   });
 
   const total = rows.reduce((sum, r) => sum + (r.value ?? 0), 0);
+  // Over the months that hold something: a year still running would otherwise be averaged against months not lived yet.
+  const recorded = rows.filter((row) => row.value).length;
   const maxMagnitude = Math.max(1, ...rows.map((row) => Math.abs(row.value ?? 0)));
 
-  if (!dataReady) {
-    return (
-      <DataGateScreen status={dataStatus} retry={retryData}>
-        <Stack.Screen options={{ title: label ?? tr.cashflow.monthDetail }} />
-      </DataGateScreen>
-    );
-  }
+  const title = label ?? tr.cashflow.monthDetail;
+  if (!dataReady) return <DataGateScreen title={title} back="/(tabs)/cash-flow" status={dataStatus} retry={retryData} />;
 
+  const yearTotal = tr.cashflow.yearTotal(year);
   return (
-    <Screen width="form">
-      <Stack.Screen options={{ title: label ?? tr.cashflow.monthDetail }} />
+    <Screen title={title} back="/(tabs)/cash-flow" width="form">
       <DataStateNotice status={dataStatus} retry={retryData} />
       {bundle == null ? null : (
-        <Card padded={false}>
-          <View style={{ paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderBottomWidth: 1, borderColor: palette.border, flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-            <Text style={[type.label, { color: palette.textSecondary }]}>{tr.cashflow.yearTotal(year)}</Text>
-            <Amount minor={total} style={{ maxWidth: "100%" }} />
-          </View>
-          {rows.map((r, i) => {
-            const isCurrent = r.month === currentMonth;
-            return (
-              <Pressable
-                key={r.month}
-                accessibilityRole="button"
-                accessibilityLabel={`${monthLabel(r.month)} · ${r.value == null ? tr.common.none : formatMinorCompact(r.value)}`}
-                onPress={() => router.push(`/cash-flow/${r.month}`)}
-                style={(state) => ({
-                  flexDirection: "row",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  minWidth: 0,
-                  // The row sets its own min height; the last row has no border to supply it.
-                  minHeight: controlSize.minimumTarget,
-                  paddingHorizontal: spacing.lg,
-                  paddingVertical: spacing.md,
-                  borderBottomWidth: i === rows.length - 1 ? 0 : 1,
-                  borderColor: palette.border,
-                  ...interactionSurface(palette, state, { base: isCurrent ? palette.primarySoft + "55" : "transparent" }),
-                })}
-              >
-                {/* Fixed label column so twelve bars share an origin and can be compared. */}
-                <Text style={[type.body, { width: 116, paddingRight: spacing.sm, flexShrink: 0, color: isCurrent ? palette.primaryText : palette.text, fontWeight: isCurrent ? weight.bold : weight.medium }]}>
-                  {monthLabel(r.month)}
-                </Text>
-                <View style={{ flex: 1, minWidth: 32, marginHorizontal: spacing.sm }}>
-                  <MonthValueBar value={r.value} maxMagnitude={maxMagnitude} />
+        <>
+          <Card>
+            <Text style={[type.small, { color: palette.textSecondary }]}>{yearTotal}</Text>
+            <Figure value={formatMinorCompact(total)} label={tr.common.withDetail(yearTotal, formatMinorCompact(total))} style={{ ...appType.amountLead, color: palette.textStrong }} />
+            {recorded > 0 ? (
+              <Text style={[type.label, { color: palette.textSecondary, marginTop: spacing.xs }]}>{tr.cashflow.monthAverage(recorded, formatMinorCompact(Math.round(total / recorded)))}</Text>
+            ) : null}
+          </Card>
+          <Card rows>
+            {rows.map((r, i) => {
+              const isCurrent = r.month === currentMonth;
+              return (
+                <View key={r.month}>
+                  {i > 0 ? <Divider flush /> : null}
+                  <Press
+                    accessibilityRole="button"
+                    accessibilityLabel={`${monthLabel(r.month)} · ${r.value == null ? tr.common.none : formatMinorCompact(r.value)}`}
+                    onPress={() => router.push(`/cash-flow/${r.month}`)}
+                    style={(state) => ({
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: spacing.md,
+                      minHeight: controlSize.regular,
+                      borderRadius: radius.sm,
+                      ...interactionBleed(),
+                      ...interactionSurface(palette, state),
+                    })}
+                  >
+                    <Text style={[type.label, { width: MONTH_COLUMN, color: isCurrent ? palette.accentText : palette.text, fontWeight: isCurrent ? weight.bold : weight.medium }]}>
+                      {monthName(r.month)}
+                    </Text>
+                    <View testID="month-value-bar" style={{ flex: 1, minWidth: 32 }}>
+                      <ProgressBar value={Math.abs(r.value ?? 0) / maxMagnitude} color={palette.primary} />
+                    </View>
+                    {r.value == null || r.value === 0 ? (
+                      <Text style={[appType.amountCell, { color: palette.textSecondary }]}>—</Text>
+                    ) : (
+                      <View style={{ minWidth: 0, maxWidth: 132, flexShrink: 1, alignItems: "flex-end" }}>
+                        <Amount testID="month-value-amount" minor={r.value} style={{ maxWidth: "100%", fontSize: appType.amountCell.fontSize }} />
+                      </View>
+                    )}
+                  </Press>
                 </View>
-                {r.value == null || r.value === 0 ? (
-                  <Text style={[appType.amountSm, { color: palette.textSecondary }]}>—</Text>
-                ) : (
-                  <View style={{ minWidth: 0, maxWidth: 132, flexShrink: 1, alignItems: "flex-end" }}>
-                    <Amount
-                      testID="month-value-amount"
-                      minor={r.value}
-                      colorized={false}
-                      color={r.value < 0 ? palette.negativeText : palette.text}
-                      style={{ maxWidth: "100%", fontSize: appType.amountCell.fontSize }}
-                    />
-                  </View>
-                )}
-              </Pressable>
-            );
-          })}
-        </Card>
+              );
+            })}
+          </Card>
+        </>
       )}
     </Screen>
   );

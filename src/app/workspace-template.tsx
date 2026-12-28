@@ -7,7 +7,7 @@
  */
 
 import { useState } from "react";
-import { View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { useRouter } from "expo-router";
 import CheckCircle2 from "lucide-react-native/icons/circle-check";
 import LayoutGrid from "lucide-react-native/icons/layout-grid";
@@ -17,9 +17,10 @@ import { combineLiveStates } from "../data/live-state";
 import { tr } from "../i18n/tr";
 import { scheduleSync } from "../sync/engine";
 import { categoryIconComponent } from "../ui/category-icon";
-import { Button, DataGateScreen, DataStateNotice, EmptyState, Screen, SectionHeader, SelectionGrid } from "../ui/legacy";
+import { Button, Card, DataGateScreen, DataStateNotice, EmptyState, Screen, SectionHeader, SelectionGrid } from "../ui/components";
 import { navigateBack } from "../kit/ui/navigation";
 import { useOperationGuard } from "../ui/operation-guard";
+import { spacing } from "../ui/theme";
 import { WorkspaceSplit } from "../ui/workspace-layout";
 import { appError } from "../kit/ui/dialog";
 
@@ -69,45 +70,53 @@ export default function WorkspaceTemplateModal() {
     });
   };
 
-  if (!dataReady) return <DataGateScreen status={dataStatus} retry={retryData} />;
+  if (!dataReady) return <DataGateScreen width="workspace" title={tr.template.title} back="/(tabs)/settings/categories" status={dataStatus} retry={retryData} />;
 
   return (
-    <Screen width="workspace">
-      <DataStateNotice status={dataStatus} retry={retryData} />
-      <WorkspaceSplit
-        testID="workspace-template-layout"
-        primary={(
-          <View>
-            <SectionHeader description={tr.template.toAddHint}>{tr.template.toAddTitle}</SectionHeader>
-            {missing.length === 0 ? (
-              <EmptyState icon={CheckCircle2} title={tr.template.allPresent} />
-            ) : (
-              <>
-                <SelectionGrid
-                  options={missing.map(tile)}
-                  values={selected.map((c) => c.name)}
-                  onToggle={(name) => setExcluded((xs) => (xs.includes(name) ? xs.filter((x) => x !== name) : [...xs, name]))}
-                  searchable
-                  countLabel={tr.computed.selectedCount(selected.length)}
-                />
-                <Button label={tr.template.addSelected(selected.length)} onPress={() => void add()} loading={busy} />
-              </>
-            )}
-          </View>
-        )}
-        secondary={(
-          <View>
-            {/* No container opacity here: fading the subtree also fades its
-                text below AA. Position and read-only controls carry state. */}
-            <SectionHeader description={tr.template.haveHint}>{tr.template.haveTitle}</SectionHeader>
-            {have.length > 0 ? (
-              <SelectionGrid options={have.map(tile)} values={[]} onToggle={() => {}} searchable readOnly />
-            ) : (
-              <EmptyState icon={LayoutGrid} title={tr.template.nonePresent} />
-            )}
-          </View>
-        )}
-      />
+    // The list scrolls under its button, which so stays in reach of however many tiles there are.
+    <Screen title={tr.template.title} back="/(tabs)/settings/categories" width="workspace" scroll={false}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: spacing.md }} keyboardShouldPersistTaps="handled" automaticallyAdjustContentInsets={false}>
+        <DataStateNotice status={dataStatus} retry={retryData} />
+        <WorkspaceSplit
+          testID="workspace-template-layout"
+          primary={(
+            <View>
+              <SectionHeader description={tr.template.toAddHint} flush>{tr.template.toAddTitle}</SectionHeader>
+              {missing.length === 0 ? (
+                <EmptyState icon={CheckCircle2} title={tr.template.allPresent} hint={tr.template.allPresentHint} />
+              ) : (
+                <Card>
+                  <SelectionGrid
+                    options={missing.map(tile)}
+                    values={selected.map((c) => c.name)}
+                    onToggle={(name) => setExcluded((xs) => (xs.includes(name) ? xs.filter((x) => x !== name) : [...xs, name]))}
+                    searchable
+                  />
+                </Card>
+              )}
+            </View>
+          )}
+          secondary={(
+            <View>
+              {/* No container opacity here: fading the subtree also fades its
+                  text below AA. Position and read-only controls carry state. */}
+              <SectionHeader description={tr.template.haveHint}>{tr.template.haveTitle}</SectionHeader>
+              {have.length > 0 ? (
+                <Card>
+                  <SelectionGrid options={have.map(tile)} values={[]} onToggle={() => {}} readOnly />
+                </Card>
+              ) : (
+                <EmptyState icon={LayoutGrid} title={tr.template.nonePresent} hint={tr.template.nonePresentHint} />
+              )}
+            </View>
+          )}
+        />
+      </ScrollView>
+      {missing.length > 0 ? (
+        <View style={{ paddingTop: spacing.sm }}>
+          <Button label={tr.template.addSelected(selected.length)} onPress={() => void add()} loading={busy} />
+        </View>
+      ) : null}
     </Screen>
   );
 }

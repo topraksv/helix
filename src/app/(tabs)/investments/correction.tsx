@@ -13,7 +13,7 @@ import { singleParam } from "../../../domain/route-params";
 import { userMessage } from "../../../kit/domain/user-error";
 import { tr } from "../../../i18n/tr";
 import { scheduleSync } from "../../../sync/engine";
-import { Body, Card, DataStateNotice, Divider, EmptyState, ListRow, PanelHeader, Screen, SectionHeader } from "../../../ui/components";
+import { Body, Card, DataStateNotice, EmptyState, ListRow, PanelHeader, Screen, SectionHeader } from "../../../ui/components";
 import { useOperationGuard } from "../../../ui/operation-guard";
 import { spacing } from "../../../ui/theme";
 import { appError } from "../../../kit/ui/dialog";
@@ -139,9 +139,8 @@ export default function InvestmentCorrectionScreen() {
         <EmptyState icon={Landmark} title={tr.investments.correctionNoTransfers} hint={tr.investments.correctionNoTransfersHint} />
       ) : (
         <Card rows>
-          {candidates.map((transaction, index) => (
+          {candidates.map((transaction) => (
             <View key={transaction.id} testID={`investment-correction-transfer-${transaction.id}`}>
-              {index > 0 ? <Divider flush /> : null}
               <ListRow
                 icon={ArrowUpFromLine}
                 title={tr.investments.correctionTransferLabel(transaction.effectiveDate, (transaction.categoryId ? categoryById.get(transaction.categoryId)?.name : null) ?? tr.investments.refundShort)}

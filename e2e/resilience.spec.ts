@@ -110,6 +110,8 @@ test("protected and modal deep links keep deterministic navigation @cross-browse
   await page.goto("/helix/transaction");
   const back = page.getByRole("button", { name: "Geri", exact: true });
   await expect(back).toBeVisible();
+  // The loaded form first: it takes the waiting page's place, and a button measured as that one leaves has no box.
+  await expect(page.getByRole("textbox", { name: "Not", exact: true })).toBeVisible();
   expect(await back.boundingBox()).toMatchObject({ width: 44, height: 44 });
   await back.click();
   await expect(page.getByRole("heading", { name: "Mali Tablo", exact: true })).toBeVisible();
@@ -235,7 +237,7 @@ test("follow-up controls stay understandable on a narrow phone", async ({ page }
   // A monthly income may produce several rows in the 31-day horizon depending on today's day,
   // so assert the layout on every row, not one.
   const upcomingTitles = page.getByText("Uzun Açıklamalı Aylık Düzenli Maaş Geliri", { exact: true });
-  const receivedActions = page.getByRole("button", { name: "Alındı · Uzun Açıklamalı Aylık Düzenli Maaş Geliri", exact: true });
+  const receivedActions = page.getByRole("button", { name: "Alındı, Uzun Açıklamalı Aylık Düzenli Maaş Geliri", exact: true });
   await expect(upcomingTitles.first()).toBeVisible();
   const rowCount = await upcomingTitles.count();
   expect(rowCount).toBeGreaterThan(0);

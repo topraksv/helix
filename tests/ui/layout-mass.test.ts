@@ -43,27 +43,17 @@ describe("paired columns need comparable mass", () => {
  */
 describe("the month-end forecast carries one colour meaning", () => {
   const dashboard = readFileSync(join(root, "src/app/(tabs)/index.tsx"), "utf8");
-  const arrow = dashboard.slice(
-    dashboard.indexOf("function ForecastToggle("),
-    dashboard.indexOf("<View style={{ flex: 1, gap: 2, minWidth: 0 }}>"),
-  );
+  const row = dashboard.slice(dashboard.indexOf("function Forecast("), dashboard.indexOf("<Collapse open={open}>"));
 
   it("draws the direction with the glyph, in a neutral colour", () => {
-    // The invariant is the COLOUR and the pair of glyphs, not how the size is
-    // spelled — pinning `size={18}` made moving the literal onto the shared
-    // `iconSize` scale read as a regression, which is the same trap the
-    // forecast-padding test below already documents.
-    for (const glyph of ["<TrendingUp", "<TrendingDown"]) {
-      const at = arrow.indexOf(glyph);
-      expect(at, `${glyph} must be drawn`).toBeGreaterThanOrEqual(0);
-      const tag = arrow.slice(at, arrow.indexOf("/>", at));
-      expect(tag, `${glyph} must be neutral`).toContain("color={palette.textSecondary}");
-      expect(tag, `${glyph} is decoration beside a label`).toContain("accessible={false}");
-    }
-    // The red/green vocabulary belongs to the amount below, which reads the
-    // sign of the money. The arrow must not compete for it.
-    expect(arrow).not.toContain("palette.positiveText");
-    expect(arrow).not.toContain("palette.negativeText");
+    // One element draws either glyph, so the two cannot be inked apart.
+    expect(row).toContain("const Direction = rising ? TrendingUp : TrendingDown;");
+    const tag = row.slice(row.indexOf("<Direction"), row.indexOf("/>", row.indexOf("<Direction")));
+    expect(tag).toContain("color={palette.textSecondary}");
+    expect(tag, "the glyph is decoration beside a label").toContain("accessible={false}");
+    // The red and green vocabulary belongs to the amount, which reads the sign of the money.
+    expect(row).not.toContain("palette.positiveText");
+    expect(row).not.toContain("palette.negativeText");
   });
 
   it("says the direction in words so the glyph is not the only carrier", () => {
@@ -74,23 +64,19 @@ describe("the month-end forecast carries one colour meaning", () => {
   it("gives the forecast hover surface equal air above and below", () => {
     const start = dashboard.indexOf('testID="dashboard-forecast-toggle"');
     const forecast = dashboard.slice(start, dashboard.indexOf("interactionSurface", start));
-    // The invariant is symmetry, not a particular number: the phone opens this
-    // row up to reach the rule beneath it while the wide layout, where that
-    // rule is a vertical divider, keeps its own spacing. Pinning the literal
-    // `spacing.md` made a legitimate per-layout value look like a regression.
-    //
-    // What must never differ is the two sides, so the only way to set padding
-    // here is the property that sets both at once. Asserting that catches the
-    // asymmetry itself — an attempt to give the amount more room by growing
-    // `paddingBottom` alone fails this line.
+    // The invariant is symmetry, not a particular number: the only way to set
+    // padding here is the property that sets both sides at once.
     expect(forecast).toMatch(/paddingVertical: spacing\.(md|lg)/);
     expect(forecast).not.toMatch(/paddingTop:/);
     expect(forecast).not.toMatch(/paddingBottom:/);
   });
 
-  it("makes the balance-versus-forecast boundary explicit and removes the trailing card gap", () => {
+  it("says that today's balance is not the forecast, inside the card the row opens", () => {
     expect(dashboard).toContain("tr.dashboard.forecastHint");
-    expect(dashboard).toContain('<Card style={{ marginBottom: 0 }}>');
+    const card = dashboard.slice(dashboard.indexOf("function Forecast("), dashboard.indexOf("function BalanceHero("));
+    // The hero's own gap follows the card, so its trailing margin is taken off.
+    expect(card).toContain("<Card rows style={{ marginBottom: 0 }}>");
+    expect(card).toContain("<ForecastSum data={data} />");
   });
 });
 

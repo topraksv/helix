@@ -2,8 +2,8 @@
 
 import React, { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { Redirect, Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { closeInstallmentPlan, countInstallmentsForPlan, createInstallmentPlan, CreditCardCycleRequiredError, deletePlan, deleteTransaction, FxRateUnavailableError, InstallmentHistoryConflictError, InstallmentTotalTooSmallError, reopenInstallmentPlan, restorePlan, restoreTransaction, updateInstallmentPlan } from "../data/repo";
+import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
+import { closeInstallmentPlan, createInstallmentPlan, CreditCardCycleRequiredError, deletePlan, deleteTransaction, FxRateUnavailableError, InstallmentHistoryConflictError, InstallmentTotalTooSmallError, reopenInstallmentPlan, restorePlan, restoreTransaction, updateInstallmentPlan } from "../data/repo";
 import { useAllTransactionsState, useAnsweredForId, useCategoriesState, usePersonsState, usePlansState, useSourcesState, useUserId, useYearCategories } from "../data/hooks";
 import { combineLiveStates } from "../data/live-state";
 import { classifyRecordId } from "../domain/route-params";
@@ -13,27 +13,27 @@ import { formatMinorCompact, formatMinorInput } from "../domain/money";
 import { installmentSplitText, withCurrency } from "../ui/installment-text";
 import { dateLabel, monthLabel, tr } from "../i18n/tr";
 import CalendarRange from "lucide-react-native/icons/calendar-range";
-import ChevronLeft from "lucide-react-native/icons/chevron-left";
-import ChevronRight from "lucide-react-native/icons/chevron-right";
 import CreditCard from "lucide-react-native/icons/credit-card";
 import Landmark from "lucide-react-native/icons/landmark";
 import Trash from "lucide-react-native/icons/trash";
 import Undo2 from "lucide-react-native/icons/undo-2";
-import type { LucideIcon } from "lucide-react-native";
 import { categoryIconComponent } from "../ui/category-icon";
 import { PaymentSourceLogo } from "../ui/logo";
-import { Badge, Body, Button, Card, CardList, ChoiceTile, DataGateScreen, DataStateNotice, FadeIn, Field, FieldError, Heading, IconButton, Label, ListRow, MetricStrip, MoneyField, PanelHeader, Row, Screen, SegmentBar, Segmented, Select, Spread } from "../ui/legacy";
+import { Badge, Body, Button, Card, CardList, ChoiceTile, DataGateScreen, DataStateNotice, FadeIn, FieldLabel, FieldNote, IconButton, ListRow, MetricStrip, MoneyField, MonthStepper, PanelHeader, Screen, SegmentBar, Select, TextField } from "../ui/components";
+import { INPUT_LIMITS } from "../domain/input";
+import { DateField } from "../kit/ui/date-field";
+import { radioGroupKeys } from "../kit/ui/keys";
+import { Segmented } from "../kit/ui/segmented";
 import { useSubmitOnEnter } from "../ui/keyboard";
-import { useRotatingPlaceholder } from "../kit/ui/placeholders";
 import { scheduleSync } from "../sync/engine";
-import { appType, radius, spacing, type, useTheme, weight } from "../ui/theme";
+import { appType, iconSize, iconStroke, radius, spacing, type, useTheme, weight } from "../ui/theme";
 import { navigateBack } from "../kit/ui/navigation";
 import { devError } from "../services/logger";
 import { lookupRate, useFxRates } from "../services/fx-fetch";
 import { useOperationGuard } from "../ui/operation-guard";
 import { useDirtyExitGuard, useDraftDirty } from "../kit/ui/dirty-exit";
 import { WorkspaceSplit } from "../ui/workspace-layout";
-import { DateField } from "../ui/calendar";
+import { CardCycleMissing } from "../ui/card-cycle-fields";
 import { showSaveResult } from "../ui/save-result";
 import { assignedPersonId, PersonAssignment } from "../ui/person-assignment";
 import { categoryCreateAction, sourceCreateActions } from "../ui/inline-create";
@@ -71,11 +71,11 @@ function InstallmentTimeline({ count, startMonth }: { count: number; startMonth:
                     backgroundColor: index === 0 ? palette.primary : palette.surfaceAlt,
                   }}
                 >
-                  <Text style={[type.small, { color: index === 0 ? palette.onPrimary : palette.text, fontWeight: weight.bold, fontSize: appType.micro.fontSize }]}>
+                  <Text style={[type.caption, { color: index === 0 ? palette.onPrimary : palette.text, fontWeight: weight.bold }]}>
                     {index + 1}
                   </Text>
                 </View>
-                <Text style={[type.small, { color: palette.textSecondary, fontSize: appType.micro.fontSize, marginTop: 3 }]}>
+                <Text style={[type.caption, { color: palette.textSecondary, marginTop: 3 }]}>
                   {monthLabel(month).slice(0, 3)}
                 </Text>
               </FadeIn>
@@ -84,30 +84,11 @@ function InstallmentTimeline({ count, startMonth }: { count: number; startMonth:
         })}
       </View>
       {safeCount > visibleCount ? (
-        <Body muted style={{ fontSize: type.caption.fontSize, marginTop: spacing.xs, textAlign: "right" }}>
+        <Body muted style={{ ...type.caption, marginTop: spacing.xs, textAlign: "right" }}>
           {tr.installments.timelineMore(safeCount - visibleCount)}
         </Body>
       ) : null}
     </View>
-  );
-}
-
-function PlanKindChoice({
-  icon: Icon,
-  label,
-  selected,
-  onPress,
-}: {
-  icon: LucideIcon;
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-}) {
-  const { palette } = useTheme();
-  return (
-    <ChoiceTile label={label} selected={selected} onPress={onPress}>
-      <Icon accessible={false} size={22} color={selected ? palette.primaryText : palette.textSecondary} strokeWidth={2.2} />
-    </ChoiceTile>
   );
 }
 
@@ -123,7 +104,7 @@ export default function PlanModal() {
   if (!record) return <Redirect href="/(tabs)/cash-flow/installments" />;
   if (record.mode === "edit" && !existing) {
     if (!answered) {
-      return <DataGateScreen status={plansState.status} retry={plansState.retry} scroll={false} />;
+      return <DataGateScreen width="workspace" title={tr.installments.editTitle} back="/(tabs)/cash-flow/installments" status={plansState.status} retry={plansState.retry} />;
     }
     return <Redirect href="/(tabs)/cash-flow/installments" />;
   }
@@ -151,7 +132,6 @@ function PlanState({ planId }: { planId: string }) {
     <Card>
       <PanelHeader
         icon={CalendarRange}
-        tone={finished ? "success" : "primary"}
         title={tr.installments.planStateTitle}
         description={tr.installments.planStateHint}
         right={<Badge tone={finished ? "success" : "muted"} text={tr.installments.progress(progress.paid, progress.total)} />}
@@ -162,7 +142,7 @@ function PlanState({ planId }: { planId: string }) {
           {
             label: tr.installments.currentInstallment,
             node: (
-              <Body style={{ fontWeight: weight.semibold }}>
+              <Body style={appType.amountCell}>
                 {current ? tr.installments.nthOfTotal(current.installmentNo, progress.total) : tr.installments.allPaid}
               </Body>
             ),
@@ -196,14 +176,12 @@ function PlanRefunds({ planId }: { planId: string }) {
   const { purchaseMinor, refundedMinor, leftMinor } = planRefundTotals(rows, (t) => t.amountTryMinor);
   const remove = (id: string, amountMinor: number) => {
     void (async () => {
-      const ok = await appConfirm(tr.installments.refundDeleteTitle, tr.installments.refundDeleteBody(formatMinorCompact(-amountMinor)), tr.common.delete);
-      if (!ok) return;
       try {
         const snapshot = await deleteTransaction(userId, id);
         scheduleSync(userId);
         if (snapshot) {
           warningNotice();
-          showUndo(tr.tx.deletedUndo, () => restoreTransaction(userId, snapshot).then(() => scheduleSync(userId)), "warning");
+          showUndo(tr.installments.refundDeleted(formatMinorCompact(-amountMinor)), () => restoreTransaction(userId, snapshot).then(() => scheduleSync(userId)), "warning", { text: tr.installments.refundDeletedDetail });
         }
       } catch {
         void appError(tr.errors.saveFailed);
@@ -247,6 +225,7 @@ function PlanRefunds({ planId }: { planId: string }) {
             right={(
               <IconButton
                 icon={Trash}
+                tone="danger"
                 label={`${tr.common.delete} · ${formatMinorCompact(-refund.amountTryMinor)}`}
                 onPress={() => remove(refund.id, refund.amountTryMinor)}
               />
@@ -299,8 +278,9 @@ function savedPlanInput(plan: Plan, persons: Person[], factor: number) {
  *
  * Every action works on the plan as it is SAVED, never on the form beside it,
  * so an edit half-typed there cannot leak into a payoff. A closure removes
- * instalments, so it asks first and can always be taken back — from the
- * snackbar at once, and from the closed card for as long as the loan exists.
+ * instalments: the card says what goes before it is pressed, and it can always
+ * be taken back — from the undo bar at once, and from the closed card for as
+ * long as the loan exists.
  */
 function LoanActions({ plan, persons, rateTry }: { plan: Plan; persons: Person[]; rateTry: number | null }) {
   const transactionsState = useAllTransactionsState();
@@ -324,12 +304,10 @@ function ClosedLoanCard({ plan, payoff }: { plan: Plan; payoff: PlanRow | undefi
   const operationGuard = useOperationGuard();
   const [busy, setBusy] = useState(false);
   const closedOn = plan.closedOn as ISODate;
-  const reopen = () => void (async () => {
-    const ok = await appConfirm(tr.installments.reopenConfirmTitle, tr.installments.reopenConfirmBody, tr.installments.reopenAction);
-    if (!ok) return;
+  const reopen = () => {
     // Taking the reopen back closes the loan again exactly as it was closed.
     const closure = { closedOn, payoffMinor: payoff?.amountMinor ?? 0, note: payoff?.note ?? null };
-    await operationGuard.run(async () => {
+    void operationGuard.run(async () => {
       setBusy(true);
       try {
         await reopenInstallmentPlan(userId, plan.id);
@@ -342,16 +320,15 @@ function ClosedLoanCard({ plan, payoff }: { plan: Plan; payoff: PlanRow | undefi
         setBusy(false);
       }
     });
-  })();
+  };
   return (
     <Card>
       <PanelHeader
         icon={Landmark}
-        tone="success"
         title={tr.installments.closedTitle}
         description={tr.installments.closedLine(dateLabel(closedOn), payoff ? formatMinorCompact(payoff.amountMinor, plan.currency) : null)}
       />
-      <Body muted style={{ marginBottom: spacing.md }}>{tr.installments.closedEditLocked}</Body>
+      <Body muted style={{ ...type.small, marginBottom: spacing.md }}>{tr.installments.reopenOutcome}</Body>
       <Button icon={Undo2} variant="secondary" label={tr.installments.reopenAction} onPress={reopen} loading={busy} disabled={busy} />
     </Card>
   );
@@ -406,30 +383,26 @@ function RestructureLoanCard({
   return (
     <Card>
       <PanelHeader icon={CalendarRange} title={tr.installments.restructureTitle} description={tr.installments.restructureHint} />
-      <Row>
-        <View style={{ flex: 1 }}>
-          <MoneyField
-            label={withCurrency(tr.installments.restructureMonthly, plan.currency)}
-            value={monthlyRaw}
-            error={attempted && !amountOk ? tr.required.amount : null}
-            onChangeMinor={(raw, minor) => {
-              setMonthlyRaw(raw);
-              setMonthlyMinor(minor);
-            }}
-          />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Field
-            label={tr.installments.restructureRemaining}
-            value={remainingStr}
-            onChangeText={setRemainingStr}
-            keyboardType="number-pad"
-            error={attempted && !countOk ? tr.required.general : null}
-          />
-        </View>
-      </Row>
+      <MoneyField
+        label={withCurrency(tr.installments.restructureMonthly, plan.currency)}
+        value={monthlyRaw}
+        error={attempted && !amountOk ? tr.required.amount : null}
+        onChangeMinor={(raw, minor) => {
+          setMonthlyRaw(raw);
+          setMonthlyMinor(minor);
+        }}
+      />
+      <TextField
+        label={tr.installments.restructureRemaining}
+        value={remainingStr}
+        onChangeText={setRemainingStr}
+        keyboardType="number-pad"
+        maxLength={INPUT_LIMITS.numeric}
+        error={attempted && !countOk ? tr.required.general : null}
+        style={{ marginBottom: spacing.md }}
+      />
       {valid ? (
-        <Body muted style={{ marginBottom: spacing.md }}>
+        <Body muted style={{ ...type.small, marginBottom: spacing.md }}>
           {tr.installments.restructurePreview(
             remaining,
             formatMinorCompact(monthlyMinor, plan.currency),
@@ -456,16 +429,14 @@ function CloseLoanCard({ plan, instalments }: { plan: Plan; instalments: PlanRow
   const valid = payoffMinor != null && payoffMinor >= 0 && closedOn <= today && closesAfterFirst;
   const removed = instalments.filter((t) => t.effectiveDate > closedOn).length;
   const [attempted, setAttempted] = useState(false);
-  const close = () => void (async () => {
+  const close = () => {
     if (busy) return;
     if (!valid) {
       setAttempted(true);
       // A day before the first instalment is said by the line above the button.
       return;
     }
-    const ok = await appConfirm(tr.installments.closeConfirmTitle, tr.installments.closeConfirmBody(dateLabel(closedOn), formatMinorCompact(payoffMinor, plan.currency), removed), tr.installments.closeAction);
-    if (!ok) return;
-    await operationGuard.run(async () => {
+    void operationGuard.run(async () => {
       setBusy(true);
       try {
         await closeInstallmentPlan(userId, plan.id, { closedOn, payoffMinor, note: note.trim() || null });
@@ -478,11 +449,13 @@ function CloseLoanCard({ plan, instalments }: { plan: Plan; instalments: PlanRow
         setBusy(false);
       }
     });
-  })();
+  };
   return (
     <Card>
       <PanelHeader icon={Landmark} title={tr.installments.closeTitle} description={tr.installments.closeHint} />
-      <DateField label={tr.installments.closedOnField} value={closedOn} onChange={setClosedOn} max={today} />
+      <View style={{ marginBottom: spacing.md }}>
+        <DateField label={tr.installments.closedOnField} value={closedOn} onChange={setClosedOn} max={today} />
+      </View>
       <MoneyField
         label={withCurrency(tr.installments.payoffAmount, plan.currency)}
         value={payoffRaw}
@@ -492,11 +465,16 @@ function CloseLoanCard({ plan, instalments }: { plan: Plan; instalments: PlanRow
           setPayoffMinor(minor);
         }}
       />
-      <Field label={tr.installments.closeNote} value={note} onChangeText={setNote} />
-      <Body muted style={{ marginBottom: spacing.md }}>
-        {closesAfterFirst ? tr.installments.closePreview(removed) : tr.installments.closeBeforeFirst}
+      <TextField label={tr.installments.closeNote} value={note} onChangeText={setNote} maxLength={INPUT_LIMITS.text} style={{ marginBottom: spacing.md }} />
+      {/* What goes, said over the button: it closes at once, and the undo bar takes it back. */}
+      <Body style={{ ...type.small, marginBottom: spacing.md }}>
+        {!closesAfterFirst
+          ? tr.installments.closeBeforeFirst
+          : valid ? tr.installments.closeOutcome(dateLabel(closedOn), formatMinorCompact(payoffMinor, plan.currency), removed) : tr.installments.closePreview(removed)}
       </Body>
-      <Button icon={Landmark} label={tr.installments.closeAction} variant="danger" onPress={close} loading={busy} />
+      <View style={{ alignItems: "flex-start" }}>
+        <IconButton icon={Landmark} tone="danger" label={tr.installments.closeAction} text={tr.installments.closeAction} onPress={close} disabled={busy} />
+      </View>
     </Card>
   );
 }
@@ -648,26 +626,24 @@ function usePlanForm(existing: ExistingPlan | undefined) {
     }
   });
 
-  // Deleting a plan tombstones every generated instalment, so the confirmation counts them; the undo bar brings back exactly those.
-  const confirmDelete = () => void (async () => {
+  // Deleting a plan tombstones every generated instalment, so the bar counts them; it brings back exactly those.
+  const remove = () => operationGuard.run(async () => {
     try {
-      const count = await countInstallmentsForPlan(userId, existing!.id);
-      if (!(await appConfirm(existing!.title, tr.installments.deleteBody(count), tr.common.delete))) return;
       const deleted = await deletePlan(userId, existing!.id);
       scheduleSync(userId);
       if (deleted) {
         warningNotice();
-        showUndo(tr.installments.deletedNotice, () => restorePlan(userId, deleted).then(() => scheduleSync(userId)), "warning");
+        showUndo(tr.installments.deletedNotice, () => restorePlan(userId, deleted).then(() => scheduleSync(userId)), "warning", { text: tr.installments.deletedDetail(existing!.title, deleted.length - 1) });
       }
       allowExit(close);
     } catch {
       void appError(tr.errors.saveFailed);
     }
-  })();
+  });
 
   return {
     isEdit: existing != null, data, persons, categories: categoriesState.data, yearCategories, sources: sourcesState.data, selectedSource, currency, rateTry, userId,
-    fields, set, amountMode, personId, draft, closed, valid, busy, save, confirmDelete, attempted, missing,
+    fields, set, amountMode, personId, draft, closed, valid, busy, save, remove, attempted, missing,
   };
 }
 
@@ -675,22 +651,39 @@ type PlanFormModel = ReturnType<typeof usePlanForm>;
 
 function PlanDetailsCard({ form }: { form: PlanFormModel }) {
   const { fields, set, draft, currency, amountMode } = form;
-  const titlePlaceholder = useRotatingPlaceholder(tr.placeholders.installment);
+  const { palette } = useTheme();
+  const kinds = [{ id: "card_installment", label: tr.installments.plan, icon: CreditCard }, { id: "loan", label: tr.installments.loan, icon: Landmark }] as const;
   const amountLabel = amountMode === "total" ? tr.installments.totalAmount : tr.installments.monthlyAmount;
   return (
     <Card>
       <PanelHeader icon={CreditCard} title={tr.installments.planDetails} description={form.isEdit ? tr.installments.editHint : tr.installments.planDetailsHint} />
-      <InstallmentTimeline count={draft.count} startMonth={draft.startMonth} />
-      <View accessibilityRole="radiogroup" accessibilityLabel={tr.installments.planType} style={{ flexDirection: "row", gap: spacing.sm, marginBottom: spacing.md }}>
-        <PlanKindChoice icon={CreditCard} label={tr.installments.plan} selected={fields.kind === "card_installment"} onPress={() => set("kind")("card_installment")} />
-        <PlanKindChoice icon={Landmark} label={tr.installments.loan} selected={fields.kind === "loan"} onPress={() => set("kind")("loan")} />
+      <View role="radiogroup" {...radioGroupKeys()} accessibilityLabel={tr.installments.planType} style={{ flexDirection: "row", gap: spacing.sm, marginBottom: spacing.md }}>
+        {kinds.map(({ id, label, icon: Icon }) => {
+          const selected = fields.kind === id;
+          return (
+            <ChoiceTile key={id} label={label} selected={selected} onPress={() => set("kind")(id)} minHeight={76}>
+              <Icon accessible={false} size={iconSize.tile} color={selected ? palette.accentText : palette.textSecondary} strokeWidth={iconStroke.regular} />
+            </ChoiceTile>
+          );
+        })}
       </View>
-      <Field label={tr.installments.titleField} value={fields.title} onChangeText={set("title")} placeholder={titlePlaceholder} error={form.attempted && form.missing.title ? tr.required.name : null} />
-      <Segmented
-        options={[{ value: "total", label: tr.installments.totalAmount }, { value: "monthly", label: tr.installments.monthlyAmount }]}
-        value={amountMode}
-        onChange={set("modeChoice")}
+      <TextField
+        label={tr.installments.titleField}
+        value={fields.title}
+        onChangeText={set("title")}
+        maxLength={INPUT_LIMITS.text}
+        examples={tr.placeholders.installment}
+        error={form.attempted && form.missing.title ? tr.required.name : null}
+        style={{ marginBottom: spacing.md }}
       />
+      <View style={{ marginBottom: spacing.md }}>
+        <Segmented
+          label={tr.tx.amount}
+          options={[{ id: "total", name: tr.installments.totalAmount }, { id: "monthly", name: tr.installments.monthlyAmount }]}
+          chosen={amountMode}
+          onChoose={set("modeChoice")}
+        />
+      </View>
       <MoneyField
         label={withCurrency(amountLabel, currency)}
         value={fields.amountRaw}
@@ -700,9 +693,17 @@ function PlanDetailsCard({ form }: { form: PlanFormModel }) {
           set("amountMinor")(minor);
         }}
       />
-      <Field label={tr.installments.count} value={fields.countText} onChangeText={set("countText")} keyboardType="number-pad" error={form.attempted && form.missing.count ? tr.required.count : null} />
-      {form.rateTry == null ? <Body muted style={{ marginBottom: spacing.sm }}>{tr.errors.fxUnavailable}</Body> : null}
-      {form.valid && fields.amountMinor ? <Body muted>{amountInfo(amountMode, fields.amountMinor, draft.count, currency)}</Body> : null}
+      <TextField
+        label={tr.installments.count}
+        value={fields.countText}
+        onChangeText={set("countText")}
+        keyboardType="number-pad"
+        maxLength={INPUT_LIMITS.numeric}
+        error={form.attempted && form.missing.count ? tr.required.count : null}
+        style={{ marginBottom: spacing.md }}
+      />
+      {form.rateTry == null ? <Body muted style={{ ...type.small, marginBottom: spacing.sm }}>{tr.errors.fxUnavailable}</Body> : null}
+      {form.valid && fields.amountMinor ? <Body muted style={type.small}>{amountInfo(amountMode, fields.amountMinor, draft.count, currency)}</Body> : null}
     </Card>
   );
 }
@@ -710,16 +711,12 @@ function PlanDetailsCard({ form }: { form: PlanFormModel }) {
 /** The owner picks the first instalment's month; what fell due since is counted under it, not asked. */
 function StartMonthPicker({ form }: { form: PlanFormModel }) {
   const { set, draft } = form;
-  const counted = draft.paid > 0;
   return (
     <>
-      <Label>{tr.installments.startMonth}</Label>
-      <Spread style={{ marginBottom: counted ? spacing.xs : spacing.md }}>
-        <IconButton icon={ChevronLeft} label={tr.installments.startMonth} onPress={() => set("startChoice")(addMonthsToKey(draft.startMonth, -1))} />
-        <Heading>{monthLabel(draft.startMonth)}</Heading>
-        <IconButton icon={ChevronRight} label={tr.installments.startMonth} onPress={() => set("startChoice")(addMonthsToKey(draft.startMonth, 1))} />
-      </Spread>
-      {counted ? <Body muted style={{ marginBottom: spacing.md }}>{tr.installments.paidSoFar(draft.paid, draft.count)}</Body> : null}
+      <FieldLabel>{tr.installments.startMonth}</FieldLabel>
+      <MonthStepper value={draft.startMonth} onChange={set("startChoice")} />
+      <InstallmentTimeline count={draft.count} startMonth={draft.startMonth} />
+      {draft.paid > 0 ? <Body muted style={{ ...type.small, marginBottom: spacing.md }}>{tr.installments.paidSoFar(draft.paid, draft.count)}</Body> : null}
     </>
   );
 }
@@ -736,30 +733,35 @@ function PlanScheduleCard({ form }: { form: PlanFormModel }) {
     <Card>
       <PanelHeader icon={CalendarRange} title={tr.installments.scheduleAndAssignment} description={tr.installments.scheduleAndAssignmentHint} />
       <StartMonthPicker form={form} />
-      {draft.reschedule ? <Body muted style={{ marginBottom: spacing.md }}>{tr.installments.rescheduleNote}</Body> : null}
+      {draft.reschedule ? <Body muted style={{ ...type.small, marginBottom: spacing.md }}>{tr.installments.rescheduleNote}</Body> : null}
       <Select
         label={tr.tx.sourceQuestionRecurring}
         placeholder={tr.tx.sourcePlaceholder}
         options={sourceOptions.map((s) => ({ value: s.id, label: s.name, icon: <PaymentSourceLogo name={s.name} type={s.type} logoRef={s.logoRef} /> }))}
         value={fields.sourceId}
+        error={form.attempted && form.missing.source ? tr.tx.installmentNeedsSource : null}
         onChange={set("sourceId")}
         onCreate={sourceCreateActions({
           userId: form.userId, ownerId: form.persons.find((person) => person.isSelf)?.id ?? null, sources: form.sources,
           onCreated: set("sourceId"), openCardSetup: () => router.push("/payment-sources"),
         })}
       />
-      <FieldError message={form.attempted && form.missing.source ? tr.tx.installmentNeedsSource : null} />
       {draft.cardSourceValid ? null : (
-        <View style={{ marginBottom: spacing.sm, gap: spacing.xs }}>
-          <Body muted>{tr.tx.cardCycleMissing}</Body>
-          <Button size="sm" variant="secondary" label={tr.settings.sources} onPress={() => router.push("/payment-sources")} />
-        </View>
+        <CardCycleMissing onOpen={() => router.push("/payment-sources")} />
       )}
       {ownDay ? (
-        <>
-          <Field label={tr.installments.dueDayField} value={fields.dueDayText} onChangeText={set("dueDayText")} keyboardType="number-pad" placeholder={String(form.selectedSource?.dueDay ?? 1)} error={draft.dueDayValid ? null : tr.required.day} />
-          <Body muted style={{ marginBottom: spacing.md }}>{tr.installments.dueDayHint}</Body>
-        </>
+        <FieldNote note={tr.installments.dueDayHint}>
+          <TextField
+            label={tr.installments.dueDayField}
+            value={fields.dueDayText}
+            onChangeText={set("dueDayText")}
+            keyboardType="number-pad"
+            maxLength={INPUT_LIMITS.numeric}
+            placeholder={tr.placeholders.example(String(form.selectedSource?.dueDay ?? 1))}
+            error={draft.dueDayValid ? null : tr.required.day}
+            style={{ marginBottom: spacing.md }}
+          />
+        </FieldNote>
       ) : null}
       <PersonAssignment label={tr.tx.personExpense} people={form.persons} value={form.personId} onChange={set("personChoice")} />
       <Select
@@ -770,13 +772,8 @@ function PlanScheduleCard({ form }: { form: PlanFormModel }) {
         onChange={set("categoryId")}
         onCreate={categoryCreateAction({ userId: form.userId, kind: "expense", isTransfer: false, categories: form.categories, onCreated: set("categoryId") })}
       />
-      {form.closed ? <Body muted style={{ marginBottom: spacing.sm }}>{tr.installments.closedEditLocked}</Body> : null}
+      {form.closed ? <Body muted style={{ ...type.small, marginBottom: spacing.sm }}>{tr.installments.closedEditLocked}</Body> : null}
       <Button label={tr.common.save} onPress={() => void form.save()} loading={form.busy} />
-      {form.isEdit ? (
-        <View style={{ marginTop: spacing.md }}>
-          <Button icon={Trash} label={tr.installments.delete} variant="danger" onPress={form.confirmDelete} />
-        </View>
-      ) : null}
     </Card>
   );
 }
@@ -785,21 +782,21 @@ function PlanForm({ existing }: { existing?: ExistingPlan }) {
   const form = usePlanForm(existing);
   const title = existing ? tr.installments.editTitle : tr.installments.newTitle;
   useSubmitOnEnter(() => void form.save(), form.valid && !form.busy);
-  if (!form.data.ready) {
-    return (
-      <DataGateScreen status={form.data.status} retry={form.data.retry}>
-        <Stack.Screen options={{ title }} />
-      </DataGateScreen>
-    );
-  }
+  if (!form.data.ready) return <DataGateScreen width="workspace" title={title} back="/(tabs)/cash-flow/installments" status={form.data.status} retry={form.data.retry} />;
   return (
-    <Screen width="workspace">
-      <Stack.Screen options={{ title }} />
+    <Screen title={title} back="/(tabs)/cash-flow/installments" width="workspace">
       <DataStateNotice status={form.data.status} retry={form.data.retry} />
       {existing ? <PlanState planId={existing.id} /> : null}
       <WorkspaceSplit testID="installment-form-workspace" primary={<PlanDetailsCard form={form} />} secondary={<PlanScheduleCard form={form} />} />
       {existing?.kind === "loan" ? <LoanActions plan={existing} persons={form.persons} rateTry={form.rateTry} /> : null}
-      {existing ? <PlanRefunds planId={existing.id} /> : null}
+      {existing ? (
+        <>
+          <PlanRefunds planId={existing.id} />
+          <View style={{ alignItems: "flex-start" }}>
+            <IconButton icon={Trash} tone="danger" label={tr.installments.delete} text={tr.installments.delete} onPress={() => void form.remove()} disabled={form.busy} />
+          </View>
+        </>
+      ) : null}
     </Screen>
   );
 }

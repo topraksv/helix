@@ -39,7 +39,7 @@ import {
 } from "../data/repo";
 import { tr } from "../i18n/tr";
 import { Body, Button, Card, Divider, FieldError, Label, Notice, PanelHeader, Screen, Spread, ToggleRow } from "../ui/components";
-import { DateField } from "../ui/calendar";
+import { DateField } from "../kit/ui/date-field";
 import { appType, spacing, type } from "../ui/theme";
 import { navigateBack } from "../kit/ui/navigation";
 import { useOperationGuard } from "../ui/operation-guard";
@@ -215,8 +215,10 @@ function CloudDataResetScreen() {
 
       <Card>
         <PanelHeader icon={CalendarRange} title={tr.dataReset.rangeSection} description={tr.dataReset.allDatesHint} />
-        <DateField label={tr.dataReset.from} value={range.from} onChange={(from) => setRange((r) => ({ ...r, from }))} placeholder={tr.dataReset.allDates} />
-        <DateField label={tr.dataReset.to} value={range.to} onChange={(to) => setRange((r) => ({ ...r, to }))} placeholder={tr.dataReset.allDates} />
+        <View style={{ gap: spacing.md, marginBottom: spacing.md }}>
+          <DateField label={tr.dataReset.from} value={range.from} onChange={(from) => setRange((r) => ({ ...r, from }))} placeholder={tr.dataReset.allDates} />
+          <DateField label={tr.dataReset.to} value={range.to} onChange={(to) => setRange((r) => ({ ...r, to }))} placeholder={tr.dataReset.allDates} />
+        </View>
         {rangeInvalid ? <FieldError text={tr.dataReset.rangeInvalid} /> : null}
         {range.from != null || range.to != null ? (
           <Button label={tr.dataReset.clearRange} variant="secondary" disabled={running} onPress={() => setRange(EMPTY_RANGE)} />

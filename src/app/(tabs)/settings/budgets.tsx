@@ -34,7 +34,7 @@ function BudgetMeter({ spentMinor, limitMinor }: { spentMinor: number; limitMino
       style={{ marginBottom: spacing.lg }}
     >
       <SegmentBar ratio={ratio} tone={over ? palette.negative : palette.positive} />
-      <Body muted style={{ fontSize: type.caption.fontSize, textAlign: "center", marginTop: spacing.sm }}>
+      <Body muted style={{ ...type.caption, textAlign: "center", marginTop: spacing.sm }}>
         {progress}
       </Body>
     </View>
@@ -65,7 +65,7 @@ function BudgetRow({ budget, category, state, onEdit, onDelete }: {
       footer={(
         <View style={{ gap: spacing.xs, paddingVertical: spacing.xs }}>
           <ProgressBar budget value={state?.ratio ?? 0} />
-          {state && state.remainingMinor < 0 ? <Body style={{ fontSize: type.small.fontSize, color: palette.errorText }}>{tr.budgets.over(formatMinorCompact(-state.remainingMinor))}</Body> : null}
+          {state && state.remainingMinor < 0 ? <Body style={{ ...type.small, color: palette.errorText }}>{tr.budgets.over(formatMinorCompact(-state.remainingMinor))}</Body> : null}
         </View>
       )}
     />
@@ -169,7 +169,7 @@ export default function BudgetsScreen() {
   };
 
   const title = tr.budgets.title;
-  if (!dataReady) return <DataGateScreen title={title} back="/(tabs)/settings" status={dataStatus} retry={retryData} skeleton={<CardListSkeleton />} />;
+  if (!dataReady) return <DataGateScreen width="workspace" title={title} back="/(tabs)/settings" status={dataStatus} retry={retryData} skeleton={<CardListSkeleton />} />;
 
   return (
     <Screen title={title} back="/(tabs)/settings" width="workspace" scrollRef={scrollRef}>

@@ -7,27 +7,40 @@
  * theirs; only its currency changes.
  */
 
-import { Pressable, Text } from "react-native";
+import { type ComponentProps, useRef, useState } from "react";
+import { Text, View, type ViewInstance } from "react-native";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
-import { Select } from "./legacy";
+import type { LucideIcon } from "lucide-react-native";
+import { chipPill } from "./components";
+import { SelectOptions } from "./selection-controls";
 import { SUPPORTED_CURRENCIES, type Currency } from "../services/fx-fetch";
 import { CURRENCY_INFO, currencyLabel } from "../domain/fx-provider";
 import { tr } from "../i18n/tr";
-import { interactionSurface } from "../kit/ui/interaction";
-import { borderWidth, controlSize, iconSize, radius, spacing, type, useTheme, weight, type Palette } from "./theme";
+import { FOCUS_BOX } from "../kit/ui/focus-ring";
+import { Press } from "../kit/ui/press";
+import { chip, iconSize, iconStroke, type, useTheme } from "./theme";
 
-/** A chip that states one choice of a form, lit while it differs from the default. */
-export const optionChipPressStyle = (palette: Palette, selected: boolean) => (state: Parameters<typeof interactionSurface>[1]) => ({
-  flexDirection: "row" as const,
-  alignItems: "center" as const,
-  gap: spacing.xs,
-  minHeight: controlSize.minimumTarget,
-  paddingHorizontal: spacing.md,
-  borderRadius: radius.md,
-  borderWidth: borderWidth.control,
-  borderColor: selected ? palette.primary : palette.controlBorder,
-  ...interactionSurface(palette, state, { base: selected ? palette.primarySoft : palette.surfaceAlt }),
-});
+/** A pill that states one choice of a form, filled while it differs from the default. Its role and state are the caller's. */
+export function OptionPill({ on, text, icon: Icon, end: End, ...press }: Omit<ComponentProps<typeof Press>, "children" | "style"> & {
+  on: boolean;
+  text: string;
+  icon?: LucideIcon;
+  end?: LucideIcon;
+}) {
+  const { palette } = useTheme();
+  const color = on ? palette.onPrimary : palette.textSecondary;
+  return (
+    <Press {...press} style={{ minHeight: chip.height, justifyContent: "center" }}>
+      {(state) => (
+        <View {...FOCUS_BOX} style={chipPill(palette, state, on)}>
+          {Icon ? <Icon accessible={false} size={iconSize.compact} color={color} strokeWidth={iconStroke.regular} /> : null}
+          <Text style={[type.button, { color }]}>{text}</Text>
+          {End ? <End accessible={false} size={iconSize.compact} color={color} strokeWidth={iconStroke.regular} /> : null}
+        </View>
+      )}
+    </Press>
+  );
+}
 
 /**
  * The currency as a chip that is the dropdown itself: one tap lists every currency.
@@ -38,27 +51,31 @@ export const optionChipPressStyle = (palette: Palette, selected: boolean) => (st
  * change what a stored amount means.
  */
 export function CurrencySelect({ value, onChange, testID }: { value: string; onChange: (currency: Currency) => void; testID?: string }) {
-  const { palette } = useTheme();
-  const foreign = value !== "TRY";
-  const ink = foreign ? palette.primaryText : palette.text;
+  const [open, setOpen] = useState(false);
+  const pill = useRef<ViewInstance>(null);
   return (
-    <Select<Currency>
-      label={tr.tx.currency}
-      options={SUPPORTED_CURRENCIES.map((code) => ({ value: code, label: `${CURRENCY_INFO[code].name} · ${code}`, icon: CURRENCY_INFO[code].flag }))}
-      value={value as Currency}
-      onChange={onChange}
-      trigger={(open) => (
-        <Pressable
+    <>
+      <View ref={pill}>
+        <OptionPill
           testID={testID}
           accessibilityRole="button"
           accessibilityLabel={tr.tx.changeCurrency(currencyLabel(value))}
-          onPress={open}
-          style={optionChipPressStyle(palette, foreign)}
-        >
-          <Text style={[type.label, { color: ink, fontWeight: weight.semibold }]}>{currencyLabel(value)}</Text>
-          <ChevronDown accessible={false} size={iconSize.control} color={ink} />
-        </Pressable>
-      )}
-    />
+          on={value !== "TRY"}
+          text={currencyLabel(value)}
+          end={ChevronDown}
+          onPress={() => setOpen(true)}
+        />
+      </View>
+      {open ? (
+        <SelectOptions<Currency>
+          label={tr.tx.currency}
+          options={SUPPORTED_CURRENCIES.map((code) => ({ value: code, label: `${CURRENCY_INFO[code].name} · ${code}`, icon: CURRENCY_INFO[code].flag }))}
+          value={value as Currency}
+          onChange={onChange}
+          onClose={() => setOpen(false)}
+          returnFocusRef={pill}
+        />
+      ) : null}
+    </>
   );
 }

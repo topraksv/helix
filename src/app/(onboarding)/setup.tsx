@@ -1,15 +1,17 @@
 import React, { useEffect, useRef, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import * as DocumentPicker from "expo-document-picker";
 import CalendarPlus from "lucide-react-native/icons/calendar-plus";
 import ChartNoAxesCombined from "lucide-react-native/icons/chart-no-axes-combined";
-import ChevronLeft from "lucide-react-native/icons/chevron-left";
-import ChevronRight from "lucide-react-native/icons/chevron-right";
 import FileSpreadsheet from "lucide-react-native/icons/file-spreadsheet";
 import FileUp from "lucide-react-native/icons/file-up";
+import LayoutGrid from "lucide-react-native/icons/layout-grid";
 import Pencil from "lucide-react-native/icons/pencil";
+import Scale from "lucide-react-native/icons/scale";
 import Trash from "lucide-react-native/icons/trash";
+import Users from "lucide-react-native/icons/users";
+import Zap from "lucide-react-native/icons/zap";
 import WalletCards from "lucide-react-native/icons/wallet-cards";
 import { finalizeOnboarding, hasImportedData, seedWorkspace, TEMPLATE_CATEGORIES, TEMPLATE_EXTRA_CATEGORIES, type TemplateCategory } from "../../data/repo";
 import { importBundle } from "../../services/export-import";
@@ -17,15 +19,16 @@ import { MAX_BACKUP_BYTES, parseExportBundleText } from "../../services/backup-v
 import { useSession } from "../../kit/auth/session";
 import { useSettingsMapState } from "../../data/hooks";
 import { combineLiveStates } from "../../data/live-state";
-import { addMonthsToKey, isCurrentOrFutureMonth, isMonthDay, monthKeyOf, todayISO } from "../../domain/calendar";
+import { isMonthDay, monthKeyOf, todayISO } from "../../domain/calendar";
 import { remapDraftOwnerIndex } from "../../domain/onboarding";
 import { PAYMENT_SOURCE_TYPES, type PaymentSourceType } from "../../domain/types";
-import { monthLabel, tr } from "../../i18n/tr";
-import { Body, Button, Card, ChipPicker, DataGateScreen, DataStateNotice, Field, Heading, IconButton, ListRow, MoneyField, Row, Screen, SelectionGrid, Spread } from "../../ui/legacy";
+import { tr } from "../../i18n/tr";
+import { INPUT_LIMITS } from "../../domain/input";
+import { Chips } from "../../kit/ui/tiles";
+import { Body, Button, Card, DataGateScreen, DataStateNotice, Divider, FieldLabel, IconButton, InlineEditRow, ListRow, MoneyField, MonthStepper, Notice, PanelHeader, QuickAddRow, Row, Screen, SectionHeader, SelectionGrid, TextField } from "../../ui/components";
 import { scheduleSync } from "../../sync/engine";
 import { BrandMark } from "../../ui/brand";
-import { useRotatingPlaceholder } from "../../kit/ui/placeholders";
-import { density, radius, spacing, type, useTheme, weight } from "../../ui/theme";
+import { circle, density, iconSize, iconStroke, spacing, type, useTheme, weight } from "../../ui/theme";
 import { useOperationGuard } from "../../ui/operation-guard";
 import { readPickedText } from "../../kit/services/picked-file";
 import { monthDayLabel } from "../../ui/month-day-field";
@@ -36,7 +39,7 @@ import { devError } from "../../services/logger";
 import { restoreWithoutNegativeBalanceHint } from "../../ui/negative-balance-hint";
 import { appError } from "../../kit/ui/dialog";
 
-const SOURCE_TYPES = PAYMENT_SOURCE_TYPES.map((value) => ({ value, label: tr.sources[value] }));
+const SOURCE_TYPES = PAYMENT_SOURCE_TYPES.map((id) => ({ id, name: tr.sources[id] }));
 const ALL_TEMPLATES: TemplateCategory[] = [...TEMPLATE_CATEGORIES, ...TEMPLATE_EXTRA_CATEGORIES];
 // The extras stay offered, unticked: a quick start opens with the eleven most people use.
 const DEFAULT_TEMPLATES = TEMPLATE_CATEGORIES.map((category) => category.name);
@@ -52,51 +55,47 @@ interface DraftSource {
 
 type HistoryChoice = "manual" | "excel" | "json";
 
+/** The mark, the welcome and what is ahead, which the page wears before its data lands too. */
+function Welcome() {
+  const { palette } = useTheme();
+  return (
+    <Row style={{ marginBottom: spacing.lg }}>
+      <BrandMark height={44} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text accessibilityRole="header" aria-level={1} style={[type.title, { color: palette.textStrong }]}>{tr.onboarding.welcome}</Text>
+        <Body muted>{tr.onboarding.intro}</Body>
+      </View>
+    </Row>
+  );
+}
+
 function OnboardingJourney() {
   const { palette } = useTheme();
   const steps = [
-    { icon: WalletCards, label: tr.onboarding.journeySetup, color: palette.primary, soft: palette.primarySoft },
-    { icon: FileSpreadsheet, label: tr.onboarding.journeyImport, color: palette.secondary, soft: palette.secondarySoft },
-    { icon: ChartNoAxesCombined, label: tr.onboarding.journeyFollow, color: palette.tertiary, soft: palette.tertiarySoft },
+    { icon: WalletCards, label: tr.onboarding.journeySetup },
+    { icon: FileSpreadsheet, label: tr.onboarding.journeyImport },
+    { icon: ChartNoAxesCombined, label: tr.onboarding.journeyFollow },
   ];
   return (
-    <View
-      accessible
-      accessibilityRole="image"
-      accessibilityLabel={steps.map((step) => step.label).join(", ")}
-      style={{
-        flexDirection: "row",
-        alignItems: "flex-start",
-        borderRadius: radius.lg,
-        backgroundColor: palette.surfaceAlt,
-        borderWidth: StyleSheet.hairlineWidth,
-        borderColor: palette.border,
-        padding: spacing.md,
-        marginBottom: spacing.md,
-        overflow: "hidden",
-      }}
-    >
-      {steps.map((step, index) => {
-        const Icon = step.icon;
-        return (
-          <React.Fragment key={step.label}>
-            <View style={{ flex: 1, minWidth: 0, alignItems: "center" }}>
-              <View style={{ width: 42, height: 42, borderRadius: radius.lg, backgroundColor: step.soft, alignItems: "center", justifyContent: "center" }}>
-                <Icon accessible={false} size={20} color={step.color} strokeWidth={1.9} />
+    <Card>
+      <View accessible accessibilityRole="image" accessibilityLabel={steps.map((step) => step.label).join(", ")} style={{ flexDirection: "row", alignItems: "flex-start" }}>
+        {steps.map(({ icon: Icon, label }, index) => (
+          <React.Fragment key={label}>
+            <View style={{ flex: 1, minWidth: 0, alignItems: "center", gap: spacing.xs }}>
+              <View style={{ width: JOURNEY_MARK, height: JOURNEY_MARK, borderRadius: circle(JOURNEY_MARK), backgroundColor: palette.primarySoft, alignItems: "center", justifyContent: "center" }}>
+                <Icon accessible={false} size={iconSize.tile} color={palette.accentText} strokeWidth={iconStroke.quiet} />
               </View>
-              <Text style={[type.small, { color: palette.text, fontWeight: weight.semibold, textAlign: "center", marginTop: spacing.xs }]}>
-                {step.label}
-              </Text>
+              <Text style={[type.small, { color: palette.text, fontWeight: weight.semibold, textAlign: "center" }]}>{label}</Text>
             </View>
-            {index < steps.length - 1 ? (
-              <View style={{ width: spacing.lg, height: 1, marginTop: 21, backgroundColor: palette.border }} />
-            ) : null}
+            {index < steps.length - 1 ? <View style={{ width: spacing.lg, height: 1, marginTop: JOURNEY_MARK / 2, backgroundColor: palette.border }} /> : null}
           </React.Fragment>
-        );
-      })}
-    </View>
+        ))}
+      </View>
+    </Card>
   );
 }
+
+const JOURNEY_MARK = 44;
 
 /** The people a new workspace starts with; the first is the account holder. */
 function usePersonDrafts(onRemoved: (index: number) => void) {
@@ -197,9 +196,8 @@ type SourceDrafts = ReturnType<typeof useSourceDrafts>;
 function TemplateStep({ selected, onSelected, hasImport }: { selected: string[]; onSelected: (next: string[]) => void; hasImport: boolean }) {
   return (
     <Card>
-      <Heading>1 · {tr.onboarding.templateTitle}</Heading>
-      <Body muted style={{ marginBottom: spacing.sm }}>{hasImport ? tr.onboarding.importedTemplateNote : tr.onboarding.templateHint}</Body>
-      <Row gap={spacing.sm} style={{ marginBottom: spacing.sm, alignItems: "center" }}>
+      <PanelHeader icon={LayoutGrid} title={`1 · ${tr.onboarding.templateTitle}`} description={hasImport ? tr.onboarding.importedTemplateNote : tr.onboarding.templateHint} />
+      <Row gap={spacing.sm} style={{ marginBottom: spacing.sm }}>
         <Button label={tr.common.selectAll} variant="ghost" size="sm" disabled={selected.length === ALL_TEMPLATES.length} onPress={() => onSelected(ALL_TEMPLATES.map((c) => c.name))} />
         <Button label={tr.common.clearAll} variant="ghost" size="sm" disabled={selected.length === 0} onPress={() => onSelected([])} />
       </Row>
@@ -209,70 +207,99 @@ function TemplateStep({ selected, onSelected, hasImport }: { selected: string[];
         onToggle={(name) => onSelected(selected.includes(name) ? selected.filter((x) => x !== name) : [...selected, name])}
         searchable
       />
-      {selected.length === 0 ? <Body muted style={{ fontSize: type.small.fontSize }}>{tr.onboarding.templateBlankNote}</Body> : null}
+      {selected.length === 0 ? <Body muted style={type.small}>{tr.onboarding.templateBlankNote}</Body> : null}
     </Card>
+  );
+}
+
+/** What an added row of a step offers: its edit, and its delete unless it has to stay. */
+function DraftActions({ name, onEdit, onRemove }: { name: string; onEdit: () => void; onRemove?: () => void }) {
+  return (
+    <Row gap={spacing.xs}>
+      <IconButton icon={Pencil} label={`${tr.common.edit} · ${name}`} onPress={onEdit} />
+      {onRemove ? <IconButton icon={Trash} tone="danger" label={`${tr.common.delete} · ${name}`} onPress={onRemove} /> : null}
+    </Row>
   );
 }
 
 function PersonsStep({ drafts }: { drafts: PersonDrafts }) {
-  const placeholder = useRotatingPlaceholder(tr.placeholders.person);
   return (
     <Card>
-      <Heading>3 · {tr.onboarding.personsTitle}</Heading>
-      <Body muted style={{ marginBottom: spacing.md }}>{tr.onboarding.personsHint}</Body>
+      <PanelHeader icon={Users} title={`3 · ${tr.onboarding.personsTitle}`} description={tr.onboarding.personsHint} />
       {drafts.persons.map((name, i) =>
         drafts.editing === i ? (
-          <Row key={`edit-${i}`} gap={spacing.sm} style={{ marginBottom: spacing.sm, alignItems: "center" }}>
-            <View style={{ flex: 1 }}>
-              <Field accessibilityLabel={`${tr.common.edit} · ${tr.onboarding.addPerson}`} noMargin value={drafts.editName} onChangeText={drafts.setEditName} autoFocus error={drafts.attempted === "edit" && !drafts.editName.trim() ? tr.required.name : null} />
-            </View>
-            <Button label={tr.common.save} variant="secondary" onPress={drafts.saveEdit} />
-            <Button label={tr.common.cancel} variant="ghost" onPress={drafts.cancelEdit} />
-          </Row>
+          <InlineEditRow
+            key={`edit-${i}`}
+            field={(
+              <TextField
+                accessibilityLabel={`${tr.common.edit} · ${tr.onboarding.addPerson}`}
+                value={drafts.editName}
+                onChangeText={drafts.setEditName}
+                maxLength={INPUT_LIMITS.text}
+                autoFocus
+                error={drafts.attempted === "edit" && !drafts.editName.trim() ? tr.required.name : null}
+              />
+            )}
+            onCancel={drafts.cancelEdit}
+            onSave={drafts.saveEdit}
+          />
         ) : (
-          <Spread key={`${name}-${i}`} style={{ marginBottom: spacing.sm, alignItems: "center" }}>
-            <Body style={{ flex: 1, paddingRight: spacing.sm }}>{name}{i === 0 ? ` · ${tr.persons.selfBadge}` : ""}</Body>
-            <Row gap={spacing.sm} style={{ alignItems: "center" }}>
-              <IconButton icon={Pencil} label={`${tr.common.edit} · ${name}`} onPress={() => drafts.startEdit(i)} />
-              {i > 0 ? <IconButton icon={Trash} tone="danger" label={`${tr.common.delete} · ${name}`} onPress={() => drafts.remove(i)} /> : null}
-            </Row>
-          </Spread>
+          <ListRow
+            key={`${name}-${i}`}
+            title={i === 0 ? `${name} · ${tr.persons.selfBadge}` : name}
+            right={<DraftActions name={name} onEdit={() => drafts.startEdit(i)} onRemove={i > 0 ? () => drafts.remove(i) : undefined} />}
+          />
         ),
       )}
-      <Row style={{ alignItems: "center" }}>
-        <View style={{ flex: 1 }}>
-          <Field accessibilityLabel={tr.onboarding.addPerson} noMargin value={drafts.newPerson} onChangeText={drafts.setNewPerson} placeholder={placeholder} error={drafts.attempted === "add" && !drafts.newPerson.trim() ? tr.required.name : null} />
-        </View>
-        <Button label={tr.onboarding.addPerson} variant="secondary" onPress={drafts.add} />
-      </Row>
+      <Divider />
+      <QuickAddRow
+        label={tr.onboarding.addPerson}
+        value={drafts.newPerson}
+        onChangeText={drafts.setNewPerson}
+        onSubmitEditing={drafts.add}
+        maxLength={INPUT_LIMITS.text}
+        examples={tr.placeholders.person}
+        error={drafts.attempted === "add" && !drafts.newPerson.trim() ? tr.required.name : null}
+      >
+        <Button label={tr.common.add} variant="secondary" onPress={drafts.add} />
+      </QuickAddRow>
     </Card>
   );
 }
 
+/** "Bonus Kart · Kredi Kartı · 15/25 · Ayşe": what a source is, and whose once there is a choice. */
+function sourceLine(source: DraftSource, persons: string[]): string {
+  return [
+    SOURCE_TYPES.find((option) => option.id === source.type)?.name,
+    source.type === "credit_card" && source.statementDay != null && source.dueDay != null ? `${monthDayLabel(source.statementDay)}/${monthDayLabel(source.dueDay)}` : null,
+    persons.length > 1 ? persons[source.personIndex] ?? persons[0] : null,
+  ].filter(Boolean).join(" · ");
+}
+
 function SourcesStep({ drafts, persons }: { drafts: SourceDrafts; persons: string[] }) {
-  const placeholder = useRotatingPlaceholder(tr.placeholders.source);
   const { form } = drafts;
   return (
     <Card>
-      <Heading>4 · {tr.onboarding.sourcesTitle}</Heading>
-      <Body muted style={{ marginBottom: spacing.md }}>{tr.onboarding.sourcesHint}</Body>
-      {drafts.sources.map((src, i) => (
-        <Spread key={`${src.name}-${i}`} style={{ marginBottom: spacing.sm, alignItems: "center" }}>
-          <View style={{ flex: 1, paddingRight: spacing.sm }}>
-            <Body>
-              {src.name} · {SOURCE_TYPES.find((t) => t.value === src.type)?.label}
-              {src.type === "credit_card" && src.statementDay != null && src.dueDay != null ? ` · ${monthDayLabel(src.statementDay)}/${monthDayLabel(src.dueDay)}` : ""}
-              {persons.length > 1 ? ` · ${persons[src.personIndex] ?? persons[0]}` : ""}
-            </Body>
-          </View>
-          <Row gap={spacing.sm} style={{ alignItems: "center" }}>
-            <IconButton icon={Pencil} label={`${tr.common.edit} · ${src.name}`} onPress={() => drafts.edit(i, persons.length)} />
-            <IconButton icon={Trash} tone="danger" label={`${tr.common.delete} · ${src.name}`} onPress={() => drafts.remove(i)} />
-          </Row>
-        </Spread>
+      <PanelHeader icon={WalletCards} title={`4 · ${tr.onboarding.sourcesTitle}`} description={tr.onboarding.sourcesHint} />
+      {drafts.sources.map((source, i) => (
+        <ListRow
+          key={`${source.name}-${i}`}
+          title={source.name}
+          subtitle={sourceLine(source, persons)}
+          right={<DraftActions name={source.name} onEdit={() => drafts.edit(i, persons.length)} onRemove={() => drafts.remove(i)} />}
+        />
       ))}
-      <Field accessibilityLabel={tr.onboarding.addSource} value={form.name} onChangeText={(name) => drafts.patch({ name })} placeholder={placeholder} error={drafts.attempted && !form.name.trim() ? tr.required.name : null} />
-      <ChipPicker options={SOURCE_TYPES} value={form.type} onChange={(type) => drafts.patch({ type })} />
+      {drafts.sources.length > 0 ? <Divider /> : null}
+      <TextField
+        label={tr.onboarding.sourceName}
+        value={form.name}
+        onChangeText={(name) => drafts.patch({ name })}
+        maxLength={INPUT_LIMITS.text}
+        examples={tr.placeholders.source}
+        error={drafts.attempted && !form.name.trim() ? tr.required.name : null}
+        style={{ marginBottom: spacing.sm }}
+      />
+      <Chips label={tr.onboarding.sourcesTitle} options={SOURCE_TYPES} chosen={form.type} onChoose={(type) => drafts.patch({ type })} />
       {form.type === "credit_card" ? (
         <CardCycleFields
           statementDayValue={form.statementDay}
@@ -283,17 +310,16 @@ function SourcesStep({ drafts, persons }: { drafts: SourceDrafts; persons: strin
         />
       ) : null}
       {persons.length > 1 ? (
-        <ChipPicker
-          options={persons.map((p, i) => ({ value: String(i) as never, label: `${tr.sources.owner}: ${p}` }))}
-          value={String(form.personIndex) as never}
-          onChange={(v) => drafts.patch({ personIndex: Number(v) })}
-        />
+        <>
+          <FieldLabel>{tr.sources.owner}</FieldLabel>
+          <Chips label={tr.sources.owner} options={persons.map((name, id) => ({ id, name }))} chosen={form.personIndex} onChoose={(personIndex) => drafts.patch({ personIndex })} />
+        </>
       ) : null}
-      <Row gap={spacing.sm} style={{ alignItems: "center" }}>
-        <View style={{ flex: 1 }}>
-          <Button label={drafts.editing != null ? tr.onboarding.updateSource : tr.onboarding.addSource} variant="secondary" onPress={drafts.submit} />
-        </View>
+      <Row>
         {drafts.editing != null ? <Button label={tr.common.cancel} variant="ghost" onPress={drafts.reset} /> : null}
+        <View style={{ flex: 1 }}>
+          <Button label={drafts.editing != null ? tr.onboarding.updateSource : tr.common.add} variant="secondary" onPress={drafts.submit} />
+        </View>
       </Row>
     </Card>
   );
@@ -312,7 +338,6 @@ function HistoryImportRows({ onOpen, manual }: { onOpen: (choice: HistoryChoice)
 export default function SetupScreen() {
   const { userId } = useSession();
   const router = useRouter();
-  const { palette } = useTheme();
   // Each imported year writes an `import_batch:<year>` setting; the workbook then owns categories and the opening balance.
   const settingsState = useSettingsMapState();
   const importedYears = [...settingsState.data.keys()]
@@ -419,81 +444,63 @@ export default function SetupScreen() {
     }
   });
 
-  if (!dataReady) return <DataGateScreen status={dataStatus} retry={retryData} width="focus" />;
+  if (!dataReady) return <DataGateScreen status={dataStatus} retry={retryData} width="focus"><Welcome /></DataGateScreen>;
 
   const openingField = (label: string) => (
     <MoneyField label={label} value={hasImport ? "" : opening.raw} disabled={hasImport} onChangeMinor={(raw, minor) => setOpening({ raw, minor })} />
   );
   return (
     <Screen width="focus">
-      <View>
-        <DataStateNotice status={dataStatus} retry={retryData} />
-        <Row gap={spacing.md} style={{ marginBottom: spacing.lg }}>
-          <BrandMark height={44} />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text accessibilityRole="header" style={[type.title, { color: palette.text }]}>{tr.onboarding.welcome}</Text>
-            <Body muted>{tr.onboarding.intro}</Body>
-          </View>
-        </Row>
-        <OnboardingJourney />
-        {hasImport ? (
-          <Card tone="success">
-            <Body style={{ color: palette.successText }}>{tr.onboarding.importedBanner(importedYears.join(", "))}</Body>
-          </Card>
-        ) : null}
-        {!advancedSetup ? (
+      <Welcome />
+      <DataStateNotice status={dataStatus} retry={retryData} />
+      <OnboardingJourney />
+      {hasImport ? <Notice tone="success" text={tr.onboarding.importedBanner(importedYears.join(", "))} /> : null}
+      {!advancedSetup ? (
+        <>
           <Card>
-            <Heading style={{ marginTop: 0 }}>{tr.onboarding.quickTitle}</Heading>
-            <Body muted style={{ marginBottom: spacing.md }}>{tr.onboarding.quickHint}</Body>
+            <PanelHeader icon={Zap} title={tr.onboarding.quickTitle} description={tr.onboarding.quickHint} />
             {openingField(tr.onboarding.quickBalance)}
-            <Body muted style={{ fontSize: type.small.fontSize, marginBottom: spacing.md }}>
+            <Body muted style={{ ...type.small, marginBottom: spacing.md }}>
               {hasImport ? tr.onboarding.importedOpeningNote : tr.onboarding.quickDefaults(selectedTemplate.length)}
             </Body>
             <Button label={tr.onboarding.quickStart} onPress={() => void commit()} loading={busy} />
             <Button label={tr.onboarding.customizeSetup} variant="ghost" onPress={() => setAdvancedSetup(true)} />
-            {!hasImport ? (
-              <View style={{ marginTop: spacing.md }}>
-                <Heading>{tr.onboarding.existingDataTitle}</Heading>
-                <Body muted style={{ marginBottom: spacing.xs }}>{tr.onboarding.existingDataHint}</Body>
+          </Card>
+          {!hasImport ? (
+            <>
+              <SectionHeader description={tr.onboarding.existingDataHint}>{tr.onboarding.existingDataTitle}</SectionHeader>
+              <Card rows>
                 <HistoryImportRows onOpen={(choice) => void openImporter(choice)} manual={false} />
-              </View>
+              </Card>
+            </>
+          ) : null}
+        </>
+      ) : (
+        <>
+          <TemplateStep selected={selectedTemplate} onSelected={setSelectedTemplate} hasImport={hasImport} />
+          <Card>
+            <PanelHeader icon={Scale} title={`2 · ${tr.onboarding.startTitle}`} description={hasImport ? tr.onboarding.importedOpeningNote : tr.onboarding.openingHint} />
+            <FieldLabel>{tr.onboarding.startMonth}</FieldLabel>
+            <MonthStepper value={startMonth} onChange={setStartMonth} max={monthKeyOf(todayISO())} />
+            {openingField(tr.onboarding.openingBalance)}
+          </Card>
+          <PersonsStep drafts={personDrafts} />
+          <SourcesStep drafts={sourceDrafts} persons={persons} />
+          {/* `rows`: the last history row is the card's last child, and a pressable row at an edge lights all the way
+              to it. The heading carries the top padding the card gives up. */}
+          <Card rows>
+            <View style={{ paddingTop: density.list.cardPadding }}>
+              <PanelHeader icon={CalendarPlus} title={`5 · ${tr.onboarding.historyPrompt}`} description={tr.onboarding.historyHint} />
+            </View>
+            <HistoryImportRows onOpen={(choice) => void openImporter(choice)} manual />
+            {seeded ? (
+              <Body muted style={{ ...type.small, marginTop: spacing.sm, marginBottom: density.list.cardPadding }}>{tr.onboarding.historySeeded}</Body>
             ) : null}
           </Card>
-        ) : (
-          <>
-            <TemplateStep selected={selectedTemplate} onSelected={setSelectedTemplate} hasImport={hasImport} />
-            <Card>
-              <Heading>2 · {tr.onboarding.startTitle}</Heading>
-              <Body muted style={{ marginBottom: spacing.sm }}>{tr.onboarding.startMonth}</Body>
-              <Spread style={{ marginBottom: spacing.md }}>
-                <IconButton icon={ChevronLeft} label={tr.onboarding.startMonth} onPress={() => setStartMonth(addMonthsToKey(startMonth, -1))} />
-                <Heading>{monthLabel(startMonth)}</Heading>
-                <IconButton icon={ChevronRight} label={tr.onboarding.startMonth} disabled={isCurrentOrFutureMonth(startMonth)} onPress={() => setStartMonth(addMonthsToKey(startMonth, 1))} />
-              </Spread>
-              {openingField(tr.onboarding.openingBalance)}
-              <Body muted>{hasImport ? tr.onboarding.importedOpeningNote : tr.onboarding.openingHint}</Body>
-            </Card>
-            <PersonsStep drafts={personDrafts} />
-            <SourcesStep drafts={sourceDrafts} persons={persons} />
-            {/* `rows`: the last history row can be the card's last child, and a
-                pressable row at an edge lights all the way to it. The heading
-                block carries the top padding the card gives up. */}
-            <Card rows>
-              <View style={{ paddingTop: density.list.cardPadding }}>
-                <Heading style={{ marginTop: 0 }}>5 · {tr.onboarding.historyPrompt}</Heading>
-                <Body muted style={{ marginBottom: spacing.sm }}>{tr.onboarding.historyHint}</Body>
-              </View>
-              <HistoryImportRows onOpen={(choice) => void openImporter(choice)} manual />
-              {seeded ? (
-                <Body muted style={{ fontSize: type.small.fontSize, marginTop: spacing.sm, marginBottom: density.list.cardPadding }}>{tr.onboarding.historySeeded}</Body>
-              ) : null}
-            </Card>
-            <Button label={tr.onboarding.finishStart} onPress={() => void commit()} loading={busy} />
-            <Button label={tr.onboarding.quickMode} variant="ghost" onPress={() => setAdvancedSetup(false)} />
-          </>
-        )}
-        <View style={{ height: spacing.xl }} />
-      </View>
+          <Button label={tr.onboarding.finishStart} onPress={() => void commit()} loading={busy} />
+          <Button label={tr.onboarding.quickMode} variant="ghost" onPress={() => setAdvancedSetup(false)} />
+        </>
+      )}
     </Screen>
   );
 }

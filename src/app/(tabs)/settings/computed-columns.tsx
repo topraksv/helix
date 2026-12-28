@@ -33,7 +33,6 @@ import { tr } from "../../../i18n/tr";
 import { categoryIconComponent } from "../../../ui/category-icon";
 import { Amount, Body, Button, Card, CardListSkeleton, ChoiceTile, DataGateScreen, DataStateNotice, Divider, EmptyState, FadeIn, FieldError, IconButton, Label, ListRow, NamedToggle, PanelHeader, Row, Screen, SelectionGrid, TextField, useScrollToForm } from "../../../ui/components";
 import { INPUT_LIMITS } from "../../../domain/input";
-import { examplePlaceholder } from "../../../ui/input-placeholder";
 import { DraggableList, ReorderGrip } from "../../../kit/ui/drag-list";
 import { Chips } from "../../../kit/ui/tiles";
 import { iconSize, optionTile, radius, spacing, type, useTheme, weight } from "../../../ui/theme";
@@ -91,13 +90,13 @@ function CalculationFlow({
         </FadeIn>
         <View style={{ flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: palette.border, marginHorizontal: spacing.sm }} />
         <FadeIn key={`result-${result}`} delay={120} style={[node, { width: 112, backgroundColor: palette.surfaceAlt, paddingHorizontal: spacing.xs }]}>
-          <Amount minor={result} colorized={false} style={{ fontSize: type.label.fontSize }} />
+          <Amount minor={result} colorized={false} style={type.label} />
         </FadeIn>
       </View>
       <View style={{ flexDirection: "row", marginTop: spacing.xs }}>
-        <Body muted style={{ width: 52, fontSize: type.caption.fontSize, textAlign: "center" }}>{tr.computed.flowInput}</Body>
-        <Body muted style={{ flex: 1, fontSize: type.caption.fontSize, textAlign: "center" }}>{tr.computed.flowOperation}</Body>
-        <Body muted style={{ width: 112, fontSize: type.caption.fontSize, textAlign: "center" }}>{tr.computed.flowResult}</Body>
+        <Body muted style={{ ...type.caption, width: 52, textAlign: "center" }}>{tr.computed.flowInput}</Body>
+        <Body muted style={{ ...type.caption, flex: 1, textAlign: "center" }}>{tr.computed.flowOperation}</Body>
+        <Body muted style={{ ...type.caption, width: 112, textAlign: "center" }}>{tr.computed.flowResult}</Body>
       </View>
     </View>
   );
@@ -263,7 +262,7 @@ export default function ComputedColumnsScreen({ header, back = "/(tabs)/settings
   const title = header ? tr.settings.categories : tr.settings.computed;
   if (!dataReady) {
     return (
-      <DataGateScreen title={title} back={back} status={dataStatus} retry={retryData} skeleton={<CardListSkeleton />}>
+      <DataGateScreen width="workspace" title={title} back={back} status={dataStatus} retry={retryData} skeleton={<CardListSkeleton />}>
         {header}
       </DataGateScreen>
     );
@@ -316,7 +315,7 @@ export default function ComputedColumnsScreen({ header, back = "/(tabs)/settings
                 );
               })}
             </View>
-            <Body muted style={{ fontSize: type.small.fontSize, marginTop: spacing.xs, marginBottom: spacing.md }}>
+            <Body muted style={{ ...type.small, marginTop: spacing.xs, marginBottom: spacing.md }}>
               {tr.computed.ops[op].description}
             </Body>
 
@@ -367,7 +366,7 @@ export default function ComputedColumnsScreen({ header, back = "/(tabs)/settings
               label={tr.computed.nameLabel}
               value={name}
               onChangeText={setName}
-              placeholder={examplePlaceholder(tr.placeholders.computedColumnName)}
+              placeholder={tr.placeholders.computedColumnName}
               maxLength={INPUT_LIMITS.text}
               error={attempted && name.trim() === "" ? tr.required.name : null}
               style={{ marginBottom: spacing.md }}

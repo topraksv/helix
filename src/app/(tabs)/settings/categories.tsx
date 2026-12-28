@@ -277,7 +277,7 @@ export default function CategoriesScreen({ header, back = "/(tabs)/settings" }: 
 
   if (!dataReady) {
     return (
-      <DataGateScreen title={tr.settings.categories} back={back} status={dataStatus} retry={retryData} skeleton={<CardListSkeleton />}>
+      <DataGateScreen width="workspace" title={tr.settings.categories} back={back} status={dataStatus} retry={retryData} skeleton={<CardListSkeleton />}>
         {header}
       </DataGateScreen>
     );

@@ -1,8 +1,8 @@
 {
-  "src": 2302500,
-  "srcLines": 61902,
-  "tests": 2195105,
-  "testsLines": 50549,
+  "src": 2431609,
+  "srcLines": 63557,
+  "tests": 2198344,
+  "testsLines": 50568,
   "raised": [
     {
       "on": "2026-12-05",
@@ -363,6 +363,14 @@
       "tests": 2195105,
       "testsLines": 50549,
       "reason": "the kit's keys, focus ring, tab landing, tour frame, shared strings, motion and request queue, taken ahead of the interface convergence"
+    },
+    {
+      "on": "2026-12-28",
+      "src": 2431609,
+      "srcLines": 63557,
+      "tests": 2198344,
+      "testsLines": 50568,
+      "reason": "The family's new design language from the kit: glass, the live ground, three palettes, and every screen rebuilt on the kit's parts"
     }
   ]
 }

@@ -4,7 +4,7 @@ import { BRAND, brandPlate } from "../../src/ui/brand-colors";
 import { badgeHue, initialsBadgeColor } from "../../src/ui/badge-color";
 import { INVESTMENT_ASSET_TYPES } from "../../src/domain/investments";
 import { MATRIX_COLOR_TOKENS } from "../../src/domain/matrix-colors";
-import { APP_PALETTES, chartSeriesColors, composite, darkPalette, DEFAULT_PALETTE_ID, generatedBadgeForeground, heroSurface, INTERACTION_ALPHA, lightPalette, matrixColorStyle, resolvePaletteId, type Palette } from "../../src/ui/theme";
+import { APP_PALETTES, chartSeriesColors, composite, darkPalette, DEFAULT_PALETTE_ID, generatedBadgeForeground, INTERACTION_ALPHA, lightPalette, matrixColorStyle, resolvePaletteId, type Palette } from "../../src/ui/theme";
 
 /** Linearised sRGB channels of a hex colour. */
 function linear(hex: string): [number, number, number] {
@@ -169,11 +169,6 @@ function blend(over: string, under: string, alpha: number): string {
 function over(fill: string, surface: string): string {
   const alpha = fill.length === 9 ? Number.parseInt(fill.slice(7, 9), 16) / 255 : 1;
   return blend(fill.slice(0, 7), surface, alpha);
-}
-
-/** `HeroCard` lies on the page itself, not on a card. */
-function heroOnPage(palette: Palette, scheme: "light" | "dark"): string {
-  return over(heroSurface(palette, scheme).fill, palette.background);
 }
 
 /** CIE76 ΔE — enough to say whether two washes read as two colours. */
@@ -384,31 +379,20 @@ describe("semantic theme contrast", () => {
     }
   });
 
-  /** The balance stays neutral and must remain readable on both layer depths. */
-  it("keeps the balance instrument readable in both schemes", () => {
-    for (const [, palette, scheme] of SCHEMED) {
-      const { ink } = heroSurface(palette, scheme);
-      const fill = heroOnPage(palette, scheme);
-      expect(contrastRatio(ink, fill), `${scheme}: ${ink} on ${fill}`).toBeGreaterThanOrEqual(4.5);
-    }
-  });
-
   /**
    * An empty donut is the one time its track is visible at all — the arcs
    * cover a full circle whenever there is anything to draw. It was painted in
-   * `surfaceAlt`, which is precisely what `heroSurface` fills a HeroCard with
-   * in dark mode, so a wallet holding nothing drew a ring in its own
-   * background: ratio 1.00, and the chart read as missing. The role is read
-   * from the chart, so the track that is drawn is the one measured.
+   * `surfaceAlt`, the fill of the card it stood on in dark mode, so a wallet
+   * holding nothing drew a ring in its own background: ratio 1.00, and the
+   * chart read as missing. The role is read from the chart, so the track that
+   * is drawn is the one measured.
    */
   it("keeps an empty chart track visible on the surface it sits on", () => {
     const role = /<Circle[^>]*stroke=\{palette\.(\w+)\}/.exec(readFileSync("src/ui/charts.tsx", "utf8"))![1] as keyof Palette;
     for (const [, palette, scheme] of SCHEMED) {
-      // The two surfaces a donut is ever placed on, and no more: `Card`
-      // fills with `surface`, `HeroCard` with `heroSurface`. Asserting
-      // against `surfaceAlt` as well would hold the token to a placement
-      // that does not exist and buy a heavier ring for it.
-      for (const behind of [palette.surface, heroOnPage(palette, scheme)]) {
+      // What a card's glass lies between: its own solid fill where nothing may
+      // show through, and the page behind it where it may.
+      for (const behind of [palette.surface, palette.background]) {
         expect(
           contrastRatio(over(palette[role], behind), behind),
           `${scheme}: empty donut track ${palette[role]} on ${behind}`,

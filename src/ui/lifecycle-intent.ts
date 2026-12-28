@@ -11,9 +11,8 @@
 import { useState, useSyncExternalStore } from "react";
 import { useSession } from "../kit/auth/session";
 import { isSupabaseConfigured } from "../kit/sync/supabase";
-import { tr } from "../i18n/tr";
 import type { OperationFlowKind } from "./operation-flow";
-import { appConfirm, appError } from "../kit/ui/dialog";
+import { appError } from "../kit/ui/dialog";
 
 export type LifecycleIntent = Extract<
   OperationFlowKind,
@@ -57,14 +56,15 @@ export function useLifecycleIntent(): LifecycleIntent | null {
 }
 
 /**
- * Deleting the account, from Settings (a local workspace, asked in a dialog) or Account Security (a cloud account,
- * whose `confirm` asks for the password). The intent outlives the call so the waiting screen can name the operation.
+ * Deleting the account, from Settings (a local workspace, whose held button is the whole question) or Account Security
+ * (a cloud account, whose `confirm` asks for the password). The intent outlives the call so the waiting screen can name
+ * the operation.
  */
-export function useAccountDeletion(confirm = () => appConfirm(tr.account.deleteConfirm1Title, tr.account.deleteConfirm1Body, tr.common.delete)) {
+export function useAccountDeletion(confirm?: () => Promise<boolean>) {
   const { deleteAccount, signOut } = useSession();
   const [deleting, setDeleting] = useState(false);
   const run = async () => {
-    if (deleting || !(await confirm())) return;
+    if (deleting || (confirm && !(await confirm()))) return;
     setLifecycleIntent("delete");
     setDeleting(true);
     try {

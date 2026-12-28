@@ -41,7 +41,7 @@ function metalMark(
         backgroundColor: colors.backgroundColor,
       }}
     >
-      <Text style={[type.small, { color: colors.color, fontWeight: weight.bold, fontSize: appType.micro.fontSize, lineHeight: appType.micro.fontSize * 1.2 }]}>{mark}</Text>
+      <Text style={[type.caption, { color: colors.color, fontWeight: weight.bold, lineHeight: appType.micro.fontSize * 1.2 }]}>{mark}</Text>
     </View>
   );
 }

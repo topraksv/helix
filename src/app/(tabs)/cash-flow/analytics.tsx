@@ -1,12 +1,10 @@
 /** Analysis: category × month matrix over a selectable window (3/6/12 months
- *  or a calendar year), a category filter, per-category cumulative trend and
- *  transaction search. */
+ *  or a calendar year), a category filter, per-category cumulative trend and,
+ *  last, transaction search, whose results the page's own list draws. */
 
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
-import { FlatList, Pressable, Text, View } from "react-native";
-import { useRouter } from "expo-router";
-import ChevronLeft from "lucide-react-native/icons/chevron-left";
-import ChevronRight from "lucide-react-native/icons/chevron-right";
+import { FlatList, Text, View } from "react-native";
+import { useRouter, useSegments } from "expo-router";
 import FileSpreadsheet from "lucide-react-native/icons/file-spreadsheet";
 import Inbox from "lucide-react-native/icons/inbox";
 import SlidersHorizontal from "lucide-react-native/icons/sliders-horizontal";
@@ -19,7 +17,7 @@ import { filterTransactions, sortTransactions, type TransactionSortMode } from "
 import { budgetProgress } from "../../../domain/budgets";
 import { categoryIconComponent } from "../../../ui/category-icon";
 import { PaymentSourceLogo } from "../../../ui/logo";
-import { transactionBadge } from "../../../ui/transaction-row";
+import { transactionBadge, useCardSlice } from "../../../ui/transaction-row";
 import { transactionDateText } from "../../../ui/transaction-date";
 import { monthLabel, monthName, shortMonthLabel, tr } from "../../../i18n/tr";
 import {
@@ -32,13 +30,17 @@ import {
   useWalletDrawStarts,
 } from "../../../data/hooks";
 import { combineLiveStates } from "../../../data/live-state";
-import { Amount, Badge, Body, Button, Card, CardList, DataGateScreen, DataStateNotice, Divider, EmptyState, Field, FieldNote, Heading, IconButton, ListRow, MetricStrip, PanelHeader, Row, Screen, SectionHeader, Segmented, Select, Spread } from "../../../ui/legacy";
+import { Amount, Badge, Body, Button, Card, CardList, DataGateScreen, DataStateNotice, Divider, EmptyState, FieldNote, Heading, ListRow, MetricStrip, PanelHeader, ProgressBar, Row, Screen, SearchField, SectionHeader, Select, Spread, Stepper, usePageRoom } from "../../../ui/components";
+import { INPUT_LIMITS } from "../../../domain/input";
 import { Bars, ChartFrame, Donut, Lines, distributionDonutData, useSeriesColors } from "../../../ui/charts";
 import { Collapse } from "../../../ui/motion-primitives";
 import { StickyTable } from "../../../ui/sticky-table";
-import { shouldOfferTrendChart, shouldPairFilterCards, shouldUseNarrowAnalytics, shouldUseWideWorkspace } from "../../../ui/responsive";
+import { shouldOfferTrendChart, shouldUseNarrowAnalytics, shouldUseWideWorkspace } from "../../../ui/responsive";
 import { useContentWidth } from "../../../ui/viewport";
 import { interactionBleed, interactionSurface } from "../../../kit/ui/interaction";
+import { Press } from "../../../kit/ui/press";
+import { Segmented } from "../../../kit/ui/segmented";
+import { Chips } from "../../../kit/ui/tiles";
 import { appType, radius, segmentedMaxWidth, spacing, type, useTheme } from "../../../ui/theme";
 import { renderKeyboardSafeListScroll } from "../../../ui/keyboard-list";
 
@@ -146,43 +148,42 @@ function useTransactionSearch({ transactions, categoryById, sources, categoryFil
 type AnalysisWindow = ReturnType<typeof useAnalysisWindow>;
 type Search = ReturnType<typeof useTransactionSearch>;
 
-function WindowCard({ range, minYear, categories, categoryFilter, onCategoryFilter, allTime, style }: {
+function WindowCard({ range, minYear, categories, categoryFilter, onCategoryFilter, allTime }: {
   range: AnalysisWindow;
   minYear: number;
   categories: Category[];
   categoryFilter: string | null;
   onCategoryFilter: (categoryId: string | null) => void;
   allTime: boolean;
-  style?: { flex: number };
 }) {
-  const { palette } = useTheme();
   const { period, year } = range;
+  const locked = { disabled: allTime, hint: tr.analysis.allTimeHint };
   // Newest first: a custom range is nearly always anchored near today.
   const monthOptions = monthRange(makeMonthKey(minYear, 1), range.currentMonth).reverse().map((month) => ({ value: month, label: monthLabel(month) }));
   return (
-    <Card style={style}>
-      <SectionHeader>{tr.analysis.viewWindow}</SectionHeader>
-      {/* The slicer owns its own row: sharing one with the year switcher left
-          "12 Ay" wrapping at six segments. What the period needs sits under it. */}
-      <Segmented
-        disabled={allTime}
+    <Card>
+      <SectionHeader flush>{tr.analysis.viewWindow}</SectionHeader>
+      <Chips
+        label={tr.analysis.viewWindow}
         options={[
-          { value: "1m", label: tr.analysis.period1m },
-          { value: "3m", label: tr.analysis.period3m },
-          { value: "6m", label: tr.analysis.period6m },
-          { value: "12m", label: tr.analysis.period12m },
-          { value: "year", label: tr.analysis.periodYear },
-          { value: "custom", label: tr.analysis.periodCustom },
+          { id: "1m", name: tr.analysis.period1m, ...locked },
+          { id: "3m", name: tr.analysis.period3m, ...locked },
+          { id: "6m", name: tr.analysis.period6m, ...locked },
+          { id: "12m", name: tr.analysis.period12m, ...locked },
+          { id: "year", name: tr.analysis.periodYear, ...locked },
+          { id: "custom", name: tr.analysis.periodCustom, ...locked },
         ]}
-        value={period}
-        onChange={range.setPeriod}
+        chosen={period}
+        onChoose={range.setPeriod}
       />
       {period === "year" ? (
-        <Spread style={{ marginBottom: spacing.md }}>
-          <IconButton icon={ChevronLeft} label={String(year - 1)} onPress={() => range.setYear(year - 1)} disabled={allTime || year <= minYear} />
-          <Text style={[type.heading, { color: palette.text, minWidth: 48, textAlign: "center" }]}>{year}</Text>
-          <IconButton icon={ChevronRight} label={String(year + 1)} onPress={() => range.setYear(year + 1)} disabled={allTime || year >= range.currentYear} />
-        </Spread>
+        <View style={{ marginBottom: spacing.md }}>
+          <Stepper
+            name={String(year)}
+            onPrevious={allTime || year <= minYear ? undefined : () => range.setYear(year - 1)}
+            onNext={allTime || year >= range.currentYear ? undefined : () => range.setYear(year + 1)}
+          />
+        </View>
       ) : null}
       {period === "custom" ? (
         /* Two month lists side by side, not two steppers stacked: a stepper asks
@@ -206,29 +207,31 @@ function WindowCard({ range, minYear, categories, categoryFilter, onCategoryFilt
   );
 }
 
-function SearchCard({ search, sources, compact, periodLabel, onClear, style }: {
+function SearchCard({ search, sources, compact, periodLabel, onClear }: {
   search: Search;
   sources: Source[];
   compact: boolean;
   periodLabel: string;
   onClear: () => void;
-  style?: { flex: number };
 }) {
   const { searchScope, showSearchDetails } = search;
   return (
-    <Card style={style}>
-      <SectionHeader>{tr.analysis.findTransaction}</SectionHeader>
-      <Field accessibilityLabel={tr.common.search} placeholder={tr.analysis.searchPlaceholder} value={search.query} onChangeText={search.setQuery} autoCapitalize="none" />
-      <Segmented
-        options={[
-          { value: "all", label: tr.common.all },
-          { value: "expense", label: tr.cashflow.expense },
-          { value: "income", label: tr.cashflow.income },
-          { value: "transfer", label: tr.cashflow.transfer },
-        ]}
-        value={search.transactionType ?? "all"}
-        onChange={(value) => search.setTransactionType(value === "all" ? null : value)}
-      />
+    <Card>
+      <SectionHeader flush>{tr.analysis.findTransaction}</SectionHeader>
+      <SearchField accessibilityLabel={tr.common.search} placeholder={tr.analysis.searchPlaceholder} value={search.query} onChangeText={search.setQuery} autoCapitalize="none" maxLength={INPUT_LIMITS.text} />
+      <View style={{ marginBottom: spacing.md }}>
+        <Segmented
+          label={tr.analysis.searchType}
+          options={[
+            { id: "all", name: tr.common.all },
+            { id: "expense", name: tr.cashflow.expense },
+            { id: "income", name: tr.cashflow.income },
+            { id: "transfer", name: tr.cashflow.transfer },
+          ]}
+          chosen={search.transactionType ?? "all"}
+          onChoose={(value) => search.setTransactionType(value === "all" ? null : value)}
+        />
+      </View>
       {compact ? (
         <View style={{ alignItems: "flex-start", marginBottom: showSearchDetails ? spacing.md : 0 }}>
           <Button
@@ -307,25 +310,18 @@ function SearchCard({ search, sources, compact, periodLabel, onClear, style }: {
 function ResultRow({ transaction: t, first, last, categoryById, sourceName, walletStarts }: { transaction: TxRow; first: boolean; last: boolean; categoryById: Map<string, Category>; sourceName: string | undefined; walletStarts: ReadonlyMap<string, string> }) {
   const router = useRouter();
   const { palette } = useTheme();
+  const slice = useCardSlice();
   const category = t.categoryId ? categoryById.get(t.categoryId) : undefined;
   const badge = transactionBadge(t, walletStarts);
   return (
-    <View
-      style={[
-        { backgroundColor: palette.surface, paddingHorizontal: spacing.lg },
-        first && { borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, paddingTop: spacing.sm },
-        last && { borderBottomLeftRadius: radius.lg, borderBottomRightRadius: radius.lg, paddingBottom: spacing.sm, marginBottom: spacing.md },
-      ]}
-    >
-      <Pressable
+    <View style={slice({ first, last })}>
+      <Press
         accessibilityRole="button"
         accessibilityHint={tr.analysis.openTransaction}
         onPress={() => router.push({ pathname: "/transaction", params: { id: t.id } })}
         style={(state) => ({
           ...interactionBleed(),
-          // The vertical padding belongs to the PRESSABLE: on the child the fill
-          // stopped short of its own control top and bottom.
-          paddingVertical: spacing.xs,
+          paddingVertical: spacing.sm,
           borderRadius: radius.sm,
           ...interactionSurface(palette, state),
         })}
@@ -333,20 +329,20 @@ function ResultRow({ transaction: t, first, last, categoryById, sourceName, wall
         <Spread>
           <View style={{ flex: 1, paddingRight: spacing.sm }}>
             <Body>{category?.name || tr.common.none}</Body>
-            <Body muted style={{ fontSize: type.small.fontSize }}>
+            <Body muted style={type.small}>
               {transactionDateText(t)}
               {sourceName ? ` · ${sourceName}` : ""}
               {t.note ? ` · ${t.note}` : ""}
             </Body>
             {badge ? (
               <View style={{ marginTop: spacing.xs, alignItems: "flex-start" }}>
-                <Badge text={badge.text} tone={badge.tone} />
+                <Badge text={badge.text} />
               </View>
             ) : null}
           </View>
           <Amount minor={signedBalanceEffectOf(t.type, t.amountTryMinor, category?.kind ?? null)} />
         </Spread>
-      </Pressable>
+      </Press>
       {last ? null : <Divider flush />}
     </View>
   );
@@ -369,9 +365,9 @@ function DistributionCard({ narrow, supportsTrend, monthKeys, categoryFilter, ca
   // One list for the control and for the width it needs: a third option
   // appearing only when a trend is available must not leave it sized for two.
   const chartModes = [
-    { value: "pie" as const, label: tr.analysis.chartPie },
-    { value: "bars" as const, label: tr.analysis.chartBars },
-    ...(supportsTrend ? [{ value: "trend" as const, label: tr.analysis.chartTrend }] : []),
+    { id: "pie" as const, name: tr.analysis.chartPie },
+    { id: "bars" as const, name: tr.analysis.chartBars },
+    ...(supportsTrend ? [{ id: "trend" as const, name: tr.analysis.chartTrend }] : []),
   ];
   const title = chartType === "pie" ? tr.analysis.chartExpenseDist : chartType === "trend" ? tr.analysis.chartNetTrendTitle : categoryFilter ? categoryName : tr.analysis.monthlyFlows;
   const hasSlices = distribution.slices.length > 0 || distribution.supplementalSlices.length > 0;
@@ -392,7 +388,7 @@ function DistributionCard({ narrow, supportsTrend, monthKeys, categoryFilter, ca
         <Heading style={{ marginTop: 0, marginBottom: 0, flex: narrow ? undefined : 1 }}>{title}</Heading>
         {/* The control asks for what its labels need; the heading beside it yields the difference. */}
         <View style={narrow ? { width: "100%" } : { flexGrow: 1, flexBasis: segmentedMaxWidth(chartModes.length), minWidth: 240, maxWidth: segmentedMaxWidth(chartModes.length) }}>
-          <Segmented noMargin options={chartModes} value={chartType} onChange={setChartType} />
+          <Segmented label={tr.dashboard.chartType} options={chartModes} chosen={chartType} onChoose={setChartType} />
         </View>
       </View>
       {chartType === "pie" ? (
@@ -423,6 +419,7 @@ function DistributionCard({ narrow, supportsTrend, monthKeys, categoryFilter, ca
 
 function BudgetsCard({ budgets, endMonth, categoryById }: { budgets: ReturnType<typeof budgetProgress>; endMonth: MonthKey; categoryById: Map<string, Category> }) {
   const router = useRouter();
+  const { palette } = useTheme();
   // Budgets lives in the Settings tab, so opening it is a cross-tab push that
   // belongs at the root: what sits under it is this screen, where back returns.
   const openBudgets = () => router.push("/budgets");
@@ -440,7 +437,7 @@ function BudgetsCard({ budgets, endMonth, categoryById }: { budgets: ReturnType<
       items={budgets}
       keyExtractor={(budget) => budget.id}
       header={
-        <Spread style={{ marginBottom: spacing.sm }}>
+        <Spread style={{ paddingTop: spacing.xs }}>
           <Heading style={{ marginTop: 0, marginBottom: 0, flexShrink: 1 }}>{tr.budgets.analysisTitle(monthName(endMonth))}</Heading>
           <Button label={tr.common.edit} size="sm" variant="ghost" onPress={openBudgets} />
         </Spread>
@@ -448,19 +445,15 @@ function BudgetsCard({ budgets, endMonth, categoryById }: { budgets: ReturnType<
       renderItem={(budget) => (
         <ListRow
           title={categoryById.get(budget.categoryId)?.name ?? tr.common.none}
-          /* The badge reads the same figures as the line above it, so it belongs
-             under them rather than diagonally away in the action corner. */
-          subtitle={
-            <View style={{ alignItems: "flex-start", gap: spacing.xs }}>
-              <Body muted style={{ fontSize: type.small.fontSize }}>
-                {tr.budgets.progress(formatMinorCompact(budget.spentMinor), formatMinorCompact(budget.amountMinor))}
-              </Body>
-              <Badge
-                text={budget.remainingMinor < 0 ? tr.budgets.over(formatMinorCompact(-budget.remainingMinor)) : tr.budgets.remaining(formatMinorCompact(budget.remainingMinor))}
-                tone={budget.remainingMinor < 0 ? "negative" : budget.ratio >= 0.8 ? "warning" : "positive"}
-              />
+          subtitle={tr.budgets.progress(formatMinorCompact(budget.spentMinor), formatMinorCompact(budget.amountMinor))}
+          footer={(
+            <View style={{ gap: spacing.xs, paddingTop: spacing.xs }}>
+              <ProgressBar budget value={budget.ratio} />
+              <Text style={[type.small, { color: budget.remainingMinor < 0 ? palette.errorText : palette.textSecondary }]}>
+                {budget.remainingMinor < 0 ? tr.budgets.over(formatMinorCompact(-budget.remainingMinor)) : tr.budgets.remaining(formatMinorCompact(budget.remainingMinor))}
+              </Text>
             </View>
-          }
+          )}
         />
       )}
     />
@@ -486,13 +479,13 @@ function CategoryTable({ rows, monthKeys, currentMonth, compact, selected, onSel
   // The table already scrolls horizontally; size each numeric column for the
   // longest actual value so amounts remain on one line instead of wrapping.
   const cellWidth = Math.min(240, Math.max(compact ? 120 : 128, Math.ceil(maxAmountChars * 7.5) + spacing.lg * 2));
-  const amountStyle = [appType.amountSm, { textAlign: "right" as const, paddingHorizontal: spacing.md, fontSize: compact ? 12 : 13 }];
-  if (rows.length === 0) return <EmptyState icon={Inbox} title={tr.cashflow.emptyMonth} />;
+  const amountStyle = [appType.amountSm, { textAlign: "right" as const, paddingHorizontal: spacing.md, fontSize: compact ? type.small.fontSize : type.label.fontSize }];
+  if (rows.length === 0) return <EmptyState icon={Inbox} title={tr.analysis.emptyWindow} hint={tr.analysis.emptyWindowHint} />;
   return (
     // `maxHeight`, not `height`: this app never shortens a label, so a long
     // category name wraps and a computed height clipped it. A ceiling lets the
     // table be as tall as its content up to the same limit.
-    <Card padded={false} style={{ maxHeight: Math.min(rows.length, 8) * ANALYSIS_ROW_HEIGHT + ANALYSIS_TABLE_CHROME }}>
+    <Card bleed style={{ maxHeight: Math.min(rows.length, 8) * ANALYSIS_ROW_HEIGHT + ANALYSIS_TABLE_CHROME }}>
       <StickyTable
         cornerLabel={tr.tx.category}
         headWidth={compact ? 112 : 148}
@@ -544,10 +537,12 @@ function CategoryTrend({ row, monthKeys }: { row: CategoryRow | null | undefined
 }
 
 export default function AnalysisScreen() {
+  const room = usePageRoom();
   const today = todayISO();
+  // The same screen under the table's tab and at the root, where Durum pushes it.
+  const back = (useSegments() as string[])[0] === "(tabs)" ? "/(tabs)/cash-flow" : "/(tabs)";
   const contentWidth = useContentWidth();
   const compact = !shouldUseWideWorkspace(contentWidth);
-  const stackedFilters = !shouldPairFilterCards(contentWidth);
   const narrow = shouldUseNarrowAnalytics(contentWidth);
   const range = useAnalysisWindow(narrow, today);
   const { startMonth, endMonth, monthKeys } = range;
@@ -625,15 +620,32 @@ export default function AnalysisScreen() {
 
   if (!dataReady) {
     // Same Screen, width and scroll mode as the ready state, or the page remounts when data lands.
-    return <DataGateScreen status={dataStatus} retry={retryData} scroll={false} width="workspace" />;
+    return <DataGateScreen title={tr.analysis.title} back={back} status={dataStatus} retry={retryData} scroll={false} width="workspace" />;
   }
 
-  const paired = stackedFilters ? undefined : { flex: 1 };
   const header = (
     <View>
       <DataStateNotice status={dataStatus} retry={retryData} />
-      {/* The distribution gets the full width and the limits sit under it: a
-          ring, a legend and a trend line are read by comparing shapes. */}
+      <WindowCard
+        range={range}
+        // Year navigation is bounded to where data exists (mirrors Mali Tablo).
+        minYear={allTx[0] ? yearOf(allTx[0].effectiveDate) : range.currentYear}
+        categories={categories}
+        categoryFilter={categoryFilter}
+        onCategoryFilter={chooseCategory}
+        allTime={allTime}
+      />
+      <Card>
+        <MetricStrip
+          // The card is the frame: the strip's own rule separates it from a block above it.
+          style={{ marginTop: 0, borderTopWidth: 0 }}
+          items={[
+            { label: tr.cashflow.income, minor: periodDistribution.incomeTotalMinor, color: palette.positiveText },
+            { label: tr.cashflow.expense, minor: -periodDistribution.expenseTotalMinor, color: palette.negativeText },
+            { label: tr.cashflow.transfer, minor: -periodDistribution.transferTotalMinor },
+          ]}
+        />
+      </Card>
       {rows.length > 0 || donut.slices.length > 0 || donut.supplementalSlices.length > 0 ? (
         <DistributionCard
           narrow={narrow}
@@ -645,47 +657,6 @@ export default function AnalysisScreen() {
           bars={{ groups: barGroups, series: barSeries }}
         />
       ) : null}
-      <View style={{ flexDirection: stackedFilters ? "column" : "row", alignItems: "stretch", gap: stackedFilters ? 0 : spacing.lg }}>
-        <WindowCard
-          range={range}
-          // Year navigation is bounded to where data exists (mirrors Mali Tablo).
-          minYear={allTx[0] ? yearOf(allTx[0].effectiveDate) : range.currentYear}
-          categories={categories}
-          categoryFilter={categoryFilter}
-          onCategoryFilter={chooseCategory}
-          allTime={allTime}
-          style={paired}
-        />
-        <SearchCard search={search} sources={sourcesState.data} compact={compact} periodLabel={`${monthLabel(startMonth)} – ${monthLabel(endMonth)}`} onClear={clearSearch} style={paired} />
-      </View>
-      <MetricStrip
-        // No rule: the block above is a card, so a rule here hangs between cards.
-        style={{ marginBottom: spacing.lg, borderTopWidth: 0 }}
-        // A year of a real ledger can reach the compact scale; the Amount
-        // primitive owns the fit ladder, so each total keeps its own line.
-        items={[
-          { label: tr.cashflow.income, minor: periodDistribution.incomeTotalMinor, color: palette.positiveText },
-          { label: tr.cashflow.expense, minor: -periodDistribution.expenseTotalMinor, color: palette.negativeText },
-          { label: tr.cashflow.transfer, minor: -periodDistribution.transferTotalMinor, color: palette.secondaryText },
-        ]}
-      />
-    </View>
-  );
-
-  const footer = (
-    <View>
-      {/* Between the results and everything below, so "show all" reads as
-          belonging to the list it grows. */}
-      {search.active && search.sorted.length > RESULT_PREVIEW_COUNT ? (
-        <View style={{ alignItems: "center", marginTop: spacing.sm, marginBottom: spacing.md }}>
-          <Button
-            size="sm"
-            variant="ghost"
-            label={search.showAllResults ? tr.analysis.showFewerResults : tr.analysis.showAllResults(search.sorted.length)}
-            onPress={() => search.setShowAllResults(!search.showAllResults)}
-          />
-        </View>
-      ) : null}
       {/* Beside the chart rather than inside it: these rows hold an imported
           column equal to its file and are not spending, so the charts leave them out and say so here. */}
       {periodDistribution.workbookRemainderMinor !== 0 ? (
@@ -693,14 +664,27 @@ export default function AnalysisScreen() {
           <PanelHeader icon={FileSpreadsheet} title={tr.analysis.remainderTitle} description={tr.analysis.remainderHint} right={<Amount minor={periodDistribution.workbookRemainderMinor} />} />
         </Card>
       ) : null}
-      <BudgetsCard budgets={activeBudgetRows} endMonth={endMonth} categoryById={categoryById} />
       <CategoryTable rows={rows} monthKeys={monthKeys} currentMonth={range.currentMonth} compact={compact} selected={selected} onSelect={setSelected} />
       <CategoryTrend row={(selected ? rows.find((r) => r.category.id === selected) : null) ?? (categoryFilter ? rows[0] : null)} monthKeys={monthKeys} />
+      <BudgetsCard budgets={activeBudgetRows} endMonth={endMonth} categoryById={categoryById} />
+      {/* Last, because the results grow under it. */}
+      <SearchCard search={search} sources={sourcesState.data} compact={compact} periodLabel={`${monthLabel(startMonth)} – ${monthLabel(endMonth)}`} onClear={clearSearch} />
     </View>
   );
 
+  const footer = search.active && search.sorted.length > RESULT_PREVIEW_COUNT ? (
+    <View style={{ alignItems: "center", marginBottom: spacing.md }}>
+      <Button
+        size="sm"
+        variant="ghost"
+        label={search.showAllResults ? tr.analysis.showFewerResults : tr.analysis.showAllResults(search.sorted.length)}
+        onPress={() => search.setShowAllResults(!search.showAllResults)}
+      />
+    </View>
+  ) : undefined;
+
   return (
-    <Screen scroll={false} width="workspace">
+    <Screen title={tr.analysis.title} back={back} scroll="list" width="workspace">
       <FlatList
         data={search.active ? search.visible : []}
         keyExtractor={(t: TxRow) => t.id}
@@ -716,6 +700,7 @@ export default function AnalysisScreen() {
         )}
         ListHeaderComponent={header}
         ListFooterComponent={footer}
+        contentContainerStyle={{ paddingBottom: room }}
         renderScrollComponent={renderKeyboardSafeListScroll}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustContentInsets={false}

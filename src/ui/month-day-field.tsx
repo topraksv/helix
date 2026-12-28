@@ -1,7 +1,9 @@
 import { View } from "react-native";
 import { MONTH_END_DAY } from "../domain/calendar";
 import { tr } from "../i18n/tr";
-import { ChipPicker, ChoiceTile, Field, Label } from "./legacy";
+import { INPUT_LIMITS } from "../domain/input";
+import { Chips } from "../kit/ui/tiles";
+import { ChoiceTile, FieldLabel, TextField } from "./components";
 import { fittedQuickDays } from "./responsive";
 import { controlSize, spacing } from "./theme";
 import { useMeasuredWidth } from "./viewport";
@@ -38,20 +40,20 @@ export function MonthDayField({
   const refused = new Set(unavailableDays ?? []);
   const numbers = fittedQuickDays(boxWidth, [1, 5, 10, 15, 25, 28]);
   const options = numbers.map((day) => ({
-    value: String(day),
-    label: String(day),
+    id: String(day),
+    name: String(day),
     disabled: refused.has(day),
     hint: refused.has(day) ? unavailableHint : undefined,
   }));
   const monthEndValue = String(MONTH_END_DAY);
   const monthEndTaken = refused.has(MONTH_END_DAY);
-  const selected = options.some((option) => option.value === value && !option.disabled) ? value : null;
+  const selected = options.some((option) => option.id === value && !option.disabled) ? value : null;
 
   return (
     <View onLayout={onBoxLayout}>
-      <Label>{label}</Label>
+      <FieldLabel>{label}</FieldLabel>
       {options.length > 0 ? (
-        <ChipPicker compact options={options} value={selected} onChange={onChange} />
+        <Chips label={label} options={options} chosen={selected} onChoose={(day) => day != null && onChange(day)} />
       ) : null}
       <View style={{ marginBottom: spacing.md }}>
         <ChoiceTile
@@ -68,13 +70,15 @@ export function MonthDayField({
           accessibilityHint={monthEndTaken ? unavailableHint : undefined}
         />
       </View>
-      <Field
+      <TextField
         accessibilityLabel={label}
         value={value}
         onChangeText={onChange}
         keyboardType="number-pad"
+        maxLength={INPUT_LIMITS.numeric}
         placeholder={tr.dates.monthDayPlaceholder}
-        error={error}
+        error={error ?? null}
+        style={{ marginBottom: spacing.md }}
       />
     </View>
   );

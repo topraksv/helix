@@ -1,5 +1,6 @@
 import { tr } from "../i18n/tr";
-import { Body, ChipPicker, Label } from "./legacy";
+import { Chips } from "../kit/ui/tiles";
+import { Body, FieldLabel } from "./components";
 import { spacing, type } from "./theme";
 
 interface AssignablePerson {
@@ -31,21 +32,17 @@ export function PersonAssignment({
   if (people.length > 1) {
     return (
       <>
-        <Label>{label}</Label>
-        <ChipPicker
-          options={people.map((person) => ({ value: person.id, label: person.name }))}
-          value={value}
-          onChange={onChange}
-        />
+        <FieldLabel>{label}</FieldLabel>
+        <Chips label={label} options={people} chosen={value} onChoose={(id) => id != null && onChange(id)} />
         {people.find((person) => person.id === value)?.isSelf === false ? (
-          <Body muted style={{ fontSize: type.small.fontSize, marginBottom: spacing.md }}>{tr.persons.watchedHint}</Body>
+          <Body muted style={{ ...type.small, marginBottom: spacing.md }}>{tr.persons.watchedHint}</Body>
         ) : null}
       </>
     );
   }
 
   return (
-    <Body testID="person-assignment-hint" muted style={{ fontSize: type.small.fontSize, marginBottom: spacing.md }}>
+    <Body testID="person-assignment-hint" muted style={{ ...type.small, marginBottom: spacing.md }}>
       {tr.persons.soloAssignmentHint}
     </Body>
   );

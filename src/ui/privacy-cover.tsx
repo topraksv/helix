@@ -5,9 +5,9 @@ import { AppState, Modal, Platform, Text, View } from "react-native";
 import { allowScreenCaptureAsync, preventScreenCaptureAsync } from "expo-screen-capture";
 import ShieldCheck from "lucide-react-native/icons/shield-check";
 import { tr } from "../i18n/tr";
-import { Button } from "./legacy";
+import { Button } from "./components";
 import { useModalAccessibility } from "../kit/ui/accessibility";
-import { radius, spacing, type, useTheme } from "./theme";
+import { circle, contentWidth, emptyState, iconStroke, spacing, type, useTheme } from "./theme";
 import { shouldCoverSensitiveUi } from "../domain/privacy";
 
 function framedOnWeb(): boolean {
@@ -91,16 +91,16 @@ export function PrivacyCover({ enabled }: { enabled: boolean }) {
           padding: spacing.xl,
         }}
       >
-        <View style={{ width: "100%", maxWidth: 380, alignItems: "center" }}>
-          <View style={{ width: 64, height: 64, borderRadius: radius.xl, backgroundColor: palette.primarySoft, alignItems: "center", justifyContent: "center" }}>
-            <ShieldCheck accessible={false} size={30} color={palette.primaryText} />
+        <View style={{ width: "100%", maxWidth: contentWidth.focus, alignItems: "center" }}>
+          <View style={{ width: emptyState.disc, height: emptyState.disc, borderRadius: circle(emptyState.disc), backgroundColor: palette.primarySoft, alignItems: "center", justifyContent: "center" }}>
+            <ShieldCheck accessible={false} size={emptyState.icon} color={palette.accentText} strokeWidth={iconStroke.quiet} />
           </View>
           <View ref={titleRef} accessible accessibilityRole="header" tabIndex={-1}>
             <Text style={[type.heading, { color: palette.text, textAlign: "center", marginTop: spacing.lg }]}>
               {tr.privacy.coverTitle}
             </Text>
           </View>
-          <Text style={[type.body, { color: palette.textSecondary, textAlign: "center", marginTop: spacing.sm, lineHeight: 22 }]}>
+          <Text style={[type.body, { color: palette.textSecondary, textAlign: "center", marginTop: spacing.sm }]}>
             {framed ? tr.privacy.framedBody : tr.privacy.coverBody}
           </Text>
           {framed ? (

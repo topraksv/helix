@@ -27,7 +27,7 @@ test("a future month focus states the planned flows behind its own total", async
 
   // The month detail card and the entries listed under it are one statement.
   await page.goto(`/helix/cash-flow/${planned}`);
-  const expenseRow = page.getByText("Gider", { exact: true }).locator("..");
+  const expenseRow = page.getByText("Gider", { exact: true }).locator("xpath=../..");
   await expect(expenseRow).toContainText("5.000,00");
   await expect(expenseRow).not.toContainText("-₺0,00");
   await expect(page.getByRole("button", { name: /Market.*5\.000,00/ })).toBeVisible();
@@ -43,14 +43,15 @@ test("a future month focus states the planned flows behind its own total", async
     shown = `${planned.slice(0, 4)}${shown.slice(4)}` as typeof shown;
   }
   while (shown !== planned) {
-    shown = addMonthsToKey(shown, shown < planned ? 1 : -1);
-    await page.getByRole("button", { name: monthLabel(shown), exact: true }).click();
+    const step = shown < planned ? 1 : -1;
+    shown = addMonthsToKey(shown, step);
+    await onFocusedScreen(page.getByRole("button", { name: step > 0 ? "Sonraki" : "Önceki", exact: true })).click();
   }
   await expect(page.getByRole("heading", { name: monthLabel(planned), exact: true })).toBeVisible();
   await expect(page.getByText("Gider", { exact: true })).toBeVisible();
   await expect(page.getByText("₺5.000,00", { exact: true })).toHaveCount(2);
   // The card and the grid's "Güncel Bakiye" column both state the total: scope to the card, then name the cell.
-  await expect(page.getByTestId("month-focus-card").getByText(/^-.*₺5\.000,00$/)).toBeVisible();
+  await expect(page.getByTestId("month-focus-card").getByRole("img", { name: /^Güncel Bakiye, -.*₺5\.000,00$/ })).toBeVisible();
   await expect(
     page.getByRole("group", { name: new RegExp(`${monthLabel(planned)}, Güncel Bakiye, -.*₺5\\.000,00`) }),
   ).toBeVisible();
@@ -85,38 +86,31 @@ test("an untouched month still reads zero rather than a borrowed number", async 
   await addPlannedExpense(page, 2, "5.000,00");
   const quiet = addMonthsToKey(currentMonthKey(), 1);
   await page.goto(`/helix/cash-flow/${quiet}`);
-  const expenseRow = page.getByText("Gider", { exact: true }).locator("..");
+  const expenseRow = page.getByText("Gider", { exact: true }).locator("xpath=../..");
   await expect(expenseRow).toContainText("₺0,00");
   await expect(expenseRow).not.toContainText("5.000,00");
   // A signed zero is a formatting bug, not an amount.
   await expect(expenseRow).not.toContainText("-₺0,00");
 });
 
-test("month balance transition stays between its amounts, on a shared baseline, on a phone", async ({ page }) => {
+test("a month states what it ended on and every amount that took it there, on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
   await onboard(page);
+  await addMarketExpense(page, "Ay özeti", "987.654.321,00");
   await page.goto(`/helix/cash-flow/${currentMonthKey()}`);
 
-  const transition = page.getByTestId("month-balance-transition");
-  await expect(transition).toBeVisible();
-  const geometry = await transition.evaluate((element) => {
-    const box = (selector: string) => {
-      const node = element.parentElement?.parentElement?.querySelector<HTMLElement>(selector);
-      if (!node) throw new Error(`Missing month balance geometry: ${selector}`);
-      return node.getBoundingClientRect().toJSON() as DOMRect;
-    };
-    return {
-      bridge: element.getBoundingClientRect().toJSON() as DOMRect,
-      opening: box('[data-testid="month-opening-amount"]'),
-      closing: box('[data-testid="month-closing-amount"]'),
-    };
+  const summary = page.getByTestId("month-summary");
+  await expect(summary.getByRole("img", { name: /^Güncel Bakiye, -.*₺987\.654\s+Mn$/u })).toBeVisible();
+  for (const label of ["Gelir", "Gider", "Net", "Ay Başı"]) await expect(summary.getByText(label, { exact: true })).toBeVisible();
+  // The figure's digits are drawn one by one: none may leave the page it is drawn on.
+  const outside = await summary.evaluate((element) => {
+    const { left, right } = element.getBoundingClientRect();
+    return Array.from(element.querySelectorAll("*")).filter((node) => {
+      const box = node.getBoundingClientRect();
+      return box.width > 0 && (box.left < left - 1 || box.right > right + 1);
+    }).length;
   });
-
-  expect(geometry.bridge.left).toBeGreaterThanOrEqual(geometry.opening.right - 1);
-  expect(geometry.bridge.right).toBeLessThanOrEqual(geometry.closing.left + 1);
-  expect(geometry.bridge.top).toBeLessThan(geometry.opening.bottom);
-  expect(geometry.bridge.bottom).toBeGreaterThan(geometry.opening.top);
-  expect(Math.abs(geometry.opening.bottom - geometry.closing.bottom)).toBeLessThanOrEqual(1);
+  expect(outside).toBe(0);
 });
 
 test("a large cell total stays inside its row after a narrow resize", async ({ page }) => {
@@ -147,7 +141,7 @@ test("a large cell total stays inside its row after a narrow resize", async ({ p
       amountBottom: amountBox.bottom,
       rowTop: rowBox.top,
       rowBottom: rowBox.bottom,
-      ariaLabel: amount.getAttribute("aria-label"),
+      ariaLabel: amount.querySelector("[role='img']")?.getAttribute("aria-label"),
     };
   });
   expect(geometry.rowScrollWidth).toBeLessThanOrEqual(geometry.rowClientWidth + 1);
@@ -190,7 +184,7 @@ test("the transfer classification appears once, in the row being edited", async 
 test("Analysis returns to Summary even after a detour through Budgets @cross-browser", async ({ page }) => {
   await onboard(page);
   // Opened from another tab, so it is the ROOT route: what sits under it is Summary itself.
-  await page.getByRole("button", { name: /Net değişim/ }).click();
+  await page.getByRole("button", { name: "Ayrıntılı analizi aç" }).click();
   await expect(page.getByRole("heading", { name: "Analiz", exact: true })).toBeVisible();
   await expect(page).toHaveURL(/\/helix\/analytics$/);
 

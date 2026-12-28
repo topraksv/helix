@@ -1,12 +1,9 @@
 /** Month detail: per-column breakdown with transactions and cell note. One flattened FlatList, so a category with 1.000+ rows mounts lazily. */
 
 import React, { useEffect, useState } from "react";
-import { Animated, FlatList, Pressable, View } from "react-native";
-import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { FlatList, View } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import Inbox from "lucide-react-native/icons/inbox";
-import Minus from "lucide-react-native/icons/minus";
-import TrendingDown from "lucide-react-native/icons/trending-down";
-import TrendingUp from "lucide-react-native/icons/trending-up";
 import { deleteTransaction, restoreTransaction, saveCellNote } from "../../../data/repo";
 import { monthFlowTotals } from "../../../domain/balance";
 import { groupBy } from "../../../domain/card-statements";
@@ -33,12 +30,14 @@ import { signedBalanceEffectOf } from "../../../domain/transactions";
 import { transactionRowDetail } from "../../../ui/transaction-date";
 import { CategoryIcon } from "../../../ui/category-icon";
 import { monthLabel, tr } from "../../../i18n/tr";
-import { Amount, Body, Button, Card, DataGateScreen, DataStateNotice, DisclosureChevron, EmptyState, Field, Heading, Row, Screen, Spread } from "../../../ui/legacy";
-import { useDrawIn } from "../../../ui/motion-primitives";
-import { ExpectationRow, TransactionRow, transactionBadge } from "../../../ui/transaction-row";
+import { Amount, Body, Button, Card, DataGateScreen, DataStateNotice, DisclosureChevron, EmptyState, Heading, ListRow, Row, Screen, Spread, TextField, usePageRoom } from "../../../ui/components";
+import { ExpectationRow, TransactionRow, transactionBadge, useCardSlice } from "../../../ui/transaction-row";
+import { INPUT_LIMITS } from "../../../domain/input";
+import { HeroFigure } from "../../../kit/ui/figure";
+import { Press } from "../../../kit/ui/press";
 import { selectionTapIfChanged, warningNotice } from "../../../kit/ui/haptics";
 import { interactionBleed, interactionSurface } from "../../../kit/ui/interaction";
-import { appMotion, appType, controlSize, iconSize, radius, spacing, type, useTheme } from "../../../ui/theme";
+import { controlSize, iconSize, radius, spacing, type, useTheme } from "../../../ui/theme";
 import { navigateBack } from "../../../kit/ui/navigation";
 import { useDirtyExitGuard } from "../../../kit/ui/dirty-exit";
 import { renderKeyboardSafeListScroll } from "../../../ui/keyboard-list";
@@ -56,187 +55,43 @@ type MonthListItem =
   | { kind: "expected"; categoryId: string; item: PlannedExpectation; last: boolean }
   | { kind: "group-footer"; categoryId: string; category: Categories[number] | undefined };
 
-/** The trend is the meaning: the marker enters in the direction of the month's net change. */
-function BalanceBridge({ token, deltaMinor }: { token: string; deltaMinor: number }) {
+/**
+ * What the month ended on, over two sums that both close: income and expense make the net, and the opening balance,
+ * the net and every other line below make the closing one.
+ */
+function MonthFlowSummary({ flows }: { flows: ReturnType<typeof monthFlowTotals> }) {
   const { palette } = useTheme();
-  const draw = useDrawIn(true, appMotion.draw, token);
-  const DirectionIcon = deltaMinor > 0 ? TrendingUp : deltaMinor < 0 ? TrendingDown : Minus;
-  const directionColor = deltaMinor > 0
-    ? palette.positiveText
-    : deltaMinor < 0
-      ? palette.negativeText
-      : palette.textSecondary;
-  const opacity = draw.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 1, 1] });
-  const scale = draw.interpolate({ inputRange: [0, 1], outputRange: [0.84, 1] });
-  const directionOffset = draw.interpolate({
-    inputRange: [0, 1],
-    outputRange: [deltaMinor > 0 ? 5 : deltaMinor < 0 ? -5 : 0, 0],
-  });
+  const balanceColumns = useBalanceColumns();
+  const closing = formatMinorCompact(flows.closingMinor);
+  const rest = [
+    { label: balanceColumns.openingLabel, minor: flows.openingMinor },
+    { label: tr.cashflow.transfer, minor: -flows.transferMinor },
+    { label: tr.cashflow.adjustment, minor: flows.adjustmentMinor },
+    // A hand-paid statement moves money on the day paid, and a partial payment leaves the rest owed to the card (spec §3.7).
+    { label: tr.cashflow.cardPayments, minor: flows.cardPaymentsMinor },
+    { label: tr.cashflow.cardOwed, minor: flows.cardOwedMinor },
+  ].filter(({ minor }, at) => at === 0 || minor !== 0);
   return (
-    <View
-      testID="month-balance-transition"
-      accessible={false}
-      style={{
-        width: 64,
-        height: 40,
-        flexShrink: 0,
-        justifyContent: "center",
-        alignItems: "center",
-      }}
-    >
-      <Animated.View
-        accessible={false}
-        style={{
-          opacity,
-          transform: [{ scale }],
-        }}
-      >
-        <View
-          accessible={false}
-          style={{
-            width: 38,
-            height: 38,
-            borderRadius: radius.md,
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: directionColor + "18",
-            borderWidth: 1,
-            borderColor: directionColor + "75",
-          }}
-        >
-          <Animated.View style={{ transform: [{ translateY: directionOffset }] }}>
-            <DirectionIcon accessible={false} size={19} color={directionColor} strokeWidth={2.35} />
-          </Animated.View>
-        </View>
-      </Animated.View>
+    <View testID="month-summary" style={{ gap: spacing.md }}>
+      <HeroFigure
+        eyebrow={balanceColumns.closingLabel}
+        value={closing}
+        label={tr.common.withDetail(balanceColumns.closingLabel, closing)}
+        trio={[
+          { label: tr.cashflow.income, value: formatMinorCompact(flows.incomeMinor), color: palette.positiveText },
+          { label: tr.cashflow.expense, value: formatMinorCompact(-flows.expenseMinor), color: palette.negativeText },
+          { label: tr.cashflow.net, value: formatMinorCompact(flows.incomeMinor - flows.expenseMinor) },
+        ]}
+      />
+      <Card rows>
+        {rest.map(({ label, minor }) => <ListRow key={label} title={label} value={<Amount minor={minor} />} />)}
+      </Card>
     </View>
   );
 }
 
-function MonthFlowSummary({
-  flows,
-}: {
-  flows: ReturnType<typeof monthFlowTotals>;
-}) {
-  const { palette } = useTheme();
-  const balanceColumns = useBalanceColumns();
-  const deltas = [
-    {
-      key: "income",
-      label: tr.cashflow.income,
-      minor: flows.incomeMinor,
-      color: palette.positiveText,
-      backgroundColor: palette.positive + "14",
-    },
-    {
-      key: "expense",
-      label: tr.cashflow.expense,
-      minor: -flows.expenseMinor,
-      color: palette.negativeText,
-      backgroundColor: palette.negative + "14",
-    },
-    ...(flows.transferMinor !== 0
-      ? [{
-          key: "transfer",
-          label: tr.cashflow.transfer,
-          minor: -flows.transferMinor,
-          color: palette.text,
-          backgroundColor: palette.surfaceAlt,
-        }]
-      : []),
-    ...(flows.adjustmentMinor !== 0
-      ? [{
-          key: "adjustment",
-          label: tr.cashflow.adjustment,
-          minor: flows.adjustmentMinor,
-          color: flows.adjustmentMinor < 0 ? palette.negativeText : palette.positiveText,
-          backgroundColor: palette.surfaceAlt,
-        }]
-      : []),
-    // A hand-paid statement moves money on the day paid, and a partial payment leaves the rest owed to the
-    // card (spec §3.7); without these the opening-to-closing bridge would not add up.
-    ...(flows.cardPaymentsMinor !== 0
-      ? [{
-          key: "card-payments",
-          label: tr.cashflow.cardPayments,
-          minor: flows.cardPaymentsMinor,
-          color: flows.cardPaymentsMinor < 0 ? palette.negativeText : palette.positiveText,
-          backgroundColor: palette.surfaceAlt,
-        }]
-      : []),
-    ...(flows.cardOwedMinor !== 0
-      ? [{
-          key: "card-owed",
-          label: tr.cashflow.cardOwed,
-          minor: flows.cardOwedMinor,
-          color: palette.warningText,
-          backgroundColor: palette.surfaceAlt,
-        }]
-      : []),
-  ];
-  return (
-    <Card>
-      <View
-        accessible
-        accessibilityRole="image"
-        accessibilityLabel={[
-          `${balanceColumns.openingLabel}: ${formatMinorCompact(flows.openingMinor)}`,
-          ...deltas.map((delta) => `${delta.label}: ${formatMinorCompact(delta.minor)}`),
-          `${balanceColumns.closingLabel}: ${formatMinorCompact(flows.closingMinor)}`,
-        ].join(". ")}
-      >
-        <View>
-          <View style={{ flexDirection: "row", alignItems: "flex-start", gap: spacing.sm }}>
-            <View testID="month-opening-balance" style={{ flex: 1, minWidth: 0 }}>
-              <Body muted style={{ fontSize: type.caption.fontSize, textAlign: "left" }}>{balanceColumns.openingLabel}</Body>
-            </View>
-            <View style={{ width: 64, flexShrink: 0 }} />
-            <View testID="month-closing-balance" style={{ flex: 1, minWidth: 0, alignItems: "flex-end" }}>
-              <Body muted style={{ fontSize: type.caption.fontSize, textAlign: "right" }}>{balanceColumns.closingLabel}</Body>
-            </View>
-          </View>
-          <View style={{ flexDirection: "row", alignItems: "flex-end", gap: spacing.sm, marginTop: spacing.xs }}>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Amount testID="month-opening-amount" minor={flows.openingMinor} large colorized={false} style={{ maxWidth: "100%", textAlign: "left" }} />
-            </View>
-            <BalanceBridge token={`${flows.openingMinor}|${flows.closingMinor}`} deltaMinor={flows.closingMinor - flows.openingMinor} />
-            <View style={{ flex: 1, minWidth: 0, alignItems: "flex-end" }}>
-              <Amount testID="month-closing-amount" minor={flows.closingMinor} large style={{ maxWidth: "100%", textAlign: "right" }} />
-            </View>
-          </View>
-        </View>
-        <View
-          style={{
-            flexDirection: "row",
-            flexWrap: "wrap",
-            gap: spacing.sm,
-            marginTop: spacing.lg,
-          }}
-        >
-          {deltas.map((delta) => (
-            <View
-              key={delta.key}
-              style={{
-                flexBasis: "42%",
-                flexGrow: 1,
-                minWidth: 120,
-                borderRadius: radius.md,
-                backgroundColor: delta.backgroundColor,
-                paddingHorizontal: spacing.md,
-                paddingVertical: spacing.sm,
-              }}
-            >
-              <Body muted style={{ fontSize: appType.micro.fontSize, marginBottom: 2 }}>{delta.label}</Body>
-              <Amount minor={delta.minor} colorized={false} color={delta.color} style={{ fontSize: type.label.fontSize, textAlign: "left" }} />
-            </View>
-          ))}
-        </View>
-      </View>
-    </Card>
-  );
-}
-
 export default function MonthDetailScreen() {
+  const room = usePageRoom();
   const { month } = useLocalSearchParams<{ month: string }>();
   const router = useRouter();
   const userId = useUserId();
@@ -260,6 +115,7 @@ export default function MonthDetailScreen() {
   // out of the render window mid-typing.
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
   const { palette } = useTheme();
+  const slice = useCardSlice();
   useEffect(() => {
     if (!validMonth) navigateBack(router, "/(tabs)/cash-flow");
   }, [validMonth, router]);
@@ -323,12 +179,6 @@ export default function MonthDetailScreen() {
     }),
   ];
 
-  // Card look, split across virtualized rows: the header owns the top radii,
-  // the footer (or a closed header) owns the bottom radii + group margin.
-  const groupSurface = { backgroundColor: palette.surface, paddingHorizontal: spacing.lg };
-  const groupTop = { borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg };
-  const groupBottom = { borderBottomLeftRadius: radius.lg, borderBottomRightRadius: radius.lg, marginBottom: spacing.md };
-
   const renderItem = ({ item }: { item: MonthListItem }) => {
     switch (item.kind) {
       case "summary": {
@@ -338,15 +188,15 @@ export default function MonthDetailScreen() {
         return <MonthFlowSummary flows={flows} />;
       }
       case "empty":
-        return <EmptyState icon={Inbox} title={tr.cashflow.emptyMonth} />;
+        return <EmptyState icon={Inbox} title={tr.cashflow.emptyMonth} hint={tr.cashflow.emptyMonthHint} />;
       case "group-header": {
         const { categoryId, category, txs, planned, open } = item;
         const title = category?.name ?? tr.common.none;
         const selfSum = selfCellEffect(txs, selfIds, category?.kind ?? null, planned, walletStarts);
         const note = cellNotes.find((n) => n.categoryId === categoryId);
         return (
-          <View style={[groupSurface, groupTop, { paddingTop: spacing.lg, paddingBottom: open ? spacing.sm : spacing.lg }, open ? null : groupBottom]}>
-            <Pressable
+          <View style={slice({ first: true, last: !open })}>
+            <Press
               accessibilityRole="button"
               accessibilityState={{ expanded: open }}
               accessibilityLabel={tr.a11y.categorySummary(title, formatMinorCompact(selfSum), Boolean(note))}
@@ -354,16 +204,16 @@ export default function MonthDetailScreen() {
                 selectionTapIfChanged(expanded, open ? "" : categoryId);
                 setExpanded(open ? null : categoryId);
               }}
-              // Platform-minimum height: this row is the main way into a month.
               style={(state) => ({
-                minHeight: controlSize.minimumTarget,
+                minHeight: controlSize.regular,
                 justifyContent: "center",
+                paddingVertical: spacing.sm,
                 ...interactionBleed(),
                 borderRadius: radius.sm,
                 ...interactionSurface(palette, state),
               })}
             >
-              <Spread style={{ alignItems: "flex-start" }}>
+              <Spread>
                 <View style={{ flex: 1, paddingRight: spacing.md }}>
                   <Row gap={spacing.sm} style={{ alignItems: "center" }}>
                     {category ? <CategoryIcon category={category} size={iconSize.control} /> : null}
@@ -379,16 +229,16 @@ export default function MonthDetailScreen() {
                         borderLeftColor: palette.border,
                       }}
                     >
-                      <Body muted style={{ fontSize: type.small.fontSize }}>{note.body}</Body>
+                      <Body muted style={type.small}>{note.body}</Body>
                     </View>
                   ) : null}
                 </View>
                 <Row gap={spacing.sm}>
                   <Amount minor={selfSum} />
-                  <DisclosureChevron open={open} size={16} />
+                  <DisclosureChevron open={open} />
                 </Row>
               </Spread>
-            </Pressable>
+            </Press>
           </View>
         );
       }
@@ -398,7 +248,7 @@ export default function MonthDetailScreen() {
           ? installmentDisplayTitle(planTitle.get(t.installmentPlanId), t.note, tr.installments.plan)
           : null;
         return (
-          <View style={groupSurface}>
+          <View style={slice({ first: false, last: false })}>
             <TransactionRow
               installmentTitle={installmentTitle}
               dateText={transactionRowDetail(t, selfIds.has(t.personId) ? null : personName.get(t.personId) ?? "")}
@@ -418,7 +268,7 @@ export default function MonthDetailScreen() {
       case "expected": {
         const { item: planned, last } = item;
         return (
-          <View style={groupSurface}>
+          <View style={slice({ first: false, last: false })}>
             <ExpectationRow
               item={planned}
               onEdit={() => router.push(planned.kind === "subscription" ? { pathname: "/subscription-form", params: { id: planned.refId } } : "/incomes")}
@@ -430,7 +280,7 @@ export default function MonthDetailScreen() {
       case "group-footer": {
         const existing = cellNotes.find((n) => n.categoryId === item.categoryId);
         return (
-          <View style={[groupSurface, groupBottom, { paddingBottom: spacing.lg }]}>
+          <View style={[slice({ first: false, last: true }), { paddingBottom: spacing.md }]}>
             {item.category ? (
               <CellNoteEditor
                 userId={userId}
@@ -453,17 +303,12 @@ export default function MonthDetailScreen() {
   };
 
   if (!dataReady) {
-    return (
-      <DataGateScreen status={dataStatus} retry={retryData}>
-        <Stack.Screen options={{ title: monthLabel(rangeMonth) }} />
-      </DataGateScreen>
-    );
+    return <DataGateScreen title={monthLabel(rangeMonth)} back="/(tabs)/cash-flow" status={dataStatus} retry={retryData} />;
   }
 
   return (
     // Reading measure: a summary of name/amount rows, not a grid.
-    <Screen scroll={false} width="form">
-      <Stack.Screen options={{ title: monthLabel(rangeMonth) }} />
+    <Screen title={monthLabel(rangeMonth)} back="/(tabs)/cash-flow" scroll="list" width="form">
       <FlatList
         data={items}
         ListHeaderComponent={<DataStateNotice status={dataStatus} retry={retryData} />}
@@ -477,6 +322,7 @@ export default function MonthDetailScreen() {
                 : `${item.kind}:${item.categoryId}`
         }
         renderItem={renderItem}
+        contentContainerStyle={{ paddingBottom: room }}
         renderScrollComponent={renderKeyboardSafeListScroll}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustContentInsets={false}
@@ -520,9 +366,11 @@ function CellNoteEditor({
     }
   };
   return (
-    <View style={{ marginTop: spacing.sm }}>
-      <Field label={tr.cashflow.cellNote} value={text} onChangeText={onDraftChange} multiline placeholder={tr.cell.notePlaceholder} />
-      <Button label={tr.common.save} variant="secondary" size="sm" onPress={() => void save()} disabled={saving || text === (existing?.body ?? "")} loading={saving} />
+    <View style={{ marginTop: spacing.sm, gap: spacing.sm }}>
+      <TextField label={tr.cashflow.cellNote} value={text} onChangeText={onDraftChange} multiline maxLength={INPUT_LIMITS.note} placeholder={tr.cell.notePlaceholder} />
+      <View style={{ alignSelf: "flex-start" }}>
+        <Button label={tr.common.save} variant="secondary" size="sm" onPress={() => void save()} disabled={text === (existing?.body ?? "")} loading={saving} />
+      </View>
     </View>
   );
 }

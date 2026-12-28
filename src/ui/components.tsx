@@ -1,34 +1,35 @@
 /** The family's components, and the ones only Helix has, under names the kit does not export. */
 
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
-import { Animated, Pressable, Text, View, type ViewInstance } from "react-native";
+import { lazy, Suspense, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { Animated, Platform, Pressable, StyleSheet, Text, View, type ScrollViewInstance, type StyleProp, type ViewInstance, type ViewStyle } from "react-native";
 import CalculatorIcon from "lucide-react-native/icons/calculator";
 import ChevronLeft from "lucide-react-native/icons/chevron-left";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 
 import { addMonthsToKey, type MonthKey } from "../domain/calendar";
 import { INPUT_LIMITS } from "../domain/input";
-import { formatMinorInput, formatMoneyInputLive, majorToMinor, parseAmountExpression, readAmountExpression } from "../domain/money";
+import { formatMinorCompact, formatMinorInput, formatMoneyInputLive, majorToMinor, parseAmountExpression, readAmountExpression } from "../domain/money";
 import { monthLabel, tr } from "../i18n/tr";
 import type { LiveQueryStatus } from "../kit/data/live-query";
+import { useEscape } from "../kit/ui/date-field";
 import { Body, Button, Card, Divider, FieldError, fieldAccessoryStyle, FieldLabel, IconButton, Notice, ReadFailed, Screen, TextField, Toggle, useShake } from "../kit/ui/components";
 import { selectionTap } from "../kit/ui/haptics";
 import { interactionSurface } from "../kit/ui/interaction";
+import type Pad from "../kit/ui/calculator-pad";
 import { RowMotion } from "../kit/ui/layout-motion";
 import { useRotatingPlaceholder } from "../kit/ui/placeholders";
-import { CalculatorModal } from "./calculator";
-import { examplePlaceholder } from "./input-placeholder";
+import { InCard } from "../kit/ui/rows";
 import { DelayedLoading, LoadingIndicator } from "./loading-indicator";
+import { OperationFlow, type OperationFlowKind } from "./operation-flow";
 import type { TrackedOperationState } from "./operation-guard";
-import { DisclosureChevron, Heading, Row, Skeleton, Spread } from "./primitives";
+import { Amount, DisclosureChevron, Heading, Row, Skeleton, Spread } from "./primitives";
 import { SelectOptionMark, SelectOptions, type CreateAction, type SelectOption } from "./selection-controls";
-import { appType, borderWidth, controlSize, field as fieldBox, iconSize, iconStroke, radius, spacing, type, useTheme } from "./theme";
+import { appType, borderWidth, controlSize, field as fieldBox, iconSize, iconStroke, radius, spacing, type, useTheme, weight } from "./theme";
 
 export * from "../kit/ui/components";
 export {
   Amount,
   Badge,
-  controlStateStyle,
   DisclosureChevron,
   Eyebrow,
   FadeIn,
@@ -40,12 +41,9 @@ export {
   SegmentBar,
   Skeleton,
   Spread,
-  STATUS_W,
   Title,
-  useLedeAlignment,
 } from "./primitives";
 export { SelectionGrid } from "./selection-controls";
-export { FieldNote, MetricStrip, useScrollToForm, WaitingNotice } from "./legacy";
 
 /** What a screen's reads are doing over rows already drawn: a first read, one that has fallen behind, one that failed. */
 export function DataStateNotice({ status, retry }: { status: LiveQueryStatus; retry: () => void }) {
@@ -126,12 +124,15 @@ export function CardList<T>({ items, keyExtractor, renderItem, header }: {
   return (
     <Card rows>
       {header}
-      {items.map((item, index) => (
-        <RowMotion key={keyExtractor(item, index)}>
-          {index > 0 ? <Divider flush /> : null}
-          {renderItem(item, index)}
-        </RowMotion>
-      ))}
+      {/* The list draws its own hairlines, since not every row it holds is a `ListRow`, which would bring a second one. */}
+      <InCard value="padded">
+        {items.map((item, index) => (
+          <RowMotion key={keyExtractor(item, index)}>
+            {index > 0 ? <Divider flush /> : null}
+            {renderItem(item, index)}
+          </RowMotion>
+        ))}
+      </InCard>
     </Card>
   );
 }
@@ -165,14 +166,24 @@ function useRefusedShake(error: string | null | undefined, value: string) {
   return style;
 }
 
-/** Lira as it is typed ("1.234,56"), a sum included ("400+500"), or worked out on the calculator at its trailing edge; answers in kuruş. */
-export function MoneyField({ label, value, onChangeMinor, placeholder, expression = false, disabled = false, accessibilityLabel, testID, error }: {
+/** Its own chunk: most sessions never open one. `lazy` forgets the type parameter, which the cast gives back. */
+export const CalculatorPad = lazy(() => import("../kit/ui/calculator-pad")) as unknown as typeof Pad;
+
+/** Room for "100.000,00" and the calculator beside it, and more left for the name on a phone. */
+const INLINE_AMOUNT = 156;
+
+/** Lira as it is typed ("1.234,56"), a sum included ("400+500"), or worked out on the calculator that opens under it; answers in kuruş. */
+export function MoneyField({ label, value, onChangeMinor, placeholder, expression = false, large = false, inline = false, disabled = false, accessibilityLabel, testID, error }: {
   label?: string;
   value: string;
   onChangeMinor: (raw: string, minor: number | null) => void;
   placeholder?: string;
   /** Opens a keyboard that has + and −. */
   expression?: boolean;
+  /** The one figure a form is about. */
+  large?: boolean;
+  /** The name beside the box rather than over it, for amounts entered one under another. */
+  inline?: boolean;
   disabled?: boolean;
   /** The field's name where a heading above already draws it. */
   accessibilityLabel?: string;
@@ -180,9 +191,20 @@ export function MoneyField({ label, value, onChangeMinor, placeholder, expressio
   error?: string | null;
 }) {
   const { palette } = useTheme();
-  const example = useRotatingPlaceholder(tr.placeholders.amount, placeholder == null && value.trim() === "", true);
+  const example = useRotatingPlaceholder(tr.placeholders.amount, placeholder == null && value.trim() === "");
   const [calculating, setCalculating] = useState(false);
   const calculator = useRef<ViewInstance>(null);
+  const take = (minor: number) => {
+    onChangeMinor(formatMinorInput(minor), minor);
+    setCalculating(false);
+    // The pressed button goes with the pad, and focus with it.
+    if (Platform.OS === "web") (calculator.current as unknown as HTMLElement | null)?.focus();
+  };
+  // A keyboard closes the pad it opened: the window it used to stand in closed on Escape.
+  useEscape(calculating, calculator, () => {
+    setCalculating(false);
+    (calculator.current as unknown as HTMLElement | null)?.focus();
+  });
   const shaken = useRefusedShake(error, value);
   const shown = formatMoneyInputLive(value);
   // An unfinished sum and an amount too large to store are two refusals: `null` alone would call both the limit.
@@ -190,51 +212,58 @@ export function MoneyField({ label, value, onChangeMinor, placeholder, expressio
   const misread = shown.trim() === "" || read.ok ? null : read.reason === "over-limit" ? tr.common.amountLimit : tr.common.amountUnreadable;
   const refusal = misread ?? error;
   const name = accessibilityLabel ?? label;
+  const box = (
+    <Animated.View style={shaken}>
+      {/* Given its name or its error, `TextField` would keep `style` for a wrapper, and the calculator would lie over the error's line. */}
+      <TextField
+        testID={testID}
+        value={shown}
+        accessibilityLabel={name}
+        accessibilityHint={refusal ? tr.a11y.fieldError(refusal) : undefined}
+        accessibilityState={{ disabled }}
+        maxLength={INPUT_LIMITS.money}
+        editable={!disabled}
+        onChangeText={(typed) => {
+          const raw = formatMoneyInputLive(typed);
+          onChangeMinor(raw, raw.trim() === "" ? null : parseAmountExpression(raw));
+        }}
+        keyboardType={expression ? "numbers-and-punctuation" : "decimal-pad"}
+        inputMode={expression ? "text" : "decimal"}
+        placeholder={placeholder ?? example}
+        // An example or a worked-out figure is drawn lighter than what is typed: at one weight it reads as an amount already there.
+        style={{ ...(large ? type.amount : appType.moneyInput), ...(shown === "" ? { fontWeight: weight.regular } : null), paddingRight: controlSize.minimumTarget + spacing.sm, ...(refusal ? { borderColor: palette.error } : null) }}
+      />
+      {disabled ? null : (
+        <Pressable
+          ref={calculator}
+          accessibilityRole="button"
+          accessibilityLabel={tr.calc.open(name ?? tr.tx.amount)}
+          aria-expanded={calculating}
+          accessibilityState={{ expanded: calculating }}
+          onPress={() => setCalculating(!calculating)}
+          style={(state) => fieldAccessoryStyle(palette, state)}
+        >
+          <CalculatorIcon accessible={false} size={iconSize.control} color={palette.textSecondary} strokeWidth={iconStroke.regular} />
+        </Pressable>
+      )}
+    </Animated.View>
+  );
   return (
     <View style={{ marginBottom: spacing.md }}>
-      {label ? <FieldLabel>{label}</FieldLabel> : null}
-      <Animated.View style={shaken}>
-        {/* Given its name or its error, `TextField` would keep `style` for a wrapper, and the calculator would lie over the error's line. */}
-        <TextField
-          testID={testID}
-          value={shown}
-          accessibilityLabel={name}
-          accessibilityHint={refusal ? tr.a11y.fieldError(refusal) : undefined}
-          accessibilityState={{ disabled }}
-          maxLength={INPUT_LIMITS.money}
-          editable={!disabled}
-          onChangeText={(typed) => {
-            const raw = formatMoneyInputLive(typed);
-            onChangeMinor(raw, raw.trim() === "" ? null : parseAmountExpression(raw));
-          }}
-          keyboardType={expression ? "numbers-and-punctuation" : "decimal-pad"}
-          inputMode={expression ? "text" : "decimal"}
-          placeholder={examplePlaceholder(placeholder ?? example)}
-          style={{ ...appType.moneyInput, paddingRight: controlSize.minimumTarget + spacing.sm, ...(refusal ? { borderColor: palette.error } : null) }}
-        />
-        {disabled ? null : (
-          <Pressable
-            ref={calculator}
-            accessibilityRole="button"
-            accessibilityLabel={tr.a11y.openCalculator}
-            accessibilityHint={name}
-            onPress={() => setCalculating(true)}
-            style={(state) => fieldAccessoryStyle(palette, state)}
-          >
-            <CalculatorIcon accessible={false} size={iconSize.control} color={palette.textSecondary} strokeWidth={iconStroke.regular} />
-          </Pressable>
-        )}
-      </Animated.View>
+      {label && !inline ? <FieldLabel>{label}</FieldLabel> : null}
+      {inline ? (
+        <Row>
+          <Body style={{ flex: 1, minWidth: 0 }}>{label}</Body>
+          <View style={{ width: INLINE_AMOUNT }}>{box}</View>
+        </Row>
+      ) : box}
       {refusal ? <FieldError text={refusal} /> : null}
       {calculating ? (
-        <CalculatorModal
-          returnFocusRef={calculator}
-          onClose={() => setCalculating(false)}
-          onResult={(major) => {
-            const minor = majorToMinor(major);
-            if (minor != null) onChangeMinor(formatMinorInput(minor), minor);
-          }}
-        />
+        <View style={{ marginTop: spacing.md }}>
+          <Suspense fallback={null}>
+            <CalculatorPad toValue={majorToMinor} show={formatMinorCompact} unusable={tr.calc.unusable} onResult={take} />
+          </Suspense>
+        </View>
       ) : null}
     </View>
   );
@@ -337,8 +366,110 @@ export function InlineEditRow({ field, onCancel, onSave, saveDisabled }: { field
 export function NamedToggle({ name, text, value, onValueChange }: { name: string; text: string; value: boolean; onValueChange: (value: boolean) => void }) {
   return (
     <Spread style={{ gap: spacing.sm }}>
-      <Body muted style={{ flex: 1, fontSize: type.small.fontSize }}>{text}</Body>
+      <Body muted style={{ ...type.small, flex: 1 }}>{text}</Body>
       <Toggle label={`${name} · ${text}`} value={value} onValueChange={onValueChange} />
     </Spread>
+  );
+}
+
+/** A control and its hint as one block: the pull-up cancels part of the control's bottom margin, once instead of per screen. */
+export function FieldNote({ children, note }: { children: ReactNode; note: ReactNode }) {
+  const { palette } = useTheme();
+  return (
+    <View style={{ marginBottom: spacing.md }}>
+      {children}
+      <Text style={[type.small, { color: palette.textSecondary, marginTop: -spacing.sm }]}>{note}</Text>
+    </View>
+  );
+}
+
+/** A row of labelled figures that stays a row; every money value uses the shared compact formatter at the large-number threshold. */
+export function MetricStrip({
+  items,
+  align = "start",
+  style,
+  testID,
+}: {
+  /** One shape: money goes through the shared `Amount`; anything else is a node, left alone. */
+  items: {
+    label: string;
+    /** Money. Rendered through the shared `Amount` display policy. */
+    minor?: number;
+    /** Colour for the figure; defaults to the app's neutral ink. */
+    color?: string;
+    /** Anything that is not money — a count, a badge. */
+    node?: ReactNode;
+  }[];
+  /** Start reads as a continuation of the block above; centre suits labels long enough to wrap unevenly. */
+  align?: "start" | "center";
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+}) {
+  const { palette } = useTheme();
+  const centered = align === "center";
+  return (
+    <View
+      testID={testID}
+      style={[
+        {
+          flexDirection: "row",
+          flexWrap: "nowrap",
+          gap: spacing.md,
+          borderTopWidth: StyleSheet.hairlineWidth,
+          borderTopColor: palette.border,
+          marginTop: spacing.lg,
+        },
+        style,
+      ]}
+    >
+      {items.map((item) => (
+        <View key={item.label} style={{ flex: 1, flexBasis: 0, minWidth: 0, paddingTop: spacing.sm, alignItems: centered ? "center" : "stretch" }}>
+          <Text
+            style={[
+              type.small,
+              {
+                color: palette.textSecondary,
+                // A short label such as "Aktif ürünler" would leave its value
+                // one line higher than the two-line money labels beside it. Reserve the shared two-line label slot so every metric
+                // reaches the same value floor at phone widths.
+                minHeight: Math.round(type.small.fontSize * 2.2),
+                lineHeight: type.small.fontSize * 1.1,
+                textAlign: centered ? "center" : "left",
+              },
+            ]}
+          >
+            {item.label}
+          </Text>
+          {/* One bottom edge for the figures: each fits its own column, and a smaller line box sits higher, so the row is as tall as the largest and they hang from its floor. */}
+          <View style={{ marginTop: 2, minHeight: Math.round(appType.amountCell.fontSize * 1.4), justifyContent: "flex-end" }}>
+            {item.minor != null ? (
+              <Amount
+                minor={item.minor}
+                colorized={false}
+                color={item.color ?? palette.textStrong}
+                style={{ textAlign: centered ? "center" : "left" }}
+              />
+            ) : item.node}
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** For a form above its own list: pressing a row's edit must visibly land on the form. */
+export function useScrollToForm() {
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  return { scrollRef, scrollToForm: () => scrollRef.current?.scrollTo({ y: 0, animated: true }) };
+}
+
+/** The whole screen while an account operation runs: signing out, freezing and deleting end the session on the same blank page, so it names which. */
+export function WaitingNotice({ message, title, kind }: { message: string; title: string; kind: OperationFlowKind }) {
+  return (
+    <DelayedLoading>
+      <View testID="waiting-notice" style={{ width: "100%", alignItems: "center", paddingHorizontal: spacing.lg }}>
+        <OperationFlow kind={kind} title={title} label={message} presentation="waiting" />
+      </View>
+    </DelayedLoading>
   );
 }

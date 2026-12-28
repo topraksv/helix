@@ -1,32 +1,10 @@
 /**
- * Every control that answers "pick one" or "pick several": the dropdown, the
- * segmented view switcher, the multi-select grid, the tile and the chip row.
- *
- * They share more than a shape — they share the two rules that were learned the
- * hard way. Choosing something must not resize it (a border that thickens or a
- * label that gains weight re-wraps the row it sits in), and refusal is said in
- * colour rather than by fading the control, because a control the user cannot
- * use still has to be readable enough to explain itself.
- *
- * `ChipPicker` is a value you will SAVE. `Segmented` is which view of the same
- * data you are looking at. The two are not interchangeable.
+ * The two controls that answer a list too long to lay out as chips: the options a select opens, and the grid that
+ * picks several. Choosing something never resizes it, and refusal is said in colour rather than by fading.
  */
 
-import React, { useEffect, useRef, useState, type ReactNode } from "react";
-import {
-  Animated,
-  Easing,
-  Modal,
-  useWindowDimensions,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  type StyleProp,
-  type ViewStyle,
-  type ViewInstance,
-} from "react-native";
+import React, { useState, type ReactNode } from "react";
+import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type StyleProp, type ViewInstance, type ViewStyle } from "react-native";
 import Check from "lucide-react-native/icons/check";
 import Minus from "lucide-react-native/icons/minus";
 import Plus from "lucide-react-native/icons/plus";
@@ -39,13 +17,13 @@ import { useModalAccessibility } from "../kit/ui/accessibility";
 import { useReducedMotion } from "../kit/ui/motion";
 import { modalAnimationType } from "./modal-motion";
 import { interactionSurface } from "../kit/ui/interaction";
-import { SlideUp } from "./motion-primitives";
-import { Body, DisclosureChevron, FadeIn, Label, Row, controlStateStyle } from "./primitives";
-import { Field, FieldError, webOnlyLabel } from "./fields";
-import { shouldBoundIntrinsicControls, shouldUseTripleTileGrid } from "./responsive";
+import { TextField } from "../kit/ui/fields";
+import { Body, SlideUp } from "../kit/ui/states";
+import { FadeIn, Row } from "./primitives";
+import { shouldUseTripleTileGrid } from "./responsive";
 import { shouldPresentOptionsAsSheet } from "../kit/ui/responsive";
 import { useContentWidth } from "./viewport";
-import { appIconSize, borderWidth, controlSize, iconSize, motion, radius, segmentedMaxWidth, spacing, themeShadow, type, useTheme, weight, type Palette } from "./theme";
+import { borderWidth, iconSize, radius, spacing, themeShadow, type, useTheme, weight } from "./theme";
 
 const SELECT_ICON_W = 22;
 type SelectOptionIcon = string | LucideIcon | React.ReactElement;
@@ -259,110 +237,6 @@ export function SelectOptions<T extends string>({ label, options, value, onChang
   );
 }
 
-/** Dropdown select: field-styled trigger opening a modal option list. */
-
-export function Select<T extends string>({
-  label,
-  options,
-  value,
-  onChange,
-  placeholder,
-  disabled = false,
-  onCreate,
-  selectedOption,
-  trigger,
-  testID,
-  error,
-}: {
-  label?: string;
-  /** Shown after a refused save, the way a text field shows its own. */
-  error?: string | null;
-  options: SelectOption<T>[];
-  value: T | null;
-  onChange: (v: T) => void;
-  placeholder?: string;
-  disabled?: boolean;
-  onCreate?: CreateAction | readonly CreateAction[];
-  /** A value chosen through the pinned create action can remain visible in the
-   * trigger without becoming a duplicate ordinary option in the list. */
-  selectedOption?: SelectOption<T>;
-  testID?: string;
-  /**
-   * Render the control that opens the list. A caller whose control already
-   * exists in another shape — a chip in a row of chips — uses this instead of
-   * standing a second field next to it, and the modal, its focus trap and its
-   * keyboard behaviour stay here rather than being written again.
-   */
-  trigger?: (open: () => void, selected: string | null) => ReactNode;
-}) {
-  const { palette } = useTheme();
-  const [open, setOpen] = useState(false);
-  const triggerRef = useRef<ViewInstance>(null);
-  const current = options.find((o) => o.value === value)
-    ?? (selectedOption?.value === value ? selectedOption : undefined);
-  const list = open ? (
-    <SelectOptions label={label} options={options} value={value} onChange={onChange} onCreate={onCreate} onClose={() => setOpen(false)} returnFocusRef={triggerRef} />
-  ) : null;
-
-  if (trigger) {
-    return (
-      <>
-        <View ref={triggerRef}>{trigger(() => setOpen(true), current?.label ?? null)}</View>
-        {list}
-      </>
-    );
-  }
-  return (
-    <View style={{ marginBottom: spacing.md }}>
-      {label ? (
-        <Label
-          {...webOnlyLabel}
-        >
-          {label}
-        </Label>
-      ) : null}
-      <Pressable
-        testID={testID}
-        ref={triggerRef}
-        accessibilityRole="button"
-        accessibilityLabel={label ?? placeholder ?? current?.label}
-        aria-expanded={open}
-        accessibilityState={{ disabled, expanded: open }}
-        disabled={disabled}
-        onPress={() => setOpen(true)}
-        style={(state) => [
-          {
-            ...controlStateStyle(palette, open, Boolean(error)),
-            borderRadius: radius.sm,
-            paddingHorizontal: spacing.md,
-            paddingVertical: spacing.sm,
-            minHeight: controlSize.regular,
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-between",
-            ...(disabled ? { borderColor: palette.border } : null),
-            ...interactionSurface(palette, state, { enabled: !disabled }),
-          },
-        ]}
-      >
-        {current?.icon ? (
-          <View style={{ marginRight: spacing.sm }}>
-            <SelectOptionMark icon={current.icon} color={disabled ? palette.textSecondary : palette.text} />
-          </View>
-        ) : null}
-        <Text
-          style={[type.body, { color: disabled || !current ? palette.textSecondary : palette.text, flex: 1 }]}
-        >
-          {current?.label ?? placeholder ?? ""}
-        </Text>
-        <DisclosureChevron open={open} />
-      </Pressable>
-      <FieldError message={error} />
-      {list}
-    </View>
-  );
-}
-
 /**
  * The picker's own surface: a sheet off the bottom edge on a phone, a dialog in
  * the middle of the window on a pointer viewport. Written once here because the
@@ -379,206 +253,6 @@ function SheetSurface({
   children: ReactNode;
 }) {
   return sheet ? <SlideUp distance={40} style={style}>{children}</SlideUp> : <FadeIn style={style}>{children}</FadeIn>;
-}
-
-/**
- * Switches which view of the same data is shown — pie or bars, rows or
- * columns, this range or that one. It is NOT the control for a form value the
- * user will save; that is `ChipPicker`, and keeping the two apart is what
- * stops one screen from asking three identical questions three different ways.
- */
-
-export function Segmented<T extends string>({
-  options,
-  value,
-  onChange,
-  noMargin = false,
-  disabled = false,
-  fill = false,
-  action,
-  weights,
-}: {
-  options: { value: T; label: string }[];
-  value: T;
-  onChange: (v: T) => void;
-  noMargin?: boolean;
-  disabled?: boolean;
-  /**
-   * Span the container instead of stopping at the control's own width.
-   *
-   * For a strip that is a page's primary view switcher — the ledger's pivot —
-   * one fixed position beats an intrinsic width: bounded, the same control sat
-   * somewhere different on a phone, a tablet and a zoomed desktop.
-   */
-  fill?: boolean;
-  /**
-   * A companion toggle that belongs to the same strip — the ledger's reading
-   * guide beside its pivot.
-   *
-   * An `IconButton` parked next to the control would be a bordered 52pt square
-   * beside a 44pt underlined strip: two control languages and two heights on
-   * one row. Rendered as part of the strip it cannot drift from
-   * it, and it keeps its own button role rather than pretending to be a fourth
-   * choice.
-   */
-  action?: { icon: LucideIcon; label: string; active: boolean; onPress: () => void };
-  /**
-   * Relative widths for the options, when the strip has to break on the same
-   * vertical as something under it — the column editor's two panes. One number
-   * per option; omitted, every option takes an equal share.
-   */
-  weights?: number[];
-}) {
-  const { palette } = useTheme();
-  const bounded = shouldBoundIntrinsicControls(useContentWidth());
-  const reducedMotion = useReducedMotion();
-  const selectedIndex = Math.max(0, options.findIndex((option) => option.value === value));
-  // Shares as percentages, and where each one starts. Equal shares are the
-  // default and produce exactly the geometry this control always had.
-  const shares = options.map((_, index) => weights?.[index] ?? 1);
-  const totalShare = shares.reduce((sum, share) => sum + share, 0) || 1;
-  const widths = shares.map((share) => (share / totalShare) * 100);
-  const offsets = widths.map((_, index) => widths.slice(0, index).reduce((sum, width) => sum + width, 0));
-  const indicator = useRef(new Animated.Value(selectedIndex)).current;
-  useEffect(() => {
-    if (reducedMotion) {
-      indicator.setValue(selectedIndex);
-      return;
-    }
-    const animation = Animated.timing(indicator, {
-      toValue: selectedIndex,
-      duration: motion.standard,
-      easing: Easing.out(Easing.cubic),
-      // A left offset expressed as a percentage is layout, not transform.
-      useNativeDriver: false,
-    });
-    animation.start();
-    return () => animation.stop();
-  }, [selectedIndex, indicator, reducedMotion]);
-  return (
-    <View
-      role="radiogroup"
-      style={{
-        position: "relative",
-        flexDirection: "row",
-        // Bounded by its own options once the container stops being a bound —
-        // see `shouldBoundIntrinsicControls`. A phone keeps the full-width
-        // control it expects; capping there only left a ragged edge beside it.
-        maxWidth: bounded && !fill
-          ? segmentedMaxWidth(options.length) + (action ? controlSize.minimumTarget : 0)
-          : undefined,
-        backgroundColor: palette.surface,
-        borderRadius: radius.sm,
-        padding: 0,
-        marginBottom: noMargin ? 0 : spacing.md,
-        borderBottomWidth: StyleSheet.hairlineWidth,
-        borderBottomColor: palette.border,
-      }}
-    >
-      {/* The options own their own track.
-          The indicator is a percentage, and the guide toggle beside it is a
-          fixed 44pt — so measuring the indicator against the whole strip made
-          it both too narrow and progressively too far left, which is why the
-          underline sat off the third segment in the table view and looked
-          correct in the two views that have no toggle. The track is what the
-          flexing options actually share; the toggle is outside it. */}
-      <View style={{ position: "relative", flexDirection: "row", flex: 1, minWidth: 0 }}>
-      {options.map((option, index) => {
-        const selected = option.value === value;
-        return (
-          <Pressable
-            key={option.value}
-            disabled={disabled}
-            onPress={() => {
-              selectionTapIfChanged(value, option.value);
-              if (!disabled) onChange(option.value);
-            }}
-            accessibilityRole="radio"
-            aria-checked={selected}
-            accessibilityState={{ checked: selected, selected, disabled }}
-            style={(state) => [
-              {
-                flex: shares[index] ?? 1,
-                alignSelf: "stretch",
-                minHeight: controlSize.minimumTarget,
-                paddingVertical: spacing.sm,
-                paddingHorizontal: 2,
-                // The track is rounded and its underline is square, so the
-                // segment takes the track's corner on top and none at the
-                // bottom. Square all round, a hovered first or last tab put a
-                // right-angled fill inside the track's own rounded corner.
-                borderTopLeftRadius: radius.sm,
-                borderTopRightRadius: radius.sm,
-                alignItems: "center",
-                justifyContent: "center",
-                ...interactionSurface(palette, state, {
-                  base: selected && disabled ? palette.surfaceAlt : "transparent",
-                  enabled: !disabled,
-                }),
-              },
-            ]}
-          >
-            <Text
-              style={[
-                type.label,
-                {
-                  color: disabled ? palette.textSecondary : selected ? palette.textStrong : palette.textSecondary,
-                  fontWeight: weight.semibold,
-                  textAlign: "center",
-                  width: "100%",
-                },
-              ]}
-            >
-              {option.label}
-            </Text>
-          </Pressable>
-        );
-      })}
-      <Animated.View
-        accessible={false}
-        pointerEvents="none"
-        style={{
-          position: "absolute",
-          bottom: 0,
-          height: 3,
-          backgroundColor: disabled ? palette.controlBorder : palette.primary,
-          width: `${widths[selectedIndex] ?? 100 / options.length}%`,
-          left: indicator.interpolate({
-            // Animated needs two stops. A one-option strip has one and never
-            // moves, so it gets the same position twice rather than throwing —
-            // which is what the arithmetic this replaced was clamping for.
-            inputRange: options.length > 1 ? options.map((_, index) => index) : [0, 1],
-            outputRange: options.length > 1 ? offsets.map((offset) => `${offset}%`) : ["0%", "0%"],
-          }),
-        }}
-      />
-      </View>
-      {action ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={action.label}
-          aria-expanded={action.active}
-          accessibilityState={{ expanded: action.active }}
-          onPress={action.onPress}
-          style={(state) => ({
-            width: controlSize.minimumTarget,
-            minHeight: controlSize.minimumTarget,
-            alignItems: "center",
-            justifyContent: "center",
-            ...interactionSurface(palette, state),
-            borderBottomWidth: 3,
-            borderBottomColor: action.active ? palette.primary : "transparent",
-          })}
-        >
-          <action.icon
-            accessible={false}
-            size={appIconSize.accessory}
-            color={action.active ? palette.primaryText : palette.textSecondary}
-          />
-        </Pressable>
-      ) : null}
-    </View>
-  );
 }
 
 /**
@@ -623,7 +297,7 @@ export function SelectionGrid({
   return (
     <View>
       {searchable && options.length > 0 ? (
-        <Field
+        <TextField
           label={tr.selection.searchLabel}
           value={query}
           onChangeText={setQuery}
@@ -631,6 +305,7 @@ export function SelectionGrid({
           autoCapitalize="none"
           returnKeyType="search"
           editable={!readOnly}
+          style={{ marginBottom: spacing.md }}
         />
       ) : null}
       {countLabel ? (
@@ -708,211 +383,6 @@ export function SelectionGrid({
           })}
         </View>
       )}
-    </View>
-  );
-}
-
-/**
- * One tile, one answer.
- *
- * Six screens drew their own: the theme and palette pickers, the entry-type
- * row, the instalment kind, the investment asset type and the payment-source
- * type. They agreed on what a tile is and on nothing else — 82 / 78 / 78 / 76
- * tall, pressed at 0.8 / 0.78 / 0.76, `selected ? 2 : 1` in five of them and
- * `selected ? 1.5 : hairline` in two more, some sinking a pixel on press and
- * some not. The user meets four of them in one session.
- *
- * The shell is here; what goes inside stays with the screen, because a colour
- * swatch, a theme preview and an icon are genuinely different content. Two
- * rules the shell will not let a caller break: the box does not change size
- * when it is chosen (a border that thickens re-wraps the row it sits in), and
- * the label does not change weight for the same reason. Colour, fill and the
- * accessible state carry the choice — three carriers, none of them geometry.
- */
-
-export function ChoiceTile({
-  label,
-  description,
-  selected,
-  onPress,
-  disabled = false,
-  children,
-  layout = "stack",
-  minHeight = 78,
-  basis,
-  tone,
-  surface,
-  accessibilityRole = "radio",
-  accessibilityLabel,
-  accessibilityHint,
-  testID,
-}: {
-  label: string;
-  /** A second line under the label. A tile that explains itself is a bigger
-   *  tile, so the label grows with it rather than being set twice. */
-  description?: string;
-  selected: boolean;
-  onPress: () => void;
-  disabled?: boolean;
-  /** Whatever the tile shows above (or beside) its label. */
-  children?: ReactNode;
-  /** `stack` puts the content over the label; `row` puts it beside. */
-  layout?: "stack" | "row";
-  minHeight?: number;
-  /** `flexBasis` for a wrapping grid; omit to share the row evenly. */
-  basis?: number | `${number}%`;
-  /** Accent for the chosen ring and fill. Defaults to the brand colour. */
-  tone?: string;
-  /** Render against a palette other than the active one — the theme and
-   *  palette pickers preview a scheme the app is not currently wearing. */
-  surface?: Palette;
-  accessibilityRole?: "radio" | "button";
-  accessibilityLabel?: string;
-  /** Why a refused tile is refused. The NAME must stay stable — it is what the
-   *  tile is, not what it is currently allowed to do. */
-  accessibilityHint?: string;
-  testID?: string;
-}) {
-  const { palette } = useTheme();
-  const p = surface ?? palette;
-  const accent = tone ?? p.primary;
-  return (
-    <Pressable
-      testID={testID}
-      accessibilityRole={accessibilityRole}
-      accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityHint={accessibilityHint}
-      aria-checked={accessibilityRole === "radio" ? selected : undefined}
-      accessibilityState={{ checked: selected, selected, disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={(state) => ({
-        flexGrow: 1,
-        flexBasis: basis ?? 0,
-        minWidth: 0,
-        minHeight,
-        padding: spacing.sm,
-        gap: layout === "row" ? spacing.md : spacing.xs,
-        flexDirection: layout === "row" ? "row" : "column",
-        alignItems: "center",
-        justifyContent: "center",
-        borderRadius: radius.md,
-        // Constant weight: a ring that thickens on selection moves everything
-        // after it in a wrapping row.
-        borderWidth: borderWidth.selected,
-        borderColor: disabled ? p.controlBorder : selected ? accent : p.border,
-        // Disabled is said in colour, never by fading the tile: a control the
-        // user cannot use still has to be readable enough to explain itself.
-        ...interactionSurface(p, state, {
-          base: disabled ? p.surfaceAlt : selected ? accent + "14" : p.surface,
-          enabled: !disabled,
-        }),
-        transform: [{ translateY: state.pressed && !disabled ? 1 : 0 }],
-      })}
-    >
-      {children}
-      <View style={layout === "row" ? { flex: 1, minWidth: 0, justifyContent: "center" } : { minWidth: 0 }}>
-        <Text
-          style={[
-            description ? type.body : type.small,
-            {
-              color: selected ? p.textStrong : p.text,
-              fontWeight: weight.semibold,
-              textAlign: layout === "row" ? "left" : "center",
-              flexShrink: 1,
-              minWidth: 0,
-            },
-          ]}
-        >
-          {label}
-        </Text>
-        {description ? (
-          <Text
-            style={[
-              type.small,
-              {
-                color: p.textSecondary,
-                marginTop: 3,
-                textAlign: layout === "row" ? "left" : "center",
-                flexShrink: 1,
-              },
-            ]}
-          >
-            {description}
-          </Text>
-        ) : null}
-      </View>
-    </Pressable>
-  );
-}
-
-/** Single choice for a value the user will save. `Segmented` switches views of the same data; this answers a form question. */
-export function ChipPicker<T extends string>({
-  options,
-  value,
-  onChange,
-  compact = false,
-}: {
-  options: { value: T; label: string; disabled?: boolean; hint?: string }[];
-  value?: T | null;
-  onChange?: (v: T) => void;
-  /** Tighter side padding for one- or two-character labels; the target keeps its full height. */
-  compact?: boolean;
-}) {
-  const { palette } = useTheme();
-  return (
-    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: compact ? spacing.xs + 2 : spacing.sm, marginBottom: spacing.md }}>
-      {options.map((option) => {
-        const selected = option.value === value;
-        const unavailable = option.disabled === true;
-        // One border weight and one font weight in both states: selecting must not resize a chip and re-wrap the row.
-        return (
-          <Pressable
-            key={option.value}
-            disabled={unavailable}
-            onPress={() => {
-              selectionTapIfChanged(value, option.value);
-              onChange?.(option.value);
-            }}
-            accessibilityRole="radio"
-            accessibilityHint={unavailable ? option.hint : undefined}
-            aria-checked={selected}
-            accessibilityState={{ checked: selected, selected, disabled: unavailable }}
-            // One selection language. The same question asked as a grid — pick
-            // your columns, pick your categories — is answered with bordered
-            // tiles, so pills here would make two controls doing the same job on
-            // adjacent screens look unrelated.
-            // The tile's shape, border and selected treatment win because they
-            // survive a long label and read as chosen without relying on fill
-            // alone; the pill's geometry and touch target are unchanged.
-            style={(state) => ({
-              paddingVertical: spacing.sm + 2,
-              paddingHorizontal: compact ? spacing.sm + 2 : spacing.md + 2,
-              borderRadius: radius.md,
-              borderWidth: borderWidth.control,
-              borderColor: selected ? palette.primary : palette.controlBorder,
-              ...interactionSurface(palette, state, {
-                base: selected ? palette.primarySoft : palette.surfaceAlt,
-              }),
-              opacity: unavailable ? 0.45 : 1,
-              minHeight: controlSize.minimumTarget,
-              justifyContent: "center",
-            })}
-          >
-            <Text
-              style={[
-                type.label,
-                {
-                  color: unavailable ? palette.textSecondary : selected ? palette.primaryText : palette.text,
-                  fontWeight: weight.semibold,
-                },
-              ]}
-            >
-              {option.label}
-            </Text>
-          </Pressable>
-        );
-      })}
     </View>
   );
 }

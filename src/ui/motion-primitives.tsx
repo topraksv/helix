@@ -7,10 +7,10 @@
  */
 
 import React, { useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Animated, Easing, Platform, View, type StyleProp, type ViewStyle } from "react-native";
+import { Animated, Easing, Platform, View } from "react-native";
 import { NavigationContext } from "expo-router/react-navigation";
 import { useReducedMotion } from "../kit/ui/motion";
-import { createScreenVisitStore, type ScreenVisitStore } from "./screen-visit";
+import { createScreenVisitStore } from "./screen-visit";
 import { appMotion, motion, spacing } from "./theme";
 
 /**
@@ -58,26 +58,6 @@ export function useDrawIn(active = true, duration = appMotion.draw, token?: stri
 }
 
 /**
- * Whether the screen this component belongs to is the one the user is looking
- * at.
- *
- * `useIsFocused` would do the same job, but it calls `useNavigation`, which
- * throws outside a navigator — and three of this app's surfaces (the lock gate,
- * the frozen gate, the first-pull wait) render above the router's `Stack` with
- * no navigation object at all. Absent one, a screen is always "focused", which
- * is exactly the mount-only behaviour those surfaces had before.
- *
- * A screen's own navigator is the arrival boundary — a tab switch, a
- * root-level push/pop and a nested stack push/pop all count as an arrival,
- * because the entrance replays every time the screen is returned to, not
- * only on the first visit. React Navigation only emits focus/blur on a
- * screen once every ancestor agrees it is on show, which is what makes one
- * listener here correct for all three cases.
- */
-
-export const ScreenVisitContext = React.createContext<ScreenVisitStore | null>(null);
-
-/**
  * How many times this screen has been arrived at.
  *
  * A boolean was tried and works on the web only. `react-native-screens` FREEZES
@@ -88,17 +68,13 @@ export const ScreenVisitContext = React.createContext<ScreenVisitStore | null>(n
  *
  * A counter cannot be coalesced away: however many renders the freeze swallows,
  * the number the effect last saw is not the number it sees now. The focus
- * EVENT is the trigger rather than a rendered transition. One `Screen` owns
- * the listener and shares the counter with hero children through context, so a
- * screen with a chart and a counting figure does not subscribe three times.
+ * EVENT is the trigger rather than a rendered transition.
  */
-export function useScreenVisitController(): ScreenVisitStore {
-  const scopedVisit = useContext(ScreenVisitContext);
+function useScreenVisit(): number {
   const navigation = useContext(NavigationContext);
-  const ownStore = useRef<ScreenVisitStore | null>(null);
-  const store = scopedVisit ?? (ownStore.current ??= createScreenVisitStore());
+  const [store] = useState(createScreenVisitStore);
   useEffect(() => {
-    if (scopedVisit != null || !navigation) return;
+    if (!navigation) return;
     // The screen's OWN navigator is the arrival boundary, not a specific
     // ancestor type: a tab switch, a root-level push/pop and a nested stack
     // push/pop all fire focus/blur on this exact screen. Listening here once
@@ -118,15 +94,14 @@ export function useScreenVisitController(): ScreenVisitStore {
       unsubscribeBlur();
       unsubscribeFocus();
     };
-  }, [navigation, scopedVisit, store]);
-  return store;
-}
-
-export function useScreenVisit(): number {
-  const store = useScreenVisitController();
+  }, [navigation, store]);
   return useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
 }
 
+/**
+ * Whether the screen this component belongs to is the one being looked at. `useIsFocused` throws outside a navigator,
+ * and what renders above the router's `Stack` has none: there a screen is always the one on show.
+ */
 export function useScreenFocus(): boolean {
   const navigation = useContext(NavigationContext);
   return useSyncExternalStore(
@@ -246,32 +221,6 @@ export function useCountUp(value: number): number {
   return shown;
 }
 
-/**
- * Two or three oscillations that say "this field, not that one".
- *
- * Errors do not overshoot — an overshoot reads as playful, and a refused
- * amount is not. Returns the style to spread and the trigger to call.
- */
-export function useShake(): { style: { transform: { translateX: Animated.Value }[] }; shake: () => void } {
-  const reducedMotion = useReducedMotion();
-  const [offset] = useState(() => new Animated.Value(0));
-  const shake = React.useCallback(() => {
-    if (reducedMotion) return;
-    offset.setValue(0);
-    Animated.sequence(
-      [8, -6, 4, 0].map((to) =>
-        Animated.timing(offset, {
-          toValue: to,
-          duration: appMotion.shake / 4,
-          easing: Easing.inOut(Easing.quad),
-          useNativeDriver: Platform.OS !== "web",
-        }),
-      ),
-    ).start();
-  }, [offset, reducedMotion]);
-  return { style: { transform: [{ translateX: offset }] }, shake };
-}
-
 /** A block that opens and closes instead of blinking in and out. */
 export function Collapse({
   open,
@@ -354,29 +303,6 @@ function MeasuredCollapse({
   );
 }
 
-/** 0 → 1 on the shared entrance spring, or 1 at once under Reduce Motion. */
-export function useEntranceProgress(): Animated.Value {
-  const reducedMotion = useReducedMotion();
-  // Starts where it will be drawn, so the first painted frame is already
-  // correct. Seeding at rest and moving it in an effect showed one frame at
-  // the settled position before the offset applied, which is a flicker.
-  const [progress] = useState(() => new Animated.Value(reducedMotion ? 1 : 0));
-  useEffect(() => {
-    if (reducedMotion) {
-      progress.setValue(1);
-      return;
-    }
-    const animation = Animated.spring(progress, {
-      toValue: 1,
-      useNativeDriver: Platform.OS !== "web",
-      ...motion.spring.entrance,
-    });
-    animation.start();
-    return () => animation.stop();
-  }, [progress, reducedMotion]);
-  return progress;
-}
-
 /**
  * Native collapse deliberately animates only compositor properties.
  *
@@ -448,61 +374,3 @@ function NativeCollapse({
   );
 }
 
-/**
- * A confirmation that lands rather than appears: a small scale pop with the
- * spring the rest of the app enters with. Used where an action has succeeded
- * and the only other feedback would have been the screen changing.
- */
-export function SuccessPop({ children }: { children: React.ReactNode }) {
-  const progress = useEntranceProgress();
-  return (
-    <Animated.View
-      style={[
-        {
-          opacity: progress,
-          transform: [{ scale: progress.interpolate({ inputRange: [0, 1], outputRange: [0.86, 1] }) }],
-        },
-      ]}
-    >
-      {children}
-    </Animated.View>
-  );
-}
-
-/**
- * Enters from below the edge it is anchored to.
- *
- * The undo bar is the only confirmation some deletes get, and fading it in
- * where it stands reads as "this was always here" rather than "this just
- * happened". Coming up off the bottom edge says where it came from and
- * that it is temporary.
- *
- * `distance` is how far below its resting place it starts. A snackbar is a
- * small thing arriving near where it lands; a phone-width picker is a sheet
- * pulled up off the edge of the screen and needs the longer travel to read as
- * one.
- */
-export function SlideUp({
-  children,
-  style,
-  distance = 24,
-}: {
-  children: React.ReactNode;
-  style?: StyleProp<ViewStyle>;
-  distance?: number;
-}) {
-  const progress = useEntranceProgress();
-  return (
-    <Animated.View
-      style={[
-        {
-          opacity: progress,
-          transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [distance, 0] }) }],
-        },
-        style,
-      ]}
-    >
-      {children}
-    </Animated.View>
-  );
-}

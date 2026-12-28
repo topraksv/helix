@@ -1,11 +1,10 @@
 /** Installments and loans, one month at a time, filterable by card; a plan with no payment that month is hidden (spec §3.1, §2.11). */
 
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { PaymentSourceLogo } from "../../../ui/logo";
 import { useContentWidth } from "../../../ui/viewport";
-import { useLocalSearchParams, useRouter } from "expo-router";
-import ChevronRight from "lucide-react-native/icons/chevron-right";
+import { useLocalSearchParams, useRouter, useSegments } from "expo-router";
 import CreditCard from "lucide-react-native/icons/credit-card";
 import Landmark from "lucide-react-native/icons/landmark";
 import Plus from "lucide-react-native/icons/plus";
@@ -23,9 +22,11 @@ import {
   useAllTransactionsState,
 } from "../../../data/hooks";
 import { combineLiveStates } from "../../../data/live-state";
-import { Amount, Badge, Body, Button, Card, CardList, CardListSkeleton, DataGateScreen, DataStateNotice, EmptyState, Heading, MonthStepper, Screen, SectionHeader, SegmentBar, Segmented, Select } from "../../../ui/legacy";
+import { Badge, Button, Card, CardList, CardListSkeleton, DataGateScreen, DataStateNotice, EmptyState, Heading, ListRow, MonthStepper, Row, Screen, SectionHeader, SegmentBar, Select } from "../../../ui/components";
 import { Bars, ChartFrame, Donut, distributionDonutData, useSeriesColors } from "../../../ui/charts";
-import { appType, radius, segmentedMaxWidth, spacing, type, useTheme, weight } from "../../../ui/theme";
+import { HeroFigure } from "../../../kit/ui/figure";
+import { Segmented } from "../../../kit/ui/segmented";
+import { appType, segmentedMaxWidth, spacing, type, useTheme } from "../../../ui/theme";
 import { WorkspaceSplit } from "../../../ui/workspace-layout";
 import { shouldUseCompactInstallmentCard, shouldUseWideWorkspace } from "../../../ui/responsive";
 
@@ -64,13 +65,13 @@ function InstallmentCategoryChart({
         <Heading style={{ marginTop: 0, marginBottom: 0, flexShrink: 1 }}>{tr.installments.byCategoryTitle(monthLabel(month))}</Heading>
         <View style={{ flexGrow: 1, flexBasis: segmentedMaxWidth(2), maxWidth: segmentedMaxWidth(2), minWidth: 160 }}>
           <Segmented
-            noMargin
+            label={tr.dashboard.chartType}
             options={[
-              { value: "pie", label: tr.analysis.chartPie },
-              { value: "bars", label: tr.analysis.chartBars },
+              { id: "pie", name: tr.analysis.chartPie },
+              { id: "bars", name: tr.analysis.chartBars },
             ]}
-            value={chartType}
-            onChange={setChartType}
+            chosen={chartType}
+            onChoose={setChartType}
           />
         </View>
       </View>
@@ -108,10 +109,10 @@ function PlanBadges({
   const statementState = statementId ? byStatement.get(statementId)?.state : undefined;
   return (
     <>
-      {watchedBy ? <Badge text={`${tr.installments.watchOnly}: ${watchedBy}`} tone="warning" /> : null}
-      {closedOn ? <Badge text={tr.installments.closedBadge} tone="success" /> : null}
-      {refundedMinor > 0 ? <Badge text={tr.installments.refundBadge(formatMinorCompact(refundedMinor))} tone="success" /> : null}
-      {statementState ? <Badge text={tr.installments.statementState[statementState]} tone={statementState === "full" ? "success" : "warning"} /> : null}
+      {watchedBy ? <Badge text={`${tr.installments.watchOnly}: ${watchedBy}`} /> : null}
+      {closedOn ? <Badge text={tr.installments.closedBadge} /> : null}
+      {refundedMinor > 0 ? <Badge text={tr.installments.refundBadge(formatMinorCompact(refundedMinor))} /> : null}
+      {statementState ? <Badge text={tr.installments.statementState[statementState]} /> : null}
     </>
   );
 }
@@ -127,6 +128,8 @@ export default function InstallmentsScreen() {
   const persons = personsState.data;
   const allTx = transactionsState.data;
   const router = useRouter();
+  // The same screen under the table's tab and at the root, where Durum pushes it.
+  const back = (useSegments() as string[])[0] === "(tabs)" ? "/(tabs)/cash-flow" : "/(tabs)";
   const { palette } = useTheme();
   const contentWidth = useContentWidth();
   const compact = shouldUseCompactInstallmentCard(contentWidth);
@@ -213,7 +216,6 @@ export default function InstallmentsScreen() {
   const renderPlan = (plan: (typeof plans)[number], watchedBy?: string) => {
     const items = itemsByPlan.get(plan.id) ?? [];
     const progress = planProgress(items);
-    const finished = progress.remaining === 0;
     const refunded = refundedByPlan.get(plan.id) ?? 0;
     // The plan's own count: an imported plan can be missing rows.
     const total = Math.max(plan.installmentCount, progress.total);
@@ -221,70 +223,27 @@ export default function InstallmentsScreen() {
     const reached = reachedNo(plan.id, progress.paid);
     const Icon = plan.kind === "loan" ? Landmark : CreditCard;
     const title = installmentDisplayTitle(plan.title, noteByPlan.get(plan.id), tr.installments.plan);
+    const amount = inMonth(plan.id) ? formatMinorCompact(netInMonth(plan.id)) : undefined;
     return (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${title}. ${inMonth(plan.id) ? formatMinorCompact(netInMonth(plan.id)) : ""}. ${tr.installments.progress(progress.paid, total)}`}
+      <ListRow
+        icon={Icon}
+        title={title}
+        subtitle={sourceById.get(plan.paymentSourceId ?? "")?.name ?? tr.installments.noSource}
+        value={amount ? <Text style={[appType.amountCell, { color: palette.text }]}>{amount}</Text> : undefined}
+        says={tr.common.joined(amount, tr.installments.progress(progress.paid, total))}
         onPress={() => router.push({ pathname: "/installment-new", params: { id: plan.id } })}
-        style={({ pressed }) => [pressed && { opacity: 0.6 }]}
-      >
-        <View style={{ paddingVertical: spacing.md }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-            <View
-              accessible={false}
-              style={{
-                width: 38,
-                height: 38,
-                flexShrink: 0,
-                borderRadius: radius.md,
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: plan.kind === "loan" ? palette.secondarySoft : palette.primarySoft,
-              }}
-            >
-              <Icon accessible={false} size={18} color={plan.kind === "loan" ? palette.secondaryText : palette.primaryText} strokeWidth={2.2} />
-            </View>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Body style={{ fontWeight: weight.medium }}>
-                {title}
-              </Body>
-              <Body muted style={{ marginTop: 2 }}>{sourceById.get(plan.paymentSourceId ?? "")?.name ?? tr.installments.noSource}</Body>
-            </View>
-            <ChevronRight accessible={false} size={18} color={palette.textSecondary} />
+        footer={(
+          <View style={{ gap: spacing.sm, paddingTop: spacing.sm }}>
+            <Row gap={spacing.xs} style={{ flexWrap: "wrap", rowGap: spacing.xs }}>
+              <Text style={[type.small, { flexGrow: 1, color: palette.textSecondary }]}>{asOfToday(plan.id, progress.paid, total)}</Text>
+              <PlanBadges watchedBy={watchedBy} closedOn={plan.closedOn} refundedMinor={refunded} statementId={statementInMonth.get(plan.id)} byStatement={byStatement} />
+              {/* Moves with the bar under it: both say where the plan is in the month on screen. */}
+              <Badge text={`${reached}/${total}`} />
+            </Row>
+            <SegmentBar ratio={reached / Math.max(total, 1)} segments={total} tone={palette.primary} height={8} />
           </View>
-
-          <View style={{ flexDirection: "row", alignItems: "flex-end", gap: spacing.md, marginTop: spacing.md }}>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={[type.small, { color: palette.textSecondary }]}>
-                {asOfToday(plan.id, progress.paid, total)}
-              </Text>
-              {inMonth(plan.id) ? <Amount minor={netInMonth(plan.id)} colorized={false} style={{ fontSize: compact ? appType.moneyInput.fontSize : type.heading.fontSize, textAlign: "left", marginTop: 2 }} /> : null}
-            </View>
-            <View style={{ alignItems: "flex-end", gap: spacing.xs }}>
-              {/* Moves with the bar under it: both answer "where is this plan in
-                  the month I am looking at". */}
-              <Text style={[type.label, { color: finished ? palette.positiveText : palette.textStrong }]}>{reached}/{total}</Text>
-              <PlanBadges
-                watchedBy={watchedBy}
-                closedOn={plan.closedOn}
-                refundedMinor={refunded}
-                statementId={statementInMonth.get(plan.id)}
-                byStatement={byStatement}
-              />
-            </View>
-          </View>
-
-          {/* One segment per instalment, like the monthly limit. */}
-          <View style={{ marginTop: spacing.sm }}>
-            <SegmentBar
-              ratio={reached / Math.max(total, 1)}
-              segments={total}
-              tone={finished ? palette.success : palette.primary}
-              height={8}
-            />
-          </View>
-        </View>
-      </Pressable>
+        )}
+      />
     );
   };
 
@@ -298,33 +257,34 @@ export default function InstallmentsScreen() {
     />
   );
 
-  if (!dataReady) return <DataGateScreen status={dataStatus} retry={retryData} skeleton={<CardListSkeleton />} />;
+  const title = tr.installments.title;
+  if (!dataReady) return <DataGateScreen title={title} back={back} width="workspace" status={dataStatus} retry={retryData} skeleton={<CardListSkeleton />} />;
+
+  const eyebrow = `${tr.installments.thisMonthTotal} · ${monthLabel(viewMonth)}`;
+  const monthTotal = formatMinorCompact(monthObligationMinor);
 
   return (
-    <Screen width="workspace">
+    <Screen title={title} back={back} width="workspace">
       <DataStateNotice status={dataStatus} retry={retryData} />
       <WorkspaceSplit
         testID="installments-workspace"
         primary={(
           <View>
             <MonthStepper value={viewMonth} onChange={setRequestedMonth} min={firstPlanMonth} max={lastPlanMonth} />
+            <View style={{ marginBottom: spacing.md }}>
+              <HeroFigure eyebrow={eyebrow} value={monthTotal} label={tr.common.withDetail(eyebrow, monthTotal)} />
+            </View>
             <Card>
-              <Body muted>{tr.installments.thisMonthTotal} · {monthLabel(viewMonth)}</Body>
-              {/* The screen's one counting hero, from the previous figure; the watched-balance card deliberately does not count. */}
-              <Amount minor={monthObligationMinor} large count colorized={false} />
-              <View style={{ marginTop: spacing.md }}>
-                <Select
-                  label={tr.installments.cardFilter}
-                  options={cardOptions}
-                  value={cardFilter ?? ""}
-                  onChange={(value) => setCardFilter(value === "" ? null : value)}
-                  onCreate={{ label: tr.inlineCreate.addCreditCard, run: () => router.push("/payment-sources") }}
-                />
-              </View>
-              <Button icon={Plus} label={tr.installments.newPlan} onPress={() => router.push("/installment-new")} />
-              {/* A refund belongs to a purchase, so the button opens a list of
-                  purchases to choose from rather than an empty form. */}
-              <View style={{ marginTop: spacing.sm }}>
+              <Select
+                label={tr.installments.cardFilter}
+                options={cardOptions}
+                value={cardFilter ?? ""}
+                onChange={(value) => setCardFilter(value === "" ? null : value)}
+                onCreate={{ label: tr.inlineCreate.addCreditCard, run: () => router.push("/payment-sources") }}
+              />
+              <View style={{ gap: spacing.sm }}>
+                <Button icon={Plus} label={tr.installments.newPlan} onPress={() => router.push("/installment-new")} />
+                {/* A refund belongs to a purchase, so the button opens a list of purchases and not an empty form. */}
                 <Button icon={Undo2} label={tr.installments.refundAdd} variant="secondary" onPress={() => router.push("/installment-refund")} />
               </View>
             </Card>
@@ -343,12 +303,9 @@ export default function InstallmentsScreen() {
 
             {otherPlans.length > 0 ? (
               <>
-                <SectionHeader>{tr.installments.othersSection}</SectionHeader>
-                <Card>
-                  <Body muted>{tr.installments.watchedMonthTotal} · {monthLabel(viewMonth)}</Body>
-                  <Amount minor={watchedObligationMinor} large colorized={false} />
-                  <Body muted style={{ marginTop: spacing.xs }}>{tr.installments.watchedBalanceHint}</Body>
-                </Card>
+                <SectionHeader description={`${tr.installments.watchedMonthTotal}: ${formatMinorCompact(watchedObligationMinor)}. ${tr.installments.watchedBalanceHint}`}>
+                  {tr.installments.othersSection}
+                </SectionHeader>
                 <CardList items={otherPlans} keyExtractor={(p) => p.id} renderItem={(p) => renderPlan(p, personName.get(p.personId) ?? "")} />
               </>
             ) : null}

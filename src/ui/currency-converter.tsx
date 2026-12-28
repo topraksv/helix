@@ -61,7 +61,7 @@ export function CurrencyConverter() {
       <MoneyField
         label={tr.calc.convertFrom}
         value={raw}
-        placeholder={tr.placeholders.zeroAmount}
+        placeholder={tr.placeholders.example(tr.placeholders.zeroAmount)}
         onChangeMinor={(r, m) => {
           setRaw(r);
           setMinor(m);

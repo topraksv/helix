@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import { Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import ChevronRight from "lucide-react-native/icons/chevron-right";
 import PartyPopper from "lucide-react-native/icons/party-popper";
 import {
   useAllTransactionsState,
@@ -17,7 +16,7 @@ import {
   useUserId,
 } from "../data/hooks";
 import { combineLiveStates } from "../data/live-state";
-import { dayOf, monthKeyOf, todayISO } from "../domain/calendar";
+import { dayOf, type ISODate, monthKeyOf, todayISO } from "../domain/calendar";
 import { buildUpcomingTimeline, type UpcomingTimelineItem } from "../domain/upcoming";
 import { formatMinorCompact } from "../domain/money";
 import { hasUnknownAmount, isVariableSubscriptionOccurrence } from "../domain/subscriptions";
@@ -27,16 +26,37 @@ import { scheduleSync } from "../sync/engine";
 import { devError } from "../services/logger";
 import { useSyncStatus } from "../kit/sync/status";
 import { ExpectedAmountSheet } from "../ui/expected-amount-sheet";
-import { Amount, Badge, Body, Card, DataStateNotice, EmptyState, Eyebrow, ListRow, Row, Screen, SectionHeader } from "../ui/legacy";
-import { appType, iconSize, radius, spacing, type, useTheme, weight } from "../ui/theme";
+import { Card, DataStateNotice, EmptyState, ListRow, Notice, Screen, SectionHeader } from "../ui/components";
+import { appType, controlSize, type, useTheme } from "../ui/theme";
 import { appError } from "../kit/ui/dialog";
 import { showNotice } from "../kit/ui/undo";
 import { successNotice } from "../kit/ui/haptics";
 
+/** The day, in a column of its own so a month reads down its leading edge. */
+function DayMark({ date }: { date: ISODate }) {
+  const { palette } = useTheme();
+  return (
+    <View accessible={false} style={{ width: controlSize.compact, alignItems: "center" }}>
+      <Text style={[type.button, { color: palette.textStrong }]}>{dayOf(date)}</Text>
+      <Text style={[type.caption, { color: palette.textSecondary }]}>{shortMonthLabel(monthKeyOf(date))}</Text>
+    </View>
+  );
+}
+
+/** What the row comes to, with the word that qualifies it under it. */
+function RowAmount({ amount, state }: { amount: string; state: string | undefined }) {
+  const { palette } = useTheme();
+  return (
+    <View style={{ alignItems: "flex-end" }}>
+      <Text style={[appType.amountCell, { color: palette.text }]}>{amount}</Text>
+      {state ? <Text style={[type.small, { color: palette.textSecondary }]}>{state}</Text> : null}
+    </View>
+  );
+}
+
 export default function UpcomingScreen() {
   const userId = useUserId();
   const router = useRouter();
-  const { palette } = useTheme();
   const sync = useSyncStatus();
   const transactionsState = useAllTransactionsState();
   const categoriesState = useCategoriesState();
@@ -123,13 +143,9 @@ export default function UpcomingScreen() {
   };
 
   return (
-    <Screen width="form">
+    <Screen title={tr.upcoming.title} back="/(tabs)" width="form">
       <DataStateNotice status={status} retry={retry} />
-      {sync.state === "error" ? (
-        <Card tone="warning">
-          <Body accessibilityRole="alert" style={{ color: palette.warningText }}>{tr.upcoming.offline}</Body>
-        </Card>
-      ) : null}
+      {sync.state === "error" ? <Notice tone="warning" text={tr.upcoming.offline} /> : null}
       {editingAmount ? (
         <ExpectedAmountSheet
           currency={editingAmount.currency}
@@ -148,62 +164,23 @@ export default function UpcomingScreen() {
       ) : grouped.map(([month, items]) => (
         <View key={month}>
           <SectionHeader>{monthLabel(month)}</SectionHeader>
-          {/* Every child is a pressable row, so the card gives up its own
-              vertical padding and the rows carry it inside their pressables —
-              otherwise the first and last row light a band that stops short of
-              the card's edge. */}
           <Card rows>
-            {items.map((item) => (
-              <ListRow
-                key={item.key}
-                onPress={() => openItem(item)}
-                leading={(
-                  <View
-                    accessible={false}
-                    style={{
-                      width: 42,
-                      height: 42,
-                      flexShrink: 0,
-                      alignItems: "center",
-                      justifyContent: "center",
-                      borderRadius: radius.sm,
-                      backgroundColor: item.status === "late"
-                        ? palette.error + "14"
-                        : item.direction === "in"
-                          ? palette.positive + "14"
-                          : palette.surfaceAlt,
-                    }}
-                  >
-                    <Text style={[type.label, { color: item.status === "late" ? palette.errorText : palette.textStrong, fontWeight: weight.semibold }]}>
-                      {dayOf(item.date)}
-                    </Text>
-                    <Eyebrow>{shortMonthLabel(monthKeyOf(item.date))}</Eyebrow>
-                  </View>
-                )}
-                title={item.name ?? item.categoryName ?? tr.common.paymentFallback}
-                subtitle={`${sourceLabel(item)} · ${dateLabel(item.date)}${item.paidMinor ? ` · ${tr.dashboard.cardStatementPaid(formatMinorCompact(item.paidMinor))}` : ""}${item.amountIsEstimated ? ` · ${hasUnknownAmount(item) ? tr.subs.unknownAmount : tr.subs.estimatedAmount}` : ""}`}
-                /* The amount is a column scanned down, not the tail of a sentence. It comes after the state that qualifies it, and takes the warning colour when late so the state is not carried by a chip alone. */
-                right={(
-                  <Row gap={spacing.sm}>
-                    {item.status === "late" ? <Badge tone="error" text={tr.dashboard.late} /> : null}
-                    {item.amountIsEstimated && !hasUnknownAmount(item) ? <Badge tone="warning" text={tr.subs.estimatedBadge} /> : null}
-                    {hasUnknownAmount(item) ? (
-                      <Body muted style={[appType.amountSm, { textAlign: "right" }]}>{tr.subs.unknownAmount}</Body>
-                    ) : (
-                      <Amount
-                        minor={item.amountMinor}
-                        currency={item.currency}
-                        colorized={false}
-                        color={item.status === "late" ? palette.errorText : palette.text}
-                        accessibilityLabel={formatMinorCompact(item.amountMinor, item.currency)}
-                        style={[appType.amountSm, { textAlign: "right" }]}
-                      />
-                    )}
-                    <ChevronRight accessible={false} size={iconSize.control} color={palette.textSecondary} />
-                  </Row>
-                )}
-              />
-            ))}
+            {items.map((item) => {
+              const unknown = hasUnknownAmount(item);
+              const amount = unknown ? tr.subs.unknownAmount : formatMinorCompact(item.amountMinor, item.currency);
+              const state = tr.common.joined(item.status === "late" ? tr.dashboard.late : undefined, item.amountIsEstimated && !unknown ? tr.subs.estimatedBadge : undefined) || undefined;
+              return (
+                <ListRow
+                  key={item.key}
+                  onPress={() => openItem(item)}
+                  leading={<DayMark date={item.date as ISODate} />}
+                  title={item.name ?? item.categoryName ?? tr.common.paymentFallback}
+                  subtitle={tr.common.joined(sourceLabel(item), item.paidMinor ? tr.dashboard.cardStatementPaid(formatMinorCompact(item.paidMinor)) : undefined)}
+                  value={<RowAmount amount={amount} state={state} />}
+                  says={tr.common.joined(dateLabel(item.date), amount, state)}
+                />
+              );
+            })}
           </Card>
         </View>
       ))}

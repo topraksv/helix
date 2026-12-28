@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { Modal, Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Check from "lucide-react-native/icons/check";
 import Pencil from "lucide-react-native/icons/pencil";
-import { Body, Button, FadeIn, Field, FieldNote, IconButton } from "./legacy";
+import { Button, FieldNote, IconButton, radioChoice, TextField } from "./components";
 import { useModalAccessibility } from "../kit/ui/accessibility";
-import { modalAnimationType } from "./modal-motion";
-import { useReducedMotion } from "../kit/ui/motion";
+import { Actions, DialogShell } from "../kit/ui/dialog";
 import { interactionSurface } from "../kit/ui/interaction";
+import { Press } from "../kit/ui/press";
 import { tr } from "../i18n/tr";
 import {
   MATRIX_COLOR_LABEL_MAX,
@@ -17,7 +17,10 @@ import {
   type MatrixColorScope,
   type MatrixColorToken,
 } from "../domain/matrix-colors";
-import { matrixColorStyle, radius, spacing, themeShadow, type, useTheme } from "./theme";
+import { controlSize, iconSize, iconStroke, matrixColorStyle, radius, spacing, type, useTheme } from "./theme";
+
+/** The coloured rule a mark is drawn with on the table, here as wide as the hand needs to tell four of them apart. */
+const MARK_EDGE = 4;
 
 /**
  * Contextual colour for a row, column or cell (spec §1.3), opened by holding
@@ -45,7 +48,6 @@ export function MatrixColorSheet({
   onRename: (labels: MatrixColorLabels) => void | Promise<void>;
 }) {
   const { palette } = useTheme();
-  const reducedMotion = useReducedMotion();
   const titleRef = useModalAccessibility(true);
   const [saving, setSaving] = useState(false);
   /** Which hue is being renamed, and the draft name. Only ever one at a time. */
@@ -68,163 +70,93 @@ export function MatrixColorSheet({
     setRenaming(token);
     setDraft(nameOf(token));
   };
+  const endRename = () => {
+    setRenaming(null);
+    setDraft("");
+  };
 
   const commitRename = async (token: MatrixColorToken, name: string) => {
     if (saving) return;
     setSaving(true);
     try {
       await onRename(withMatrixColorLabel(labels, token, name));
-      setRenaming(null);
-      setDraft("");
+      endRename();
     } finally {
       setSaving(false);
     }
   };
 
+  const title = tr.matrixColor.title(tr.matrixColor.scope[scope]);
   return (
-    <Modal transparent animationType={modalAnimationType(reducedMotion)} visible onRequestClose={onCancel}>
-      <Pressable
-        accessible={false}
-        tabIndex={-1}
-        style={{ flex: 1, backgroundColor: palette.scrim, alignItems: "center", justifyContent: "flex-end" }}
-        onPress={onCancel}
-      >
-        <Pressable
-          accessible={false}
-          tabIndex={-1}
-          accessibilityViewIsModal
-          aria-label={tr.matrixColor.title(tr.matrixColor.scope[scope])}
-          onPress={() => {}}
-          style={{ width: "100%", maxWidth: 520, padding: spacing.lg }}
-        >
-          <FadeIn
-            testID="matrix-color-sheet"
-            style={{ backgroundColor: palette.surface, borderRadius: radius.lg, padding: spacing.lg, ...themeShadow.card(palette) }}
-          >
-            <View ref={titleRef} accessible accessibilityRole="header" tabIndex={-1}>
-              <Text style={[type.heading, { color: palette.text }]}>{tr.matrixColor.title(tr.matrixColor.scope[scope])}</Text>
-            </View>
-            <Body muted style={{ marginTop: spacing.xs }}>{tr.matrixColor.hint(targetLabel)}</Body>
-
-            <View accessibilityRole="radiogroup" style={{ marginTop: spacing.md, gap: spacing.xs }}>
-              {MATRIX_COLOR_TOKENS.map((token) => {
-                const style = matrixColorStyle(palette, token);
-                const selected = current === token;
-                const name = nameOf(token);
-                if (renaming === token) {
-                  return (
-                    <View
-                      key={token}
-                      testID={`matrix-color-rename-${token}`}
-                      style={{
-                        paddingVertical: spacing.sm,
-                        paddingHorizontal: spacing.md,
-                        borderRadius: radius.sm,
-                        backgroundColor: style.fill,
-                        borderLeftWidth: 4,
-                        borderLeftColor: style.edge,
-                      }}
-                    >
-                      <FieldNote note={tr.matrixColor.renameHint}>
-                        <Field
-                          label={tr.matrixColor.renameTitle}
-                          value={draft}
-                          onChangeText={setDraft}
-                          maxLength={MATRIX_COLOR_LABEL_MAX}
-                          placeholder={tr.matrixColor.renamePlaceholder}
-                          autoFocus
-                          error={draft.trim() === "" ? tr.matrixColor.renameEmpty : null}
-                        />
-                      </FieldNote>
-                      <View style={{ flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" }}>
-                        <Button
-                          size="sm"
-                          testID={`matrix-color-rename-save-${token}`}
-                          label={tr.matrixColor.renameSave}
-                          disabled={saving || draft.trim() === ""}
-                          onPress={() => void commitRename(token, draft)}
-                        />
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          label={tr.matrixColor.renameReset}
-                          disabled={saving || labels?.[token] == null}
-                          onPress={() => void commitRename(token, "")}
-                        />
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          label={tr.common.cancel}
-                          disabled={saving}
-                          onPress={() => { setRenaming(null); setDraft(""); }}
-                        />
-                      </View>
-                    </View>
-                  );
-                }
-                return (
-                  /* The row IS the choice, and the rename control lives inside
-                     its box rather than beside it: two sibling pressables in
-                     one visual row light two separate regions and read as a
-                     fault. See `docs/UI.md` §3. */
-                  <Pressable
-                    key={token}
-                    testID={`matrix-color-${token}`}
-                    accessibilityRole="radio"
-                    aria-checked={selected}
-                    accessibilityState={{ checked: selected, selected, disabled: saving }}
-                    accessibilityLabel={tr.matrixColor.option(name)}
-                    disabled={saving}
-                    onPress={() => void choose(token)}
-                    style={(state) => ({
-                      flexDirection: "row",
-                      alignItems: "center",
-                      gap: spacing.sm,
-                      paddingVertical: spacing.sm,
-                      paddingLeft: spacing.md,
-                      paddingRight: spacing.xs,
-                      borderRadius: radius.sm,
-                      backgroundColor: style.fill,
-                      borderLeftWidth: 4,
-                      borderLeftColor: style.edge,
-                      ...interactionSurface(palette, state, { base: style.fill }),
-                    })}
-                  >
-                    <Text style={[type.body, { flex: 1, minWidth: 0, color: palette.text }]}>
-                      {name}
-                    </Text>
-                    {/* The tick, not the tint, is what says "this one is on":
-                        a selected state carried only by colour is unreadable
-                        on a row whose whole purpose is being coloured. */}
-                    {selected ? <Check accessible={false} size={18} color={style.ink} strokeWidth={2.4} /> : null}
-                    <IconButton
-                      icon={Pencil}
-                      label={tr.matrixColor.rename(name)}
-                      disabled={saving}
-                      onPress={() => startRename(token)}
+    <DialogShell title={title} message={tr.matrixColor.hint(targetLabel)} titleRef={titleRef} onDismiss={onCancel}>
+      <View testID="matrix-color-sheet">
+        <View role="radiogroup" accessibilityLabel={title} style={{ marginTop: spacing.md, gap: spacing.xs }}>
+          {MATRIX_COLOR_TOKENS.map((token) => {
+            const mark = matrixColorStyle(palette, token);
+            const selected = current === token;
+            const name = nameOf(token);
+            const swatch = { backgroundColor: mark.fill, borderLeftWidth: MARK_EDGE, borderLeftColor: mark.edge, borderRadius: radius.sm } as const;
+            if (renaming === token) {
+              return (
+                <View key={token} testID={`matrix-color-rename-${token}`} style={{ ...swatch, padding: spacing.md }}>
+                  <FieldNote note={tr.matrixColor.renameHint}>
+                    <TextField
+                      label={tr.matrixColor.renameTitle}
+                      value={draft}
+                      onChangeText={setDraft}
+                      maxLength={MATRIX_COLOR_LABEL_MAX}
+                      placeholder={tr.matrixColor.renamePlaceholder}
+                      autoFocus
+                      error={draft.trim() === "" ? tr.matrixColor.renameEmpty : null}
+                      style={{ marginBottom: spacing.md }}
                     />
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            <View style={{ flexDirection: "row", gap: spacing.sm, marginTop: spacing.lg }}>
-              <View style={{ flex: 1 }}>
-                <Button
-                  testID="matrix-color-clear"
-                  variant="ghost"
-                  label={tr.matrixColor.clear}
-                  disabled={saving || renaming != null || current == null}
-                  onPress={() => void choose(null)}
-                />
+                  </FieldNote>
+                  <View style={{ flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" }}>
+                    <Button
+                      size="sm"
+                      testID={`matrix-color-rename-save-${token}`}
+                      label={tr.matrixColor.renameSave}
+                      disabled={saving || draft.trim() === ""}
+                      onPress={() => void commitRename(token, draft)}
+                    />
+                    <Button size="sm" variant="secondary" label={tr.matrixColor.renameReset} disabled={saving || labels?.[token] == null} onPress={() => void commitRename(token, "")} />
+                    <Button size="sm" variant="ghost" label={tr.common.cancel} disabled={saving} onPress={endRename} />
+                  </View>
+                </View>
+              );
+            }
+            return (
+              <View key={token} style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
+                <Press
+                  testID={`matrix-color-${token}`}
+                  {...radioChoice({ label: tr.matrixColor.option(name), selected, disabled: saving, onPress: () => void choose(token) })}
+                  style={(state) => ({
+                    ...swatch,
+                    flex: 1,
+                    minWidth: 0,
+                    minHeight: controlSize.minimumTarget,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: spacing.sm,
+                    paddingVertical: spacing.sm,
+                    paddingHorizontal: spacing.md,
+                    ...interactionSurface(palette, state, { base: mark.fill }),
+                  })}
+                >
+                  <Text style={[type.body, { flex: 1, minWidth: 0, color: palette.text }]}>{name}</Text>
+                  {/* The tick, not the tint, says which one is on: every row here is coloured. */}
+                  {selected ? <Check accessible={false} size={iconSize.control} color={mark.ink} strokeWidth={iconStroke.mark} /> : null}
+                </Press>
+                <IconButton icon={Pencil} label={tr.matrixColor.rename(name)} disabled={saving} onPress={() => startRename(token)} />
               </View>
-              <View style={{ flex: 1 }}>
-                <Button variant="ghost" label={tr.common.cancel} onPress={onCancel} />
-              </View>
-            </View>
-          </FadeIn>
-        </Pressable>
-      </Pressable>
-    </Modal>
+            );
+          })}
+        </View>
+        <Actions>
+          <Button testID="matrix-color-clear" variant="ghost" label={tr.matrixColor.clear} disabled={saving || renaming != null || current == null} onPress={() => void choose(null)} />
+          <Button variant="ghost" label={tr.common.cancel} onPress={onCancel} />
+        </Actions>
+      </View>
+    </DialogShell>
   );
 }

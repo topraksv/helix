@@ -106,11 +106,8 @@ appId: com.toprak.helix
 - extendedWaitUntil:
     visible: "Ürünü Tamamen Kaldır"
     timeout: 30000
-- tapOn: "Ürünü Tamamen Kaldır"
-- extendedWaitUntil:
-    visible: "Ürünü Tamamen Kaldır"
-    timeout: 10000
-- tapOn: "Ürünü Tamamen Kaldır"
+# Held, not tapped: a tap lets go too early and removes nothing.
+- longPressOn: "Ürünü Tamamen Kaldır"
 
 # The regression boundary: a usable tab index, not a blank scene or the now-invalid correction route.
 - extendedWaitUntil:

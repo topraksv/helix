@@ -125,6 +125,9 @@ export async function onboard(page: Page): Promise<void> {
   await page.evaluate(() => localStorage.setItem("helix.negative-balance-hint.done", "true"));
 }
 
+/** Durum's balance: a figure drawn digit by digit, so what it says is its name and not its text. */
+export const currentBalance = (page: Page): Locator => page.getByRole("img", { name: /^Güncel Bakiye · / });
+
 export async function openCashFlow(page: Page): Promise<void> {
   await page.getByRole("tab", { name: "Mali Tablo" }).click();
   await expect(page.getByRole("heading", { name: "Mali Tablo", exact: true })).toBeVisible();

@@ -24,11 +24,12 @@ import Info from "lucide-react-native/icons/info";
 import Pencil from "lucide-react-native/icons/pencil";
 import Plus from "lucide-react-native/icons/plus";
 import Sigma from "lucide-react-native/icons/sigma";
+import type { LucideIcon } from "lucide-react-native";
 import TriangleAlert from "lucide-react-native/icons/triangle-alert";
 import { monthFlowTotals, type LedgerBundle } from "../../../domain/balance";
 import { buildCashFlowMatrixModel, type CashFlowMatrixColumn } from "../../../domain/cash-flow-matrix";
 import { orderLedgerCategories, resolveYearColumns, type YearLayouts } from "../../../domain/year-columns";
-import { addMonthsToKey, makeMonthKey, type MonthKey, monthKeyOf, monthOf, todayISO, yearOf } from "../../../domain/calendar";
+import { makeMonthKey, type MonthKey, monthKeyOf, monthOf, todayISO, yearOf } from "../../../domain/calendar";
 import { resolveMatrixMode, type MatrixMode } from "../../../domain/matrix-preferences";
 import { formatMinorCompact } from "../../../domain/money";
 import { dateLabel, monthLabel, monthName, shortMonthLabel, tr } from "../../../i18n/tr";
@@ -54,12 +55,16 @@ import { setMatrixColor, setMatrixColorLabels } from "../../../data/repo";
 import { scheduleSync } from "../../../sync/engine";
 import { devError } from "../../../services/logger";
 import { kv } from "../../../kit/services/kv";
-import { Amount, Button, Card, DataStateNotice, FadeIn, IconButton, Row, Screen, Segmented, Spread } from "../../../ui/legacy";
+import { Amount, Button, Card, DataStateNotice, FadeIn, IconButton, MonthStepper, Row, Screen, Spread, usePageRoom } from "../../../ui/components";
 import { CURRENT_TINT, StickyTable, STICKY_HEADER_HEIGHT, STICKY_ROW_HEIGHT } from "../../../ui/sticky-table";
 import { MatrixColorSheet } from "../../../ui/matrix-color-sheet";
 import { buildColorIndex, matrixColorLabel, MATRIX_COLOR_TOKENS, parseMatrixColorLabels, resolveCellToken, type MatrixColorLabels, type MatrixColorScope, type MatrixColorToken } from "../../../domain/matrix-colors";
+import { HeroFigure } from "../../../kit/ui/figure";
 import { interactionSurface } from "../../../kit/ui/interaction";
-import { appType, circle, controlSize, iconSize, matrixColorStyle, radius, spacing, type, useTheme } from "../../../ui/theme";
+import { Press } from "../../../kit/ui/press";
+import { LinkCard } from "../../../kit/ui/record-row";
+import { Segmented } from "../../../kit/ui/segmented";
+import { alpha, appType, circle, controlSize, iconSize, iconStroke, matrixColorStyle, offset, radius, spacing, type, useTheme } from "../../../ui/theme";
 import { ledgerCellWidth, shouldStartTableDetailsOpen, shouldUseWideWorkspace } from "../../../ui/responsive";
 import { useContentWidth } from "../../../ui/viewport";
 import { CategoryIcon } from "../../../ui/category-icon";
@@ -74,71 +79,31 @@ function openUncategorized(router: ReturnType<typeof useRouter>, year: number) {
   });
 }
 
-/** Phone toolbar item: icon + always-visible mini caption. Five equal tools
- *  share one 44px band so the matrix, not its chrome, owns the screen. */
-function MatrixTool({
-  icon: IconCmp,
-  caption,
-  label,
-  onPress,
-}: {
-  icon: React.ComponentType<{ size?: number; color?: string; accessible?: boolean; strokeWidth?: number }>;
-  caption: string;
-  label: string;
-  onPress: () => void;
-}) {
+/** One of the five tools over the table: its icon over a caption that is always there. */
+function MatrixTool({ icon: Icon, caption, label, onPress }: { icon: LucideIcon; caption: string; label: string; onPress: () => void }) {
   const { palette } = useTheme();
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      // The press surface is the control's own box, so the lit area is what was pressed.
+      light
       style={(state) => ({
         flex: 1,
         flexBasis: 0,
         minWidth: 0,
-        minHeight: controlSize.minimumTarget,
+        minHeight: controlSize.regular,
         alignItems: "center",
-        justifyContent: "center",
-        gap: 1,
-        paddingVertical: spacing.xs,
-        borderRadius: radius.sm,
+        gap: offset.tight,
+        paddingVertical: spacing.sm,
+        paddingHorizontal: offset.tight,
+        borderRadius: radius.lg,
         ...interactionSurface(palette, state),
       })}
     >
-      <IconCmp accessible={false} size={15} color={palette.textSecondary} strokeWidth={2} />
-      <Text style={[type.caption, { color: palette.textSecondary, textAlign: "center" }]}>{caption}</Text>
-    </Pressable>
-  );
-}
-
-function FlowStat({
-  icon: Icon,
-  label,
-  amountMinor,
-  color,
-  foreground = color,
-}: {
-  icon: React.ComponentType<{ size?: number; color?: string; accessible?: boolean }>;
-  label: string;
-  amountMinor: number;
-  color: string;
-  foreground?: string;
-}) {
-  return (
-    <View style={{ flex: 1, minWidth: 0, alignItems: "center", paddingHorizontal: 2 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.xs }}>
-        <Icon accessible={false} size={13} color={color} />
-        <Text style={[type.small, { color: foreground, textAlign: "center", fontSize: type.caption.fontSize }]}>{label}</Text>
-      </View>
-      <Amount
-        minor={amountMinor}
-        colorized={false}
-        color={foreground}
-        style={[appType.amountSm, { textAlign: "center", fontSize: type.small.fontSize, marginTop: 2 }]}
-      />
-    </View>
+      <Icon accessible={false} size={iconSize.control} color={palette.accentText} strokeWidth={iconStroke.regular} />
+      <Text style={[appType.micro, { color: palette.text, textAlign: "center" }]}>{caption}</Text>
+    </Press>
   );
 }
 
@@ -151,9 +116,9 @@ const PIN_KEYS = { rows: ROW_PIN_KEY, columns: COLUMN_PIN_KEY } as const;
 type PinMode = keyof typeof PIN_KEYS;
 
 const PIVOT_MODES = [
-  { value: "rows" as MatrixMode, label: tr.cashflow.monthsAsRows },
-  { value: "columns" as MatrixMode, label: tr.cashflow.monthsAsColumns },
-  { value: "cards" as MatrixMode, label: tr.cashflow.viewCards },
+  { id: "rows" as MatrixMode, name: tr.cashflow.monthsAsRows },
+  { id: "columns" as MatrixMode, name: tr.cashflow.monthsAsColumns },
+  { id: "cards" as MatrixMode, name: tr.cashflow.viewCards },
 ];
 
 export default function CashflowScreen() {
@@ -212,6 +177,7 @@ export default function CashflowScreen() {
   // The tab's repeat-press behavior needs the active month-focused scroller.
   const monthFocusScrollRef = React.useRef<ScrollViewInstance>(null);
   const tableRef = useRef<ScrollViewInstance>(null);
+  const room = usePageRoom();
   React.useEffect(() => {
     void kv.get("helix.matrix.mode").then((v) => {
       setHasSavedMode(Boolean(v));
@@ -315,9 +281,9 @@ export default function CashflowScreen() {
   );
 
   const yearSwitcher = (
-    <Row testID="cash-flow-year-control" gap={spacing.sm}>
+    <Row gap={0}>
       <IconButton icon={ChevronLeft} label={String(year - 1)} onPress={() => setYear(year - 1)} disabled={year <= minYear} />
-      <Text style={[type.label, { color: palette.text, minWidth: 44, textAlign: "center" }]}>{year}</Text>
+      <Text style={[type.button, { color: palette.text, minWidth: controlSize.minimumTarget, textAlign: "center", fontVariant: ["tabular-nums"] }]}>{year}</Text>
       <IconButton icon={ChevronRight} label={String(year + 1)} onPress={() => setYear(year + 1)} disabled={year >= maxYear} />
     </Row>
   );
@@ -334,95 +300,60 @@ export default function CashflowScreen() {
 
   return (
     // `wide`: the one dense grid, which the workspace cap would force into sideways scrolling.
-    <Screen title={tr.cashflow.title} right={yearSwitcher} width="wide" scroll={false} padded>
-      <View
-        style={{
-          gap: spacing.sm,
-          marginBottom: spacing.sm,
-        }}
-      >
-        {/* One toolbar at every width, so the screen is not relearned when the window changes. */}
-        <View
-          testID="cash-flow-action-toolbar"
-          style={{
-            gap: spacing.xs,
-            width: "100%",
-            padding: spacing.xs,
-            borderRadius: radius.md,
-            backgroundColor: palette.surface,
-            borderWidth: StyleSheet.hairlineWidth,
-            borderColor: palette.border,
-          }}
-        >
-          <Button icon={Plus} size="sm" label={tr.cashflow.addTransaction} onPress={() => router.push("/transaction")} />
-          <Row gap={2} style={{ justifyContent: "center", alignItems: "stretch", flexWrap: "nowrap", width: "100%" }}>
-            <MatrixTool icon={Pencil} caption={tr.cashflow.toolEdit} label={editLabel} onPress={editColumns} />
-            <MatrixTool icon={CreditCard} caption={tr.cashflow.toolInstallments} label={tr.cashflow.installments} onPress={() => router.push("/cash-flow/installments")} />
-            <MatrixTool icon={ChartNoAxesColumn} caption={tr.cashflow.toolAnalysis} label={tr.cashflow.analysis} onPress={() => router.push("/cash-flow/analytics")} />
-            <MatrixTool icon={CalendarPlus} caption={tr.cashflow.toolBulk} label={tr.cashflow.bulkEntry} onPress={() => router.push("/bulk-entry")} />
-            <MatrixTool icon={Flag} caption={tr.cashflow.toolOpening} label={tr.cashflow.openingLink} onPress={() => router.push("/opening-balance")} />
-          </Row>
-        </View>
+    <Screen title={tr.cashflow.title} actions={yearSwitcher} width="wide" scroll="list">
+      <View style={{ alignSelf: "flex-start", marginBottom: spacing.md }}>
+        <Button icon={Plus} label={tr.cashflow.addTransaction} onPress={() => router.push("/transaction")} />
       </View>
+      {/* One strip at every width, so the screen is not relearned when the window changes. */}
+      <Card testID="cash-flow-action-toolbar" bleed>
+        <View style={{ flexDirection: "row", padding: spacing.xs }}>
+          <MatrixTool icon={Pencil} caption={tr.cashflow.toolEdit} label={editLabel} onPress={editColumns} />
+          <MatrixTool icon={CreditCard} caption={tr.cashflow.toolInstallments} label={tr.cashflow.installments} onPress={() => router.push("/cash-flow/installments")} />
+          <MatrixTool icon={ChartNoAxesColumn} caption={tr.cashflow.toolAnalysis} label={tr.cashflow.analysis} onPress={() => router.push("/cash-flow/analytics")} />
+          <MatrixTool icon={CalendarPlus} caption={tr.cashflow.toolBulk} label={tr.cashflow.bulkEntry} onPress={() => router.push("/bulk-entry")} />
+          <MatrixTool icon={Flag} caption={tr.cashflow.toolOpening} label={tr.cashflow.openingLink} onPress={() => router.push("/opening-balance")} />
+        </View>
+      </Card>
 
       <DataStateNotice status={dataStatus} retry={retryData} />
       {balanceDrift != null && balanceDeclaration ? (
         // The ledger is where the mismatch is visible, so it is where the way
         // out belongs: the figure the user confirmed against a real account
         // against the one this table now computes.
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={tr.settings.balanceDriftTitle}
-          onPress={() => router.push("/opening-balance")}
-          style={(state) => ({
-            flexDirection: "row",
-            alignItems: "center",
-            gap: spacing.sm,
-            marginBottom: spacing.sm,
-            paddingHorizontal: spacing.md,
-            paddingVertical: spacing.sm,
-            borderRadius: radius.md,
-            ...interactionSurface(palette, state, { base: palette.warning + "16" }),
-            borderWidth: StyleSheet.hairlineWidth,
-            borderColor: palette.warning + "70",
-          })}
-        >
-          <TriangleAlert accessible={false} size={15} color={palette.warningText} strokeWidth={2.3} />
-          <Text style={[type.small, { color: palette.warningText, flex: 1, minWidth: 0 }]}>
-            {tr.settings.balanceDriftBody(
+        <View style={{ marginBottom: spacing.md }}>
+          <LinkCard
+            leading={<TriangleAlert accessible={false} size={iconSize.tile} color={palette.warningText} strokeWidth={iconStroke.quiet} />}
+            title={tr.settings.balanceDriftTitle}
+            detail={tr.settings.balanceDriftBody(
               formatMinorCompact(balanceDeclaration.minor),
               formatMinorCompact(bundle?.actualBalanceMinor ?? 0),
               dateLabel(balanceDeclaration.at),
             )}
-          </Text>
-          <ChevronRight accessible={false} size={16} color={palette.warningText} />
-        </Pressable>
+            hint={tr.cashflow.openingLink}
+            onOpen={() => router.push("/opening-balance")}
+          />
+        </View>
       ) : null}
 
       {/* No empty state: an unanchored ledger draws at zero, and DataStateNotice owns loading and failure. */}
       {bundle == null ? null : (
         <View style={{ flex: 1 }}>
-          {/* The pivot spans and centres so it sits in one place at every width; the guide toggle shares its strip. */}
-          <View style={{ marginBottom: spacing.md, width: "100%" }}>
-            <Segmented
-              fill
-              noMargin
-              options={PIVOT_MODES}
-              value={mode}
-              onChange={changeMode}
-              action={showTable
-                ? {
-                    icon: Info,
-                    label: tr.cashflow.tableGuide,
-                    active: showTableDetails,
-                    onPress: () => setShowTableDetails((visible) => {
-                      void kv.set(GUIDE_KEY, String(!visible));
-                      return !visible;
-                    }),
-                  }
-                : undefined}
-            />
-          </View>
+          <Row gap={spacing.sm} style={{ marginBottom: spacing.md }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Segmented label={tr.cashflow.tableLayout} options={PIVOT_MODES} chosen={mode} onChoose={changeMode} />
+            </View>
+            {showTable ? (
+              <IconButton
+                icon={Info}
+                label={tr.cashflow.tableGuide}
+                expanded={showTableDetails}
+                onPress={() => setShowTableDetails((visible) => {
+                  void kv.set(GUIDE_KEY, String(!visible));
+                  return !visible;
+                })}
+              />
+            ) : null}
+          </Row>
           {/* Fade only, height in one step: animating height re-lays out the grid every frame. */}
           {showTable && tableMatrix && showTableDetails ? (
             <FadeIn>
@@ -455,7 +386,7 @@ export default function CashflowScreen() {
               ) : null}
             </View>
           ) : (
-            <ScrollView ref={monthFocusScrollRef} showsVerticalScrollIndicator={false}>
+            <ScrollView ref={monthFocusScrollRef} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: room }}>
               <MonthFocusTable
                 year={year}
                 month={focusMonth}
@@ -499,9 +430,7 @@ function MonthFocusTable({
 }) {
   const { palette } = useTheme();
   const router = useRouter();
-  const today = todayISO();
   const balanceColumns = useBalanceColumns();
-  const [previous, next] = [addMonthsToKey(month, -1), addMonthsToKey(month, 1)];
   const monthData = bundle.yearMonths.find((item) => item.month === month);
   const flows = monthData ? monthFlowTotals(monthData) : null;
   const noteByCategory = new Map(
@@ -530,51 +459,35 @@ function MonthFocusTable({
 
   return (
     <View>
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-          backgroundColor: palette.surface,
-          borderWidth: StyleSheet.hairlineWidth,
-          borderColor: palette.border,
-          borderRadius: radius.md,
-          padding: spacing.xs,
-          marginBottom: spacing.sm,
-        }}
-      >
-        <IconButton icon={ChevronLeft} label={monthLabel(previous)} disabled={yearOf(previous) < years[0]} onPress={() => onMonthChange(previous)} />
-        <Text accessibilityRole="header" style={[type.heading, { color: month === monthKeyOf(today) ? palette.primaryText : palette.text }]}>
-          {monthLabel(month)}
-        </Text>
-        <IconButton icon={ChevronRight} label={monthLabel(next)} disabled={yearOf(next) > years[1]} onPress={() => onMonthChange(next)} />
-      </View>
+      <MonthStepper value={month} onChange={onMonthChange} min={makeMonthKey(years[0], 1)} max={makeMonthKey(years[1], 12)} />
 
       {flows ? (
-        <Card testID="month-focus-card" style={{ padding: spacing.md }}>
-          <Spread style={{ alignItems: "center" }}>
-            <View>
-              <Text style={[type.small, { color: palette.textSecondary }]}>{balanceColumns.closingLabel}</Text>
-              <Amount minor={flows.closingMinor} large />
-            </View>
-            <IconButton icon={ChevronRight} label={tr.cashflow.openMonth} onPress={() => router.push(`/cash-flow/${month}`)} />
-          </Spread>
-          <View style={{ flexDirection: "row", gap: spacing.xs, marginTop: spacing.sm }}>
-            <FlowStat icon={ArrowUpRight} label={tr.cashflow.income} amountMinor={flows.incomeMinor} color={palette.positive} foreground={palette.positiveText} />
-            <FlowStat icon={ArrowDownRight} label={tr.cashflow.expense} amountMinor={flows.expenseMinor} color={palette.negative} foreground={palette.negativeText} />
-            <FlowStat icon={ArrowLeftRight} label={tr.cashflow.transfer} amountMinor={flows.transferMinor} color={palette.textSecondary} />
-          </View>
-        </Card>
+        <View testID="month-focus-card" style={{ marginBottom: spacing.md }}>
+          <HeroFigure
+            eyebrow={balanceColumns.closingLabel}
+            value={formatMinorCompact(flows.closingMinor)}
+            label={tr.common.withDetail(balanceColumns.closingLabel, formatMinorCompact(flows.closingMinor))}
+            trio={[
+              { icon: ArrowUpRight, label: tr.cashflow.income, value: formatMinorCompact(flows.incomeMinor), color: palette.positiveText },
+              { icon: ArrowDownRight, label: tr.cashflow.expense, value: formatMinorCompact(flows.expenseMinor), color: palette.negativeText },
+              { icon: ArrowLeftRight, label: tr.cashflow.transfer, value: formatMinorCompact(flows.transferMinor) },
+            ]}
+            action={(
+              <View style={{ alignSelf: "flex-start" }}>
+                <Button size="sm" variant="secondary" label={tr.cashflow.openMonth} onPress={() => router.push(`/cash-flow/${month}`)} />
+              </View>
+            )}
+          />
+        </View>
       ) : null}
 
-      <Card padded={false}>
+      <Card bleed>
         <View
           style={{
-            minHeight: 42,
+            minHeight: controlSize.minimumTarget,
             flexDirection: "row",
             alignItems: "center",
             paddingHorizontal: spacing.md,
-            backgroundColor: palette.surfaceAlt,
             borderBottomWidth: StyleSheet.hairlineWidth,
             borderColor: palette.border,
           }}
@@ -602,7 +515,7 @@ function MonthFocusTable({
               accessibilityLabel={tr.a11y.matrixCell(monthLabel(month), column.label, formatMinorCompact(value), Boolean(note))}
               accessibilityHint={note}
               style={(state) => ({
-                minHeight: 48,
+                minHeight: controlSize.regular,
                 flexDirection: "row",
                 alignItems: "center",
                 paddingLeft: spacing.sm,
@@ -614,23 +527,19 @@ function MonthFocusTable({
             >
               <View
                 style={{
-                  width: 30,
-                  height: 30,
+                  width: iconSize.tile,
                   flexShrink: 0,
-                  borderRadius: radius.md,
-                  backgroundColor: column.computed ? palette.tertiarySoft : palette.surfaceAlt,
                   alignItems: "center",
-                  justifyContent: "center",
                   marginRight: spacing.sm,
                 }}
               >
                 {/* One drawing language for every column mark. */}
                 {column.computed ? (
-                  <Sigma accessible={false} size={iconSize.compact} color={palette.tertiaryText} />
+                  <Sigma accessible={false} size={iconSize.control} color={palette.textSecondary} />
                 ) : category ? (
-                  <CategoryIcon category={category} size={iconSize.compact} color={palette.accentText} />
+                  <CategoryIcon category={category} size={iconSize.control} color={palette.accentText} />
                 ) : (
-                  <Flag accessible={false} size={iconSize.compact} color={palette.textSecondary} />
+                  <Flag accessible={false} size={iconSize.control} color={palette.textSecondary} />
                 )}
               </View>
               <View style={{ flex: 1, minWidth: 0, paddingVertical: spacing.sm }}>
@@ -638,7 +547,7 @@ function MonthFocusTable({
                   {column.label}
                 </Text>
                 {note ? (
-                  <Text style={[type.small, { color: column.key === "closing" ? palette.primaryText : palette.warningText, marginTop: 2 }]}>
+                  <Text style={[type.small, { color: palette.textSecondary, marginTop: offset.tight }]}>
                     {note}
                   </Text>
                 ) : null}
@@ -657,7 +566,7 @@ function MonthFocusTable({
           <Pressable
             accessibilityRole="button"
             onPress={() => openUncategorized(router, year)}
-            style={(state) => ({ padding: spacing.md, backgroundColor: palette.warning + "12", ...interactionSurface(palette, state) })}
+            style={(state) => ({ padding: spacing.md, ...interactionSurface(palette, state, { base: palette.warning + alpha.noticeTint }) })}
           >
             <Spread>
               <Text style={[type.label, { color: palette.warningText, flex: 1 }]}>{tr.cashflow.uncategorizedLegacy}</Text>
@@ -668,7 +577,7 @@ function MonthFocusTable({
                 style={{ textAlign: "right" }}
               />
             </Spread>
-            <Text style={[type.small, { color: palette.textSecondary, marginTop: 2 }]}>{tr.cashflow.uncategorizedRepairHint}</Text>
+            <Text style={[type.small, { color: palette.textSecondary, marginTop: offset.tight }]}>{tr.cashflow.uncategorizedRepairHint}</Text>
           </Pressable>
         ) : null}
       </Card>
@@ -689,90 +598,76 @@ function TableDetailsPanel({
 }) {
   const { palette } = useTheme();
   return (
-    <View
-      testID="cash-flow-table-details-content"
-      style={{
-        marginBottom: spacing.sm,
-        padding: spacing.md,
-        borderRadius: radius.md,
-        borderWidth: StyleSheet.hairlineWidth,
-        borderColor: palette.primary + "60",
-        backgroundColor: palette.surfaceAlt,
-        gap: spacing.sm,
-      }}
-    >
-      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-        <Info accessible={false} size={17} color={palette.accentText} strokeWidth={2.2} />
-        <Text style={[type.heading, { color: palette.textStrong, flex: 1, minWidth: 0 }]}>{tr.cashflow.tableGuide}</Text>
-      </View>
-      <Text style={[type.small, { color: palette.textSecondary }]}>{tr.cashflow.tableHint}</Text>
-      {/* The marks use the owner's own colour names, so the guide lists them rather than a fixed sentence. */}
-      <View>
-        <Text style={[type.small, { color: palette.textSecondary }]}>{tr.cashflow.tableColorHint}</Text>
-        <View
-          accessible
-          accessibilityRole="image"
-          accessibilityLabel={`${tr.matrixColor.legend}: ${MATRIX_COLOR_TOKENS
-            .map((token) => matrixColorLabel(token, colorLabels, tr.matrixColor.token))
-            .join(", ")}`}
-          style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginTop: spacing.sm }}
-        >
-          {MATRIX_COLOR_TOKENS.map((token) => {
-            const mark = matrixColorStyle(palette, token);
-            return (
-              <View
-                key={token}
-                accessible={false}
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: spacing.xs,
-                  paddingVertical: 3,
-                  paddingHorizontal: spacing.sm,
-                  borderRadius: radius.full,
-                  backgroundColor: mark.fill,
-                  borderLeftWidth: 3,
-                  borderLeftColor: mark.edge,
-                }}
-              >
-                <Text style={[type.small, { color: palette.text, fontSize: type.caption.fontSize }]}>
-                  {matrixColorLabel(token, colorLabels, tr.matrixColor.token)}
-                </Text>
-              </View>
-            );
-          })}
-        </View>
-      </View>
-      {hasUncategorized ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={tr.cashflow.uncategorizedLegacy}
-          onPress={onOpenUncategorized}
-          style={(state) => ({
-            padding: spacing.sm,
-            borderRadius: radius.sm,
-            ...interactionSurface(palette, state, { base: palette.surface }),
-            borderWidth: StyleSheet.hairlineWidth,
-            borderColor: palette.warning + "55",
-            flexDirection: "row",
-            alignItems: "center",
-            gap: spacing.sm,
-          })}
-        >
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={[type.label, { color: palette.warningText }]}>{tr.cashflow.uncategorizedLegacy}</Text>
-            <Text style={[type.small, { color: palette.textSecondary }]}>{tr.cashflow.uncategorizedRepairHint}</Text>
+    <Card testID="cash-flow-table-details-content">
+      <View style={{ gap: spacing.sm }}>
+        <Text accessibilityRole="header" aria-level={2} style={[type.heading, { color: palette.textStrong }]}>{tr.cashflow.tableGuide}</Text>
+        <Text style={[type.small, { color: palette.textSecondary }]}>{tr.cashflow.tableHint}</Text>
+        {/* The marks use the owner's own colour names, so the guide lists them rather than a fixed sentence. */}
+        <View>
+          <Text style={[type.small, { color: palette.textSecondary }]}>{tr.cashflow.tableColorHint}</Text>
+          <View
+            accessible
+            accessibilityRole="image"
+            accessibilityLabel={`${tr.matrixColor.legend}: ${MATRIX_COLOR_TOKENS
+              .map((token) => matrixColorLabel(token, colorLabels, tr.matrixColor.token))
+              .join(", ")}`}
+            style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginTop: spacing.sm }}
+          >
+            {MATRIX_COLOR_TOKENS.map((token) => {
+              const mark = matrixColorStyle(palette, token);
+              return (
+                <View
+                  key={token}
+                  accessible={false}
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: spacing.xs,
+                    paddingVertical: offset.tuck,
+                    paddingHorizontal: spacing.sm,
+                    borderRadius: radius.full,
+                    backgroundColor: mark.fill,
+                    borderLeftWidth: 3,
+                    borderLeftColor: mark.edge,
+                  }}
+                >
+                  <Text style={[type.caption, { color: palette.text }]}>
+                    {matrixColorLabel(token, colorLabels, tr.matrixColor.token)}
+                  </Text>
+                </View>
+              );
+            })}
           </View>
-          <Amount
-            minor={uncategorizedTotal}
-            colorized={false}
-            color={uncategorizedTotal < 0 ? palette.negativeText : palette.text}
-            style={{ textAlign: "right" }}
-          />
-          <ChevronRight accessible={false} size={16} color={palette.textSecondary} />
-        </Pressable>
-      ) : null}
-    </View>
+        </View>
+        {hasUncategorized ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={tr.cashflow.uncategorizedLegacy}
+            onPress={onOpenUncategorized}
+            style={(state) => ({
+              padding: spacing.sm,
+              borderRadius: radius.sm,
+              ...interactionSurface(palette, state, { base: palette.warning + alpha.noticeTint }),
+              flexDirection: "row",
+              alignItems: "center",
+              gap: spacing.sm,
+            })}
+          >
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={[type.label, { color: palette.warningText }]}>{tr.cashflow.uncategorizedLegacy}</Text>
+              <Text style={[type.small, { color: palette.textSecondary }]}>{tr.cashflow.uncategorizedRepairHint}</Text>
+            </View>
+            <Amount
+              minor={uncategorizedTotal}
+              colorized={false}
+              color={uncategorizedTotal < 0 ? palette.negativeText : palette.text}
+              style={{ textAlign: "right" }}
+            />
+            <ChevronRight accessible={false} size={iconSize.control} color={palette.textSecondary} />
+          </Pressable>
+        ) : null}
+      </View>
+    </Card>
   );
 }
 
@@ -891,8 +786,10 @@ const MatrixTable = React.memo(function MatrixTable({
   const rowCount = orientation === "monthsAsRows" ? months.length : columns.length;
   // Initial sizing floor; StickyTable grows headers from their text.
   const naturalTableH = STICKY_HEADER_HEIGHT + rowCount * STICKY_ROW_HEIGHT + spacing.sm;
-  const availTableH = Math.max(160, measuredHeight);
-  const tableHeight = Math.min(naturalTableH, availTableH);
+  // A table that ends above the tab bar is as tall as its rows; a longer one runs under it and scrolls clear.
+  const room = usePageRoom();
+  const ends = naturalTableH <= measuredHeight - room;
+  const tableHeight = ends ? naturalTableH : Math.max(160, measuredHeight);
 
   // Tapping a category/computed column opens its month-by-month breakdown.
   // Opening/closing balances are derived summaries — intentionally not tappable.
@@ -1077,7 +974,7 @@ const MatrixTable = React.memo(function MatrixTable({
   const focusMonth = yearOf(currentMonth) === year ? currentMonth : undefined;
 
   return (
-    <Card testID="cash-flow-matrix-table" padded={false} style={{ alignSelf: "stretch" }}>
+    <Card testID="cash-flow-matrix-table" bleed style={{ alignSelf: "stretch" }}>
       <StickyTable
         scrollRef={scrollRef}
         cornerLabel={cornerLabel}
@@ -1095,6 +992,7 @@ const MatrixTable = React.memo(function MatrixTable({
         onColumnLongPress={isColumns ? onMonthLongPress : onItemLongPress}
         onRowLongPress={isColumns ? onItemLongPress : onMonthLongPress}
         height={tableHeight}
+        room={ends ? 0 : room}
       />
       {colorTarget ? (
         <MatrixColorSheet

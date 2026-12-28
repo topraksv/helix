@@ -1,10 +1,10 @@
 /** Settings tools: calculator and live currency converter. Inner headings are section headings. */
 
+import { Suspense } from "react";
 import { View } from "react-native";
 import { shouldUseWideWorkspace } from "../../../ui/responsive";
 import { useContentWidth } from "../../../ui/viewport";
-import { Card, Screen, SectionHeader } from "../../../ui/components";
-import { CalculatorPad } from "../../../ui/calculator";
+import { CalculatorPad, Card, Screen, SectionHeader } from "../../../ui/components";
 import { CurrencyConverter } from "../../../ui/currency-converter";
 import { tr } from "../../../i18n/tr";
 import { spacing } from "../../../ui/theme";
@@ -22,7 +22,9 @@ export default function CalculatorScreen() {
           <View testID="calculator-tool">
             <SectionHeader>{tr.calc.title}</SectionHeader>
             <Card>
-              <CalculatorPad />
+              <Suspense fallback={null}>
+                <CalculatorPad />
+              </Suspense>
             </Card>
           </View>
         )}

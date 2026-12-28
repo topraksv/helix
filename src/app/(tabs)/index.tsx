@@ -2,21 +2,20 @@
  * one concise monthly insight. Detailed exploration belongs to Analysis. */
 
 import React, { useMemo } from "react";
-import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import ArrowDownLeft from "lucide-react-native/icons/arrow-down-left";
 import ArrowUpRight from "lucide-react-native/icons/arrow-up-right";
 import CalendarClock from "lucide-react-native/icons/calendar-clock";
 import ChartNoAxesColumn from "lucide-react-native/icons/chart-no-axes-column";
-import ChevronRight from "lucide-react-native/icons/chevron-right";
 import History from "lucide-react-native/icons/rotate-ccw-clock";
 import WalletCards from "lucide-react-native/icons/wallet-cards";
 import RefreshCw from "lucide-react-native/icons/refresh-cw";
 import Plus from "lucide-react-native/icons/plus";
-import ShieldCheck from "lucide-react-native/icons/shield-check";
 import TrendingDown from "lucide-react-native/icons/trending-down";
 import TrendingUp from "lucide-react-native/icons/trending-up";
 import TriangleAlert from "lucide-react-native/icons/triangle-alert";
+import type { LucideIcon } from "lucide-react-native";
 import { balanceDeclarationDrift, parseBalanceDeclaration } from "../../domain/balance-declaration";
 import { buildDashboardModel } from "../../domain/dashboard";
 import { daysBetweenISO, firstDayOf, type ISODate, lastDayOf, monthKeyOf, todayISO, yearOf } from "../../domain/calendar";
@@ -48,17 +47,21 @@ import { MARKET_SYMBOLS } from "../../domain/investment-catalog";
 import { retryMarkets, useMarkets } from "../../services/markets";
 import { lookupRate, useFxRates } from "../../services/fx-fetch";
 import { scheduleSync } from "../../sync/engine";
-import { Amount, Badge, Body, Button, Card, DataStateNotice, DisclosureChevron, Divider, Eyebrow, HeroCard, ListRow, MetricStrip, Row, Screen, SectionHeader, Segmented, Skeleton, Spread, STATUS_W } from "../../ui/legacy";
+import { Amount, Body, Button, Card, CardListSkeleton, DataStateNotice, DisclosureChevron, Divider, EmptyState, IconButton, ListRow, Row, Screen, SectionHeader, Skeleton, Spread } from "../../ui/components";
 import { Collapse, useScreenFocus, useValueFlash } from "../../ui/motion-primitives";
 import { Bars, ChartFrame, Donut, distributionDonutData, useSeriesColors } from "../../ui/charts";
 import { ExpectedAmountSheet } from "../../ui/expected-amount-sheet";
 import { BrandMark } from "../../ui/brand";
 import { FirstRunTour } from "../../kit/ui/tour";
-import { marketTileColumns, shouldPairDashboardPanels, shouldSplitDashboardHero, shouldUseCompactChart, shouldUseLargeDonut } from "../../ui/responsive";
+import { marketTileColumns, shouldPairDashboardPanels, shouldUseCompactChart, shouldUseLargeDonut } from "../../ui/responsive";
 import { useContentWidth, useMeasuredWidth } from "../../ui/viewport";
-import { interactionSurface } from "../../kit/ui/interaction";
+import { HeroFigure } from "../../kit/ui/figure";
+import { interactionBleed, interactionSurface } from "../../kit/ui/interaction";
+import { Press } from "../../kit/ui/press";
+import { LinkCard } from "../../kit/ui/record-row";
+import { Segmented } from "../../kit/ui/segmented";
 import { useWarmRoute } from "../../ui/route-warmup";
-import { appIconSize, appType, circle, controlSize, density, heroSurface, iconSize, radius, spacing, type, useTheme, weight } from "../../ui/theme";
+import { appType, circle, controlSize, density, digit, iconSize, iconStroke, offset, radius, spacing, type, useTheme, weight } from "../../ui/theme";
 import { devError } from "../../services/logger";
 import { useOperationGuard } from "../../ui/operation-guard";
 import { appError } from "../../kit/ui/dialog";
@@ -96,7 +99,7 @@ function MarketInstrumentArt({ code, size = 44 }: { code: string; size?: number 
         >
           <View style={{ position: "absolute", left: 3, top: 3, bottom: 3, width: 3, borderRadius: 2, backgroundColor: palette.primary + "90" }} />
           <View style={{ position: "absolute", right: 3, top: 3, bottom: 3, width: 3, borderRadius: 2, backgroundColor: palette.primary + "90" }} />
-          <Text style={[type.heading, { color: palette.primaryText, fontWeight: weight.bold, fontSize: type.body.fontSize }]}>{currency}</Text>
+          <Text style={[type.heading, { color: palette.primaryText, fontWeight: weight.bold }]}>{currency}</Text>
         </View>
       </View>
     );
@@ -118,7 +121,7 @@ function MarketInstrumentArt({ code, size = 44 }: { code: string; size?: number 
           }}
         >
           <View style={{ position: "absolute", left: 4, right: 4, top: 4, height: 3, borderRadius: 2, backgroundColor: palette.tertiary + "A0" }} />
-          <Text style={[type.small, { color: palette.tertiaryText, fontWeight: weight.bold, fontSize: appType.micro.fontSize, marginTop: 5 }]}>Au</Text>
+          <Text style={[appType.micro, { color: palette.tertiaryText, fontWeight: weight.bold, marginTop: 5 }]}>Au</Text>
         </View>
       </View>
     );
@@ -140,7 +143,7 @@ function MarketInstrumentArt({ code, size = 44 }: { code: string; size?: number 
         }}
       >
         <View style={{ position: "absolute", inset: 3, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: palette.tertiary + "80" }} />
-        <Text style={[type.small, { color: palette.tertiaryText, fontWeight: weight.bold, fontSize: type.caption.fontSize }]}>{coinMark}</Text>
+        <Text style={[type.caption, { color: palette.tertiaryText, fontWeight: weight.bold }]}>{coinMark}</Text>
       </View>
     </View>
   );
@@ -172,7 +175,8 @@ function QuoteTile({
       : tr.markets.unchanged;
   const size = cramped ? 40 : 44;
   return (
-    <Pressable
+    <Press
+      light
       accessibilityRole="button"
       accessibilityLabel={tr.markets.quote(label, marketRateLabel(price.buyTry), `${marketRateLabel(price.sellTry)}\u00A0₺`, direction)}
       accessibilityHint={tr.markets.openDetail(label)}
@@ -186,9 +190,8 @@ function QuoteTile({
         padding: spacing.md,
         borderRadius: radius.md,
         borderWidth: StyleSheet.hairlineWidth,
-        borderColor: palette.border,
+        borderColor: palette.controlBorder,
         overflow: "hidden",
-        // Answers a pointer through the shared fill; dimming on press alone is the dead surface docs/UI.md §3 names.
         ...interactionSurface(palette, state, { base: palette.surfaceAlt }),
       })}
     >
@@ -208,25 +211,16 @@ function QuoteTile({
           {price.direction === "up" || price.direction === "down" ? (
             <View style={{ position: "absolute", right: -2, top: -2, borderRadius: radius.sm, padding: 2, backgroundColor: palette.surface }}>
               {price.direction === "up"
-                ? <TrendingUp accessible={false} size={12} color={palette.positive} />
-                : <TrendingDown accessible={false} size={12} color={palette.negative} />}
+                ? <TrendingUp accessible={false} size={iconSize.compact} color={palette.positive} />
+                : <TrendingDown accessible={false} size={iconSize.compact} color={palette.negative} />}
             </View>
           ) : null}
         </View>
-        <Body
-          style={{
-            flex: 1,
-            minWidth: 0,
-            fontWeight: weight.semibold,
-            fontSize: cramped ? type.label.fontSize : undefined,
-            lineHeight: cramped ? 16 : undefined,
-            textAlignVertical: "center",
-          }}
-        >
+        <Text style={[cramped ? type.label : type.body, { flex: 1, minWidth: 0, color: palette.text, fontWeight: weight.semibold }]}>
           {label}
-        </Body>
+        </Text>
       </Row>
-      <View style={{ marginTop: spacing.sm, gap: 3 }}>
+      <View style={{ marginTop: spacing.sm, gap: offset.tuck }}>
         <Spread>
           <Text style={[type.small, { color: palette.textSecondary }]}>{tr.markets.buy}</Text>
           <Text style={[appType.amountSm, { color: palette.textSecondary, textAlign: "right" }]}>{marketRateLabel(price.buyTry)}</Text>
@@ -238,7 +232,7 @@ function QuoteTile({
           </Text>
         </Spread>
       </View>
-    </Pressable>
+    </Press>
   );
 }
 
@@ -276,19 +270,8 @@ function MarketsCard({ fill = false, desktopColumns = 2 }: { fill?: boolean; des
   return (
     <>
       <SectionHeader>{tr.markets.title}</SectionHeader>
-      <Card onLayout={onCardLayout} style={fill ? { flex: 1 } : undefined}>
-        <Row
-          gap={spacing.xs}
-          style={{ justifyContent: "flex-end", marginBottom: spacing.xs }}
-          accessible
-          role="group"
-          accessibilityLiveRegion="polite"
-          accessibilityLabel={statusLabel}
-        >
-          {/* The dot claims liveness only once real quotes are flowing. */}
-          <View accessible={false} style={{ width: 7, height: 7, borderRadius: circle(7), backgroundColor: status === "live" ? palette.success : palette.textSecondary }} />
-          <Text style={[type.small, { color: palette.textSecondary, textAlign: "right", flexShrink: 1 }]}>{statusLabel}</Text>
-        </Row>
+      <View onLayout={onCardLayout} style={fill ? { flex: 1 } : undefined}>
+      <Card style={fill ? { flex: 1 } : undefined}>
         {quoted.length > 0 ? (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
             {quoted.map(({ code, label }) => (
@@ -320,7 +303,7 @@ function MarketsCard({ fill = false, desktopColumns = 2 }: { fill?: boolean; des
                 <Text style={[appType.amountCell, { color: palette.text }]}>{`${marketRateLabel(rate.rate.rateTry)} ₺`}</Text>
               </Spread>
             ))}
-            <Body muted style={{ marginTop: spacing.sm, fontSize: type.small.fontSize }}>{tr.markets.offlineHint}</Body>
+            <Body muted style={{ ...type.small, marginTop: spacing.sm }}>{tr.markets.offlineHint}</Body>
           </>
         ) : (
           // Stretched to its neighbour's height on a desktop row, so one line of copy centres instead of pinning top-left.
@@ -337,14 +320,20 @@ function MarketsCard({ fill = false, desktopColumns = 2 }: { fill?: boolean; des
                   label={tr.markets.retryNow}
                   onPress={() => retryMarkets()}
                 />
-                <Body muted style={{ marginTop: spacing.sm, fontSize: type.small.fontSize, textAlign: fill ? "center" : "left" }}>
+                <Body muted style={{ ...type.small, marginTop: spacing.sm, textAlign: fill ? "center" : "left" }}>
                   {tr.markets.autoRetry}
                 </Body>
               </View>
             ) : null}
           </View>
         )}
+        <Row gap={spacing.xs} style={{ marginTop: spacing.md }} accessible role="group" accessibilityLiveRegion="polite" accessibilityLabel={statusLabel}>
+          {/* The dot claims liveness only once real quotes are flowing. */}
+          <View accessible={false} style={{ width: 7, height: 7, borderRadius: circle(7), backgroundColor: status === "live" ? palette.success : palette.textSecondary }} />
+          <Text style={[type.small, { color: palette.textSecondary, flexShrink: 1 }]}>{statusLabel}</Text>
+        </Row>
       </Card>
+      </View>
     </>
   );
 }
@@ -507,199 +496,137 @@ function useExpectedActions(data: DashboardData) {
   return { open, confirmingId, sheets, needsAmountEntry: (e: Expected) => needsVariableAmountEntry(e, subscriptionById) };
 }
 
-/** The ledger has moved away from the last figure the owner confirmed; the mark opens the screen that says by how much. */
-function BalanceDriftPill() {
-  const router = useRouter();
+/** What the month is heading for, in one line that opens the sum behind it. */
+function Forecast({ data, open, onToggle }: { data: DashboardData; open: boolean; onToggle: () => void }) {
   const { palette } = useTheme();
+  const { bundle, model } = data;
+  const projected = model.projectedMinor;
+  if (!bundle || projected == null) return null;
+  const rising = projected - bundle.actualBalanceMinor >= 0;
+  const Direction = rising ? TrendingUp : TrendingDown;
   return (
-    // Pressable is the platform minimum; react-native-web ignores hitSlop.
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={tr.settings.balanceDriftTitle}
-      onPress={() => router.push("/opening-balance")}
-      style={{ minHeight: controlSize.minimumTarget, justifyContent: "center" }}
-    >
-      {(state) => (
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 4,
-            paddingHorizontal: spacing.sm,
-            paddingVertical: spacing.xs,
-            borderRadius: radius.full,
-            backgroundColor: palette.warning + "1C",
-            ...interactionSurface(palette, state, { base: palette.warning + "1C" }),
-            borderWidth: StyleSheet.hairlineWidth,
-            borderColor: palette.warning + "80",
-          }}
-        >
-          <TriangleAlert accessible={false} size={iconSize.compact} color={palette.warningText} strokeWidth={2.4} />
-          <Text style={[type.small, { color: palette.warningText, fontWeight: weight.semibold }]}>{tr.settings.balanceDriftShort}</Text>
+    <Card rows style={{ marginBottom: 0 }}>
+      <Press
+        testID="dashboard-forecast-toggle"
+        accessibilityRole="button"
+        // The name replaces what the button draws, so the figure has to be in it.
+        accessibilityLabel={`${tr.dashboard.forecastToggle} ${formatMinorCompact(projected)}, ${rising ? tr.dashboard.forecastRising : tr.dashboard.forecastFalling}`}
+        aria-expanded={open}
+        accessibilityState={{ expanded: open }}
+        onPress={onToggle}
+        style={(state) => ({
+          flexDirection: "row",
+          alignItems: "center",
+          gap: spacing.sm,
+          paddingVertical: spacing.md,
+          borderRadius: radius.sm,
+          ...interactionBleed(),
+          ...interactionSurface(palette, state),
+        })}
+      >
+        {/* Direction by glyph, never by colour alone. */}
+        <Direction accessible={false} size={iconSize.control} color={palette.textSecondary} strokeWidth={iconStroke.regular} />
+        <Text style={[type.label, { flex: 1, minWidth: 0, color: palette.textSecondary }]}>{tr.dashboard.forecastToggle}</Text>
+        <Amount minor={projected} />
+        <DisclosureChevron open={open} color={palette.accentText} />
+      </Press>
+      {/* Collapses rather than blinking: the row that opens it sits directly above. */}
+      <Collapse open={open}>
+        <View style={{ paddingBottom: density.list.cardPadding }}>
+          <ForecastSum data={data} />
         </View>
-      )}
-    </Pressable>
+      </Collapse>
+    </Card>
   );
 }
 
-function ForecastToggle({ projected, actual, open, onToggle, wide }: { projected: number; actual: number; open: boolean; onToggle: () => void; wide: boolean }) {
-  const { palette } = useTheme();
-  const rising = projected - actual >= 0;
-  return (
-    <Pressable
-      testID="dashboard-forecast-toggle"
-      accessibilityRole="button"
-      // The name replaces what the button draws, so the figure has to be in it.
-      accessibilityLabel={`${tr.dashboard.forecastToggle} ${formatMinorCompact(projected)}, ${rising ? tr.dashboard.forecastRising : tr.dashboard.forecastFalling}`}
-      aria-expanded={open}
-      accessibilityState={{ expanded: open }}
-      onPress={onToggle}
-      style={(state) => ({
-        flexDirection: "row",
-        alignItems: "center",
-        gap: spacing.sm,
-        marginTop: spacing.md,
-        borderTopWidth: StyleSheet.hairlineWidth,
-        borderTopColor: palette.border,
-        // Symmetric padding, not margin: resilience.spec.ts asserts the rule stays outside the lit band.
-        ...(wide ? { paddingVertical: spacing.md, marginBottom: -spacing.md } : { paddingVertical: spacing.lg }),
-        ...interactionSurface(palette, state),
-      })}
-    >
-      {/* Direction by glyph, never by colour alone. */}
-      {rising
-        ? <TrendingUp accessible={false} size={appIconSize.accessory} color={palette.textSecondary} />
-        : <TrendingDown accessible={false} size={appIconSize.accessory} color={palette.textSecondary} />}
-      <View style={{ flex: 1, gap: 2, minWidth: 0 }}>
-        <Text style={[type.label, { color: palette.textSecondary }]}>{tr.dashboard.forecastToggle}</Text>
-        <Amount minor={projected} colorized={false} color={projected >= 0 ? palette.positiveText : palette.negativeText} style={{ textAlign: "left" }} />
-      </View>
-      <DisclosureChevron open={open} size={18} color={palette.accentText} />
-    </Pressable>
-  );
-}
-
-function BalanceHero({ data, wide, showForecast, onToggleForecast }: { data: DashboardData; wide: boolean; showForecast: boolean; onToggleForecast: () => void }) {
+function BalanceHero({ data, showForecast, onToggleForecast }: { data: DashboardData; showForecast: boolean; onToggleForecast: () => void }) {
   const router = useRouter();
-  const { palette, scheme } = useTheme();
-  const heroInk = heroSurface(palette, scheme).ink;
-  const { bundle, model, month, incomeMinor, outflowMinor } = data;
+  const { palette } = useTheme();
+  const { bundle, month, incomeMinor, outflowMinor } = data;
   if (!bundle) {
     return (
-      <HeroCard>
-        {/* Same label and amount line heights as the loaded state, so the hero
-            does not change height when the figures arrive. */}
-        <Skeleton width={120} height={type.label.fontSize} />
-        <Skeleton width={208} height={type.amount.fontSize} style={{ marginTop: spacing.xs }} />
-      </HeroCard>
+      // The heights the figure, its three parts and the button will have, so nothing under them moves when they arrive.
+      <View style={{ gap: spacing.md }}>
+        <View style={{ gap: spacing.xs }}>
+          <Skeleton width={120} height={type.small.lineHeight} />
+          <Skeleton width={208} height={type.amount.fontSize * digit.row} />
+        </View>
+        <Skeleton height={type.small.lineHeight + type.button.lineHeight + spacing.md * 2} radius={radius.xl} />
+        <Skeleton height={controlSize.minimumTarget} radius={radius.xl} />
+      </View>
     );
   }
-  const projected = model.projectedMinor;
-  // Nothing recorded yet: every figure reads ₺0, so the one door says what the first step is.
-  const firstRun = bundle.txLike.length === 0;
+  const eyebrow = `${tr.dashboard.actualBalance} · ${monthName(month)}`;
+  const balance = formatMinorCompact(bundle.actualBalanceMinor);
   return (
-    <HeroCard>
-      <View style={wide ? { flexDirection: "row", alignItems: "stretch" } : undefined}>
-        <View style={wide ? { flex: 1, paddingRight: spacing.xl, justifyContent: "center" } : undefined}>
-          <Row gap={spacing.sm} style={{ alignItems: "center" }}>
-            <Eyebrow color={heroInk}>{`${tr.dashboard.actualBalance} · ${monthName(month)}`}</Eyebrow>
-            {data.balanceDrift != null ? <BalanceDriftPill /> : null}
-          </Row>
-          <Amount
-            testID="dashboard-current-balance"
-            minor={bundle.actualBalanceMinor}
-            hero
-            count
-            colorized={false}
-            color={heroInk}
-            style={{ marginTop: spacing.xs, textAlign: "left" }}
-          />
-          {projected != null ? <ForecastToggle projected={projected} actual={bundle.actualBalanceMinor} open={showForecast} onToggle={onToggleForecast} wide={wide} /> : null}
-        </View>
-        <View
-          accessible={false}
-          style={wide
-            ? { width: StyleSheet.hairlineWidth, backgroundColor: palette.border, marginHorizontal: spacing.xl }
-            // The forecast row owns the space down to this line, so its hover ends ON
-            // the rule; the full gap returns when that row is absent.
-            : { height: StyleSheet.hairlineWidth, backgroundColor: palette.border, marginTop: projected != null ? 0 : spacing.lg, marginBottom: spacing.sm }}
-        />
-        <View style={wide ? { flex: 1, paddingLeft: spacing.xl, justifyContent: "space-between" } : undefined}>
-          <View>
-            <MetricStrip
-              testID="dashboard-month-metrics"
-              // On a phone the rule above already separates the strip; its own top rule drew a second line with an empty band between.
-              style={wide ? undefined : { borderTopWidth: 0, marginTop: 0 }}
-              // The three figures share one line and shorten together on the
-              // shared compact scale rather than dropping "Net değişim" a row.
-              items={[
-                { label: tr.cashflow.income, minor: incomeMinor, color: palette.positiveText },
-                { label: tr.dashboard.outflow, minor: -outflowMinor, color: palette.negativeText },
-                { label: tr.dashboard.netChange, minor: incomeMinor - outflowMinor },
-              ]}
-            />
-          </View>
-          {/* One door per destination: the warning card above already opens Bekleyenler. */}
-          {firstRun ? (
-            <View style={{ marginTop: spacing.lg }}>
+    <HeroFigure
+      eyebrow={eyebrow}
+      value={balance}
+      label={tr.common.withDetail(eyebrow, balance)}
+      // The ledger has moved away from the last figure the owner confirmed; the mark opens the screen that says by how much.
+      pill={data.balanceDrift != null ? <IconButton icon={TriangleAlert} text={tr.settings.balanceDriftShort} label={tr.common.withDetail(tr.settings.balanceDriftShort, tr.settings.balanceDriftTitle)} onPress={() => router.push("/opening-balance")} /> : null}
+      trio={[
+        { icon: ArrowDownLeft, label: tr.cashflow.income, value: formatMinorCompact(incomeMinor), color: palette.positiveText },
+        { icon: ArrowUpRight, label: tr.dashboard.outflow, value: formatMinorCompact(-outflowMinor), color: palette.negativeText },
+        { label: tr.dashboard.netChange, value: formatMinorCompact(incomeMinor - outflowMinor) },
+      ]}
+      under={<Forecast data={data} open={showForecast} onToggle={onToggleForecast} />}
+      action={(
+        <>
+          {/* Nothing recorded yet: every figure reads ₺0, so the one door says what the first step is. */}
+          {bundle.txLike.length === 0 ? (
+            <Card style={{ marginBottom: 0 }}>
               <Body style={{ fontWeight: weight.semibold }}>{tr.dashboard.firstExpense}</Body>
-              <Body muted>{tr.dashboard.firstExpenseHint}</Body>
-            </View>
+              <Body muted style={type.label}>{tr.dashboard.firstExpenseHint}</Body>
+            </Card>
           ) : null}
-          <Row style={{ marginTop: firstRun ? spacing.sm : spacing.lg }}>
-            <View style={{ flex: 1 }}>
-              <Button icon={Plus} label={tr.cashflow.addTransaction} onPress={() => router.push("/transaction")} />
-            </View>
-          </Row>
-        </View>
-      </View>
-    </HeroCard>
+          <Button icon={Plus} label={tr.cashflow.addTransaction} onPress={() => router.push("/transaction")} />
+        </>
+      )}
+    />
   );
 }
 
 /** A line of the forecast's arithmetic. */
 function ForecastLine({ label, minor, color }: { label: string; minor: number; color?: string }) {
+  const { palette } = useTheme();
   return (
     <Spread style={{ marginBottom: spacing.xs }}>
-      <Body muted={color == null} style={color ? { color } : undefined}>{label}</Body>
+      <Text style={[type.button, { fontWeight: weight.regular, color: palette.textSecondary }]}>{label}</Text>
       <Amount minor={minor} colorized={color == null} color={color} />
     </Spread>
   );
 }
 
-function ForecastPanel({ data }: { data: DashboardData }) {
+function ForecastSum({ data }: { data: DashboardData }) {
   const { palette } = useTheme();
   const { bundle, model } = data;
   const projected = model.projectedMinor;
   if (!bundle || projected == null) return null;
-  const resultColor = projected >= 0 ? palette.positiveText : palette.negativeText;
+  const hint = { ...type.small, color: palette.textSecondary };
   return (
-    <Card style={{ marginBottom: 0 }}>
+    <>
       {/* One sentence: what the figure is, and that today's balance is not it. */}
-      <Body muted style={{ fontSize: type.small.fontSize, marginBottom: spacing.sm }}>{tr.dashboard.forecastHint}</Body>
+      <Text style={[hint, { marginBottom: spacing.sm }]}>{tr.dashboard.forecastHint}</Text>
       <ForecastLine label={tr.dashboard.forecastCurrent} minor={bundle.actualBalanceMinor} />
       {model.incomingMinor > 0 ? <ForecastLine label={tr.dashboard.forecastIncoming} minor={model.incomingMinor} color={palette.positiveText} /> : null}
       {model.outgoingMinor > 0 ? <ForecastLine label={tr.dashboard.forecastOutgoing} minor={-model.outgoingMinor} color={palette.negativeText} /> : null}
-      <Divider />
-      <Spread>
-        <Body style={{ fontWeight: weight.semibold }}>{tr.dashboard.forecastResult}</Body>
-        <Amount minor={projected} colorized={false} color={resultColor} />
+      <Divider flush />
+      <Spread style={{ marginTop: spacing.sm }}>
+        <Text style={[type.button, { color: palette.text }]}>{tr.dashboard.forecastResult}</Text>
+        <Amount minor={projected} />
       </Spread>
       {/* The figure above sums what is KNOWN. This is the month once the spending
           no rule predicts happens too — measured from history, not recorded, so
           it sits below the result where a reader can tell the two apart. */}
       {model.expectedVariableMinor != null && model.expectedVariableMinor > 0 ? (
-        <>
-          <Spread style={{ marginTop: spacing.xs }}>
-            <Body muted>{tr.dashboard.forecastTypical}</Body>
-            <Amount minor={projected - model.expectedVariableMinor} colorized={false} color={palette.textSecondary} />
-          </Spread>
-          <Body muted style={{ fontSize: type.small.fontSize, marginTop: spacing.xs }}>
-            {tr.dashboard.forecastTypicalHint(formatMinorCompact(model.expectedVariableMinor))}
-          </Body>
-        </>
+        <View style={{ marginTop: spacing.xs }}>
+          <ForecastLine label={tr.dashboard.forecastTypical} minor={projected - model.expectedVariableMinor} />
+          <Text style={hint}>{tr.dashboard.forecastTypicalHint(formatMinorCompact(model.expectedVariableMinor))}</Text>
+        </View>
       ) : null}
-    </Card>
+    </>
   );
 }
 
@@ -717,7 +644,7 @@ function MonthInsightCard({ data }: { data: DashboardData }) {
     });
   }, []);
   const { distribution } = data.model;
-  const { incomeMinor, outflowMinor } = data;
+  const { incomeMinor } = data;
   const donut = distributionDonutData(distribution, chartColors, (id) => data.categoryById.get(id)?.name ?? tr.common.none);
   const hasFlow = incomeMinor !== 0 || donut.slices.length > 0 || donut.supplementalSlices.length > 0;
   return (
@@ -726,27 +653,18 @@ function MonthInsightCard({ data }: { data: DashboardData }) {
       {/* `rows`, because the first child is a pressable row whose hover must
           reach the card's top edge; the block below gives the padding back. */}
       <Card rows>
-        <ListRow
-          icon={ChartNoAxesColumn}
-          title={tr.dashboard.monthNet(formatMinorCompact(incomeMinor - outflowMinor))}
-          // Signed, like the hero strip above it: Gelir + Çıkış = Net değişim
-          // only reads as arithmetic when the outflow carries its sign.
-          subtitle={tr.dashboard.monthFlowSummary(formatMinorCompact(incomeMinor), formatMinorCompact(-outflowMinor))}
-          chevron
-          // Root-level route, so the iOS edge swipe pops back to this screen and
-          // not to the Cash Flow tab's own index.
-          onPress={() => router.push("/analytics")}
-        />
+        {/* Root-level route, so the iOS edge swipe pops back to this screen and not to the Cash Flow tab's own index. */}
+        <ListRow icon={ChartNoAxesColumn} title={tr.dashboard.openAnalysis} chevron onPress={() => router.push("/analytics")} />
         {/* Flush, because the row above carries its own padding and the hover fill must reach the rule. */}
         <Divider flush />
         <View style={{ paddingTop: spacing.sm, paddingBottom: density.list.cardPadding }}>
           {hasFlow ? (
             <>
               <Segmented
-                noMargin
-                options={[{ value: "pie", label: tr.analysis.chartPie }, { value: "bars", label: tr.analysis.chartBars }]}
-                value={chartType}
-                onChange={(value) => {
+                label={tr.dashboard.chartType}
+                options={[{ id: "pie", name: tr.analysis.chartPie }, { id: "bars", name: tr.analysis.chartBars }]}
+                chosen={chartType}
+                onChoose={(value) => {
                   setChartType(value);
                   void kv.set(CHART_TYPE_KEY, value);
                 }}
@@ -788,75 +706,6 @@ function MonthInsightCard({ data }: { data: DashboardData }) {
   );
 }
 
-/** A compact calendar picture gives an otherwise empty equal-height desktop panel weight without inventing a payment. */
-function UpcomingEmpty({ fill }: { fill: boolean }) {
-  const router = useRouter();
-  const { palette } = useTheme();
-  const dots = (size: number) => (
-    <View style={{ flexDirection: "row", gap: 4 }}>
-      {[palette.surfaceStrong, palette.surfaceStrong, palette.primary].map((color, index) => (
-        <View key={index} style={{ width: size, height: size, borderRadius: circle(size), backgroundColor: color }} />
-      ))}
-    </View>
-  );
-  return (
-    <Card style={fill ? { flex: 1 } : undefined}>
-      <View style={fill ? { flex: 1, justifyContent: "center", alignItems: "center", gap: spacing.sm } : { alignItems: "center", gap: spacing.sm }}>
-        <View
-          accessible={false}
-          style={{
-            width: fill ? "76%" : 84,
-            maxWidth: 300,
-            height: fill ? 170 : 68,
-            overflow: "hidden",
-            alignItems: "center",
-            justifyContent: "center",
-            borderRadius: radius.md,
-            borderWidth: 1,
-            borderColor: palette.border,
-            backgroundColor: palette.surfaceAlt,
-          }}
-        >
-          <View style={{ position: "absolute", left: 0, right: 0, top: 0, height: fill ? 8 : 6, backgroundColor: palette.primary }} />
-          {fill ? (
-            <View style={{ alignSelf: "stretch", flex: 1, padding: spacing.lg, paddingTop: spacing.xl }}>
-              <Spread style={{ marginBottom: spacing.md }}>
-                <CalendarClock size={22} color={palette.accentText} strokeWidth={1.8} />
-                {dots(6)}
-              </Spread>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                {Array.from({ length: 20 }, (_, index) => (
-                  <View
-                    key={index}
-                    style={{
-                      flexBasis: "16%",
-                      flexGrow: 1,
-                      height: 15,
-                      borderRadius: 3,
-                      backgroundColor: index === 17 ? palette.primarySoft : palette.surface,
-                      borderWidth: StyleSheet.hairlineWidth,
-                      borderColor: index === 17 ? palette.primary + "70" : palette.border,
-                    }}
-                  />
-                ))}
-              </View>
-            </View>
-          ) : (
-            <>
-              <CalendarClock size={25} color={palette.accentText} strokeWidth={1.8} />
-              <View style={{ position: "absolute", bottom: spacing.sm }}>{dots(5)}</View>
-            </>
-          )}
-        </View>
-        <Body muted style={{ textAlign: "center" }}>{tr.dashboard.noUpcoming}</Body>
-      </View>
-      <View style={{ marginTop: spacing.xs }}>
-        <Button label={tr.dashboard.allUpcoming} variant="ghost" size="sm" onPress={() => router.push("/upcoming")} />
-      </View>
-    </Card>
-  );
-}
-
 const TIMELINE_TYPE_LABELS = {
   recurring_income: () => tr.dashboard.expectedIncome,
   subscription: () => tr.subs.title,
@@ -866,47 +715,39 @@ const TIMELINE_TYPE_LABELS = {
 
 function UpcomingPanel({ data, actions, fill }: { data: DashboardData; actions: ReturnType<typeof useExpectedActions>; fill: boolean }) {
   const router = useRouter();
-  const { palette } = useTheme();
   const { model, upcoming, today, expected } = data;
   const status = data.live.status;
   // One rule for how an estimated amount reads, shared with the catch-up and upcoming screens.
   const amountFragment = (item: { amountMinor: number; currency: string; amountIsEstimated?: boolean }) => occurrenceAmountText(item, formatMinorCompact, AMOUNT_LABELS);
   const late = model.lateItems.slice(0, 5);
   const coming = upcoming.slice(0, Math.max(0, 5 - late.length));
-  const payButton = (id: string, name: string, direction: string, entry: boolean, onPress: () => void) => (
-    <View style={{ width: STATUS_W }}>
-      <Button
-        size="sm"
-        label={entry ? tr.subs.enterAmount : direction === "in" ? tr.dashboard.received : tr.dashboard.markPaid}
-        subject={name}
-        variant="secondary"
-        tone={direction === "in" ? "positive" : "primary"}
-        loading={actions.confirmingId === id}
-        disabled={actions.confirmingId != null}
-        onPress={onPress}
-      />
-    </View>
+  const payLabel = (direction: string, entry: boolean) => (entry ? tr.subs.enterAmount : direction === "in" ? tr.dashboard.received : tr.dashboard.markPaid);
+  const payButton = (name: string, direction: string, entry: boolean, onPress: () => void) => (
+    <Button
+      size="sm"
+      label={payLabel(direction, entry)}
+      accessibilityLabel={tr.common.withDetail(payLabel(direction, entry), name)}
+      variant="secondary"
+      disabled={actions.confirmingId != null}
+      onPress={onPress}
+    />
   );
   if (status === "error") return null;
   if (status === "loading") {
+    return <CardListSkeleton />;
+  }
+  if ((model.lateItems.length === 0 && upcoming.length === 0) || !data.selfPersonId) {
     return (
-      /* The panel keeps its shape instead of leaving a gap the real card later
-         pushes open; three rows is what an ordinary account shows. */
       <Card style={fill ? { flex: 1 } : undefined}>
-        {[0, 1, 2].map((row) => (
-          <Row key={row} gap={spacing.md} style={{ alignItems: "center", paddingVertical: spacing.md - 2 }}>
-            <Skeleton width={24} height={24} radius={radius.sm} />
-            <View style={{ flex: 1, gap: 6 }}>
-              <Skeleton width="60%" height={type.body.fontSize} />
-              <Skeleton width="40%" height={type.small.fontSize} />
-            </View>
-            <Skeleton width={STATUS_W} height={controlSize.minimumTarget} radius={radius.md} />
-          </Row>
-        ))}
+        <EmptyState
+          icon={CalendarClock}
+          title={tr.dashboard.noUpcoming}
+          hint={tr.dashboard.upcomingHint}
+          action={<Button label={tr.dashboard.allUpcoming} variant="secondary" size="sm" onPress={() => router.push("/upcoming")} />}
+        />
       </Card>
     );
   }
-  if ((model.lateItems.length === 0 && upcoming.length === 0) || !data.selfPersonId) return <UpcomingEmpty fill={fill} />;
   return (
     <Card rows style={fill ? { flex: 1 } : undefined}>
       <View style={fill ? { flexGrow: 1 } : undefined}>
@@ -916,10 +757,9 @@ function UpcomingPanel({ data, actions, fill }: { data: DashboardData; actions: 
             <ListRow
               key={e.id}
               icon={e.direction === "in" ? ArrowDownLeft : ArrowUpRight}
-              iconColor={palette.error}
               title={name}
               subtitle={`${tr.dashboard.late} · ${dateLabel(e.dueDate)} · ${amountFragment(e)}`}
-              right={payButton(e.id, name, e.direction, actions.needsAmountEntry(e), () => actions.open(e))}
+              right={payButton(name, e.direction, actions.needsAmountEntry(e), () => actions.open(e))}
             />
           );
         })}
@@ -930,7 +770,6 @@ function UpcomingPanel({ data, actions, fill }: { data: DashboardData; actions: 
             <ListRow
               key={u.key}
               icon={u.direction === "in" ? ArrowDownLeft : CalendarClock}
-              iconColor={u.direction === "in" ? palette.positive : undefined}
               title={name}
               subtitle={`${TIMELINE_TYPE_LABELS[u.sourceType]()} · ${tr.dashboard.inDays(daysBetweenISO(today, u.date))} · ${amountFragment(u)}${u.paidMinor ? ` · ${tr.dashboard.cardStatementPaid(formatMinorCompact(u.paidMinor))}` : ""}`}
               // Statements open at a root route; a push into the Mali Tablo stack stayed there until restart.
@@ -939,7 +778,7 @@ function UpcomingPanel({ data, actions, fill }: { data: DashboardData; actions: 
                 : undefined}
               chevron={u.kind === "card_statement"}
               right={u.kind === "expected" && u.expectedId
-                ? payButton(u.expectedId, name, u.direction, Boolean(u.amountIsEstimated), () => {
+                ? payButton(name, u.direction, Boolean(u.amountIsEstimated), () => {
                     if (expectedItem) actions.open(expectedItem);
                   })
                 : undefined}
@@ -962,13 +801,38 @@ function UpcomingPanel({ data, actions, fill }: { data: DashboardData; actions: 
   );
 }
 
+/** The mark of a card that asks for something: in the warning ink, beside words that say it. */
+function NoticeMark({ icon: Icon }: { icon: LucideIcon }) {
+  const { palette } = useTheme();
+  return <Icon accessible={false} size={iconSize.tile} color={palette.warningText} strokeWidth={iconStroke.quiet} />;
+}
+
+/** Durum's title band: the greeting where another tab has its name, as tall and with the same middle, so switching tabs moves nothing. */
+function DashboardGreeting({ today, previousLoginAt }: { today: ISODate; previousLoginAt: string | null | undefined }) {
+  const { palette } = useTheme();
+  const quiet = { color: palette.textSecondary };
+  return (
+    <View style={{ marginBottom: spacing.lg }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: controlSize.minimumTarget }}>
+        <BrandMark height={40} />
+        <Text accessibilityRole="header" aria-level={1} style={[type.title, { flex: 1, minWidth: 0, color: palette.textStrong }]}>
+          {greeting()}
+        </Text>
+      </View>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: spacing.md, marginTop: spacing.xs }}>
+        <Text style={[type.label, quiet]}>{dateLabel(today)}</Text>
+        {previousLoginAt ? <Text style={[type.small, quiet]}>{tr.dashboard.lastLogin(dateTimeLabel(previousLoginAt))}</Text> : null}
+      </View>
+    </View>
+  );
+}
+
 export default function DashboardScreen() {
   // The ledger tab is the most expensive to create; built in idle it drops no frames, built mid-fade it drops one.
   useWarmRoute("cash-flow");
   useHourTick();
   const previousLoginAt = useSession((state) => state.previousLoginAt);
   const router = useRouter();
-  const { palette } = useTheme();
   const contentWidth = useContentWidth();
   const data = useDashboardData();
   const actions = useExpectedActions(data);
@@ -979,53 +843,31 @@ export default function DashboardScreen() {
   const shortWallets = [...wallets].filter(([, entry]) => entry.outlook.shortMinor > 0);
   const paired = shouldPairDashboardPanels(contentWidth);
   return (
-    <Screen
-      title={greeting()}
-      subtitle={dateLabel(data.today)}
-      // The rail carries the mark at desktop widths; phones have no rail, so the greeting keeps it.
-      leading={<BrandMark height={40} />}
-      width="workspace"
-    >
+    <Screen width="workspace">
+      <DashboardGreeting today={data.today} previousLoginAt={previousLoginAt} />
       <FirstRunTour />
       <DataStateNotice status={data.live.status} retry={data.live.retry} />
-      {previousLoginAt ? (
-        <View style={{ marginBottom: spacing.sm, alignSelf: "flex-start" }}>
-          <Badge icon={ShieldCheck} text={tr.dashboard.lastLogin(dateTimeLabel(previousLoginAt))} />
-        </View>
-      ) : null}
       {actions.sheets}
       {/* Shown only while payments are actually overdue, derived from live data,
           so it clears itself the moment the last item is confirmed. */}
       {late.length > 0 ? (
-        <Card tone="warning" onPress={() => router.push("/attention")}>
-          <Row>
-            <History accessible={false} size={20} color={palette.warning} />
-            <View style={{ flex: 1 }}>
-              <Body>{tr.dashboard.pendingConfirm(late.length)}</Body>
-              <Body muted>{tr.dashboard.catchUp}</Body>
-            </View>
-            <ChevronRight accessible={false} size={18} color={palette.textSecondary} />
-          </Row>
-        </Card>
+        <View style={{ marginBottom: spacing.md }}>
+          <LinkCard leading={<NoticeMark icon={History} />} title={tr.dashboard.pendingConfirm(late.length)} detail={tr.dashboard.catchUp} hint={tr.attention.title} onOpen={() => router.push("/attention")} />
+        </View>
       ) : null}
       {/* A wallet that cannot pay this month's bills from what is in it; topping it up is the expense the table counts. */}
       {shortWallets.map(([sourceId, { outlook }]) => (
-        <Card key={sourceId} tone="warning" onPress={() => router.push("/payment-sources")} testID="wallet-short-card">
-          <Row>
-            <WalletCards accessible={false} size={20} color={palette.warning} />
-            <View style={{ flex: 1 }}>
-              <Body>{tr.sources.walletShortTitle(walletNames.find((source) => source.id === sourceId)?.name ?? tr.sources.e_wallet, formatMinorCompact(outlook.shortMinor))}</Body>
-              <Body muted>{tr.sources.walletShortBody(formatMinorCompact(Math.max(0, outlook.remainingMinor)), formatMinorCompact(outlook.dueMinor))}</Body>
-            </View>
-            <ChevronRight accessible={false} size={18} color={palette.textSecondary} />
-          </Row>
-        </Card>
+        <View key={sourceId} testID="wallet-short-card" style={{ marginBottom: spacing.md }}>
+          <LinkCard
+            leading={<NoticeMark icon={WalletCards} />}
+            title={tr.sources.walletShortTitle(walletNames.find((source) => source.id === sourceId)?.name ?? tr.sources.e_wallet, formatMinorCompact(outlook.shortMinor))}
+            detail={tr.sources.walletShortBody(formatMinorCompact(Math.max(0, outlook.remainingMinor)), formatMinorCompact(outlook.dueMinor))}
+            hint={tr.settings.sources}
+            onOpen={() => router.push("/payment-sources")}
+          />
+        </View>
       ))}
-      <BalanceHero data={data} wide={shouldSplitDashboardHero(contentWidth)} showForecast={showForecast} onToggleForecast={() => setShowForecast((v) => !v)} />
-      {/* Collapses rather than blinking: the toggle that opens it sits directly above. */}
-      <Collapse open={Boolean(data.bundle) && showForecast && data.model.projectedMinor != null}>
-        <ForecastPanel data={data} />
-      </Collapse>
+      <BalanceHero data={data} showForecast={showForecast} onToggleForecast={() => setShowForecast((v) => !v)} />
       {/* The month owns its own row, reading across; the two panels share the one
           under it, the task taking the larger share of attention. */}
       <MonthInsightCard data={data} />

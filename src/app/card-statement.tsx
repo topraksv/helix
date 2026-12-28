@@ -10,7 +10,7 @@
 
 import { useState } from "react";
 import { View } from "react-native";
-import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import CreditCard from "lucide-react-native/icons/credit-card";
 import ReceiptText from "lucide-react-native/icons/receipt-text";
 import Trash from "lucide-react-native/icons/trash";
@@ -33,7 +33,11 @@ import { formatMinorCompact } from "../domain/money";
 import { financialFlow } from "../domain/transactions";
 import type { StatementPaymentKind, TxLike } from "../domain/types";
 import { dateLabel, monthLabel, tr } from "../i18n/tr";
-import { DateField } from "../ui/calendar";
+import { INPUT_LIMITS } from "../domain/input";
+import { DateField } from "../kit/ui/date-field";
+import { HeroFigure } from "../kit/ui/figure";
+import { radioGroupKeys } from "../kit/ui/keys";
+import { TileGrid } from "../kit/ui/tiles";
 import {
   Amount,
   Badge,
@@ -42,13 +46,12 @@ import {
   Card,
   CardList,
   ChoiceTile,
-  CardListSkeleton, DataGateScreen,
+  CardListSkeleton,
+  DataGateScreen,
   DataStateNotice,
   EmptyState,
-  Field,
   IconButton,
   ListRow,
-  MetricStrip,
   MoneyField,
   MonthStepper,
   PanelHeader,
@@ -56,10 +59,11 @@ import {
   Screen,
   SectionHeader,
   Select,
-} from "../ui/legacy";
+  TextField,
+} from "../ui/components";
 import { useDirtyExitGuard, useDraftDirty } from "../kit/ui/dirty-exit";
 import { useOperationGuard } from "../ui/operation-guard";
-import { appType, spacing } from "../ui/theme";
+import { appType, spacing, type } from "../ui/theme";
 import { scheduleSync } from "../sync/engine";
 import { devError } from "../services/logger";
 import { appError } from "../kit/ui/dialog";
@@ -217,32 +221,30 @@ function StatementDetail({
 
   return (
     <>
-      <Card>
-        <PanelHeader
-          icon={ReceiptText}
-          title={tr.cardStatement.periodTitle(cardName, monthLabel(statement.periodMonth))}
-          description={tr.cardStatement.dates(dateLabel(statement.statementDate), dateLabel(statement.dueDate))}
-        />
-        <MetricStrip
-          items={[
-            { label: tr.cardStatement.charges, minor: chargesMinor },
-            { label: tr.cardStatement.paid, minor: paidMinor },
-            { label: tr.cardStatement.remaining, minor: remainingMinor },
+      <View style={{ marginBottom: spacing.lg }}>
+        <HeroFigure
+          eyebrow={tr.cardStatement.periodTitle(cardName, monthLabel(statement.periodMonth))}
+          value={formatMinorCompact(chargesMinor)}
+          label={formatMinorCompact(chargesMinor)}
+          pill={<Badge text={badge.text} tone={badge.tone} />}
+          trio={[
+            { label: tr.cardStatement.paid, value: formatMinorCompact(paidMinor) },
+            { label: tr.cardStatement.remaining, value: formatMinorCompact(remainingMinor) },
           ]}
+          action={(
+            <View style={{ gap: spacing.sm }}>
+              <Body style={type.label}>{tr.cardStatement.dates(dateLabel(statement.statementDate), dateLabel(statement.dueDate))}</Body>
+              <Body muted style={type.small}>{hint}</Body>
+              <Button
+                icon={CreditCard}
+                variant="secondary"
+                label={tr.cardStatement.showInstallments}
+                onPress={() => router.push({ pathname: "/installments", params: { card: statement.paymentSourceId } })}
+              />
+            </View>
+          )}
         />
-        <View style={{ flexDirection: "row", marginTop: spacing.md }}>
-          <Badge text={badge.text} tone={badge.tone} />
-        </View>
-        <Body muted style={{ marginTop: spacing.sm }}>{hint}</Body>
-        <View style={{ marginTop: spacing.md }}>
-          <Button
-            icon={CreditCard}
-            variant="secondary"
-            label={tr.cardStatement.showInstallments}
-            onPress={() => router.push({ pathname: "/installments", params: { card: statement.paymentSourceId } })}
-          />
-        </View>
-      </Card>
+      </View>
 
       <Card>
         <PanelHeader icon={Wallet} title={tr.cardStatement.addTitle} description={tr.cardStatement.addHint} />
@@ -250,20 +252,12 @@ function StatementDetail({
           <Body muted>{tr.cardStatement.nothingLeft}</Body>
         ) : (
           <>
-            <View
-              accessibilityRole="radiogroup"
-              accessibilityLabel={tr.cardStatement.addTitle}
-              style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: spacing.md }}
-            >
-              {KINDS.map((value) => (
-                <ChoiceTile
-                  key={value}
-                  label={kindLabel[value]}
-                  description={kindHint[value]}
-                  selected={kind === value}
-                  onPress={() => setKind(value)}
-                />
-              ))}
+            <View role="radiogroup" {...radioGroupKeys()} accessibilityLabel={tr.cardStatement.addTitle} style={{ marginBottom: spacing.md }}>
+              <TileGrid wanted={3}>
+                {KINDS.map((value) => (
+                  <ChoiceTile key={value} label={kindLabel[value]} description={kindHint[value]} selected={kind === value} onPress={() => setKind(value)} minHeight={76} />
+                ))}
+              </TileGrid>
             </View>
             {kind === "full" ? null : (
               <MoneyField
@@ -278,8 +272,10 @@ function StatementDetail({
                   : attempted && !(amountMinor != null && amountMinor > 0) ? tr.required.amount : null}
               />
             )}
-            <DateField label={tr.cardStatement.paidOn} value={paidOn} onChange={setPaidOn} max={today} />
-            <Field label={tr.cardStatement.note} value={note} onChangeText={setNote} />
+            <View style={{ marginBottom: spacing.md }}>
+              <DateField label={tr.cardStatement.paidOn} value={paidOn} onChange={setPaidOn} max={today} />
+            </View>
+            <TextField label={tr.cardStatement.note} value={note} onChangeText={setNote} maxLength={INPUT_LIMITS.text} style={{ marginBottom: spacing.md }} />
             <Button icon={Wallet} label={tr.cardStatement.save} onPress={() => void save()} loading={busy} />
           </>
         )}
@@ -346,8 +342,7 @@ export default function CardStatementScreen() {
   const [cardChoice, setCardChoice] = useState<string | null>(null);
   const [monthChoice, setMonthChoice] = useState<MonthKey | null>(null);
 
-  const title = <Stack.Screen options={{ title: tr.cardStatement.title }} />;
-  if (!ready) return <DataGateScreen status={status} retry={retry} skeleton={<CardListSkeleton />}>{title}</DataGateScreen>;
+  if (!ready) return <DataGateScreen title={tr.cardStatement.title} back="/(tabs)" status={status} retry={retry} skeleton={<CardListSkeleton />} />;
 
   // Only the owner's own cards: a watched card's charges never reach this
   // balance, so there is nothing a payment of them could change.
@@ -363,8 +358,7 @@ export default function CardStatementScreen() {
   const categoryNames = new Map(categoriesState.data.map((category) => [category.id, category.name]));
 
   return (
-    <Screen width="form">
-      {title}
+    <Screen title={tr.cardStatement.title} back="/(tabs)">
       <DataStateNotice status={status} retry={retry} />
       {!card ? (
         <EmptyState
@@ -375,23 +369,19 @@ export default function CardStatementScreen() {
         />
       ) : (
         <>
-          {cards.length > 1 || statements.length > 1 ? (
-            <Card>
-              {cards.length > 1 ? (
-                <Select
-                  label={tr.cardStatement.card}
-                  options={cards.map((candidate) => ({ value: candidate.id, label: candidate.name }))}
-                  value={card.id}
-                  onChange={(value) => {
-                    setCardChoice(value);
-                    setMonthChoice(null);
-                  }}
-                />
-              ) : null}
-              {month && statements.length > 1 ? (
-                <MonthStepper value={month} onChange={setMonthChoice} min={statements[0]!.periodMonth} max={statements.at(-1)!.periodMonth} />
-              ) : null}
-            </Card>
+          {cards.length > 1 ? (
+            <Select
+              label={tr.cardStatement.card}
+              options={cards.map((candidate) => ({ value: candidate.id, label: candidate.name }))}
+              value={card.id}
+              onChange={(value) => {
+                setCardChoice(value);
+                setMonthChoice(null);
+              }}
+            />
+          ) : null}
+          {month && statements.length > 1 ? (
+            <MonthStepper value={month} onChange={setMonthChoice} min={statements[0]!.periodMonth} max={statements.at(-1)!.periodMonth} />
           ) : null}
           {statement ? (
             <StatementDetail

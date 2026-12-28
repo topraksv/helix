@@ -1,8 +1,8 @@
 /**
  * Desktop-web keyboard ergonomics: press Enter to submit a form.
  *
- * Not while a modal is open: Enter in the calculator or on a dialog would also
- * save the form beneath it. Multiline note fields are left alone too, where
+ * Not while a modal is open: Enter on a dialog would also save the form
+ * beneath it. Multiline note fields are left alone too, where
  * Enter means "new line".
  *
  * All no-ops off web (native has its own return-key handling).
@@ -31,8 +31,10 @@ export function useSubmitOnEnter(onSubmit: () => void, enabled = true): void {
     };
     // Capture phase: react-native-web's single-line TextInput swallows Enter on
     // bubble (onSubmitEditing + stopPropagation), so a bubble listener never
-    // sees it. Capturing on the window fires before the input can stop it.
-    window.addEventListener("keydown", handler, true);
-    return () => window.removeEventListener("keydown", handler, true);
+    // sees it. On the document, not the window: the calculator opened under a
+    // field takes its Enter on the window and stops it there, or the sum's
+    // Enter would also save the form.
+    document.addEventListener("keydown", handler, true);
+    return () => document.removeEventListener("keydown", handler, true);
   }, [enabled]);
 }

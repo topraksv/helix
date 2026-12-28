@@ -5,7 +5,8 @@ import { StyleSheet, Text, View } from "react-native";
 import BellRing from "lucide-react-native/icons/bell-ring";
 import CalendarClock from "lucide-react-native/icons/calendar-clock";
 import Repeat2 from "lucide-react-native/icons/repeat-2";
-import { Redirect, Stack, useLocalSearchParams, useRouter } from "expo-router";
+import WalletCards from "lucide-react-native/icons/wallet-cards";
+import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { CreditCardCycleRequiredError, deleteSubscriptionWithExpected, ensureSubscriptionCategory, upsertSubscription } from "../data/repo";
 import { useAnsweredForId, useCategoriesState, usePersonsState, useSourcesState, useSubscriptionsState, useUserId, useYearCategories } from "../data/hooks";
 import { combineLiveStates } from "../data/live-state";
@@ -20,16 +21,18 @@ import { scheduleSync } from "../sync/engine";
 import { categoryIconComponent } from "../ui/category-icon";
 import { Logo, PaymentSourceLogo } from "../ui/logo";
 import { CurrencySelect } from "../ui/currency-picker";
-import { Amount, Body, Button, Card, ChipPicker, DataGateScreen, DataStateNotice, FadeIn, Field, FieldError, FieldNote, Label, MoneyField, PanelHeader, Row, Screen, Select, Spread, Toggle } from "../ui/legacy";
+import { Amount, Body, Button, Card, DataGateScreen, DataStateNotice, FieldError, FieldLabel, FieldNote, MoneyField, PanelHeader, Row, Screen, Select, TextField, ToggleRow } from "../ui/components";
+import { INPUT_LIMITS } from "../domain/input";
 import { useSubmitOnEnter } from "../ui/keyboard";
-import { DateField } from "../ui/calendar";
-import { useRotatingPlaceholder } from "../kit/ui/placeholders";
+import { DateField } from "../kit/ui/date-field";
+import { Chips } from "../kit/ui/tiles";
+import { CardCycleMissing } from "../ui/card-cycle-fields";
 import { devError } from "../services/logger";
 import { navigateBack } from "../kit/ui/navigation";
 import { useOperationGuard } from "../ui/operation-guard";
 import { confirmDiscard, useDirtyExitGuard, useDraftDirty } from "../kit/ui/dirty-exit";
 import { MonthDayField } from "../ui/month-day-field";
-import { appType, radius, spacing, type, useTheme, weight } from "../ui/theme";
+import { appType, iconSize, radius, spacing, type, useTheme } from "../ui/theme";
 import { WorkspaceSplit } from "../ui/workspace-layout";
 import { assignedPersonId, PersonAssignment } from "../ui/person-assignment";
 import { categoryCreateAction, sourceCreateActions } from "../ui/inline-create";
@@ -42,11 +45,11 @@ function EquivalentColumn({ label, minor, currency }: { label: string; minor: nu
   const { palette } = useTheme();
   return (
     <View style={{ flex: 1, minWidth: 0 }}>
-      <Text style={[type.small, { color: palette.textSecondary, fontSize: appType.micro.fontSize }]}>{label}</Text>
+      <Text style={[type.caption, { color: palette.textSecondary }]}>{label}</Text>
       {minor == null ? (
         <Text style={[appType.amountSm, { color: palette.text, marginTop: 2 }]}>—</Text>
       ) : (
-        <Amount minor={minor} currency={currency} colorized={false} style={{ fontSize: type.label.fontSize, textAlign: "left", marginTop: 2 }} />
+        <Amount minor={minor} currency={currency} colorized={false} style={{ ...type.label, textAlign: "left", marginTop: 2 }} />
       )}
     </View>
   );
@@ -101,9 +104,9 @@ function SubscriptionFormArtwork({
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
         <Logo name={name || tr.subs.title} domain="" size={46} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={[type.heading, { color: palette.text, fontWeight: weight.semibold }]}>{name || tr.subs.formIdentity}</Text>
+          <Text style={[type.heading, { color: palette.text }]}>{name || tr.subs.formIdentity}</Text>
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs, marginTop: spacing.xs }}>
-            <Repeat2 accessible={false} size={14} color={palette.primary} />
+            <Repeat2 accessible={false} size={iconSize.compact} color={palette.accentText} />
             <Text style={[type.small, { color: palette.textSecondary }]}>{cycleLabel}</Text>
             <Text style={[type.small, { color: palette.textSecondary, flexShrink: 1 }]}>
               · {schedule || (cycle === "yearly" ? tr.subs.yearlyRenewalDate : tr.subs.billingDay)}
@@ -113,24 +116,13 @@ function SubscriptionFormArtwork({
       </View>
 
       {/* One date to read; the one after it is a note under it, not a second box to compare. */}
-      <FadeIn
-        style={{
-          minHeight: 58,
-          justifyContent: "center",
-          paddingHorizontal: spacing.md,
-          paddingVertical: spacing.sm,
-          borderRadius: radius.md,
-          backgroundColor: palette.primarySoft,
-          borderWidth: StyleSheet.hairlineWidth,
-          borderColor: palette.primary + "70",
-        }}
-      >
+      <View style={{ paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.md, backgroundColor: palette.primarySoft }}>
         <Text style={[type.small, { color: palette.textSecondary }]}>{tr.subs.nextCharge}</Text>
         <Text style={[type.label, { color: palette.primaryText, marginTop: 2 }]}>{nextDueDate ? dateLabel(nextDueDate) : "—"}</Text>
         {followingDueDate ? (
           <Text style={[type.small, { color: palette.textSecondary, marginTop: 2 }]}>{tr.subs.followingCharge(shortDateLabel(followingDueDate))}</Text>
         ) : null}
-      </FadeIn>
+      </View>
 
       {/* A variable bill has no monthly or annual equivalent to state: the
           number in the field is a guess, and multiplying a guess by twelve
@@ -138,7 +130,7 @@ function SubscriptionFormArtwork({
           actually true about the rule. */}
       {amountMode === "variable" ? (
         <View>
-          <Text style={[type.small, { color: palette.textSecondary, fontSize: appType.micro.fontSize }]}>{tr.tx.amount}</Text>
+          <Text style={[type.caption, { color: palette.textSecondary }]}>{tr.tx.amount}</Text>
           <Text style={[type.label, { color: palette.text, marginTop: 2 }]}>{tr.subs.variesEachMonth}</Text>
           <Text style={[type.small, { color: palette.textSecondary, marginTop: 2 }]}>
             {monthlyMinor == null
@@ -169,11 +161,7 @@ export default function SubscriptionFormModal() {
   if (!record) return <Redirect href="/(tabs)/subscriptions" />;
   if (record.mode === "edit" && !existing) {
     if (!answered) {
-      return (
-        <DataGateScreen status={subscriptionsState.status} retry={subscriptionsState.retry} scroll={false}>
-          <Stack.Screen options={{ title: tr.subs.edit }} />
-        </DataGateScreen>
-      );
+      return <DataGateScreen width="workspace" title={tr.subs.edit} back="/(tabs)/subscriptions" status={subscriptionsState.status} retry={subscriptionsState.retry} />;
     }
     return <Redirect href="/(tabs)/subscriptions" />;
   }
@@ -397,22 +385,8 @@ function useSubscriptionForm(existing: ExistingSubscription | undefined) {
 
 type SubscriptionFormModel = ReturnType<typeof useSubscriptionForm>;
 
-/** A setting that is on or off, said with what it does. */
-function ToggleRow({ label, hint, value, onChange, disabled }: { label: string; hint: string; value: boolean; onChange: (value: boolean) => void; disabled?: boolean }) {
-  return (
-    <Spread style={{ marginBottom: spacing.md }}>
-      <View style={{ flex: 1, paddingRight: spacing.md }}>
-        <Body>{label}</Body>
-        <Body muted style={{ fontSize: type.small.fontSize }}>{hint}</Body>
-      </View>
-      <Toggle label={label} value={value} onValueChange={onChange} disabled={disabled} />
-    </Spread>
-  );
-}
-
 function SubscriptionIdentityCard({ form }: { form: SubscriptionFormModel }) {
   const { fields, patch } = form;
-  const namePlaceholder = useRotatingPlaceholder(tr.placeholders.subscription);
   const variable = fields.amountMode === "variable";
   return (
     <Card>
@@ -429,23 +403,28 @@ function SubscriptionIdentityCard({ form }: { form: SubscriptionFormModel }) {
           ? (fields.yearlyRenewalDate ? dateLabel(fields.yearlyRenewalDate) : "")
           : (fields.billingDayStr ? tr.subs.daySchedule(fields.billingDayStr) : "")}
       />
-      <Field label={tr.subs.name} value={fields.name} onChangeText={(name) => patch({ name })} placeholder={namePlaceholder} error={form.attempted && form.missing.name ? tr.required.name : null} />
+      <TextField
+        label={tr.subs.name}
+        value={fields.name}
+        onChangeText={(name) => patch({ name })}
+        maxLength={INPUT_LIMITS.text}
+        examples={tr.placeholders.subscription}
+        error={form.attempted && form.missing.name ? tr.required.name : null}
+        style={{ marginBottom: spacing.sm }}
+      />
       {/* The choice between a fixed and a variable amount changes what the
           field below it is for — asked first, "tahmini tutar" and an
           empty field both read as intentional instead of unfinished. */}
-      <ToggleRow
-        label={tr.subs.variableAmount}
-        hint={tr.subs.variableAmountHint}
-        value={variable}
-        onChange={(value) => patch({ amountMode: value ? "variable" : "fixed" })}
-      />
+      <View style={{ marginBottom: spacing.sm }}>
+        <ToggleRow title={tr.subs.variableAmount} subtitle={tr.subs.variableAmountHint} value={variable} onValueChange={(value) => patch({ amountMode: value ? "variable" : "fixed" })} />
+      </View>
       <MoneyField
         label={`${variable ? tr.subs.estimatedAmountFieldLabel : tr.tx.amount} · ${fields.currency}`}
         value={fields.amountRaw}
         onChangeMinor={(amountRaw, amountMinor) => patch({ amountRaw, amountMinor })}
         error={form.attempted && form.missing.amount ? tr.required.amount : null}
       />
-      <View style={{ alignItems: "flex-start", marginBottom: spacing.md }}>
+      <View style={{ alignItems: "flex-start" }}>
         <CurrencySelect testID="subscription-currency" value={fields.currency} onChange={(currency) => patch({ currency })} />
       </View>
     </Card>
@@ -453,32 +432,41 @@ function SubscriptionIdentityCard({ form }: { form: SubscriptionFormModel }) {
 }
 
 function SubscriptionScheduleCard({ form }: { form: SubscriptionFormModel }) {
-  const router = useRouter();
-  const { palette } = useTheme();
   const { fields, patch } = form;
   return (
     <Card>
       <PanelHeader icon={CalendarClock} title={tr.subs.formSchedule} description={tr.subs.formScheduleHint} />
-      <Label>{tr.subs.cycle}</Label>
-      <ChipPicker
-        options={[{ value: "monthly", label: tr.subs.monthly }, { value: "yearly", label: tr.subs.yearly }, { value: "custom", label: tr.subs.custom }]}
-        value={fields.cycle}
-        onChange={(cycle) => patch({ cycle })}
+      <FieldLabel>{tr.subs.cycle}</FieldLabel>
+      <Chips
+        label={tr.subs.cycle}
+        options={[{ id: "monthly", name: tr.subs.monthly }, { id: "yearly", name: tr.subs.yearly }, { id: "custom", name: tr.subs.custom }]}
+        chosen={fields.cycle}
+        onChoose={(cycle) => patch({ cycle })}
       />
       {fields.cycle === "custom" ? (
         <FieldNote note={tr.subs.intervalHint}>
-          <Field label={tr.subs.intervalLabel} value={fields.intervalStr} onChangeText={(intervalStr) => patch({ intervalStr })} keyboardType="number-pad" error={form.scheduleErrors.interval} />
+          <TextField
+            label={tr.subs.intervalLabel}
+            value={fields.intervalStr}
+            onChangeText={(intervalStr) => patch({ intervalStr })}
+            keyboardType="number-pad"
+            maxLength={INPUT_LIMITS.numeric}
+            error={form.scheduleErrors.interval}
+            style={{ marginBottom: spacing.md }}
+          />
         </FieldNote>
       ) : null}
       {fields.cycle === "yearly" ? (
         <FieldNote note={tr.subs.yearlyRenewalHint}>
-          <DateField
-            label={tr.subs.yearlyRenewalDate}
-            value={fields.yearlyRenewalDate}
-            min={todayISO()}
-            onChange={(date) => patch({ yearlyRenewalDate: date, billingDayStr: String(dayOf(date)) })}
-          />
-          <FieldError message={form.scheduleErrors.renewal} />
+          <View style={{ marginBottom: spacing.md }}>
+            <DateField
+              label={tr.subs.yearlyRenewalDate}
+              value={fields.yearlyRenewalDate}
+              min={todayISO()}
+              onChange={(date) => patch({ yearlyRenewalDate: date, billingDayStr: String(dayOf(date)) })}
+            />
+            {form.scheduleErrors.renewal ? <FieldError text={form.scheduleErrors.renewal} /> : null}
+          </View>
         </FieldNote>
       ) : (
         <FieldNote note={tr.subs.billingDayHint}>
@@ -490,6 +478,17 @@ function SubscriptionScheduleCard({ form }: { form: SubscriptionFormModel }) {
           />
         </FieldNote>
       )}
+    </Card>
+  );
+}
+
+function SubscriptionAssignmentCard({ form }: { form: SubscriptionFormModel }) {
+  const router = useRouter();
+  const { palette } = useTheme();
+  const { fields, patch } = form;
+  return (
+    <Card>
+      <PanelHeader icon={WalletCards} title={tr.subs.formAssignment} description={tr.subs.formAssignmentHint} />
       <Select
         label={tr.tx.categoryQuestion("expense")}
         placeholder={form.expenseCategories.length > 0 ? tr.tx.categoryPlaceholder : tr.tx.categoryRequiredEmpty}
@@ -512,7 +511,7 @@ function SubscriptionScheduleCard({ form }: { form: SubscriptionFormModel }) {
         <View style={{ backgroundColor: palette.primarySoft, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.md }}>
           <Body style={{ marginBottom: spacing.sm }}>{tr.subs.categoryOffer}</Body>
           <Row gap={spacing.sm} style={{ alignItems: "center", flexWrap: "wrap" }}>
-            <Button size="sm" label={tr.subs.categoryOfferAccept} onPress={() => void form.acceptCategoryOffer()} loading={form.busy} />
+            <Button size="sm" variant="secondary" label={tr.subs.categoryOfferAccept} onPress={() => void form.acceptCategoryOffer()} loading={form.busy} />
             <Button size="sm" variant="ghost" label={tr.subs.categoryOfferDecline} onPress={() => form.setShowCategoryOffer(false)} disabled={form.busy} />
           </Row>
         </View>
@@ -529,10 +528,7 @@ function SubscriptionScheduleCard({ form }: { form: SubscriptionFormModel }) {
         })}
       />
       {!form.sourceValid ? (
-        <View style={{ marginBottom: spacing.sm, gap: spacing.xs }}>
-          <Body muted>{tr.tx.cardCycleMissing}</Body>
-          <Button size="sm" variant="secondary" label={tr.settings.sources} onPress={() => router.push("/payment-sources")} />
-        </View>
+        <CardCycleMissing onOpen={() => router.push("/payment-sources")} />
       ) : null}
       <PersonAssignment label={tr.tx.personSubscription} people={form.persons} value={form.personId} onChange={(personChoice) => patch({ personChoice })} />
     </Card>
@@ -545,27 +541,26 @@ function SubscriptionBehaviorCard({ form }: { form: SubscriptionFormModel }) {
   return (
     <Card>
       <PanelHeader icon={BellRing} title={tr.subs.formBehavior} description={tr.subs.formBehaviorHint} />
-      <ToggleRow label={tr.subs.trialToggle} hint={tr.subs.trialToggleHint} value={fields.isTrial} onChange={(isTrial) => patch({ isTrial })} />
+      <ToggleRow title={tr.subs.trialToggle} subtitle={tr.subs.trialToggleHint} value={fields.isTrial} onValueChange={(isTrial) => patch({ isTrial })} />
       {fields.isTrial ? (
-        <>
+        <View style={{ marginBottom: spacing.sm }}>
           <DateField label={tr.subs.trialDate} value={fields.trialDate} onChange={(trialDate) => patch({ trialDate })} />
-          <FieldError message={form.attempted && form.missing.trial ? tr.required.date : null} />
-        </>
-      ) : null}
-      <Field label={tr.common.note} value={fields.note} onChangeText={(note) => patch({ note })} multiline placeholder={tr.common.optionalHint} />
-      <Spread style={{ marginBottom: spacing.md }}>
-        <View style={{ flex: 1 }}>
-          <Body>{tr.subs.autoPay}</Body>
-          <Body muted>{variable ? tr.subs.variableAutoPayHint : tr.subs.autoPayHint}</Body>
+          {form.attempted && form.missing.trial ? <FieldError text={tr.required.date} /> : null}
         </View>
-        <Toggle label={tr.subs.autoPay} value={fields.autoPay} onValueChange={(autoPay) => patch({ autoPay })} />
-      </Spread>
-      <Spread style={{ marginBottom: spacing.lg }}>
-        <Body>{tr.common.active}</Body>
-        <Toggle label={tr.common.active} value={fields.isActive} onValueChange={(isActive) => patch({ isActive })} />
-      </Spread>
+      ) : null}
+      <ToggleRow title={tr.subs.autoPay} subtitle={variable ? tr.subs.variableAutoPayHint : tr.subs.autoPayHint} value={fields.autoPay} onValueChange={(autoPay) => patch({ autoPay })} />
+      <ToggleRow title={tr.common.active} value={fields.isActive} onValueChange={(isActive) => patch({ isActive })} />
+      <TextField
+        label={tr.common.note}
+        value={fields.note}
+        onChangeText={(note) => patch({ note })}
+        maxLength={INPUT_LIMITS.note}
+        multiline
+        placeholder={tr.common.optionalHint}
+        style={{ marginTop: spacing.sm }}
+      />
       {existing && fields.amountMinor != null && fields.amountMinor !== existing.amountMinor ? (
-        <Body muted style={{ marginBottom: spacing.md }}>
+        <Body muted style={{ ...type.small, marginTop: spacing.md }}>
           {tr.subs.priceHistory}: {formatMinorCompact(existing.amountMinor, existing.currency)} → {formatMinorCompact(fields.amountMinor, fields.currency)}
         </Body>
       ) : null}
@@ -576,18 +571,27 @@ function SubscriptionBehaviorCard({ form }: { form: SubscriptionFormModel }) {
 function SubscriptionForm({ existing }: { existing?: ExistingSubscription }) {
   const form = useSubscriptionForm(existing);
   useSubmitOnEnter(() => void form.save(), form.valid && !form.busy);
-  if (!form.data.ready) return <DataGateScreen status={form.data.status} retry={form.data.retry} />;
+  const title = existing ? tr.subs.edit : tr.subs.add;
+  if (!form.data.ready) return <DataGateScreen width="workspace" title={title} back="/(tabs)/subscriptions" status={form.data.status} retry={form.data.retry} />;
   return (
-    <Screen width="workspace">
-      <Stack.Screen options={{ title: existing ? tr.subs.edit : tr.subs.add }} />
+    <Screen title={title} back="/(tabs)/subscriptions" width="workspace">
       <DataStateNotice status={form.data.status} retry={form.data.retry} />
-      <WorkspaceSplit testID="subscription-form-workspace" primary={<SubscriptionIdentityCard form={form} />} secondary={<SubscriptionScheduleCard form={form} />} />
+      <WorkspaceSplit
+        testID="subscription-form-workspace"
+        primary={<SubscriptionIdentityCard form={form} />}
+        secondary={(
+          <>
+            <SubscriptionScheduleCard form={form} />
+            <SubscriptionAssignmentCard form={form} />
+          </>
+        )}
+      />
       <SubscriptionBehaviorCard form={form} />
-      <Row style={{ alignItems: "center" }}>
+      <Row>
+        <Button label={tr.common.cancel} variant="ghost" disabled={form.busy} onPress={form.cancel} />
         <View style={{ flex: 1 }}>
           <Button label={tr.common.save} onPress={() => void form.save()} loading={form.busy} />
         </View>
-        <Button label={tr.common.cancel} variant="secondary" disabled={form.busy} onPress={form.cancel} />
       </Row>
     </Screen>
   );

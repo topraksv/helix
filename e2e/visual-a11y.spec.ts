@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   addMarketExpense,
   collectRuntimeErrors,
+  currentBalance,
   currentMonthKey,
   isolateExternalData,
   offscreenControls,
@@ -384,7 +385,7 @@ test("dashboard reflows intact across the viewport and theme matrix", async ({ p
       if (visibleLabels.length > 0) {
         expect(visibleLabels, `${tag} labels are whole or absent`).toEqual(names);
       }
-      await expect(page.getByTestId("dashboard-current-balance"), tag).toBeVisible();
+      await expect(currentBalance(page), tag).toBeVisible();
       await assertNoSidewaysScroll(page, tag);
       expect(await offscreenControls(page), `${tag} controls outside viewport`).toEqual([]);
     }
@@ -426,8 +427,8 @@ test("switches stay visible in both states and both themes", async ({ page }) =>
     await page.goto("/helix/transaction");
     const refund = page.getByRole("switch", { name: "Gider iadesi" });
     await expect(refund).toBeVisible();
-    // A chip now: its outline is the boundary a viewer sees.
-    const track = refund;
+    // A chip: the pill inside the 44-point target is the boundary a viewer sees.
+    const track = refund.locator("[data-focus-box]");
 
     for (const state of ["off", "on"] as const) {
       if (state === "on") await refund.click();
@@ -467,7 +468,7 @@ test("follow-up forms keep the quiet control system in both themes", async ({ pa
         const sourceName = page.getByRole("textbox", { name: "Yöntem adı", exact: true });
         await sourceName.fill("Görsel yöntem");
         await sourceName.evaluate((element) => (element as HTMLElement).blur());
-      } else if (name === "opening-balance") {
+      } else {
         // The loaded page draws its own title over the waiting one's, which a reading in between would lose.
         await expect(page.getByRole("textbox").first()).toBeVisible();
       }
@@ -504,31 +505,22 @@ test("modal actions stay reachable in a short landscape viewport @cross-browser"
   await expect(tourModal).toHaveCount(0);
 
   await page.goto("/helix/transaction");
-  const calculatorTrigger = page.getByRole("button", { name: "Hesap makinesini aç", exact: true });
+  // The calculator and the month open in place under their field, so what a short window has to give is a way to every
+  // key and day by scrolling the page, each whole once it is reached.
+  const calculatorTrigger = page.getByRole("button", { name: /hesap makinesini aç$/ });
   await calculatorTrigger.click();
-  const calculatorModal = page.locator('[aria-modal="true"]');
-  await expect(calculatorModal).toBeVisible();
-  const result = page.getByRole("button", { name: /Sonucu Kullan/ });
-  await expect(result).toBeInViewport({ ratio: 1 });
-  // Every keypad key must be reachable at 390px, not just confirm: a digit below the fold is a dead calculator.
-  const keys = page.locator('[aria-modal="true"] [role="button"]');
+  const result = page.getByRole("button", { name: /^(Sonucu Kullan|Sonuç bir tutar olamaz)/ });
+  await expect(result).toBeVisible();
+  const keys = result.locator("xpath=..").getByRole("button");
   const keyCount = await keys.count();
-  expect(keyCount).toBeGreaterThan(10);
-  const clipped: string[] = [];
+  expect(keyCount).toBeGreaterThan(17);
   for (let index = 0; index < keyCount; index += 1) {
-    const key = keys.nth(index);
-    if (!(await key.isVisible())) continue;
-    const box = await key.boundingBox();
-    if (!box) continue;
-    if (box.y < 0 || box.y + box.height > 390 || box.x < 0 || box.x + box.width > 844) {
-      clipped.push(`${(await key.getAttribute("aria-label")) ?? (await key.textContent())?.trim()}`);
-    }
+    await keys.nth(index).scrollIntoViewIfNeeded();
+    await expect(keys.nth(index)).toBeInViewport({ ratio: 1 });
   }
-  expect(clipped, `calculator keys outside the landscape viewport: ${clipped.join(", ")}`).toEqual([]);
-  await assertNoSidewaysScroll(page, "calculator modal landscape");
-
-  await page.keyboard.press("Escape");
-  await expect(calculatorModal).toHaveCount(0);
+  await assertNoSidewaysScroll(page, "calculator landscape");
+  await calculatorTrigger.click();
+  await expect(result).toHaveCount(0);
   await expect(calculatorTrigger).toBeFocused();
 
   await page.goto("/helix/transaction");
@@ -553,19 +545,15 @@ test("modal actions stay reachable in a short landscape viewport @cross-browser"
   await expect(categoryTrigger).toBeFocused();
 
   await page.getByRole("radio", { name: "Belirli gün", exact: true }).click();
-  const dateTrigger = page.getByRole("button", { name: "Ödeme günü", exact: true });
+  const dateTrigger = page.getByRole("button", { name: /^Ödeme günü/ });
   await dateTrigger.scrollIntoViewIfNeeded();
   await dateTrigger.click();
-  const calendarModal = page.locator('[aria-modal="true"]');
-  await expect(calendarModal).toBeVisible();
-  await calendarModal.getByRole("button", { name: "Sonraki", exact: true }).click();
-  const calendarHeading = calendarModal.getByRole("heading");
-  await expect(calendarHeading).toBeInViewport({ ratio: 1 });
-  const calendarCancel = calendarModal.getByRole("button", { name: "Vazgeç", exact: true });
-  await calendarCancel.scrollIntoViewIfNeeded();
-  await expect(calendarCancel).toBeInViewport();
-  await calendarCancel.click();
-  await expect(calendarModal).toHaveCount(0);
+  await page.getByRole("button", { name: "Sonraki ay", exact: true }).click();
+  const lastDay = page.getByRole("button", { name: /^28 \p{L}+ \d{4}$/u });
+  await lastDay.scrollIntoViewIfNeeded();
+  await expect(lastDay).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("Escape");
+  await expect(lastDay).toHaveCount(0);
   await expect(dateTrigger).toBeFocused();
   expect(errors).toEqual([]);
 });

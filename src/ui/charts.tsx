@@ -1,7 +1,7 @@
 /** Accessible SVG chart primitives shared by native and web. */
 
 import React, { useMemo, type ReactNode } from "react";
-import { Animated, PanResponder, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, ClipPath, Defs, Path, Rect, Line as SvgLine, Text as SvgText } from "react-native-svg";
 import type { Distribution } from "../domain/analytics";
 import { compactMoneyScale, formatMinorCompact, formatMinorCompactAtScale, type CompactMoneyScale, usesCompactMoneyScale } from "../domain/money";
@@ -11,6 +11,9 @@ import { resolveBarAxis } from "./chart-axis";
 import { Amount } from "./primitives";
 import { useDrawIn } from "./motion-primitives";
 import { appMotion, appType, chart, chartSeriesColors, radius, spacing, type, useTheme, weight } from "./theme";
+import { useScrub } from "../kit/ui/chart-scrub";
+import { pane } from "../kit/ui/glass";
+import { useReduceTransparency } from "../kit/ui/glass-state";
 import { selectionTap } from "../kit/ui/haptics";
 import { interactionBleed, interactionSurface } from "../kit/ui/interaction";
 import { useMeasuredWidth } from "./viewport";
@@ -188,7 +191,7 @@ function useChartFocus(): ChartFocus {
 }
 
 /**
- * Donut with 2px surface gaps and a paired legend. Supplemental rows share the
+ * Donut with gaps between its arcs and a paired legend. Supplemental rows share the
  * exact legend hierarchy but are excluded from the arcs, total and percentages
  * (for example signed refund rows that cannot form negative arc geometry).
  */
@@ -236,13 +239,15 @@ export function Donut({
   // this list. A slice worth nothing gets no arc, so the two lists drift apart
   // the moment one appears — and the legend selects by slice while the ring
   // selects by arc. One index space, named on the arc.
-  const arcs: (DonutSlice & { path: string; sweep: number; end: number; sliceIndex: number })[] = [];
+  const arcs: (DonutSlice & { path: string; sweep: number; sliceIndex: number })[] = [];
   let start = -90;
   for (const [sliceIndex, slice] of slices.entries()) {
     if (slice.valueMinor <= 0) continue;
     const sweep = arcTotal > 0 ? (slice.valueMinor / arcTotal) * 360 : 0;
     const end = start + sweep;
-    arcs.push({ ...slice, path: describeArc(cx, cy, r, start, end), sweep, end, sliceIndex });
+    // The gap comes out of the arc: a line drawn over it would have to be the card's colour, and the card is glass.
+    const gap = Math.min(sweep / 2, ((chart.donutGap / 2) * 360) / circumference);
+    arcs.push({ ...slice, path: describeArc(cx, cy, r, start + gap, end - gap), sweep, sliceIndex });
     start = end;
   }
   const activeSlice = active == null ? null : arcs.find((arc) => arc.sliceIndex === active) ?? null;
@@ -291,29 +296,12 @@ export function Donut({
             paints are. Without it the square around the ring swallowed every
             press — including the one in the hole that means "release". */}
         <Svg accessible={false} pointerEvents="box-none" width={fittedSize} height={fittedSize}>
-          {/* The empty ring, and the ONLY thing this circle ever shows: arcs
-              always sweep a full 360° between them, so the track is covered
-              the moment there is a single slice.
-
-              That is why `surfaceAlt` survived here for so long and why it was
-              wrong. `HeroCard` fills itself with `heroSurface`, which IS
-              `surfaceAlt` in dark mode — so on the investments hero, with a
-              wallet holding nothing, the app drew a ring in exactly its own
-              background colour. A contrast ratio of 1.00, reported as the
-              chart disappearing and leaving a total behind it.
-
-              `controlBorder` is the hairline meant to be seen on whichever
-              surface it lands on, which is what an empty track is; `border`
-              is a divider at 11% ink and reads 1.2:1.
+          {/* The empty ring, left out once there is a slice: it would show
+              through the gaps between the arcs. `controlBorder` is meant to
+              be seen on whichever surface it lands on; `border` is a divider
+              and reads 1.2:1.
               `tests/ui/theme-contrast.test.ts` holds it against both. */}
-          <Circle
-            cx={cx}
-            cy={cy}
-            r={r}
-            stroke={palette.controlBorder}
-            strokeWidth={strokeWidth}
-            fill="none"
-          />
+          {arcs.length > 0 ? null : <Circle cx={cx} cy={cy} r={r} stroke={palette.controlBorder} strokeWidth={strokeWidth} fill="none" />}
           {arcs.map((a, i) => {
             // Thinner, never fainter: fading would drop the ramp's weakest colour under 3:1 (see `chart.donutLift`).
             const width = active == null
@@ -342,8 +330,9 @@ export function Donut({
                   stroke={a.color}
                   strokeWidth={width}
                   fill="none"
-                  strokeDasharray={[circumference, circumference]}
-                  strokeDashoffset={draw.interpolate({ inputRange: [0, 1], outputRange: [circumference, 0] })}
+                  // A point past the whole: a dash exactly as long as the ring left a hairline where it closes.
+                  strokeDasharray={[circumference + 1, circumference]}
+                  strokeDashoffset={draw.interpolate({ inputRange: [0, 1], outputRange: [circumference + 1, 0] })}
                 />
               );
             }
@@ -365,18 +354,6 @@ export function Donut({
               />
             );
           })}
-          {/* 2px surface gaps between segments.
-              Measured against the WIDEST an arc can be, not the resting width:
-              a lifted arc is `donutLift` thicker than its neighbours, and a gap
-              cut for the resting width would leave its ends joined. */}
-          {arcs.length > 1
-            ? arcs.map((arc, i) => {
-                const reach = strokeWidth + chart.donutLift;
-                const p1 = polar(cx, cy, r - reach / 2 - 1, arc.end);
-                const p2 = polar(cx, cy, r + reach / 2 + 1, arc.end);
-                return <SvgLine key={`gap-${i}`} x1={p1.x} y1={p1.y} x2={p2.x} y2={p2.y} stroke={palette.surface} strokeWidth={2} />;
-              })
-            : null}
           {/* The ring is drawn at 152, 236 or 300 depending on the viewport,
               so its middle is sized from the ring and not from a constant: at
               300 a fixed 13pt figure read as a footnote inside its own chart.
@@ -445,11 +422,9 @@ export function Donut({
             style={{
               alignSelf: "stretch",
               paddingHorizontal: spacing.sm,
-              paddingVertical: 7,
+              paddingVertical: spacing.sm,
               borderRadius: radius.sm,
               backgroundColor: palette.surfaceAlt,
-              borderWidth: 1,
-              borderColor: palette.border,
               marginBottom: 2,
             }}
           >
@@ -498,7 +473,6 @@ export function Donut({
                   borderRadius: radius.sm,
                 },
                 selectable
-                  // `primarySoft`, not `surfaceAlt` for the locked base: `heroSurface` is `surfaceAlt` in dark, so a neutral lock vanished on the investments hero.
                   ? interactionSurface(palette, state, { base: isActive ? palette.primarySoft : "transparent" })
                   : null,
               ]}
@@ -587,17 +561,16 @@ function segmentsOf(points: (number | null)[]): number[][] {
   return runs;
 }
 
-/** The floating value box a chart shows while a finger is on it. Absolutely positioned: the chart must be the same height with a finger on it, or it moves under the finger. */
+/** The floating value box the bars show for a chosen column. Absolutely positioned: the chart must be the same height with a finger on it, or it moves under the finger. */
 function ChartReadout({ text }: { text: string }) {
-  const { palette } = useTheme();
+  const { palette, scheme } = useTheme();
+  const flat = useReduceTransparency();
   return (
     <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, alignItems: "center" }}>
       <View
         style={{
-          backgroundColor: palette.surface,
+          ...pane(scheme, "thick", flat),
           borderRadius: radius.sm,
-          borderWidth: StyleSheet.hairlineWidth,
-          borderColor: palette.border,
           paddingHorizontal: spacing.sm,
           paddingVertical: 2,
           maxWidth: "100%",
@@ -628,8 +601,12 @@ export function Lines({
   // No right gutter: the one series is named by the card's heading.
   const draw = useDrawIn(true, appMotion.draw, series.map((s) => `${s.label}:${s.points.join(",")}`).join("|"));
   const clipId = `line-reveal-${React.useId().replace(/[^a-zA-Z0-9]/g, "")}`;
-  // Which x position the finger is on, or `null`. State, not a shared value: a readout needs a render anyway and changes only when the nearest index does.
-  const [scrubIndex, setScrubIndex] = React.useState<number | null>(null);
+  const lastIndex = Math.max(0, xLabels.length - 1);
+  // The point being read; the last one with a value until a finger or a key chooses another. A shorter window clamps it.
+  const [chosen, setChosen] = React.useState<number | null>(null);
+  const newest = xLabels.reduce((last, _, at) => (series.some((item) => item.points[at] != null) ? at : last), 0);
+  const index = Math.min(chosen ?? newest, lastIndex);
+  const scrub = useScrub({ count: xLabels.length, index, onIndex: setChosen });
   const values = series.flatMap((s) => s.points.filter((p): p is number => p != null));
   if (values.length === 0) return null;
   const lowest = Math.min(...values);
@@ -678,38 +655,19 @@ export function Lines({
   );
   const labelledIndex = (index: number): boolean => index % labelStep === 0;
 
-  const lastIndex = Math.max(0, xLabels.length - 1);
-  const indexAt = (locationX: number): number => {
-    if (lastIndex === 0) return 0;
-    const ratio = (locationX - padding.left) / plotW;
-    return Math.min(lastIndex, Math.max(0, Math.round(ratio * lastIndex)));
-  };
-  const scrub = PanResponder.create({
-    // Claims the touch immediately: this view has no other gesture to lose it
-    // to, and a reading that only appears after the finger has travelled would
-    // make the first tap look broken.
-    onStartShouldSetPanResponder: () => true,
-    onMoveShouldSetPanResponder: () => true,
-    onPanResponderGrant: (event) => setScrubIndex(indexAt(event.nativeEvent.locationX)),
-    onPanResponderMove: (event) => setScrubIndex(indexAt(event.nativeEvent.locationX)),
-    onPanResponderRelease: () => setScrubIndex(null),
-    onPanResponderTerminate: () => setScrubIndex(null),
-  });
-  const scrubbed = scrubIndex == null ? null : {
-    x: x(scrubIndex),
-    label: xLabels[scrubIndex] ?? String(scrubIndex + 1),
-    readings: series
-      .map((item) => ({ label: item.label, point: item.points[scrubIndex] ?? null, color: item.color }))
+  const read = {
+    x: x(index),
+    label: xLabels[index] ?? String(index + 1),
+    points: series
+      .map((item) => ({ label: item.label, point: item.points[index] ?? null, color: item.color }))
       .filter((reading): reading is { label: string; point: number; color: string } => reading.point != null),
   };
+  const reading = read.points.length === 0 ? read.label : `${read.label} · ${read.points.map(({ point }) => formatMinorCompact(point)).join(" · ")}`;
 
   return (
-    <View
-      accessible
-      accessibilityRole="image"
-      accessibilityLabel={chartSummary}
-      {...scrub.panHandlers}
-    >
+    <View>
+      <Text aria-hidden style={[type.label, { color: palette.text, marginBottom: spacing.xs, fontVariant: ["tabular-nums"] }]}>{reading}</Text>
+      <View accessible accessibilityRole="image" accessibilityLabel={chartSummary}>
       <Svg accessible={false} width={width} height={height}>
         <Defs>
           <ClipPath id={clipId}>
@@ -766,7 +724,6 @@ export function Lines({
         ) : null)}
         {series.map((s) => {
           const runs = segmentsOf(s.points);
-          const lastIdx = s.points.reduce<number>((acc, p, i) => (p != null ? i : acc), -1);
           return (
             <React.Fragment key={s.label}>
               {runs.map((run) => {
@@ -792,9 +749,6 @@ export function Lines({
                   </React.Fragment>
                 );
               })}
-              {lastIdx >= 0 ? (
-                <Circle cx={x(lastIdx)} cy={y(s.points[lastIdx]!)} r={chart.markerRadius} fill={s.color} stroke={palette.surface} strokeWidth={2} />
-              ) : null}
             </React.Fragment>
           );
         })}
@@ -816,42 +770,14 @@ export function Lines({
             </SvgText>
           ) : null,
         )}
-        {scrubbed ? (
-          <>
-            {/* The rule is the reading. It is drawn under the markers so a
-                point the finger is on is never covered by the line telling
-                you which point it is. */}
-            <SvgLine
-              x1={scrubbed.x}
-              y1={padding.top}
-              x2={scrubbed.x}
-              y2={padding.top + plotH}
-              stroke={palette.textSecondary}
-              strokeWidth={1}
-            />
-            {scrubbed.readings.map((reading) => (
-              <Circle
-                key={reading.label}
-                cx={scrubbed.x}
-                cy={y(reading.point)}
-                r={chart.markerRadius}
-                fill={reading.color}
-                stroke={palette.surface}
-                strokeWidth={2}
-              />
-            ))}
-          </>
-        ) : null}
+        {/* The rule under the markers, so a point is never covered by the line saying which one it is. */}
+        {chosen == null ? null : <SvgLine x1={read.x} y1={padding.top} x2={read.x} y2={padding.top + plotH} stroke={palette.textSecondary} strokeWidth={1} />}
+        {read.points.map((point) => (
+          <Circle key={point.label} cx={read.x} cy={y(point.point)} r={chart.markerRadius} fill={point.color} stroke={palette.surface} strokeWidth={2} />
+        ))}
       </Svg>
-      {scrubbed ? (
-        <ChartReadout
-          text={
-            scrubbed.readings.length === 0
-              ? scrubbed.label
-              : `${scrubbed.label} · ${scrubbed.readings.map((reading) => formatMinorCompact(reading.point)).join(" · ")}`
-          }
-        />
-      ) : null}
+      </View>
+      <View {...scrub} accessibilityLabel={tr.analysis.chartRead} aria-valuetext={reading} style={[scrub.style, { position: "absolute", left: padding.left, right: padding.right, bottom: 0, height }]} />
     </View>
   );
 }

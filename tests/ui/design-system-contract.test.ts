@@ -3,22 +3,15 @@ import { sourceFiles } from "../source-corpus";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  actionTile,
-  actionTileMetrics,
-  appControlSize,
-  appIconSize,
   appMotion,
-  appStateOpacity,
   appType,
   borderWidth,
   contentWidth,
   controlSize,
-  elevation,
   iconSize,
   layer,
   motion,
   radius,
-  spacing,
   staggerDelay,
   stateOpacity,
   toggleSize,
@@ -39,7 +32,7 @@ const SRC = sourceFiles("src", { atLeast: 150 }).map((path) => [path, read(path)
 const THEME_FILES = ["src/kit/ui/theme.ts", "src/ui/theme.ts"];
 
 const canonicalPresentationFiles = [
-  "src/ui/legacy.tsx",
+  "src/ui/components.tsx",
   "src/ui/charts.tsx",
   "src/ui/header-bar.tsx",
   "src/kit/ui/tab-bar.tsx",
@@ -89,31 +82,12 @@ describe("design-system metric contracts", () => {
 
   it("keeps compact controls, touch targets and regular fields distinct", () => {
     expect(controlSize).toEqual({ check: 26, compact: 36, minimumTarget: 44, regular: 48 });
-    expect(appControlSize).toEqual({ segmented: 52, inputAccessoryWidth: 42, inputAccessoryInset: 44 });
     expect(controlSize.compact).toBeLessThan(controlSize.minimumTarget);
     expect(controlSize.minimumTarget).toBeLessThan(controlSize.regular);
-    expect(appControlSize.segmented).toBeGreaterThan(controlSize.regular);
     expect(iconSize).toEqual({ compact: 15, control: 17, tile: 22, headerBack: 24 });
-    expect(appIconSize).toEqual({ accessory: 18 });
     // `selected` replaces the `selected ? 2 : 1` written into five screens and
     // the `selected ? 1.5 : hairline` written into two more.
     expect(borderWidth).toEqual({ outline: 1, control: 1.5, selected: 2 });
-  });
-
-  it("derives dense action rails from the shared type and spacing scale", () => {
-    const wide = actionTileMetrics(false);
-    const narrow = actionTileMetrics(true);
-    expect(actionTile.padding).toBe(spacing.sm);
-    expect(actionTile.gap).toBe(spacing.xs);
-    expect(wide.height).toBeGreaterThan(0);
-    expect(narrow.height).toBeGreaterThan(wide.height);
-    expect(wide.height).toBe(
-      actionTile.padding * 2
-        + actionTile.iconSize
-        + actionTile.gap * 2
-        + wide.labelHeight
-        + wide.captionHeight,
-    );
   });
 
   it("preserves exact geometry while replacing historical arithmetic aliases", () => {
@@ -130,17 +104,14 @@ describe("design-system metric contracts", () => {
       held: 1.12,
     });
     expect(layer.dragActive).toBe(10);
-    expect(elevation.dragActive).toBe(6);
   });
 
   it("keeps distinct disabled and transient-state weights intentional", () => {
     expect(stateOpacity).toEqual({ pressed: 0.85, still: 0.8 });
-    expect(appStateOpacity).toEqual({ disabled: 0.45, dragActive: 0.96 });
   });
 
   it("routes animation tuning through named motion families", () => {
     expect(motion.spring.entrance).toEqual({ damping: 18, stiffness: 170, mass: 1 });
-    expect(appMotion.toggleSpring).toEqual({ speed: 20, bounciness: 6 });
     expect(appMotion.loading).toBe(1200);
     expect(motion.reveal).toBe(350);
   });
@@ -170,7 +141,7 @@ describe("design-system typography contracts", () => {
     for (const role of [type.field, appType.moneyInput, type.sectionTitle]) {
       expect(role.fontSize).toBeGreaterThanOrEqual(16);
     }
-    expect(read("src/ui/fields.tsx")).toContain("...type.field");
+    expect(read("src/kit/ui/fields.tsx")).toContain("fontSize: type.field.fontSize");
   });
 
   /**
@@ -351,38 +322,20 @@ describe("composition thresholds are ordered by the content they need", () => {
 });
 
 describe("interaction feedback contracts", () => {
-  // The leaf layer — text roles, `Button`, `IconButton`, `FadeIn`, `Amount`,
-  // the status marks — was split out of `components.tsx` so that nothing in it
-  // renders another Helix component and the calculator can take `Button`
-  // without closing an import cycle. Both halves are read here.
-  const primitives = read("src/ui/primitives.tsx");
-  const fields = read("src/ui/fields.tsx");
+  const controls = read("src/kit/ui/controls.tsx");
+  const dateField = read("src/kit/ui/date-field.tsx");
   const selectionControls = read("src/ui/selection-controls.tsx");
-  const components = read("src/ui/legacy.tsx")
-    + primitives + fields + selectionControls;
-  const calendar = read("src/ui/calendar.tsx");
   const stickyTable = read("src/ui/sticky-table.tsx");
   const tabBar = read("src/kit/ui/tab-bar.tsx");
-  const button = primitives.slice(
-    primitives.indexOf("export function Button("),
-    primitives.indexOf("/** Circular icon-only button"),
-  );
-  const card = components.slice(
-    components.indexOf("export function Card("),
-    components.indexOf("export function HeroCard("),
-  );
-  const iconButton = primitives.slice(primitives.indexOf("export function IconButton("));
-  const select = selectionControls.slice(
-    selectionControls.indexOf("export function SelectOptions<"),
-    selectionControls.indexOf("export function Segmented<"),
-  );
-  const toggle = fields.slice(fields.indexOf("export function Toggle("));
+  const between = (from: string, to: string) => controls.slice(controls.indexOf(from), controls.indexOf(to));
+  const button = between("export function Button(", "export function IconButton(");
+  const toggle = between("export function Toggle(", "export function ProgressBar(");
 
-  it("keeps generic actions quiet and uses a tonal pressed state instead of universal scale motion", () => {
-    expect(button).toContain('haptic: hapticKind = "none"');
-    expect(iconButton).toContain('haptic: hapticKind = "none"');
-    expect(button).toContain("pressed");
-    expect(components).toContain("interactionSurface(palette, state)");
+  it("answers a generic press with the fill and no touch of its own", () => {
+    for (const source of [button, controls.slice(controls.indexOf("export function IconButton("))]) {
+      expect(source).toContain("interactionSurface(palette, state");
+      expect(source).not.toMatch(/selectionTap|lightTap|haptic\(/);
+    }
   });
 
   /**
@@ -437,20 +390,20 @@ describe("interaction feedback contracts", () => {
   });
 
   it("keeps loading actions visually active while preventing a second press", () => {
-    expect(button).toContain("const visuallyDisabled = Boolean(disabled && !loading)");
-    expect(button).toContain("disabled={disabled || loading}");
-    expect(button).toContain("busy: Boolean(loading)");
+    expect(button).toContain('const held = disabled || phase !== "rest";');
+    expect(button).toContain('buttonLook(palette, variant, disabled && phase === "rest")');
+    expect(button).toContain("disabled={held}");
+    expect(button).toContain("aria-busy={loading === true}");
   });
 
   it("reserves selection haptics for controls that actually change a choice", () => {
-    expect(select).toContain("selectionTapIfChanged(value, option.value)");
+    expect(selectionControls).toContain("selectionTapIfChanged(value, option.value)");
     expect(toggle).toContain("selectionTap()");
-    expect(calendar).toContain("selectionTapIfChanged(value, iso)");
+    expect(dateField).toContain("selectionTapIfChanged(value, day)");
   });
 
   it("keeps disabled control content readable instead of fading the whole control", () => {
-    expect(components).not.toMatch(/opacity: disabled \? (?:appS|s)tateOpacity\./);
-    expect(calendar).not.toMatch(/opacity: disabled \? (?:appS|s)tateOpacity\./);
+    for (const [path, source] of SRC) expect(source, path).not.toMatch(/opacity: disabled \?/);
   });
 
   it("keeps table editing and navigation quiet while pin changes use selection feedback", () => {
@@ -467,10 +420,7 @@ describe("interaction feedback contracts", () => {
     expect(tabBar).toContain("{...knob.panHandlers}");
   });
 
-  it("renders semantic card states from the shared primitive instead of invisible border colours", () => {
-    expect(card).toContain('tone?: "success" | "warning" | "error"');
-    expect(card).toContain("borderWidth: StyleSheet.hairlineWidth");
-    expect(card).toContain('borderColor: toneColor ? toneColor + "66" : palette.border');
+  it("never says a state by a card's border alone", () => {
     for (const path of sourceFiles("src/app", { atLeast: 40 })) {
       const source = read(path);
       expect(source, path).not.toMatch(/<Card[^>]*borderColor: palette\.(?:success|warning|error)/);
@@ -518,13 +468,14 @@ describe("centred icons resolve to whole pixels on every supported density", () 
   });
 
   it("keeps the chevron large enough to stay legible in the header", () => {
-    expect(iconSize.headerBack).toBeGreaterThan(appIconSize.accessory);
+    expect(iconSize.headerBack).toBeGreaterThan(iconSize.tile);
   });
 
   it("draws the back control from the token, not a literal that can drift again", () => {
-    const source = read("src/ui/header-back.tsx");
-    expect(source).toContain("size={iconSize.headerBack}");
-    expect(source).not.toMatch(/size=\{\d/);
+    const source = read("src/kit/ui/components.tsx");
+    const back = source.slice(source.indexOf("function BackButton("));
+    expect(back).toContain("size={iconSize.headerBack}");
+    expect(back).not.toMatch(/size=\{\d/);
   });
 });
 
@@ -536,26 +487,22 @@ describe("centred icons resolve to whole pixels on every supported density", () 
  * minimum now, and `hitSlop` is left only as the native courtesy it always was.
  */
 describe("compact controls own a real minimum target", () => {
-  const primitives = read("src/ui/primitives.tsx");
-  const components = read("src/ui/legacy.tsx")
-    + primitives
-    + read("src/ui/fields.tsx")
-    + read("src/ui/selection-controls.tsx");
+  const controls = read("src/kit/ui/controls.tsx");
 
   it("gives the icon button a minimum-target pressable and a compact visual chip", () => {
-    const iconButton = primitives.slice(primitives.indexOf("export function IconButton("));
-    expect(iconButton).toContain("minWidth: controlSize.minimumTarget");
-    expect(iconButton).toContain("minHeight: controlSize.minimumTarget");
+    const iconButton = controls.slice(controls.indexOf("export function IconButton("));
+    expect(iconButton).toContain("minWidth: controlSize.minimumTarget, minHeight: controlSize.minimumTarget");
     // The painted chip is still the compact one, inside that box.
-    expect(iconButton).toContain("size = controlSize.compact");
+    expect(iconButton).toContain("height: field ? fieldSize.height : controlSize.compact");
   });
 
   it("sizes a small button by the minimum target, not by the compact visual", () => {
-    expect(components).toContain("minHeight: small ? controlSize.minimumTarget : controlSize.regular");
+    const button = controls.slice(controls.indexOf("export function Button("), controls.indexOf("export function IconButton("));
+    expect(button).toContain("minHeight: controlSize.minimumTarget,");
   });
 
   it("gives the switch the minimum height without moving its track", () => {
-    const toggle = read("src/ui/fields.tsx");
+    const toggle = controls.slice(controls.indexOf("export function Toggle("), controls.indexOf("export function ProgressBar("));
     expect(toggle).toContain("minHeight: controlSize.minimumTarget");
     expect(toggleSize.height).toBeLessThan(controlSize.minimumTarget);
   });
@@ -572,14 +519,13 @@ describe("compact controls own a real minimum target", () => {
 });
 
 describe("primary, secondary and disabled are three different weights", () => {
-  const primitives = read("src/ui/primitives.tsx");
-
-  it("outlines the secondary button and leaves the disabled one flat", () => {
+  it("gives a disabled primary an edge the enabled secondary has not", () => {
     // Painted alike, a disabled "Kaydet" and an enabled "Kaydet ve Yeni Ekle"
     // are the same beige block and the form's primary action cannot be found.
-    expect(primitives).toContain(
-      'borderWidth: visuallyDisabled ? 0 : variant === "secondary" ? borderWidth.control : 0',
-    );
+    const controls = read("src/kit/ui/controls.tsx");
+    const look = controls.slice(controls.indexOf("function buttonLook("), controls.indexOf("export function Button("));
+    expect(look).toContain("palette[disabledPrimary.edge]");
+    expect(look).toMatch(/variant === "secondary"\) return \{ background: palette\.surfaceAlt, foreground: [^}]*\};/);
   });
 });
 
@@ -595,11 +541,6 @@ describe("a press lights the control it is on", () => {
   it("paints every pressed fill on the pressable's own box", () => {
     const offenders: string[] = [];
     for (const path of sourceFiles("src", { atLeast: 150 })) {
-      // Two deliberate exceptions, both for the same reason: the painted chip
-      // is centred inside a larger minimum-size target, so the fill IS the
-      // control that was pressed. `IconButton` in primitives.tsx, and the
-      // calendar's day, whose 34pt circle sits inside a 44pt cell.
-      if (path === "src/ui/legacy.tsx" || path === "src/ui/primitives.tsx" || path === "src/ui/calendar.tsx") continue;
       const source = read(path);
       // The children-render form only — `style={({ pressed }) => ({` is the
       // correct one and looks almost identical, so it is excluded explicitly.
@@ -987,10 +928,7 @@ describe("every animation obeys the same three rules", () => {
 
   it("keeps the native forecast collapse on the compositor path", () => {
     const motionPrimitives = read("src/ui/motion-primitives.tsx");
-    const nativeCollapse = motionPrimitives.slice(
-      motionPrimitives.indexOf("function NativeCollapse("),
-      motionPrimitives.indexOf("/**\n * A confirmation that lands", motionPrimitives.indexOf("function NativeCollapse(")),
-    );
+    const nativeCollapse = motionPrimitives.slice(motionPrimitives.indexOf("function NativeCollapse("));
     expect(nativeCollapse).toContain("useNativeDriver: true");
     expect(nativeCollapse).not.toMatch(/\bheight\s*:/);
     expect(nativeCollapse).toContain("spacing.xs");
@@ -1016,39 +954,6 @@ describe("every animation obeys the same three rules", () => {
       const last = staggerDelay(count - 1, count);
       expect(last, `${count} items`).toBeLessThanOrEqual(appMotion.stagger.budget);
       expect(staggerDelay(1, count)).toBeLessThanOrEqual(appMotion.stagger.step);
-    }
-  });
-});
-
-/**
- * A mark that leads a block of text centres against it — and stops.
- *
- * Pinned to the top of the block it sat level with the first line's cap height
- * and read as dropped in from above; centred against the whole block, a long
- * description dragged it into the middle of a paragraph it does not belong to.
- * Three lines is the compromise: honest centring while the text is short, and a
- * fixed resting place past that.
- */
-describe("a leading mark centres against its own text", () => {
-  const primitives = read("src/ui/primitives.tsx");
-  const components = read("src/ui/legacy.tsx");
-
-  it("caps the centring at three lines", () => {
-    expect(primitives).toContain("const LEDE_CENTRE_LINES = 3;");
-    expect(primitives).toContain("Math.min(blockHeight, cap)");
-    // Measured, not assumed: the type scale sets `fontSize` only and each
-    // platform derives its own line box.
-    expect(primitives).toContain("onLineLayout");
-    expect(primitives).toContain("onBlockLayout");
-  });
-
-  it("is the rule both marked surfaces use, rather than a per-screen guess", () => {
-    for (const owner of ["PanelHeader", "ListRow"]) {
-      const start = components.indexOf(`export function ${owner}(`);
-      expect(start, `${owner} exists`).toBeGreaterThan(-1);
-      const body = components.slice(start, start + 3_000);
-      expect(body, `${owner} uses the shared alignment`).toContain("lede.markStyle");
-      expect(body, `${owner} measures its text block`).toContain("lede.onBlockLayout");
     }
   });
 });
@@ -1091,33 +996,39 @@ describe("only a hero figure counts", () => {
   });
 
   /**
-   * Enumerated rather than counted, so adding a screen is a decision, not a habit. One figure per
-   * surface: Durum's balance, Yatırımlar' free cash, and Taksitler's monthly
-   * obligation.
-   *
-   * A second counted figure on the SAME screen is what this really guards —
-   * Taksitler' watched-balance card is deliberately not one — and a file with
-   * two of them still passes here, which is why the per-file check below
-   * exists as well.
+   * Enumerated rather than counted, so adding a screen is a decision, not a habit. A rolling figure keeps an
+   * animated value for every digit and says "this is what the screen is about": one screen, one of them, but for the
+   * two prices a quote is made of, which is one component.
    */
-  it("is asked for on exactly the three hero figures and nowhere else", () => {
-    const withCount = (path: string): number =>
-      (read(path).match(/<Amount[^>]*\scount(\s|\n|\/|>)/g) ?? []).length;
-    const askers = sourceFiles("src", { atLeast: 150 })
-      .filter((path) => path.endsWith(".tsx"))
-      .filter((path) => withCount(path) > 0);
-    expect(askers.sort()).toEqual([
+  it("rolls or counts one figure on a screen, and on these screens alone", () => {
+    const count = (path: string, pattern: RegExp): number => (read(path).match(pattern) ?? []).length;
+    const askers = (pattern: RegExp) => sourceFiles("src/app", { atLeast: 40 }).filter((path) => count(path, pattern) > 0).sort();
+    const counts = /<Amount[^>]*\scount(\s|\n|\/|>)/g;
+    expect(SRC.filter(([, source]) => source.match(counts) != null).map(([path]) => path)).toEqual(["src/app/(tabs)/investments/index.tsx"]);
+    // Investments animates one figure at two widths, so it is the one file allowed a second occurrence.
+    expect(count("src/app/(tabs)/investments/index.tsx", counts)).toBeLessThanOrEqual(2);
+    const rolls = /<(?:Hero)?Figure\b/g;
+    const mine = [
+      "src/app/(tabs)/cash-flow/[month].tsx",
+      "src/app/(tabs)/cash-flow/index.tsx",
       "src/app/(tabs)/cash-flow/installments.tsx",
+      "src/app/(tabs)/cash-flow/item.tsx",
       "src/app/(tabs)/index.tsx",
-      "src/app/(tabs)/investments/index.tsx",
-    ]);
-    for (const path of askers) {
-      // Investments animates one figure at two widths, so it is the one file
-      // allowed a second occurrence — see the suite below that holds it to a
-      // single motion path.
-      const allowed = path.endsWith("investments/index.tsx") ? 2 : 1;
-      expect(withCount(path), `${path}: one counting figure per surface`).toBeLessThanOrEqual(allowed);
-    }
+      "src/app/(tabs)/subscriptions.tsx",
+      "src/app/card-statement.tsx",
+      "src/app/cell-editor.tsx",
+      "src/app/market-detail.tsx",
+      "src/app/transaction.tsx",
+    ];
+    expect(askers(rolls)).toEqual(mine);
+    for (const path of askers(rolls)) expect(count(path, rolls), `${path}: one rolling figure per screen`).toBe(1);
+  });
+
+  it("draws no rolling figure and no animated press in a cell of the financial table", () => {
+    const screen = read("src/app/(tabs)/cash-flow/index.tsx");
+    const cell = screen.slice(screen.indexOf("const MatrixCell = React.memo("));
+    expect(cell).toContain("<Pressable");
+    expect(cell).not.toMatch(/<(?:Press|HeroFigure|Figure|Animated)\b/);
   });
 });
 
@@ -1245,37 +1156,6 @@ describe("theme transition fallback stays active on partial browser APIs", () =>
 
 describe("screen motion replays consistently", () => {
   const motionPrimitives = read("src/ui/motion-primitives.tsx");
-  const components = read("src/ui/legacy.tsx");
-
-  it("re-runs both screen scaffold variants without remounting their children", () => {
-    const screen = components.slice(components.indexOf("export function Screen("), components.indexOf("export function Card("));
-    expect([...screen.matchAll(/<ScreenEntrance/g)]).toHaveLength(2);
-    expect([...screen.matchAll(/<ScreenVisitContext.Provider/g)]).toHaveLength(2);
-    expect([...screen.matchAll(/value=\{visitStore\}/g)]).toHaveLength(2);
-    expect(screen).toContain("const visitStore = useScreenVisitController();");
-    expect(components).toContain("function ScreenEntrance");
-    expect(motionPrimitives).toContain("createScreenVisitStore");
-
-    const entrance = components.slice(
-      components.indexOf("function ScreenEntrance("),
-      components.indexOf("const SCREEN_ARRIVAL_RISE"),
-    );
-    // The arrival happens ONCE, on mount, and never remounts what it wraps.
-    expect(entrance).not.toContain("screenVisit");
-    expect(entrance).not.toContain("useScreenVisit");
-    expect(entrance).not.toContain("key={");
-    /**
-     * The page must never animate its own opacity.
-     *
-     * A whole screen fading up from zero is the shape of a reload — blank
-     * window, then everything paints at once. Softening it to 0.92 makes the
-     * replay invisible. Movement is the only axis that can be both seen
-     * and not mistaken for a refresh, so the entrance is a transform and this
-     * keeps it one.
-     */
-    expect(entrance).not.toContain("opacity");
-    expect(entrance).toContain("translateY");
-  });
 
   /**
    * A counter, not a boolean.
@@ -1285,15 +1165,14 @@ describe("screen motion replays consistently", () => {
    * it change?" comparison sees no change, and nothing replays on a phone. A
    * count cannot be coalesced away.
    */
-  it("counts every return to a screen's own navigator, not only tab switches, and shares one listener with hero children", () => {
+  it("counts every return to a screen's own navigator, not only tab switches", () => {
     const visit = motionPrimitives.slice(
-      motionPrimitives.indexOf("export function useScreenVisitController()"),
+      motionPrimitives.indexOf("function useScreenVisit()"),
       motionPrimitives.indexOf("export function useScreenFocus()"),
     );
     expect(visit).toContain("store.increment()");
     expect(visit).toContain('navigation.addListener("blur", blur)');
     expect(visit).toContain('navigation.addListener("focus", arrive)');
-    expect(visit).toContain("const scopedVisit = useContext(ScreenVisitContext);");
     expect(visit).toContain("createScreenVisitStore");
     expect(visit).toContain("useSyncExternalStore(store.subscribe");
     expect(visit).not.toContain("unsubscribes.push");
@@ -1355,17 +1234,17 @@ describe("screen motion replays consistently", () => {
 });
 
 describe("native forms can uncover actions below the keyboard", () => {
-  const components = read("src/ui/legacy.tsx");
+  const components = read("src/kit/ui/components.tsx");
   const keyboardSafe = read("src/kit/ui/keyboard-safe.tsx");
   const keyboardSafeNative = read("src/kit/ui/keyboard-safe.native.tsx");
   const dialog = read("src/kit/ui/dialog.tsx");
   const rootLayout = read("src/app/_layout.tsx");
   const screen = components.slice(components.indexOf("export function Screen("), components.indexOf("export function Card("));
-  const scrollViewStart = screen.lastIndexOf("<KeyboardSafeScrollView");
-  const scrollView = screen.slice(scrollViewStart, screen.indexOf(">", scrollViewStart));
+  const scrollView = screen.slice(screen.lastIndexOf("<AnimatedScrollView"), screen.lastIndexOf("</AnimatedScrollView>"));
 
   it("uses one animated native scroller without delegating persistent insets to UIKit", () => {
-    expect(scrollView).toContain("bottomOffset={Math.min(160, Math.round(height * 0.24))}");
+    expect(components).toContain("Animated.createAnimatedComponent(KeyboardSafeScrollView)");
+    expect(scrollView).toContain("bottomOffset={Math.min(dialog.keyboardGap, Math.round(height * dialog.keyboardGapShare))}");
     expect(scrollView).toContain("extraKeyboardSpace={bottomPad}");
     expect(scrollView).toContain('keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}');
     expect(scrollView).toContain("automaticallyAdjustContentInsets={false}");
@@ -1433,10 +1312,7 @@ describe("nothing changes state by cutting to it", () => {
    * has run, so nothing underneath is asked for focus while the trap is armed.
    */
   it("does not buy a modal exit with the focus of the screen underneath", () => {
-    for (const path of ["src/ui/selection-controls.tsx", "src/ui/calendar.tsx", "src/ui/calculator.tsx"]) {
-      const source = read(path);
-      expect(source, `${path} unmounts its modal rather than animating it out`).not.toMatch(/<Modal[^>]*visible=\{/);
-    }
+    expect(selectionControls, "the option list unmounts rather than animating out").not.toMatch(/<Modal[^>]*visible=\{/);
   });
 
   it("redraws a chart when its own data changes, not only on first render", () => {
@@ -1447,24 +1323,6 @@ describe("nothing changes state by cutting to it", () => {
     expect(charts).not.toMatch(/useDrawIn\(\)/);
   });
 
-  it("measures the segmented indicator against the track its options share", () => {
-    // The guide toggle beside the options is a fixed 44pt while the indicator
-    // is a percentage, so measuring it against the whole strip made it too
-    // narrow and progressively too far left — visible on the third segment of
-    // the only view that has a toggle.
-    const segmented = selectionControls.slice(selectionControls.indexOf("export function Segmented<"));
-    // The indicator takes the SELECTED option's own share of the track and
-    // starts where that option starts. Equal shares are the default, so the
-    // strip that has always been halves stays halves; a strip that has to break
-    // on the same vertical as the panes under it can say so.
-    expect(segmented).toContain("width: `${widths[selectedIndex]");
-    expect(segmented).toContain("offsets.map((offset) => `${offset}%`)");
-    expect(segmented).not.toContain("optionCount");
-    // Animated refuses a single interpolation stop, so a one-option strip is
-    // given two identical ones rather than the crash that dropping the old
-    // `Math.max(1, …)` clamp would have introduced.
-    expect(segmented).toContain("options.length > 1 ? options.map((_, index) => index) : [0, 1]");
-  });
 });
 
 /**
@@ -1549,7 +1407,7 @@ describe("placement contract", () => {
 
   it("keeps a control's own sentence in FieldNote rather than a per-screen pull-up", () => {
     const offenders = placementSources
-      .filter((path) => path !== "src/ui/legacy.tsx")
+      .filter((path) => path !== "src/ui/components.tsx")
       .flatMap((path) => {
         const source = read(path);
         // A negative TOP margin is the field-note pull-up. Negative horizontal
@@ -1651,6 +1509,7 @@ describe("loading and motion boundaries", () => {
     ["src/app/installment-new.tsx", "a form, as above"],
     ["src/app/subscription-form.tsx", "a form, as above"],
     ["src/app/import-wizard.tsx", "a wizard whose first step is chosen by the file"],
+    ["src/app/statement-import.tsx", "a reader, as above"],
     ["src/app/bulk-entry.tsx", "an empty grid the owner fills; there is no shape to hold"],
     ["src/app/workspace-template.tsx", "a one-off picker shown once per workspace"],
     ["src/app/cell-editor.tsx", "a sheet sized by its own content"],

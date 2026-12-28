@@ -20,12 +20,10 @@
 
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { Stack, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import * as DocumentPicker from "expo-document-picker";
 import FileText from "lucide-react-native/icons/file-text";
-import Check from "lucide-react-native/icons/check";
 import ReceiptText from "lucide-react-native/icons/receipt-text";
-import TriangleAlert from "lucide-react-native/icons/triangle-alert";
 import { useAllTransactionsState, useCategoriesState, usePendingExpectedState, usePersonsState, usePlansState, useSourcesState, useSubscriptionsState, useUserId } from "../data/hooks";
 import { combineLiveStates } from "../data/live-state";
 import { commitStatementRows, type AcceptedStatementRow } from "../data/repo";
@@ -58,27 +56,31 @@ import {
   Body,
   Button,
   Card,
+  CheckMark,
+  DataGateScreen,
   DataStateNotice,
   EmptyState,
-  Field,
   MoneyField,
+  MonthStepper,
+  Notice,
   PanelHeader,
   Row,
-  MonthStepper,
   Screen,
   SectionHeader,
-} from "../ui/legacy";
+  Select,
+  TextField,
+} from "../ui/components";
+import { INPUT_LIMITS } from "../domain/input";
 import { useDirtyExitGuard } from "../kit/ui/dirty-exit";
 import { GuideBullets, ImportArtwork, ImportHero, ImportJourney } from "../ui/import-journey";
-import { Select } from "../ui/selection-controls";
 import { interactionBleed, interactionSurface } from "../kit/ui/interaction";
 import { useOperationGuard } from "../ui/operation-guard";
 import { shouldUseWideImportGuide } from "../ui/responsive";
 import { useContentWidth } from "../ui/viewport";
-import { borderWidth, radius, spacing, type, useTheme } from "../ui/theme";
-import { appConfirm, appError } from "../kit/ui/dialog";
-import { showNotice } from "../kit/ui/undo";
-import { successNotice } from "../kit/ui/haptics";
+import { density, radius, spacing, type, useTheme, weight } from "../ui/theme";
+import { appError } from "../kit/ui/dialog";
+import { clearUndo, showNotice, showUndo } from "../kit/ui/undo";
+import { successNotice, warningNotice } from "../kit/ui/haptics";
 
 /** A candidate as the owner may have edited it. */
 interface Draft {
@@ -115,8 +117,7 @@ function StatementGuide({ wide }: { wide: boolean }) {
   const { palette } = useTheme();
   return (
     <Card>
-      <SectionHeader>{tr.statement.guideTitle}</SectionHeader>
-      <Body muted style={{ marginBottom: spacing.lg }}>{tr.statement.guideLead}</Body>
+      <PanelHeader icon={ReceiptText} title={tr.statement.guideTitle} description={tr.statement.guideLead} />
       <View style={{ flexDirection: wide ? "row" : "column", gap: spacing.xl }}>
         <View style={{ flex: wide ? 1 : undefined }}>
           <Text style={[type.label, { color: palette.text, marginBottom: spacing.sm }]}>{tr.statement.guideReadsTitle}</Text>
@@ -175,7 +176,14 @@ function CandidateEditor({ draft, categories, onChange, onDone }: {
   const [attempted, setAttempted] = useState(false);
   return (
     <View style={{ marginTop: spacing.md }}>
-      <Field label={tr.statement.descriptionLabel} value={draft.description} onChangeText={(description) => onChange({ description })} error={attempted && !draft.description.trim() ? tr.required.name : null} />
+      <TextField
+        label={tr.statement.descriptionLabel}
+        value={draft.description}
+        onChangeText={(description) => onChange({ description })}
+        maxLength={INPUT_LIMITS.text}
+        error={attempted && !draft.description.trim() ? tr.required.name : null}
+        style={{ marginBottom: spacing.md }}
+      />
       <MoneyField label={tr.tx.amount} value={draft.amountRaw} error={attempted && !(draft.amountMinor > 0) ? tr.required.amount : null} onChangeMinor={(amountRaw, amountMinor) => onChange({ amountRaw, amountMinor: amountMinor ?? 0 })} />
       <Select
         label={tr.statement.category}
@@ -184,7 +192,7 @@ function CandidateEditor({ draft, categories, onChange, onDone }: {
         onChange={(categoryId) => onChange({ categoryId: categoryId === "" ? null : categoryId })}
       />
       <Row gap={spacing.sm}>
-        <Button size="sm" label={tr.common.done} onPress={() => (draftComplete(draft) ? onDone() : setAttempted(true))} />
+        <Button size="sm" variant="secondary" label={tr.common.done} onPress={() => (draftComplete(draft) ? onDone() : setAttempted(true))} />
       </Row>
     </View>
   );
@@ -249,28 +257,13 @@ function CandidateRow({
           ...interactionSurface(palette, state),
         })}
       >
-        <View
-          accessible={false}
-          style={{
-            width: 22,
-            height: 22,
-            marginTop: 2,
-            borderRadius: radius.sm,
-            borderWidth: borderWidth.selected,
-            borderColor: selected ? palette.primary : palette.controlBorder,
-            backgroundColor: selected ? palette.primary : "transparent",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          {selected ? <Check accessible={false} size={14} color={palette.onPrimary} strokeWidth={3} /> : null}
-        </View>
+        <CheckMark checked={selected} />
         <View style={{ flex: 1, minWidth: 0 }}>
           {/* Marks first, then the merchant, then the figure: sharing a row with
               the accept button put a wrapped badge and a 48pt control on two baselines. */}
           <CandidateMarks candidate={candidate} verdictText={verdictText} />
-          <Body>{draft.description}</Body>
-          <Body muted style={{ marginTop: 2 }}>
+          <Body style={{ fontWeight: weight.medium }}>{draft.description}</Body>
+          <Body muted style={type.small}>
             {dateLabel(candidate.date)} · {amountText}
           </Body>
         </View>
@@ -289,10 +282,10 @@ function CandidateRow({
           thing the owner can find and fix in one place — unlike a hundred
           lines quietly filed under whichever column sorted first. */}
       {selected && !editing && !draft.categoryId ? (
-        <Body muted style={{ marginTop: spacing.sm }}>{tr.statement.uncategorizedRow}</Body>
+        <Body muted style={{ ...type.small, marginTop: spacing.sm }}>{tr.statement.uncategorizedRow}</Body>
       ) : null}
       {selected && planSpec ? (
-        <Body muted style={{ marginTop: spacing.sm }}>
+        <Body muted style={{ ...type.small, marginTop: spacing.sm }}>
           {tr.statement.planWillCreate(planSpec.installmentCount, monthLabel(planSpec.startMonth))}
         </Body>
       ) : null}
@@ -381,16 +374,14 @@ function StatementPeriodCard({ period, onPeriod, cards, cardId, onCard }: {
     <Card testID="statement-period">
       <PanelHeader icon={ReceiptText} title={tr.statement.periodTitle} description={tr.statement.periodHint} />
       <MonthStepper value={period} onChange={onPeriod} />
-      <View style={{ marginTop: spacing.md }}>
-        <Select
-          label={tr.statement.periodCard}
-          value={cardId ?? ""}
-          options={[{ value: "", label: tr.statement.periodNoCard }, ...cards.map((source) => ({ value: source.id, label: source.name }))]}
-          onChange={(value) => onCard(value === "" ? null : value)}
-        />
-      </View>
-      <Body muted style={{ marginTop: spacing.sm }}>{tr.statement.periodChargeDate(dateLabel(chargeDate))}</Body>
-      {cardId == null ? <Body muted style={{ marginTop: spacing.xs }}>{tr.statement.periodCardHint}</Body> : null}
+      <Select
+        label={tr.statement.periodCard}
+        value={cardId ?? ""}
+        options={[{ value: "", label: tr.statement.periodNoCard }, ...cards.map((source) => ({ value: source.id, label: source.name }))]}
+        onChange={(value) => onCard(value === "" ? null : value)}
+      />
+      <Body muted style={type.small}>{tr.statement.periodChargeDate(dateLabel(chargeDate))}</Body>
+      {cardId == null ? <Body muted style={{ ...type.small, marginTop: spacing.xs }}>{tr.statement.periodCardHint}</Body> : null}
     </Card>
   );
 }
@@ -404,9 +395,9 @@ function StatementLeftOut({ parsed }: { parsed: StatementParseResult }) {
     <>
       {parsed.skipped.length > 0 ? (
         <Card>
-          <PanelHeader icon={ReceiptText} title={tr.statement.skippedTitle} description={tr.statement.skippedHint} tone="secondary" />
+          <PanelHeader icon={ReceiptText} title={tr.statement.skippedTitle} description={tr.statement.skippedHint} />
           {parsed.skipped.slice(0, 20).map((skip, index) => (
-            <Body key={`${skip.reason}:${index}`} muted style={{ marginTop: index === 0 ? 0 : spacing.xs }}>
+            <Body key={`${skip.reason}:${index}`} muted style={{ ...type.small, marginTop: index === 0 ? 0 : spacing.xs }}>
               {skip.sourceLine}
             </Body>
           ))}
@@ -416,9 +407,9 @@ function StatementLeftOut({ parsed }: { parsed: StatementParseResult }) {
         <>
           <SectionHeader description={tr.statement.rejectedHint}>{tr.statement.rejectedTitle}</SectionHeader>
           {parsed.rejected.slice(0, 20).map((rejection, index) => (
-            <Card key={`${rejection.reason}:${index}`} tone="warning">
-              <Body muted>{tr.statement.reasons[rejection.reason]}</Body>
-              <Body style={{ marginTop: 2 }}>{rejection.sourceLine}</Body>
+            <Card key={`${rejection.reason}:${index}`}>
+              <Body muted style={type.small}>{tr.statement.reasons[rejection.reason]}</Body>
+              <Body>{rejection.sourceLine}</Body>
             </Card>
           ))}
         </>
@@ -443,7 +434,7 @@ function StatementCheck({ lines }: { lines: { amountMinor: number; isRefund: boo
   return (
     <>
       <SectionHeader description={tr.statement.checkHint}>{tr.statement.checkTitle}</SectionHeader>
-      <Card tone={difference != null ? "warning" : declaredMinor == null ? undefined : "success"}>
+      <Card>
         <MoneyField
           testID="statement-declared-total"
           label={tr.statement.checkLabel}
@@ -454,11 +445,12 @@ function StatementCheck({ lines }: { lines: { amountMinor: number; isRefund: boo
           }}
         />
         {declaredMinor == null ? null : (
-          <Body muted={difference == null}>
-            {difference == null
+          <Notice
+            tone={difference == null ? "success" : "warning"}
+            text={difference == null
               ? tr.statement.checkMatch
               : difference > 0 ? tr.statement.checkShort(formatMinorCompact(difference)) : tr.statement.checkOver(formatMinorCompact(-difference))}
-          </Body>
+          />
         )}
       </Card>
     </>
@@ -467,14 +459,10 @@ function StatementCheck({ lines }: { lines: { amountMinor: number; isRefund: boo
 
 /** A refusal names WHICH problem it is: a scan, a locked file and a wrong file each have a different next step. */
 function StatementFailure({ failure }: { failure: PdfFailure }) {
-  const { palette } = useTheme();
   return (
-    <Card testID="statement-failure" tone="warning">
-      <Row gap={spacing.sm} style={{ alignItems: "flex-start" }}>
-        <TriangleAlert accessible={false} size={18} color={palette.warningText} />
-        <Body style={{ flex: 1, minWidth: 0 }}>{tr.statement.failures[failure]}</Body>
-      </Row>
-    </Card>
+    <View testID="statement-failure">
+      <Notice tone="error" text={tr.statement.failures[failure]} />
+    </View>
   );
 }
 
@@ -543,6 +531,8 @@ export default function StatementImportScreen() {
       setPeriod(billedMonth);
       setCardId(statementCard);
       setExtracted(parsed);
+      // The bar of a row removed from the last file would bring back a row this one does not have.
+      clearUndo();
       setRemoved(new Set());
       setEditingKey(null);
       setDrafts(Object.fromEntries(parsed.candidates.map((candidate) => [candidate.importKey, draftOf(candidate, ledger.expenseCategories)])));
@@ -557,12 +547,17 @@ export default function StatementImportScreen() {
 
   const toggle = (key: string) => setSelected((current) => current.has(key) ? without(current, key) : new Set(current).add(key));
 
-  const remove = async (candidate: StatementCandidate) => {
-    const confirmed = await appConfirm(drafts[candidate.importKey]?.description ?? candidate.description, tr.statement.removeConfirm, tr.common.delete);
-    if (!confirmed) return;
-    setRemoved((current) => new Set(current).add(candidate.importKey));
-    setSelected((current) => without(current, candidate.importKey));
-    if (editingKey === candidate.importKey) setEditingKey(null);
+  const remove = (candidate: StatementCandidate) => {
+    const key = candidate.importKey;
+    const wasSelected = selected.has(key);
+    setRemoved((current) => new Set(current).add(key));
+    setSelected((current) => without(current, key));
+    if (editingKey === key) setEditingKey(null);
+    warningNotice();
+    showUndo(`${drafts[key]?.description ?? candidate.description} · ${tr.common.deleted}`, async () => {
+      setRemoved((current) => without(current, key));
+      if (wasSelected) setSelected((current) => new Set(current).add(key));
+    }, "warning", { text: tr.statement.removedDetail });
   };
 
   const commit = async () => {
@@ -593,6 +588,8 @@ export default function StatementImportScreen() {
     try {
       const result = await commitStatementRows(userId, { personId: ledger.selfPerson.id, period, paymentSourceId: cardId, rows });
       scheduleSync(userId);
+      // A line taken out of the review cannot be put back into what has been written.
+      clearUndo();
       successNotice();
       showNotice([
         tr.statement.committed(result.writtenIds.length),
@@ -608,18 +605,10 @@ export default function StatementImportScreen() {
     }
   };
 
-  if (!ledger.ready) {
-    return (
-      <Screen>
-        <Stack.Screen options={{ title: tr.statement.title }} />
-        <DataStateNotice status={ledger.status} retry={ledger.retry} />
-      </Screen>
-    );
-  }
+  if (!ledger.ready) return <DataGateScreen width="workspace" title={tr.statement.title} back="/(tabs)/settings" status={ledger.status} retry={ledger.retry} />;
 
   return (
-    <Screen width="workspace">
-      <Stack.Screen options={{ title: tr.statement.title }} />
+    <Screen title={tr.statement.title} back="/(tabs)/settings" width="workspace">
       <DataStateNotice status={ledger.status} retry={ledger.retry} />
       <StatementHero wide={wide} readCount={extracted ? visibleCandidates.length : null} pending={picking || busy} picking={picking} onPick={() => void pick()} />
       <ImportJourney stage={extracted ? 1 : 0} fileIcon={FileText} />
@@ -637,7 +626,7 @@ export default function StatementImportScreen() {
           <StatementPeriodCard period={period} onPeriod={setPeriod} cards={ledger.cards} cardId={cardId} onCard={setCardId} />
 
           <SectionHeader description={tr.statement.reviewHint}>{tr.statement.reviewTitle}</SectionHeader>
-          <Body muted style={{ marginBottom: spacing.md }}>{readSummary(extracted, visibleCandidates.length)}</Body>
+          <Body muted style={{ ...type.small, paddingHorizontal: density.list.cardPadding, marginBottom: spacing.sm }}>{readSummary(extracted, visibleCandidates.length)}</Body>
 
           {/* Bulk actions do the SAME thing the defaults did, so a person who
               cleared the selection can get back to the safe set in one press
@@ -664,7 +653,7 @@ export default function StatementImportScreen() {
                 onEdit={() => setEditingKey(candidate.importKey)}
                 onCancelEdit={() => setEditingKey(null)}
                 onChange={(next) => setDrafts((current) => ({ ...current, [candidate.importKey]: { ...current[candidate.importKey]!, ...next } }))}
-                onRemove={() => void remove(candidate)}
+                onRemove={() => remove(candidate)}
               />
             ) : null;
           })}

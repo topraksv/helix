@@ -11,7 +11,7 @@ import Pencil from "lucide-react-native/icons/pencil";
 import Trash from "lucide-react-native/icons/trash";
 import type { LucideIcon } from "lucide-react-native";
 import { tr } from "../i18n/tr";
-import { Amount, Badge, Body, IconButton, Row } from "./legacy";
+import { Amount, Badge, Body, IconButton, Row } from "./components";
 import { interactionBleed, interactionSurface } from "../kit/ui/interaction";
 import { controlSize, radius, spacing, type, useTheme, weight } from "./theme";
 import { shouldStackListActions } from "./responsive";
@@ -57,7 +57,7 @@ export function RuleRow({
     <View style={{ flex: 1, minWidth: 0 }}>
       <Body style={{ fontWeight: weight.medium }}>{title}</Body>
       {meta ? (
-        <Body muted style={{ fontSize: type.small.fontSize, marginTop: 1 }}>
+        <Body muted style={{ ...type.small, marginTop: 1 }}>
           {meta}
         </Body>
       ) : null}
@@ -109,19 +109,19 @@ export function RuleRow({
       >
         <View style={stackActions ? { alignItems: "flex-end" } : { alignItems: "flex-end", gap: 1 }}>
           {amountUnknown ? (
-            <Body muted style={{ fontSize: type.small.fontSize, textAlign: "right" }}>{tr.subs.unknownAmount}</Body>
+            <Body muted style={{ ...type.small, textAlign: "right" }}>{tr.subs.unknownAmount}</Body>
           ) : (
             <Amount minor={amountMinor} currency={currency} colorized={false} />
           )}
           {amountNote ? (
-            <Body muted style={{ fontSize: type.small.fontSize }}>
+            <Body muted style={type.small}>
               {amountNote}
             </Body>
           ) : null}
         </View>
         <Row gap={spacing.sm} style={stackActions ? { marginTop: 2 } : undefined}>
           <IconButton icon={Pencil} label={`${tr.common.edit} · ${title}`} onPress={onEdit} />
-          <IconButton icon={Trash} tone="danger" label={`${tr.common.delete} · ${title}`} haptic="none" onPress={onDelete} />
+          <IconButton icon={Trash} tone="danger" label={`${tr.common.delete} · ${title}`} onPress={onDelete} />
         </Row>
       </View>
     </View>

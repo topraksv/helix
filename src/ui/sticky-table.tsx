@@ -335,6 +335,7 @@ export function StickyTable({
   focusColumnKey,
   focusRowKey,
   height,
+  room = 0,
   scrollRef,
 }: {
   cornerLabel: string;
@@ -362,6 +363,8 @@ export function StickyTable({
   focusRowKey?: string;
   /** Explicit viewport height; when omitted the table flexes to fill. */
   height?: number;
+  /** Kept clear under the last row, where the table runs under the tab bar. */
+  room?: number;
   /** The table's vertical scroller, so a tab press can return it to the top. */
   scrollRef?: React.RefObject<ScrollViewInstance | null>;
 }) {
@@ -659,7 +662,7 @@ export function StickyTable({
       style={height ? { height } : { flex: 1 }}
     >
       {/* Sticky header: corner + column headers, mirrors the body's x offset. */}
-      <View style={{ flexDirection: "row", height: resolvedHeaderHeight, borderBottomWidth: 1, borderColor: palette.border, backgroundColor: palette.surface }}>
+      <View style={{ flexDirection: "row", height: resolvedHeaderHeight, borderBottomWidth: 1, borderColor: palette.border }}>
         <View style={{ flexDirection: "row", width: leftWidth, borderRightWidth: 1, borderColor: palette.border }}>
           <View style={[{ width: headWidth }, cellCenter]}>
             <Text
@@ -711,7 +714,7 @@ export function StickyTable({
         accessibilityHint={tr.a11y.tableNavigation}
         showsVerticalScrollIndicator={false}
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingBottom: spacing.sm }}
+        contentContainerStyle={{ paddingBottom: spacing.sm + room }}
         onLayout={(e: LayoutChangeEvent) => setBodyViewH(e.nativeEvent.layout.height)}
       >
         <View style={{ flexDirection: "row" }}>

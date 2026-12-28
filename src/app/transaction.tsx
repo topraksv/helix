@@ -2,8 +2,8 @@
  *  future-dated payments (§2.2) and inline installment plan creation. */
 
 import React, { useState } from "react";
-import { Pressable, Text, View } from "react-native";
-import { Redirect, Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { View } from "react-native";
+import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import ArrowDownLeft from "lucide-react-native/icons/arrow-down-left";
 import ArrowUpRight from "lucide-react-native/icons/arrow-up-right";
 import CalendarClock from "lucide-react-native/icons/calendar-clock";
@@ -44,14 +44,17 @@ import { categoryIconComponent } from "../ui/category-icon";
 import { PaymentSourceLogo } from "../ui/logo";
 import { scheduleSync } from "../sync/engine";
 import { dateLabel, monthLabel, tr } from "../i18n/tr";
-import { Amount, Body, Button, Card, CardList, ChipPicker, ChoiceTile, DataGateScreen, DataStateNotice, Divider, Field, FieldNote, HeroCard, Label, ListRow, MetricStrip, MoneyField, MonthStepper, PanelHeader, Screen, SectionHeader, Select } from "../ui/legacy";
+import { Body, Button, Card, CardList, ChoiceTile, DataGateScreen, DataStateNotice, FieldError, FieldLabel, FieldNote, ListRow, MetricStrip, MoneyField, MonthStepper, Notice, PanelHeader, Screen, SectionHeader, Select, TextField } from "../ui/components";
+import { INPUT_LIMITS } from "../domain/input";
 import { useSubmitOnEnter } from "../ui/keyboard";
-import { DateField } from "../ui/calendar";
+import { DateField } from "../kit/ui/date-field";
+import { Figure } from "../kit/ui/figure";
+import { radioGroupKeys } from "../kit/ui/keys";
+import { Chips } from "../kit/ui/tiles";
 import { kv } from "../kit/services/kv";
-import { useRotatingPlaceholder } from "../kit/ui/placeholders";
-import { iconSize, radius, spacing, type, useTheme, weight } from "../ui/theme";
-import { CurrencySelect, optionChipPressStyle } from "../ui/currency-picker";
-import { selectionTapIfChanged, successNotice } from "../kit/ui/haptics";
+import { iconSize, iconStroke, radius, spacing, type, useTheme } from "../ui/theme";
+import { CurrencySelect, OptionPill } from "../ui/currency-picker";
+import { successNotice } from "../kit/ui/haptics";
 import { navigateBack } from "../kit/ui/navigation";
 import { buildSaveSummary, type SavedTransaction, type SaveSummary } from "../domain/save-summary";
 import { provenanceOf } from "../domain/provenance";
@@ -74,28 +77,6 @@ type EntryType = "expense" | "income" | "transfer";
 
 type ExistingTx = ReturnType<typeof useAllTransactionsState>["data"][number];
 type ExistingSource = ReturnType<typeof useSourcesState>["data"][number];
-
-function EntryTypeChoice({
-  label,
-  icon: Icon,
-  tone,
-  selected,
-  onPress,
-}: {
-  label: string;
-  icon: LucideIcon;
-  tone: string;
-  selected: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <ChoiceTile label={label} selected={selected} onPress={onPress} tone={tone}>
-      <View style={{ width: 30, height: 30, borderRadius: radius.sm, alignItems: "center", justifyContent: "center", backgroundColor: tone + "1A" }}>
-        <Icon accessible={false} size={17} color={tone} strokeWidth={2.2} />
-      </View>
-    </ChoiceTile>
-  );
-}
 
 /**
  * The expense a new refund is opened for (spec §2.2). Only a live, positive,
@@ -141,7 +122,7 @@ export default function TransactionModal() {
   if (!record) return <Redirect href="/(tabs)/cash-flow" />;
   if (record.mode === "edit" && !existing) {
     if (!answeredForThisId) {
-      return <DataGateScreen status={txState.status} retry={txState.retry} scroll={false} />;
+      return <DataGateScreen width="workspace" title={tr.tx.edit} back="/(tabs)/cash-flow" status={txState.status} retry={txState.retry} />;
     }
     return <Redirect href="/(tabs)/cash-flow" />;
   }
@@ -153,7 +134,7 @@ export default function TransactionModal() {
   }
   const refund = refundTargetOf(txState, record, refundOf, intent);
   if (refund.waiting) {
-    return <DataGateScreen status={txState.status} retry={txState.retry} scroll={false} />;
+    return <DataGateScreen width="workspace" title={tr.tx.new} back="/(tabs)/cash-flow" status={txState.status} retry={txState.retry} />;
   }
   return (
     <TransactionForm
@@ -189,7 +170,6 @@ function InvestmentRefundForm({ transactionsState }: { transactionsState: Return
   const [monthKey, setMonthKey] = useState<MonthKey>(monthKeyOf(todayISO()));
   const [dateStr, setDateStr] = useState(todayISO());
   const [busy, setBusy] = useState(false);
-  const amountPlaceholder = useRotatingPlaceholder(tr.placeholders.amount, amountRaw.length === 0);
   React.useEffect(() => {
     if (categoryId || transferCategories.length !== 1) return;
     setCategoryId(transferCategories[0]!.id);
@@ -269,52 +249,36 @@ function InvestmentRefundForm({ transactionsState }: { transactionsState: Return
   };
 
   if (!ready) {
-    return (
-      <DataGateScreen status={status} retry={retry}>
-        <Stack.Screen options={{ title: tr.investments.refundTitle }} />
-      </DataGateScreen>
-    );
+    return <DataGateScreen width="workspace" title={tr.investments.refundTitle} back="/(tabs)/investments" status={status} retry={retry} />;
   }
   if (!profile) return <Redirect href="/(tabs)/investments" />;
   if (walletSnapshot.error) {
     return (
-      <Screen>
-        <Stack.Screen options={{ title: tr.investments.refundTitle }} />
+      <Screen width="workspace" title={tr.investments.refundTitle} back="/(tabs)/investments">
         <DataStateNotice status="stale" retry={retry} />
       </Screen>
     );
   }
 
   return (
-    <Screen width="workspace">
-      <Stack.Screen options={{ title: tr.investments.refundTitle }} />
-      <Card style={{ marginBottom: spacing.lg }}>
+    <Screen title={tr.investments.refundTitle} back="/(tabs)/investments" width="workspace">
+      <Card>
         <PanelHeader icon={WalletCards} title={tr.investments.refundAmountTitle} description={tr.investments.refundAmountHint} />
-        <View style={{ padding: spacing.md, borderRadius: radius.md, backgroundColor: palette.primarySoft, marginBottom: spacing.md }}>
-          <Text style={[type.small, { color: palette.primaryText }]}>{tr.investments.cash}</Text>
-          <Amount
-            testID="investment-refund-cash-amount"
-            minor={wallet?.cashMinor ?? 0}
-            large
-            colorized={false}
-            accessibilityLabel={formatMinorCompact(wallet?.cashMinor ?? 0)}
-            style={{ color: palette.textStrong, marginTop: 2 }}
-          />
+        <Body muted style={type.small}>{tr.investments.cash}</Body>
+        <View testID="investment-refund-cash-amount" style={{ marginBottom: spacing.md }}>
+          <Figure value={formatMinorCompact(wallet?.cashMinor ?? 0)} label={formatMinorCompact(wallet?.cashMinor ?? 0)} style={{ color: palette.textStrong }} />
         </View>
-        <ChipPicker
-          value={amountMode}
-          onChange={setAmountMode}
-          options={[
-            { value: "all", label: tr.investments.refundAll },
-            { value: "partial", label: tr.investments.refundPartial },
-          ]}
+        <Chips
+          label={tr.investments.refundAmountTitle}
+          options={[{ id: "all", name: tr.investments.refundAll }, { id: "partial", name: tr.investments.refundPartial }]}
+          chosen={amountMode}
+          onChoose={setAmountMode}
         />
         {amountMode === "partial" ? (
           <MoneyField
             label={tr.investments.refundPartialAmount}
             value={amountRaw}
             error={amountError ?? (attempted && missingAmount ? tr.required.amount : null)}
-            placeholder={amountPlaceholder}
             onChangeMinor={(raw, minor) => {
               setAmountRaw(raw);
               setAmountMinor(minor);
@@ -322,7 +286,7 @@ function InvestmentRefundForm({ transactionsState }: { transactionsState: Return
           />
         ) : null}
       </Card>
-      <Card style={{ marginBottom: spacing.lg }}>
+      <Card>
         <PanelHeader icon={CalendarClock} title={tr.investments.refundDestinationTitle} description={tr.investments.refundDestinationHint} />
         <Select
           testID="transaction-category"
@@ -336,20 +300,22 @@ function InvestmentRefundForm({ transactionsState }: { transactionsState: Return
             userId, kind: "expense", isTransfer: true, categories: categoriesState.data, onCreated: setCategoryId,
           })}
         />
-        <Label>{tr.tx.whenLabel}</Label>
-        <ChipPicker
-          value={dateMode}
-          onChange={setDateMode}
-          options={[
-            { value: "month", label: tr.tx.monthOnly },
-            { value: "day", label: tr.tx.specificDay },
-          ]}
-        />
-        {dateless ? <MonthStepper value={monthKey} onChange={setMonthKey} /> : <DateField label={tr.tx.effectiveDate} value={dateStr} onChange={setDateStr} />}
-        {dateError ? <Body accessibilityRole="alert" style={{ color: palette.negative }}>{dateError}</Body> : null}
+        <DateModeChips value={dateMode} onChange={setDateMode} />
+        {dateless ? <MonthStepper value={monthKey} onChange={setMonthKey} /> : <DateField label={tr.tx.effectiveDate} value={dateStr} onChange={setDateStr} error={dateError} />}
+        {dateless && dateError ? <FieldError text={dateError} /> : null}
       </Card>
       <Button label={tr.investments.refundAction} icon={ArrowUpRight} loading={busy} onPress={() => void save()} />
     </Screen>
+  );
+}
+
+/** Whether a row belongs to a month or to one day of it. */
+function DateModeChips({ value, onChange }: { value: "month" | "day"; onChange: (mode: "month" | "day") => void }) {
+  return (
+    <>
+      <FieldLabel>{tr.tx.whenLabel}</FieldLabel>
+      <Chips label={tr.tx.whenLabel} options={[{ id: "month", name: tr.tx.monthOnly }, { id: "day", name: tr.tx.specificDay }]} chosen={value} onChoose={onChange} />
+    </>
   );
 }
 
@@ -756,7 +722,6 @@ function useTransactionForm({ existing, refundOf, investmentRefund }: { existing
   });
 
   const chooseEntryType = (next: EntryType) => {
-    selectionTapIfChanged(entry.entryType, next);
     setEntry((current) => ({
       ...current,
       entryType: next,
@@ -782,60 +747,61 @@ function RefundOfLine({ form }: { form: TransactionFormModel }) {
   const link = form.refundLink!;
   return (
     <View style={{ marginBottom: spacing.md, padding: spacing.md, borderRadius: radius.md, backgroundColor: palette.surfaceAlt, gap: spacing.xs }}>
-      <Body style={{ color: palette.primaryText }}>
+      <Body>
         {tr.tx.refundOfLine(
           form.categories.find((category) => category.id === link.categoryId)?.name ?? tr.common.none,
           formatMinorCompact(link.amountMinor, link.currency),
           dateLabel(link.purchaseDate ?? link.effectiveDate),
         )}
       </Body>
-      <Body muted style={{ fontSize: type.small.fontSize }}>{tr.tx.refundOfLeft(formatMinorCompact(form.refundLeftMinor, link.currency))}</Body>
-      {form.refundProblem ? <Body accessibilityRole="alert" style={{ color: palette.warningText }}>{form.refundProblem}</Body> : null}
+      <Body muted style={type.small}>{tr.tx.refundOfLeft(formatMinorCompact(form.refundLeftMinor, link.currency))}</Body>
+      {form.refundProblem ? <FieldError text={form.refundProblem} /> : null}
     </View>
   );
 }
 
 function EntryTypePicker({ form }: { form: TransactionFormModel }) {
   const { palette } = useTheme();
-  const choices: [EntryType, string, LucideIcon, string][] = [
-    ["expense", tr.tx.expense, ArrowUpRight, palette.negative],
-    ["income", tr.tx.income, ArrowDownLeft, palette.positive],
-    ["transfer", tr.tx.transferInvest, TrendingUp, palette.primary],
+  const choices: [EntryType, string, LucideIcon][] = [
+    ["expense", tr.tx.expense, ArrowUpRight],
+    ["income", tr.tx.income, ArrowDownLeft],
+    ["transfer", tr.tx.transferInvest, TrendingUp],
   ];
   return (
-    <View role="radiogroup" accessibilityLabel={tr.tx.type} style={{ flexDirection: "row", gap: spacing.sm, marginBottom: spacing.md }}>
-      {choices.map(([type, label, icon, tone]) => (
-        <EntryTypeChoice key={type} label={label} icon={icon} tone={tone} selected={form.entry.entryType === type} onPress={() => form.chooseEntryType(type)} />
-      ))}
+    <View role="radiogroup" {...radioGroupKeys()} accessibilityLabel={tr.tx.type} style={{ flexDirection: "row", gap: spacing.sm, marginBottom: spacing.md }}>
+      {choices.map(([type, label, Icon]) => {
+        const selected = form.entry.entryType === type;
+        return (
+          <ChoiceTile key={type} label={label} selected={selected} onPress={() => form.chooseEntryType(type)} minHeight={76}>
+            <Icon accessible={false} size={iconSize.tile} color={selected ? palette.accentText : palette.textSecondary} strokeWidth={iconStroke.regular} />
+          </ChoiceTile>
+        );
+      })}
     </View>
   );
 }
 
 /** One line under the amount, since most entries need neither: a refund switch and the currency, each opening only what it asks for. */
 function AmountOptions({ form }: { form: TransactionFormModel }) {
-  const { palette } = useTheme();
   const { entry, patch } = form;
   const { entryType, isReversal } = entry;
   const canReverse = entryType !== "transfer" || (form.isEdit && isReversal);
-  const chipPressStyle = (selected: boolean) => optionChipPressStyle(palette, selected);
-  const ink = (selected: boolean) => (selected ? palette.primaryText : palette.text);
-  const hintStyle = { fontSize: type.small.fontSize, marginBottom: spacing.md };
+  const hintStyle = { ...type.small, marginBottom: spacing.md };
   return (
     <>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: spacing.md }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: spacing.sm, marginBottom: spacing.sm }}>
         {canReverse ? (
-          <Pressable
+          <OptionPill
             testID="transaction-reversal"
             accessibilityRole="switch"
             accessibilityLabel={tr.tx.reversalLabel(entryType)}
             accessibilityState={{ checked: isReversal }}
             aria-checked={isReversal}
+            on={isReversal}
+            icon={Undo2}
+            text={tr.tx.reversalLabel(entryType)}
             onPress={() => patch(isReversal ? { isReversal: false } : { isReversal: true, installment: false })}
-            style={chipPressStyle(isReversal)}
-          >
-            <Undo2 accessible={false} size={iconSize.control} color={ink(isReversal)} />
-            <Text style={[type.label, { color: ink(isReversal), fontWeight: weight.semibold }]}>{tr.tx.reversalLabel(entryType)}</Text>
-          </Pressable>
+          />
         ) : null}
         <CurrencySelect testID="transaction-currency" value={entry.currency} onChange={(currency) => patch({ currency })} />
       </View>
@@ -855,14 +821,12 @@ function AmountOptions({ form }: { form: TransactionFormModel }) {
 /** Category and source are open-ended lists — a household can carry forty categories — so each reads as one dropdown row. */
 function AssignmentFields({ form }: { form: TransactionFormModel }) {
   const router = useRouter();
-  const { palette } = useTheme();
   const { entry, patch } = form;
   const categoryOptions = form.yearCategories
     .filter((category) => acceptsEntry(category, entry.entryType))
     .map((category) => ({ value: category.id, label: category.name, icon: categoryIconComponent(category) }));
   return (
     <>
-      <Divider />
       <SectionHeader>{tr.tx.assignment}</SectionHeader>
       <Select
         testID="transaction-category"
@@ -891,10 +855,10 @@ function AssignmentFields({ form }: { form: TransactionFormModel }) {
         />
       ) : null}
       {form.looksLikeCardBill ? (
-        <View accessibilityRole="alert" style={{ marginBottom: spacing.md, gap: spacing.xs }}>
-          <Body style={{ color: palette.warningText }}>{tr.tx.cardBillTitle}</Body>
-          <Body muted>{tr.tx.cardBillWarning}</Body>
-          <View style={{ alignItems: "flex-start", marginTop: spacing.xs }}>
+        <View style={{ marginBottom: spacing.md }}>
+          <Notice tone="warning" text={tr.tx.cardBillTitle} />
+          <Body muted style={type.small}>{tr.tx.cardBillWarning}</Body>
+          <View style={{ alignItems: "flex-start", marginTop: spacing.sm }}>
             <Button size="sm" variant="secondary" label={tr.tx.cardBillAction} onPress={() => router.push("/card-statement")} />
           </View>
         </View>
@@ -906,11 +870,9 @@ function AssignmentFields({ form }: { form: TransactionFormModel }) {
 
 function AmountCard({ form }: { form: TransactionFormModel }) {
   const { entry, patch } = form;
-  // Only while the field is actually showing one. See `placeholders.ts`.
-  const amountPlaceholder = useRotatingPlaceholder(tr.placeholders.amount, entry.amountRaw.length === 0);
   const transfer = entry.entryType === "transfer";
   return (
-    <HeroCard>
+    <Card>
       <PanelHeader icon={WalletCards} title={tr.tx.amountDetails} description={tr.tx.amountDetailsHint} />
       {form.refundLink ? <RefundOfLine form={form} /> : <EntryTypePicker form={form} />}
       <MoneyField
@@ -920,7 +882,7 @@ function AmountCard({ form }: { form: TransactionFormModel }) {
         label={`${tr.tx.amount} · ${entry.currency}`}
         value={entry.amountRaw}
         expression={!transfer}
-        placeholder={amountPlaceholder}
+        large
         error={form.attempted && form.missing.amount ? tr.required.amount : null}
         onChangeMinor={(raw, minor) => patch({
           amountRaw: transfer ? raw.replace(/^-/, "") : raw,
@@ -930,7 +892,7 @@ function AmountCard({ form }: { form: TransactionFormModel }) {
       />
       <AmountOptions form={form} />
       <AssignmentFields form={form} />
-    </HeroCard>
+    </Card>
   );
 }
 
@@ -948,12 +910,7 @@ function TimingFields({ form }: { form: TransactionFormModel }) {
   return (
     <>
       <PanelHeader icon={CalendarClock} title={tr.tx.timing} description={tr.tx.timingHint} />
-      <Label>{tr.tx.whenLabel}</Label>
-      <ChipPicker
-        options={[{ value: "month", label: tr.tx.monthOnly }, { value: "day", label: tr.tx.specificDay }]}
-        value={entry.dateMode}
-        onChange={(dateMode) => patch({ dateMode })}
-      />
+      <DateModeChips value={entry.dateMode} onChange={(dateMode) => patch({ dateMode })} />
       {form.dateless ? (
         <FieldNote
           note={preview
@@ -968,10 +925,12 @@ function TimingFields({ form }: { form: TransactionFormModel }) {
             ? tr.tx.cardPurchaseHint(dateLabel(preview.statementDate), dateLabel(preview.dueDate))
             : cardNote ?? (entry.dateStr > todayISO() ? tr.tx.futureHint : tr.tx.effectiveDateHint)}
         >
-          <DateField label={isCreditCardExpense ? tr.tx.cardPurchaseDate : tr.tx.effectiveDate} value={entry.dateStr} onChange={(dateStr) => patch({ dateStr })} />
+          <View style={{ marginBottom: spacing.md }}>
+            <DateField label={isCreditCardExpense ? tr.tx.cardPurchaseDate : tr.tx.effectiveDate} value={entry.dateStr} onChange={(dateStr) => patch({ dateStr })} />
+          </View>
         </FieldNote>
       )}
-      {form.beforeWalletNote ? <Body muted style={{ fontSize: type.small.fontSize }}>{form.beforeWalletNote}</Body> : null}
+      {form.beforeWalletNote ? <Body muted style={type.small}>{form.beforeWalletNote}</Body> : null}
       <CardCycleFix form={form} />
     </>
   );
@@ -981,11 +940,12 @@ function InstallmentFields({ form }: { form: TransactionFormModel }) {
   const { entry, patch } = form;
   if (form.isEdit || form.refundOf || entry.entryType !== "expense") return null;
   return (
-    <View style={{ marginVertical: spacing.md }}>
-      <ChipPicker
-        options={[{ value: "single", label: tr.tx.singleCharge }, { value: "installment", label: tr.tx.installmentToggle }]}
-        value={entry.installment ? "installment" : "single"}
-        onChange={(v) => patch({ installment: v === "installment" })}
+    <View style={{ marginTop: spacing.sm }}>
+      <Chips
+        label={tr.tx.chargeQuestion}
+        options={[{ id: "single", name: tr.tx.singleCharge }, { id: "installment", name: tr.tx.installmentToggle }]}
+        chosen={entry.installment ? "installment" : "single"}
+        onChoose={(v) => patch({ installment: v === "installment" })}
       />
       {entry.installment ? <InstallmentDetails form={form} /> : null}
     </View>
@@ -994,27 +954,36 @@ function InstallmentFields({ form }: { form: TransactionFormModel }) {
 
 /** Count, what the purchase date says is paid so far, and — paid by hand rather than on a card — the day each instalment falls due. */
 function InstallmentDetails({ form }: { form: TransactionFormModel }) {
-  const { palette } = useTheme();
   const { entry, patch } = form;
   const noSource = entry.sourceId == null;
   return (
     <>
-      <Field label={tr.tx.installmentCount} value={entry.countStr} onChangeText={(countStr) => patch({ countStr })} keyboardType="number-pad" error={form.attempted && form.missing.count ? tr.required.count : null} />
+      <TextField
+        label={tr.tx.installmentCount}
+        value={entry.countStr}
+        onChangeText={(countStr) => patch({ countStr })}
+        keyboardType="number-pad"
+        maxLength={INPUT_LIMITS.numeric}
+        error={form.attempted && form.missing.count ? tr.required.count : null}
+        style={{ marginBottom: spacing.md }}
+      />
       {!form.onCard && !noSource ? (
         <FieldNote note={tr.tx.handInstallmentNote}>
-          <Field
+          <TextField
             label={tr.installments.dueDayField}
             value={entry.dueDayStr}
             onChangeText={(dueDayStr) => patch({ dueDayStr })}
             keyboardType="number-pad"
-            placeholder={form.handDueFallback != null ? String(form.handDueFallback) : "1"}
+            maxLength={INPUT_LIMITS.numeric}
+            placeholder={tr.placeholders.example(String(form.handDueFallback ?? 1))}
             error={form.handDueValid ? null : tr.tx.dueDayInvalid}
+            style={{ marginBottom: spacing.md }}
           />
         </FieldNote>
       ) : null}
-      {noSource ? <Body accessibilityRole="alert" style={{ color: palette.negative }}>{tr.tx.installmentNeedsSource}</Body> : null}
-      {form.installmentValid && entry.amountMinor ? <Body muted>{installmentSplitText(entry.amountMinor, form.count, entry.currency)}</Body> : null}
-      {form.installmentValid && form.paidSoFar > 0 ? <Body muted>{tr.installments.paidSoFar(form.paidSoFar, form.count)}</Body> : null}
+      {noSource ? <FieldError text={tr.tx.installmentNeedsSource} /> : null}
+      {form.installmentValid && entry.amountMinor ? <Body muted style={type.small}>{installmentSplitText(entry.amountMinor, form.count, entry.currency)}</Body> : null}
+      {form.installmentValid && form.paidSoFar > 0 ? <Body muted style={type.small}>{tr.installments.paidSoFar(form.paidSoFar, form.count)}</Body> : null}
     </>
   );
 }
@@ -1022,12 +991,19 @@ function InstallmentDetails({ form }: { form: TransactionFormModel }) {
 function CompletionFields({ form }: { form: TransactionFormModel }) {
   const { entry, existing } = form;
   const attachmentsState = useAttachmentsState();
-  const notePlaceholder = useRotatingPlaceholder(tr.placeholders.note, entry.note.length === 0);
   return (
     <>
-      <Divider />
       <SectionHeader>{tr.tx.completion}</SectionHeader>
-      <Field testID="transaction-note" label={tr.common.note} value={entry.note} onChangeText={(note) => form.patch({ note })} multiline placeholder={notePlaceholder} />
+      <TextField
+        testID="transaction-note"
+        label={tr.common.note}
+        value={entry.note}
+        onChangeText={(note) => form.patch({ note })}
+        maxLength={INPUT_LIMITS.note}
+        multiline
+        examples={tr.placeholders.note}
+        style={{ marginBottom: spacing.md }}
+      />
       {/* Documents belong to a row that exists: there is nothing to attach
           them to until the transaction has been saved once. */}
       {existing ? (
@@ -1042,7 +1018,7 @@ function CompletionFields({ form }: { form: TransactionFormModel }) {
       {/* Only when it says something: nearly every row IS hand-entered, and
           labelling those buries a row that arrived from a spreadsheet or a statement. */}
       {existing && provenanceOf(existing) !== "manual" ? (
-        <Body muted testID="transaction-provenance" style={{ fontSize: type.small.fontSize, marginBottom: spacing.md }}>
+        <Body muted testID="transaction-provenance" style={{ ...type.small, marginBottom: spacing.md }}>
           {tr.provenance.label(tr.provenance[provenanceOf(existing)])}
         </Body>
       ) : null}
@@ -1061,16 +1037,10 @@ function TransactionForm({ existing, refundOf, investmentRefund = false }: { exi
   const title = form.isEdit ? tr.tx.edit : tr.tx.new;
   // Desktop: Enter saves (unless the note textarea or a popup has focus).
   useSubmitOnEnter(() => void form.save(false), form.canSave && !form.busy);
-  if (!form.data.ready) {
-    return (
-      <DataGateScreen status={form.data.status} retry={form.data.retry}>
-        <Stack.Screen options={{ title }} />
-      </DataGateScreen>
-    );
-  }
+  const back = investmentRefund ? "/(tabs)/investments" : "/(tabs)/cash-flow";
+  if (!form.data.ready) return <DataGateScreen width="workspace" title={title} back={back} status={form.data.status} retry={form.data.retry} />;
   return (
-    <Screen width="workspace">
-      <Stack.Screen options={{ title }} />
+    <Screen title={title} back={back} width="workspace">
       <DataStateNotice status={form.data.status} retry={form.data.retry} />
       <WorkspaceSplit
         testID="transaction-workspace"

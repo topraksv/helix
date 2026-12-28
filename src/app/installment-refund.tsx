@@ -9,7 +9,7 @@
 
 import { useState } from "react";
 import { View } from "react-native";
-import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import CreditCard from "lucide-react-native/icons/credit-card";
 import Landmark from "lucide-react-native/icons/landmark";
 import Search from "lucide-react-native/icons/search";
@@ -21,10 +21,12 @@ import { type MonthKey, monthKeyOf, todayISO } from "../domain/calendar";
 import { summarizeInstallmentPlans, type InstallmentPlanSummary } from "../domain/installments";
 import { formatMinorCompact, splitIntoInstallments } from "../domain/money";
 import { tr } from "../i18n/tr";
-import { Body, Button, Card, CardList, CardListSkeleton, ChoiceTile, DataGateScreen, DataStateNotice, EmptyState, Field, ListRow, MoneyField, MonthStepper, PanelHeader, Screen } from "../ui/legacy";
+import { INPUT_LIMITS } from "../domain/input";
+import { radioGroupKeys } from "../kit/ui/keys";
+import { Body, Button, Card, CardList, CardListSkeleton, ChoiceTile, DataGateScreen, DataStateNotice, EmptyState, FieldLabel, ListRow, MoneyField, MonthStepper, PanelHeader, Screen, TextField } from "../ui/components";
 import { withCurrency } from "../ui/installment-text";
 import { scheduleSync } from "../sync/engine";
-import { spacing } from "../ui/theme";
+import { spacing, type } from "../ui/theme";
 import { navigateBack } from "../kit/ui/navigation";
 import { devError } from "../services/logger";
 import { useOperationGuard } from "../ui/operation-guard";
@@ -94,7 +96,7 @@ function RefundPlanPicker({
     <>
       <Card>
         <PanelHeader icon={Undo2} title={tr.installments.refundPickTitle} description={tr.installments.refundPickHint} />
-        <Field label={tr.installments.refundSearch} value={query} onChangeText={setQuery} noMargin />
+        <TextField label={tr.installments.refundSearch} value={query} onChangeText={setQuery} maxLength={INPUT_LIMITS.text} autoCapitalize="none" returnKeyType="search" />
       </Card>
       {candidates.length === 0 ? (
         <EmptyState icon={Search} title={tr.installments.refundPickEmpty} hint={tr.installments.refundPickEmptyHint} />
@@ -141,6 +143,15 @@ function RefundForm({
   // Spreading is the default whenever there is something to spread over: it is
   // how a partial refund of an instalment purchase usually reaches a statement.
   const spread = spreadChoice ?? (summary.pending > 0 ? "remaining" : "once");
+  const spreads = [
+    {
+      id: "remaining",
+      label: tr.installments.refundSpreadRemaining,
+      hint: (share: string | null) => (summary.pending > 0 ? tr.installments.refundSpreadRemainingHint(summary.pending, share) : tr.installments.refundSpreadRemainingNone),
+      disabled: summary.pending === 0,
+    },
+    { id: "once", label: tr.installments.refundSpreadOnce, hint: () => tr.installments.refundSpreadOnceHint, disabled: false },
+  ] as const;
   const share = summary.pending > 0 && amountMinor != null && amountMinor > 0
     ? formatMinorCompact(splitIntoInstallments(amountMinor, summary.pending).at(-1)!, summary.plan.currency)
     : null;
@@ -170,6 +181,11 @@ function RefundForm({
   return (
     <Card>
       <PanelHeader icon={Undo2} title={summary.title} description={planLine(summary, sourceName)} />
+      {onChangePlan ? (
+        <View style={{ alignItems: "flex-start", marginBottom: spacing.sm }}>
+          <Button label={tr.installments.refundChangePlan} variant="secondary" size="sm" onPress={onChangePlan} disabled={busy} />
+        </View>
+      ) : null}
       <MoneyField
         label={withCurrency(tr.installments.refundAmount, summary.plan.currency)}
         value={amountRaw}
@@ -179,43 +195,27 @@ function RefundForm({
           setAmountMinor(minor);
         }}
       />
-      <Body muted style={{ marginBottom: spacing.md }}>{tr.installments.refundAmountNote}</Body>
-      <Body style={{ marginBottom: spacing.sm }}>{tr.installments.refundSpreadLabel}</Body>
+      <Body muted style={{ ...type.small, marginBottom: spacing.md }}>{tr.installments.refundAmountNote}</Body>
+      <FieldLabel>{tr.installments.refundSpreadLabel}</FieldLabel>
       <View
-        accessibilityRole="radiogroup"
+        role="radiogroup"
+        {...radioGroupKeys()}
         accessibilityLabel={tr.installments.refundSpreadLabel}
         style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: spacing.md }}
       >
-        <ChoiceTile
-          label={tr.installments.refundSpreadRemaining}
-          description={summary.pending > 0
-            ? tr.installments.refundSpreadRemainingHint(summary.pending, share)
-            : tr.installments.refundSpreadRemainingNone}
-          selected={spread === "remaining"}
-          disabled={summary.pending === 0}
-          onPress={() => setSpreadChoice("remaining")}
-        />
-        <ChoiceTile
-          label={tr.installments.refundSpreadOnce}
-          description={tr.installments.refundSpreadOnceHint}
-          selected={spread === "once"}
-          onPress={() => setSpreadChoice("once")}
-        />
+        {spreads.map(({ id, label, hint, disabled }) => (
+          <ChoiceTile key={id} label={label} description={hint(share)} selected={spread === id} disabled={disabled} onPress={() => setSpreadChoice(id)} minHeight={76} />
+        ))}
       </View>
       {spread === "once" ? (
-        <View style={{ marginBottom: spacing.md }}>
-          <Body style={{ marginBottom: spacing.xs }}>{tr.installments.refundMonth}</Body>
+        <>
+          <FieldLabel>{tr.installments.refundMonth}</FieldLabel>
           <MonthStepper value={month} onChange={setMonth} />
-        </View>
+        </>
       ) : null}
-      <Field label={tr.installments.refundNote} value={note} onChangeText={setNote} />
-      {preview ? <Body muted style={{ marginBottom: spacing.md }}>{preview}</Body> : null}
+      <TextField label={tr.installments.refundNote} value={note} onChangeText={setNote} maxLength={INPUT_LIMITS.text} style={{ marginBottom: spacing.md }} />
+      {preview ? <Body muted style={{ ...type.small, marginBottom: spacing.md }}>{preview}</Body> : null}
       <Button icon={Undo2} label={tr.installments.refundSave} onPress={() => void save()} loading={busy} />
-      {onChangePlan ? (
-        <View style={{ marginTop: spacing.sm }}>
-          <Button label={tr.installments.refundChangePlan} variant="ghost" size="sm" onPress={onChangePlan} disabled={busy} />
-        </View>
-      ) : null}
     </Card>
   );
 }
@@ -228,15 +228,13 @@ export default function InstallmentRefundScreen() {
   const { status, ready, retry } = combineLiveStates([plansState, sourcesState, transactionsState]);
   const [planChoice, setPlanChoice] = useState<string | null>(planParam ?? null);
 
-  const title = <Stack.Screen options={{ title: tr.installments.refundTitle }} />;
-  if (!ready) return <DataGateScreen status={status} retry={retry} skeleton={<CardListSkeleton />}>{title}</DataGateScreen>;
+  if (!ready) return <DataGateScreen width="focus" title={tr.installments.refundTitle} back="/(tabs)/cash-flow/installments" status={status} retry={retry} skeleton={<CardListSkeleton />} />;
 
   const sourceName = new Map(sourcesState.data.map((source) => [source.id, source.name]));
   const summaries = summarizeInstallmentPlans(plansState.data, transactionsState.data, tr.installments.plan);
   const selected = summaries.find((summary) => summary.plan.id === planChoice);
   return (
-    <Screen width="focus">
-      {title}
+    <Screen title={tr.installments.refundTitle} back="/(tabs)/cash-flow/installments" width="focus">
       <DataStateNotice status={status} retry={retry} />
       {selected ? (
         <RefundForm

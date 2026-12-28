@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { View } from "react-native";
 import Banknote from "lucide-react-native/icons/banknote";
 import Check from "lucide-react-native/icons/check";
 import { Redirect, useRouter } from "expo-router";
@@ -8,7 +9,7 @@ import { todayISO } from "../../../domain/calendar";
 import { userMessage } from "../../../kit/domain/user-error";
 import { tr } from "../../../i18n/tr";
 import { scheduleSync } from "../../../sync/engine";
-import { DateField } from "../../../ui/calendar";
+import { DateField } from "../../../kit/ui/date-field";
 import { Body, Button, Card, DataStateNotice, FieldNote, MoneyField, PanelHeader, Screen } from "../../../ui/components";
 import { navigateBack } from "../../../kit/ui/navigation";
 import { useDirtyExitGuard, useDraftDirty } from "../../../kit/ui/dirty-exit";
@@ -60,14 +61,16 @@ export default function InvestmentSetupScreen() {
           testID="investment-opening-cash"
           label={tr.investments.openingCash}
           value={cashRaw}
-          placeholder="0"
+          placeholder={tr.placeholders.example("0")}
           onChangeMinor={(raw, minor) => {
             setCashRaw(raw);
             setCashMinor(minor);
           }}
         />
         <FieldNote note={tr.investments.startedOnHint}>
-          <DateField label={tr.investments.startedOn} value={date} onChange={setDate} max={todayISO()} />
+          <View style={{ marginBottom: spacing.md }}>
+            <DateField label={tr.investments.startedOn} value={date} onChange={setDate} max={todayISO()} />
+          </View>
         </FieldNote>
       </Card>
 

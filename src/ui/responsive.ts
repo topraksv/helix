@@ -6,28 +6,7 @@ const NARROW_ANALYTICS_WIDTH = 520;
 const WIDE_IMPORT_GUIDE_WIDTH = 820;
 const WIDE_WORKSPACE_WIDTH = 900;
 
-/**
- * Where a control stops taking its container and starts taking only what it
- * needs.
- *
- * On a phone the container IS the natural bound — a segmented control that fills
- * the column is the convention, and capping it there just leaves a ragged edge
- * beside it. Past this width the container stops being a bound at all (a
- * two-way choice was spanning 1090 px), so the control has to carry its own.
- */
-const INTRINSIC_CONTROL_WIDTH = 600;
-
-export function shouldBoundIntrinsicControls(viewportWidth: number): boolean {
-  return viewportWidth >= INTRINSIC_CONTROL_WIDTH;
-}
-
-/** The hero needs room for a balance beside a three-value month strip; the panels are short rows, so they pair a little earlier. */
-const DASHBOARD_HERO_SPLIT_WIDTH = 640;
 const DASHBOARD_PANEL_PAIR_WIDTH = 620;
-
-export function shouldSplitDashboardHero(contentWidth: number): boolean {
-  return contentWidth >= DASHBOARD_HERO_SPLIT_WIDTH;
-}
 
 export function shouldPairDashboardPanels(contentWidth: number): boolean {
   return contentWidth >= DASHBOARD_PANEL_PAIR_WIDTH;
@@ -127,11 +106,8 @@ export function ledgerCellWidth(input: {
   return Math.max(natural, Math.min(compact ? 144 : 320, fitted));
 }
 
-/**
- * A compact chip and the gap after it, measured in the browser at 390pt: the
- * widest two-digit day rendered 38px and the row's gap is 6.
- */
-const CHIP_SLOT = 44;
+/** A chip of two digits (20px of figures, `chip.padX` on both sides, its edge) and the gap after it. */
+const CHIP_SLOT = 58;
 
 /**
  * How many quick days a month-day row can offer on one line.
@@ -227,18 +203,6 @@ export function shouldStartTableDetailsOpen(viewportWidth: number): boolean {
   return viewportWidth >= TABLE_DETAILS_OPEN_WIDTH;
 }
 
-/**
- * Where a panel header's trailing cluster drops below its title.
- *
- * A status chip beside a two-word Turkish title runs out of room before any
- * other pairing in the app does, so this sits well below every other threshold.
- */
-const PANEL_ACTION_STACK_WIDTH = 360;
-
-export function shouldStackPanelAction(viewportWidth: number): boolean {
-  return viewportWidth < PANEL_ACTION_STACK_WIDTH;
-}
-
 /** Where chart axis labels can afford the larger of the two type sizes. */
 const LARGE_AXIS_TYPE_WIDTH = 480;
 
@@ -296,12 +260,3 @@ export function shouldUseDesktopInvestmentHero(heroBoxWidth: number): boolean {
   return heroBoxWidth >= DESKTOP_INVESTMENT_HERO_WIDTH;
 }
 
-/**
- * A phone on its side, where the calculator's keypad no longer fits under its
- * display and the popup sets the two beside each other instead.
- */
-const SHORT_LANDSCAPE_HEIGHT = 480;
-
-export function isShortLandscape(viewportWidth: number, viewportHeight: number): boolean {
-  return viewportWidth > viewportHeight && viewportHeight <= SHORT_LANDSCAPE_HEIGHT;
-}

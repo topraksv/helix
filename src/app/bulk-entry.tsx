@@ -2,26 +2,24 @@
  *  Excel row — one total per category, saved as aggregate transactions. */
 
 import { useState } from "react";
-import { View } from "react-native";
 import { useRouter } from "expo-router";
 import { bulkMonthEntry } from "../data/repo";
 import { useCategoriesState, usePersonsState, useUserId } from "../data/hooks";
 import { combineLiveStates } from "../data/live-state";
-import { addMonthsToKey, isCurrentOrFutureMonth, monthKeyOf, todayISO } from "../domain/calendar";
+import { addMonthsToKey, monthKeyOf, todayISO } from "../domain/calendar";
 import { categoryTableEntryType } from "../domain/transactions";
 import { monthLabel, tr } from "../i18n/tr";
 import CalendarRange from "lucide-react-native/icons/calendar-range";
-import ChevronLeft from "lucide-react-native/icons/chevron-left";
-import ChevronRight from "lucide-react-native/icons/chevron-right";
-import ListPlus from "lucide-react-native/icons/list-plus";
-import { Badge, Body, Button, Card, DataGateScreen, DataStateNotice, EmptyState, Heading, IconButton, MoneyField, OperationStatusNotice, PanelHeader, Screen, Spread } from "../ui/legacy";
+import ArrowDownLeft from "lucide-react-native/icons/arrow-down-left";
+import ArrowUpRight from "lucide-react-native/icons/arrow-up-right";
+import TrendingUp from "lucide-react-native/icons/trending-up";
+import { Badge, Body, Button, Card, DataGateScreen, DataStateNotice, EmptyState, MoneyField, MonthStepper, Notice, OperationStatusNotice, PanelHeader, Row, Screen } from "../ui/components";
 import { scheduleSync } from "../sync/engine";
 import { userMessage } from "../kit/domain/user-error";
 import { devError } from "../services/logger";
-import { spacing } from "../ui/theme";
+import { spacing, type } from "../ui/theme";
 import { OperationCancelledError, useTrackedOperation } from "../ui/operation-guard";
 import { confirmDiscard, useDirtyExitGuard } from "../kit/ui/dirty-exit";
-import { WorkspaceGrid } from "../ui/workspace-layout";
 import { appError } from "../kit/ui/dialog";
 
 export default function BulkEntryModal() {
@@ -49,7 +47,12 @@ export default function BulkEntryModal() {
   const { status: dataStatus, ready: dataReady, retry: retryData } = combineLiveStates([categoriesState, personsState]);
 
   const selfId = persons.find((p) => p.isSelf)?.id;
-  const rows = [...categories].sort((a, b) => (a.kind === b.kind ? a.sortOrder - b.sortOrder : a.kind === "expense" ? -1 : 1));
+  const rows = [...categories].sort((a, b) => a.sortOrder - b.sortOrder);
+  const groups = [
+    { title: tr.tx.income, icon: ArrowDownLeft, items: rows.filter((c) => c.kind === "income") },
+    { title: tr.tx.expense, icon: ArrowUpRight, items: rows.filter((c) => c.kind === "expense" && !c.isTransfer) },
+    { title: tr.tx.transferInvest, icon: TrendingUp, items: rows.filter((c) => c.kind === "expense" && c.isTransfer) },
+  ].filter((group) => group.items.length > 0);
 
   const entries = rows
     .map((c) => ({ category: c, minor: values[c.id]?.minor ?? null }))
@@ -101,76 +104,54 @@ export default function BulkEntryModal() {
     });
   };
 
-  if (!dataReady) return <DataGateScreen status={dataStatus} retry={retryData} />;
+  if (!dataReady) return <DataGateScreen title={tr.bulk.title} back="/(tabs)/cash-flow" status={dataStatus} retry={retryData} />;
 
   return (
-    <Screen width="workspace">
+    <Screen title={tr.bulk.title} back="/(tabs)/cash-flow">
       <DataStateNotice status={dataStatus} retry={retryData} />
-      <Card>
-        <PanelHeader
-          icon={ListPlus}
-          title={tr.bulk.amountsTitle}
-          description={tr.bulk.amountsHint}
-          right={<Badge text={tr.bulk.filledCount(entries.length)} tone="muted" />}
+      <MonthStepper value={month} onChange={changeMonth} max={addMonthsToKey(monthKeyOf(todayISO()), -1)} />
+      {rows.length === 0 ? (
+        <EmptyState
+          icon={CalendarRange}
+          title={tr.bulk.emptyCategoriesTitle}
+          hint={tr.bulk.emptyCategoriesHint}
+          action={<Button label={tr.tx.addCategoryButton} onPress={() => router.push("/columns-editor")} />}
         />
-        <Spread style={{ marginBottom: spacing.md }}>
-          <IconButton icon={ChevronLeft} label={tr.bulk.month} onPress={() => changeMonth(addMonthsToKey(month, -1))} />
-          <Heading style={{ marginVertical: 0 }}>{monthLabel(month)}</Heading>
-          <IconButton
-            icon={ChevronRight}
-            label={tr.bulk.month}
-            onPress={() => changeMonth(addMonthsToKey(month, 1))}
-            disabled={isCurrentOrFutureMonth(addMonthsToKey(month, 1))}
-          />
-        </Spread>
-        {rows.length === 0 ? (
-          <>
-            <EmptyState
-              icon={CalendarRange}
-              title={tr.bulk.emptyCategoriesTitle}
-              hint={tr.bulk.emptyCategoriesHint}
-            />
-            <Button
-              label={tr.tx.addCategoryButton}
-              variant="secondary"
-              onPress={() => router.push("/columns-editor")}
-            />
-          </>
-        ) : (
-          <>
-            <WorkspaceGrid
-              testID="bulk-entry-workspace"
-              // Every amount box stands in the same column as the one above it,
-              // including the last one when the count is odd.
-              grow={false}
-            >
-              {rows.map((c) => (
-                <View key={c.id}>
-                  <MoneyField
-                    label={`${c.name} · ${c.kind === "income" ? tr.settings.kindIncome : tr.settings.kindExpense}`}
-                    value={values[c.id]?.raw ?? ""}
-                    // The rotating examples ("1.250,00", "400+500") overflow a phone's inline box and read as cut text.
-                    placeholder={tr.placeholders.zeroAmount}
-                    onChangeMinor={(raw, minor) => setValues((v) => ({ ...v, [c.id]: { raw, minor } }))}
-                    error={attempted && values[c.id]?.raw.trim() && values[c.id]?.minor === null ? tr.bulk.invalidAmount : null}
-                    inline
-                  />
-                </View>
+      ) : (
+        <>
+          <Row style={{ marginBottom: spacing.md }}>
+            <Body muted style={{ ...type.small, flex: 1 }}>{tr.bulk.amountsHint}</Body>
+            <Badge text={tr.bulk.filledCount(entries.length)} tone="muted" />
+          </Row>
+          {groups.map((group) => (
+            <Card key={group.title}>
+              <PanelHeader icon={group.icon} title={group.title} />
+              {group.items.map((c) => (
+                <MoneyField
+                  key={c.id}
+                  inline
+                  label={c.name}
+                  accessibilityLabel={`${c.name} · ${group.title}`}
+                  value={values[c.id]?.raw ?? ""}
+                  // The rotating examples ("1.250,00", "400+500") overflow a phone's narrow box and read as cut text.
+                  placeholder={tr.placeholders.zeroAmount}
+                  onChangeMinor={(raw, minor) => setValues((v) => ({ ...v, [c.id]: { raw, minor } }))}
+                  error={attempted && values[c.id]?.raw.trim() && values[c.id]?.minor === null ? tr.bulk.invalidAmount : null}
+                />
               ))}
-            </WorkspaceGrid>
-            <Body muted style={{ marginBottom: spacing.md }}>{tr.bulk.hint}</Body>
-            {savedMsg ? <Body style={{ marginBottom: spacing.md }}>✅ {savedMsg}</Body> : null}
-            <OperationStatusNotice
-              state={operation.state}
-              label={tr.operation.saving}
-              onCancel={committing ? undefined : operation.cancel}
-            />
-            <View style={{ gap: spacing.sm, width: "100%" }}>
-              <Button label={tr.common.save} onPress={() => void save()} loading={busy} />
-            </View>
-          </>
-        )}
-      </Card>
+            </Card>
+          ))}
+          <Body muted style={{ ...type.small, marginBottom: spacing.md }}>{tr.bulk.hint}</Body>
+          {savedMsg ? <Notice tone="success" text={savedMsg} /> : null}
+          <OperationStatusNotice
+            state={operation.state}
+            label={tr.operation.saving}
+            onCancel={committing ? undefined : operation.cancel}
+          />
+          <Button label={tr.common.save} onPress={() => void save()} loading={busy} />
+          <Button label={tr.bulk.editItems} variant="ghost" onPress={() => router.push("/columns-editor")} />
+        </>
+      )}
     </Screen>
   );
 }

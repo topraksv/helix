@@ -5,6 +5,7 @@ import {
   addMarketExpense,
   addSubscription,
   collectRuntimeErrors,
+  currentBalance,
   currentIstanbulDay,
   currentMonthKey,
   isolateExternalData,
@@ -115,8 +116,8 @@ test("an edit that moves a foreign-currency row to another day prices it at that
   await page.getByRole("button", { name: /Market/ }).first().click();
   await page.getByRole("button", { name: "Düzenle · Kur" }).click();
   await expect(page.getByText(/^≈ .*400/)).toBeVisible();
-  await page.getByRole("button", { name: "Ödeme günü" }).click();
-  await page.getByRole("button", { name: "Önceki", exact: true }).click();
+  await page.getByRole("button", { name: /^Ödeme günü/ }).click();
+  await page.getByRole("button", { name: "Önceki ay", exact: true }).click();
   const day = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(earlier);
   await page.getByRole("button", { name: day, exact: true }).click();
   await expect(page.getByText(/^≈ .*500/)).toBeVisible();
@@ -194,7 +195,7 @@ test("the subscription cost summary reports the price history it stores", async 
   const summary = page.getByTestId("subscription-cost-summary");
   await expect(summary).toBeVisible();
   // One monthly rule: the annual figure is twelve of it, not a second model.
-  await expect(summary).toContainText("₺229,99");
+  await expect(summary.getByRole("img", { name: /^Aylık maliyet, ₺229,99$/u })).toBeVisible();
   await expect(summary).toContainText("₺2.759,88");
   await expect(summary).toContainText("Fiyat değişikliği kaydedilmedi.");
 
@@ -204,7 +205,7 @@ test("the subscription cost summary reports the price history it stores", async 
   await page.getByRole("button", { name: "Kaydet", exact: true }).click();
   await expect(page).toHaveURL(/subscriptions/);
 
-  await expect(summary).toContainText("₺299,99");
+  await expect(summary.getByRole("img", { name: /^Aylık maliyet, ₺299,99$/u })).toBeVisible();
   await expect(summary).toContainText("₺3.599,88");
   // The change is spoken as well as drawn: direction never rides on colour.
   await expect(summary.getByLabel(/Netflix zamlandı: ₺229,99 yerine ₺299,99/u)).toBeVisible();
@@ -239,7 +240,7 @@ test("saving reports its balance effect without refreshing the screen", async ({
   await expect(bar.getByRole("button", { name: "Geri Al", exact: true })).toBeVisible();
 
   // Non-blocking: the dashboard behind it is interactive and already updated.
-  await expect(page.getByTestId("dashboard-current-balance")).toContainText("250,00");
+  await expect(currentBalance(page)).toHaveAccessibleName(/250,00$/u);
   expect(await page.locator("#remount-probe").count(), "the route must not remount").toBe(1);
 
   // A refund adds to the balance, and the card says so rather than taking it off again.
@@ -568,19 +569,20 @@ test("records a refund against an instalment purchase and shows it on the plan",
   await expect(page.getByText("İadeler", { exact: true })).toBeVisible();
   await expect(page.getByText("Güncel Tutar", { exact: true })).toBeVisible();
 
-  // Both deletes here are tombstones, so both come back from their own undo bar.
+  // Both deletes here are tombstones: each happens at once and comes back from its own undo bar, which says what went.
   const refundRow = page.getByRole("button", { name: /^Sil · .*300/ });
   await refundRow.click();
-  await page.getByRole("dialog").getByRole("button", { name: "Sil", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(refundRow).toHaveCount(0);
-  await page.getByRole("alert").filter({ hasText: "İşlem silindi" }).getByRole("button", { name: "Geri Al", exact: true }).click();
+  await page.getByRole("alert").filter({ hasText: "iade silindi" }).getByRole("button", { name: "Geri Al", exact: true }).click();
   await expect(refundRow).toBeVisible();
 
-  await page.getByRole("button", { name: "Bu planı sil" }).click();
-  await expect(page.getByRole("dialog")).not.toContainText("Geri alınamaz");
-  await page.getByRole("dialog").getByRole("button", { name: "Sil", exact: true }).click();
+  await page.getByRole("button", { name: "Planı Sil", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByText(/^İade .*300/)).toHaveCount(0);
-  await page.getByRole("alert").filter({ hasText: "Plan silindi" }).getByRole("button", { name: "Geri Al", exact: true }).click();
+  const planGone = page.getByRole("alert").filter({ hasText: "Plan silindi" });
+  await expect(planGone).toContainText(/Çamaşır makinesi ve ona bağlı \d+ taksit kaydı kaldırıldı\./u);
+  await planGone.getByRole("button", { name: "Geri Al", exact: true }).click();
   await expect(page.getByText(/^İade .*300/).filter({ visible: true })).toHaveCount(1);
 
   expect(errors).toEqual([]);
@@ -681,7 +683,7 @@ test("a payment from a digital wallet with a typed balance is listed and not cou
   await expect(page.getByText(/Kalan: .*500/u)).toBeVisible();
 
   await page.goto("/helix/");
-  await expect(page.getByTestId("dashboard-current-balance")).toContainText("0,00");
+  await expect(currentBalance(page)).toHaveAccessibleName(/₺0,00$/u);
   await onFocusedScreen(page.getByRole("button", { name: /İşlem Ekle/ })).first().click();
   await page.getByRole("textbox", { name: "Tutar · TRY", exact: true }).fill("200");
   await pickOption(page, "Ne tür bir harcama?", "Market");
@@ -690,8 +692,7 @@ test("a payment from a digital wallet with a typed balance is listed and not cou
   await expect(page.getByRole("alert").first()).toContainText(/Market · .*200,00/u);
   await expect(page.getByRole("alert").first()).toContainText("Cüzdandan ödendi · tabloda sayılmaz");
   await expect(page.getByRole("alert").first()).not.toContainText("Güncel bakiye");
-  await expect(page.getByTestId("dashboard-current-balance")).toContainText("0,00");
-  await expect(page.getByTestId("dashboard-current-balance")).not.toContainText("200");
+  await expect(currentBalance(page)).toHaveAccessibleName(/₺0,00$/u);
 
   await page.goto("/helix/settings/payment-sources");
   await page.getByRole("button", { name: "Düzenle · Tami" }).click();

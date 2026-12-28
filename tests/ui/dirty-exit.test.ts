@@ -42,11 +42,9 @@ describe("dirty form navigation contract", () => {
    * so exempting a sixth screen is a decision someone has to write down.
    */
   it("every route that takes typed input either guards its draft or says why not", () => {
-    const INPUTS = /<(Field|TextField|QuickAddRow|MoneyField|DateField|MonthDayField|CardCycleFields)\b/;
+    const INPUTS = /<(Field|TextField|SearchField|QuickAddRow|MoneyField|DateField|MonthDayField|CardCycleFields)\b/;
     const exempt = [
-      // A tab ROOT, not a pushed form. `usePreventRemove` fires on a stack
-      // removal, and switching tabs is not one — a guard here would not run,
-      // and a tab that asks before letting go would be wrong if it did.
+      // A search over records, not a draft: what is typed there is kept nowhere, so leaving loses nothing.
       "src/app/(tabs)/cash-flow/analytics.tsx",
       // Credentials, not a draft. Nothing typed here is persisted, and
       // blocking the way out of a sign-in screen is how an account gets stuck.

@@ -1,20 +1,9 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { addMonthsToKey } from "../src/kit/domain/dates";
 import { monthLabel, monthName } from "../src/i18n/tr";
-import { addMarketExpense, collectRuntimeErrors, currentMonthKey, isolateExternalData, onboard, onFocusedScreen, openCashFlow, pickOption, renderedContrast, scrollsSideways } from "./helpers";
+import { addMarketExpense, collectRuntimeErrors, currentBalance, currentMonthKey, isolateExternalData, onboard, onFocusedScreen, openCashFlow, pickOption, renderedContrast, scrollsSideways } from "./helpers";
 
 test.beforeEach(async ({ context }) => isolateExternalData(context));
-
-// `expect.poll` proves a value reaches something, not that it never left: sample the peak instead.
-async function peakOffset(entrance: Locator, page: Page, ms = 900): Promise<number> {
-  let peak = 0;
-  const until = Date.now() + ms;
-  while (Date.now() < until) {
-    peak = Math.max(peak, await arrivalOffset(entrance));
-    await page.waitForTimeout(30);
-  }
-  return peak;
-}
 
 /** Longer than `motion.holdToDelete`: a button that is held rather than confirmed. */
 const HOLD_MS = 2_000;
@@ -30,19 +19,6 @@ async function peakDrift(element: Locator, page: Page, ms = 900): Promise<number
   const rest = tops.at(-1)!;
   return Math.max(...tops.map((top) => Math.abs(top - rest)));
 }
-
-async function arrivalOffset(entrance: Locator): Promise<number> {
-  return entrance.evaluate((element) => {
-    const transform = getComputedStyle(element).transform;
-    if (!transform || transform === "none") return 0;
-    const flat = transform.match(/^matrix\(([^)]+)\)$/);
-    if (flat?.[1]) return Math.abs(Number.parseFloat(flat[1].split(",")[5] ?? "0"));
-    const spatial = transform.match(/^matrix3d\(([^)]+)\)$/);
-    if (spatial?.[1]) return Math.abs(Number.parseFloat(spatial[1].split(",")[13] ?? "0"));
-    return 0;
-  });
-}
-
 
 /** Distance from a container's edge to the first/last child's own text. */
 async function verticalInsets(page: Page, insideText: RegExp) {
@@ -118,8 +94,9 @@ async function defineProduct(page: Page, kind: string, name: string) {
 
 async function enterAmountViaCalculator(page: Page, field: Locator, raw: string, expected: string) {
   // Firefox dropped controlled MoneyField keystrokes under CI load, so use the calculator seam.
-  await field.locator("xpath=..").getByRole("button", { name: "Hesap makinesini aç", exact: true }).click();
-  const calculator = page.locator('[aria-modal="true"]');
+  // The pad opens in place, under the field that asked for it.
+  await field.locator("xpath=..").getByRole("button", { name: /hesap makinesini aç$/ }).click();
+  const calculator = page.getByRole("button", { name: /^(Sonucu Kullan|Sonuç bir tutar olamaz)/ }).locator("xpath=..");
   await expect(calculator).toBeVisible();
   for (const character of raw) {
     await calculator.getByRole("button", { name: character, exact: true }).click();
@@ -153,7 +130,7 @@ test("a card's trailing action leaves the same gap as its first row", async ({ p
   await onFocusedScreen(page.getByRole("button", { name: "İşlem Ekle" })).first().click();
   await page.getByRole("textbox", { name: "Tutar · TRY" }).fill("750,00");
   await pickOption(page, "Ne tür bir harcama?", /Market/);
-  await page.getByRole("button", { name: "Ödeme günü" }).click();
+  await page.getByRole("button", { name: /^Ödeme günü/ }).click();
   const days = await page.getByRole("button").evaluateAll((els) =>
     els.map((e) => e.getAttribute("aria-label")).filter((l): l is string => !!l && /^\d{1,2} .+ \d{4}$/u.test(l)));
   expect(days.length).toBeGreaterThan(0);
@@ -327,35 +304,36 @@ test("every tab's title band has one height, so a tab change moves nothing under
   }
 });
 
-test("a pushed screen still arrives with movement, and never blanks", async ({ page }) => {
-  // The per-visit replay is gone, but a screen not seen before still moves, and never fades (that read as a reload).
+test("a pushed screen is whole in its place from the first frame it is drawn", async ({ page }) => {
+  // A page that fades up or climbs into place on the web reads as a reload; the phone's own slide is the navigator's.
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await onboard(page);
   await page.getByRole("tab", { name: "Abonelikler", exact: true }).click();
-  // Watched frame by frame from inside the page: the arrival lasts under 300 ms, less than one round trip to a loaded browser.
+  // Watched frame by frame from inside the page: an arrival is shorter than one round trip to a loaded browser.
   await page.evaluate(() => {
-    const seen = window as unknown as { arrivalPeak: number };
-    seen.arrivalPeak = 0;
+    const seen = window as unknown as { arrival: { top: number; opacity: number }[] };
+    seen.arrival = [];
     const look = () => {
-      // By a control only this form has: its title is in the native header, outside the wrapper.
-      const form = [...document.querySelectorAll("[data-testid='screen-entrance']")].find((entrance) =>
-        [...entrance.querySelectorAll("button, [role='button']")].some((button) => button.textContent?.trim() === "Vazgeç"),
-      );
-      if (form) seen.arrivalPeak = Math.max(seen.arrivalPeak, Math.abs(new DOMMatrix(getComputedStyle(form).transform).m42));
+      const form = [...document.querySelectorAll("button, [role='button']")].find((button) => button.textContent?.trim() === "Vazgeç");
+      if (form) {
+        let opacity = 1;
+        for (let node: Element | null = form; node; node = node.parentElement) opacity *= Number(getComputedStyle(node).opacity);
+        seen.arrival.push({ top: form.getBoundingClientRect().top, opacity });
+      }
       requestAnimationFrame(look);
     };
     requestAnimationFrame(look);
   });
   await page.getByRole("button", { name: "Abonelik Ekle", exact: true }).click();
   await expect(page).toHaveURL(/subscription-form/);
+  await expect(page.getByRole("button", { name: "Vazgeç", exact: true })).toBeVisible();
+  await page.waitForTimeout(600);
 
-  const form = page.getByTestId("screen-entrance").filter({
-    has: page.getByRole("button", { name: "Vazgeç", exact: true }),
-  });
-  await expect(form).toBeVisible();
-  expect(await page.evaluate(() => (window as unknown as { arrivalPeak: number }).arrivalPeak)).toBeGreaterThan(1);
-  expect(await form.evaluate((element) => Number.parseFloat(getComputedStyle(element).opacity))).toBeGreaterThan(0.99);
-  await expect.poll(() => arrivalOffset(form)).toBeLessThan(0.5);
+  const frames = await page.evaluate(() => (window as unknown as { arrival: { top: number; opacity: number }[] }).arrival);
+  expect(frames.length).toBeGreaterThan(5);
+  const rest = frames.at(-1)!.top;
+  expect(Math.max(...frames.map(({ top }) => Math.abs(top - rest)))).toBeLessThan(0.5);
+  expect(Math.min(...frames.map(({ opacity }) => opacity))).toBeGreaterThan(0.99);
 });
 
 test("returning from a root-level editor leaves the tab beneath it still", async ({ page }) => {
@@ -363,18 +341,21 @@ test("returning from a root-level editor leaves the tab beneath it still", async
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await onboard(page);
   await page.getByRole("tab", { name: "Abonelikler", exact: true }).click();
-  const entrance = page.getByTestId("screen-entrance").filter({
-    has: page.getByRole("heading", { name: "Abonelikler", exact: true }),
+  const title = page.getByRole("heading", { level: 1, name: "Abonelikler", exact: true });
+  // Through every ancestor: the fade this forbids was on a wrapper, not on the title.
+  const opacity = () => title.evaluate((element) => {
+    let product = 1;
+    for (let node: Element | null = element; node; node = node.parentElement) product *= Number(getComputedStyle(node).opacity);
+    return product;
   });
-  const opacity = () => entrance.evaluate((element) => Number.parseFloat(getComputedStyle(element).opacity));
-  await expect.poll(() => arrivalOffset(entrance)).toBeLessThan(0.5);
+  await expect.poll(() => peakDrift(title, page, 250)).toBeLessThan(0.5);
 
   await page.getByRole("button", { name: "Abonelik Ekle", exact: true }).click();
   await expect(page).toHaveURL(/subscription-form/);
   await page.getByRole("button", { name: "Vazgeç", exact: true }).click();
   await expect(page).toHaveURL(/subscriptions/);
 
-  expect(await peakOffset(entrance, page)).toBeLessThan(0.5);
+  expect(await peakDrift(title, page)).toBeLessThan(0.5);
   expect(await opacity()).toBeGreaterThan(0.99);
 });
 
@@ -687,7 +668,7 @@ test("renaming a mark colour renames every cell already marked with it", async (
 
   const guide = page.getByTestId("cash-flow-table-details-content");
   if (await guide.count() === 0) {
-    await page.getByRole("button", { name: "Mali tabloyu okuma rehberi", exact: true }).click();
+    await page.getByRole("button", { name: "Mali Tabloyu Okuma Rehberi", exact: true }).click();
   }
   await expect(page.getByTestId("cash-flow-table-details-content")).toContainText("Bankaya sorulacak");
   await expect(page.getByTestId("cash-flow-table-details-content")).not.toContainText("Kontrol edilmeli");
@@ -796,8 +777,8 @@ test("the confirmation bar can be pushed aside out of the way", async ({ page })
   expect(errors).toEqual([]);
 });
 
-// The hover fill must reach the rule: a fill ending short reads as a fault.
-test("the forecast row's lit area ends on the rule under it", async ({ page }) => {
+// The hover fill must reach the card it opens: a fill ending short reads as a fault.
+test("the forecast row's lit area ends on its card", async ({ page }) => {
   const errors = collectRuntimeErrors(page);
   await onboard(page);
   await addMarketExpense(page, "E2E tahmin");
@@ -807,26 +788,21 @@ test("the forecast row's lit area ends on the rule under it", async ({ page }) =
     await page.goto("/helix/");
     const toggle = page.getByTestId("dashboard-forecast-toggle");
     await expect(toggle).toBeVisible();
-    const box = await toggle.evaluate((element) => {
-      // The rule is the next sibling of the row's parent: the row has no sibling to compare against.
-      const parent = element.parentElement!;
-      const rule = parent.nextElementSibling as HTMLElement | null;
-      if (!rule) throw new Error("the forecast row has no rule after it");
-      const content = element.querySelector("div") as HTMLElement | null;
-      if (!content) throw new Error("the forecast row has no content block");
-      const ruleTop = rule.getBoundingClientRect().top;
+    const gaps = await toggle.evaluate((element) => {
+      const row = element.getBoundingClientRect();
+      const card = element.parentElement!.getBoundingClientRect();
+      const words = Array.from(element.children).map((child) => child.getBoundingClientRect());
       return {
-        fillToRule: ruleTop - element.getBoundingClientRect().bottom,
-        textToRule: ruleTop - content.getBoundingClientRect().bottom,
+        above: row.top - card.top,
+        below: card.bottom - row.bottom,
+        wordsAbove: Math.min(...words.map((box) => box.top)) - row.top,
+        wordsBelow: row.bottom - Math.max(...words.map((box) => box.bottom)),
       };
     });
-    // Only the phone stacks the rule under the row; wide layouts draw a vertical divider.
-    if (viewport.width >= 900) continue;
-    expect(box.fillToRule, `${viewport.width}px: bare card between the row and its rule`).toBeLessThanOrEqual(1);
-    // The fill must not run PAST the rule either: the painted box and layout box must match.
-    expect(box.fillToRule, `${viewport.width}px: the lit band overshoots its rule`).toBeGreaterThanOrEqual(-1);
-    // At 0 the amount touched the rule ("çok dar").
-    expect(box.textToRule, `${viewport.width}px: the amount is crammed against the rule`).toBeGreaterThanOrEqual(12);
+    // Neither bare card beyond the lit band, nor a band that runs past it.
+    for (const gap of [gaps.above, gaps.below]) expect(Math.abs(gap), `${viewport.width}px`).toBeLessThanOrEqual(1);
+    expect(gaps.wordsAbove, `${viewport.width}px: the row is cramped`).toBeGreaterThanOrEqual(12);
+    expect(Math.abs(gaps.wordsAbove - gaps.wordsBelow)).toBeLessThanOrEqual(1);
   }
 
   expect(errors).toEqual([]);
@@ -959,10 +935,10 @@ test("bar-chart amounts stay readable and contained on phone and desktop", async
   await addMarketExpense(page, "Sütun grafik tutarı", "987.654.321,00");
   // The expense was added from Mali Tablo; Durum behind it is hidden until it is opened.
   await page.getByRole("tab", { name: "Durum" }).click();
-  const dashboardMetrics = page.getByTestId("dashboard-month-metrics");
-  await expect(dashboardMetrics).toBeVisible();
-  await expect.poll(() => dashboardMetrics.innerText()).toMatch(/(?:Mn|Mr|Tr)/u);
-  await expect(page.getByTestId("dashboard-current-balance")).toContainText(/(?:Mn|Mr|Tr)/u);
+  // The part of the hero that names the month's net change, its label over its amount.
+  const net = page.getByText("Net değişim", { exact: true }).locator("xpath=../..");
+  await expect.poll(() => net.innerText()).toMatch(/(?:Mn|Mr|Tr)/u);
+  await expect(currentBalance(page)).toHaveAccessibleName(/(?:Mn|Mr|Tr)$/u);
   await page.getByRole("radio", { name: "Sütun", exact: true }).click();
 
   for (const width of [320, 390, 1024]) {
@@ -1078,7 +1054,7 @@ test("yearly subscriptions ask for a real renewal date", async ({ page }) => {
   await onboard(page);
   await page.goto("/helix/subscription-form");
   await page.getByRole("radio", { name: "Yıllık", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Sonraki yenileme tarihi", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Sonraki yenileme tarihi/ })).toBeVisible();
   await expect(page.getByText("Ayın kaçında?", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Yıllık ücretin bir sonraki kez alınacağı tarihi seç.", { exact: true })).toBeVisible();
 });
@@ -1099,14 +1075,12 @@ test("subscriptions explain recurrence and summarize the next payment path", asy
 
   await expect(page.getByRole("heading", { name: "Abonelikler", exact: true })).toBeVisible();
   await expect(page.getByRole("img", { name: /1 aktif abonelik.*31 günde 1 ödeme.*0 otomatik, 1 elle/ })).toBeVisible();
-  await expect(page.getByText("Ödeme döngüsü", { exact: true })).toBeVisible();
-  await expect(page.getByText("Sıradaki ödeme durakları", { exact: true })).toBeVisible();
-  await expect(page.getByText("0/1", { exact: true })).toBeVisible();
-  await expect(page.getByText("1 elle takip", { exact: true })).toBeVisible();
-  // Cost is said once, on the cost card, not again in the schedule header.
-  await expect(page.getByTestId("subscription-cost-figures")).toBeVisible();
-  await expect(page.getByText("Aylık", { exact: true })).toHaveCount(1);
-  await expect(page.getByTestId("screen-header").getByRole("button", { name: "Abonelik Ekle", exact: true })).toBeVisible();
+  await expect(page.getByText("31 günde 1 ödeme · 0 otomatik · 1 elle takip", { exact: true })).toBeVisible();
+  // One card: what it costs, then what is next.
+  await expect(page.getByTestId("subscription-cost-summary").getByRole("img", { name: /^Aylık maliyet, ₺199,90$/u })).toBeVisible();
+  await expect(page.getByText("Aylık maliyet", { exact: true })).toHaveCount(1);
+  const titleRow = page.getByRole("heading", { level: 1, name: "Abonelikler", exact: true }).locator("..");
+  await expect(titleRow.getByRole("button", { name: "Abonelik Ekle", exact: true })).toBeVisible();
   await expect(page.getByTestId("subscription-cycle-summary").getByText("Müzik", { exact: true })).toBeVisible();
   expect(await scrollsSideways(page)).toBe(false);
 
@@ -1120,7 +1094,7 @@ test("variable subscriptions accept the invoice amount from the upcoming calenda
   const errors = collectRuntimeErrors(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await onboard(page);
-  const balanceBeforeSubscription = await page.getByTestId("dashboard-current-balance").getAttribute("aria-label");
+  const balanceBeforeSubscription = await currentBalance(page).getAttribute("aria-label");
   await page.goto("/helix/subscription-form");
   await page.getByRole("textbox", { name: "Ad", exact: true }).fill("Elektrik");
   await page.getByRole("textbox", { name: "Tutar · TRY", exact: true }).fill("1.000,00");
@@ -1129,7 +1103,7 @@ test("variable subscriptions accept the invoice amount from the upcoming calenda
   await page.getByRole("button", { name: "Kaydet", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Abonelikler", exact: true })).toBeVisible();
   await page.goto("/helix/");
-  await expect(page.getByTestId("dashboard-current-balance")).toHaveAttribute("aria-label", balanceBeforeSubscription!);
+  await expect(currentBalance(page)).toHaveAttribute("aria-label", balanceBeforeSubscription!);
   await page.getByTestId("dashboard-forecast-toggle").click();
   await expect(page.getByText(/güncel bakiyen bugün için değişmez/)).toBeVisible();
 
@@ -1241,18 +1215,15 @@ test("a pushed screen's title is read whole at narrow width", async ({ page }) =
   await onboard(page);
   for (const route of ["/helix/opening-balance", "/helix/subscription-form", "/helix/settings/payment-sources"]) {
     await page.goto(route);
-    // The page's own title, or the navigator's on a route that still wears its header.
-    const title = page.getByRole("heading", { level: 1 }).or(page.getByTestId("navigation-header").getByRole("heading")).first();
+    const title = page.getByRole("heading", { level: 1 }).first();
     await expect(title).toBeVisible();
     const metrics = await title.evaluate((element) => ({
-      lines: element.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(element).lineHeight),
       scrollHeight: element.scrollHeight,
       clientHeight: element.clientHeight,
       scrollWidth: element.scrollWidth,
       clientWidth: element.clientWidth,
     }));
-    // The navigator's bar has room for one line; the page's own title has a row to itself and may take a second.
-    if (route.endsWith("subscription-form")) expect(metrics.lines, route).toBeLessThan(1.5);
+    // The title has a row to itself and may take a second line; what it may not do is lose a letter.
     expect(metrics.scrollHeight, route).toBeLessThanOrEqual(metrics.clientHeight + 1);
     expect(metrics.scrollWidth, route).toBeLessThanOrEqual(metrics.clientWidth + 1);
   }
@@ -1682,8 +1653,9 @@ test("the financial-table tools are one control, one row, at every width", async
   await onboard(page);
   await page.goto("/helix/cash-flow");
 
-  await expect(page.getByTestId("screen-header").getByRole("button", { name: "İşlem Ekle", exact: true })).toHaveCount(0);
-  await expect(page.getByTestId("screen-header").getByText(/^\d{4}$/)).toBeVisible();
+  const titleRow = page.getByRole("heading", { level: 1, name: "Mali Tablo", exact: true }).locator("..");
+  await expect(titleRow.getByText(/^\d{4}$/)).toBeVisible();
+  await expect(titleRow.getByRole("button", { name: "İşlem Ekle", exact: true })).toHaveCount(0);
   await expect(onFocusedScreen(page.getByRole("button", { name: "İşlem Ekle", exact: true }))).toBeVisible();
 
   // ONE toolbar at every width: it was six labelled buttons above a tablet and five 9px icon tiles below.
@@ -1767,17 +1739,17 @@ test("supplementary financial-table details collapse without losing recovery", a
   await page.goto("/helix/cash-flow");
   await page.getByRole("radio", { name: "Aylar sütunda" }).click();
 
-  const details = page.getByRole("button", { name: "Mali tabloyu okuma rehberi", exact: true });
+  const details = page.getByRole("button", { name: "Mali Tabloyu Okuma Rehberi", exact: true });
   const guide = page.getByTestId("cash-flow-table-details-content");
   await expect(details).toBeVisible();
   // Collapsed is unreachable, not absent: the panel stays mounted so it animates, hidden from AT and pointer.
   await expect(guide).toBeHidden();
-  const initialGeometry = await details.evaluate((element) => {
-    const button = element.getBoundingClientRect();
-    const segment = element.closest<HTMLElement>('[role="radiogroup"]')!.getBoundingClientRect();
-    return { buttonHeight: button.height, segmentHeight: segment.height };
-  });
-  expect(Math.abs(initialGeometry.buttonHeight - initialGeometry.segmentHeight)).toBeLessThanOrEqual(1);
+  // Beside the choice of layout and on its middle, never inside the group it is no answer of.
+  const pivot = page.getByRole("radiogroup", { name: "Tablo düzeni", exact: true });
+  await expect(pivot.getByRole("button", { name: "Mali Tabloyu Okuma Rehberi", exact: true })).toHaveCount(0);
+  const [button, strip] = [(await details.boundingBox())!, (await pivot.boundingBox())!];
+  expect(Math.abs(button.y + button.height / 2 - (strip.y + strip.height / 2))).toBeLessThanOrEqual(1);
+  expect(button.x).toBeGreaterThanOrEqual(strip.x + strip.width);
   const table = page.getByTestId("cash-flow-matrix-table");
   const collapsedHeight = (await table.boundingBox())!.height;
   await details.click();
@@ -1792,12 +1764,12 @@ test("supplementary financial-table details collapse without losing recovery", a
 
   // Closing it survives a reload and a width change.
   await page.reload();
-  await expect(page.getByRole("button", { name: "Mali tabloyu okuma rehberi", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mali Tabloyu Okuma Rehberi", exact: true })).toBeVisible();
   await expect(guide).toBeHidden();
 
   await page.setViewportSize({ width: 768, height: 844 });
   await page.goto("/helix/cash-flow");
-  const desktopDetails = page.getByRole("button", { name: "Mali tabloyu okuma rehberi", exact: true });
+  const desktopDetails = page.getByRole("button", { name: "Mali Tabloyu Okuma Rehberi", exact: true });
   await expect(desktopDetails).toBeVisible();
   await expect(guide).toBeHidden();
   const desktopTable = page.getByTestId("cash-flow-matrix-table");
@@ -1817,7 +1789,7 @@ test("desktop action systems use intentional full-width or single-stream geometr
   const toolbar = page.getByTestId("cash-flow-action-toolbar");
   await expect(toolbar).toBeVisible();
   const toolbarBox = await toolbar.boundingBox();
-  const contentBox = await page.getByTestId("screen-header").locator("..").boundingBox();
+  const contentBox = await page.getByRole("heading", { level: 1, name: "Mali Tablo", exact: true }).locator("xpath=../..").boundingBox();
   expect(toolbarBox).not.toBeNull();
   expect(contentBox).not.toBeNull();
   expect(toolbarBox!.width).toBeGreaterThanOrEqual(contentBox!.width * 0.9);
@@ -1901,15 +1873,12 @@ test("lifecycle confirmations say what goes and what to do first", async ({ page
   await expect(signOutDialog).toHaveCount(0);
 
   // A cloud account ends on Account Security (tests/ui/operation-guard.test.ts); this local-only export
-  // redirects away from it, so the one row here opens the same dialog.
-  const deleteAction = page.getByTestId("account-delete-action");
-  await expect(deleteAction).toBeVisible();
-  expect((await deleteAction.boundingBox())!.height).toBeLessThan(90);
-  await expect(deleteAction.getByRole("button", { name: /Hesabı sil/i })).toBeVisible();
-  await deleteAction.getByRole("button", { name: /Hesabı sil/i }).click();
-  const deleteDialog = page.getByRole("dialog", { name: "Hesabı sil", exact: true });
-  await expect(deleteDialog).toContainText("Tüm verilerin (işlemler, taksitler, abonelikler, ayarlar)");
-  await expect(deleteDialog).toContainText("Bu işlem geri alınamaz.");
+  // redirects away from it, so its ending is held here, under the sentence that says what goes.
+  const deleteCard = page.getByTestId("account-delete-card");
+  await expect(deleteCard).toContainText("Hesap, mali tablo, abonelikler ve ayarlar geri döndürülemeyecek şekilde silinir.");
+  // A press too short for a hand is a screen reader's, which cannot hold: it is asked instead, and nothing has gone yet.
+  await deleteCard.getByRole("button", { name: "Hesabı Sil", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Hesabı Sil", exact: true })).toContainText("Bu geri alınamaz.");
   await page.getByRole("button", { name: "Vazgeç", exact: true }).click();
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -2010,9 +1979,9 @@ test("bulk entry gives long item names more room than bounded amounts", async ({
 
   const field = page.getByRole("textbox", { name: /Faturalar/ }).first();
   const widths = await field.evaluate((input) => {
-    const inputBox = input.parentElement!.getBoundingClientRect();
-    const row = input.parentElement!.parentElement!;
-    const labelBox = row.firstElementChild!.getBoundingClientRect();
+    const box = input.parentElement!.parentElement!;
+    const inputBox = box.getBoundingClientRect();
+    const labelBox = box.parentElement!.firstElementChild!.getBoundingClientRect();
     return { input: inputBox.width, label: labelBox.width };
   });
   expect(widths.label).toBeGreaterThan(widths.input);
@@ -2339,39 +2308,47 @@ test("primary work surfaces reflow without page overflow across the target viewp
 });
 
 for (const viewport of [{ w: 320, h: 640 }, { w: 390, h: 844 }, { w: 1280, h: 720 }]) {
-  test(`the calculator popup stays centred inside a ${viewport.w}x${viewport.h} viewport`, async ({ page }) => {
+  test(`the calculator opens under its field and ends inside a ${viewport.w}x${viewport.h} viewport`, async ({ page }) => {
     await page.setViewportSize({ width: viewport.w, height: viewport.h });
     await onboard(page);
     await onFocusedScreen(page.getByRole("button", { name: "İşlem Ekle" })).first().click();
-    await page.getByRole("button", { name: /hesap makinesini aç/i }).first().click();
-
-    const box = await page.getByRole("heading", { name: "Hesap Makinesi" }).evaluate((heading) => {
-      let card: HTMLElement | null = heading.parentElement;
-      while (card && parseFloat(getComputedStyle(card).borderTopLeftRadius) < 14) card = card.parentElement;
-      // The scrim is the popup's own viewport, wherever the screen behind it is scrolled.
-      let scrim: HTMLElement | null = card;
-      while (scrim && scrim.getBoundingClientRect().height < window.innerHeight * 0.9) scrim = scrim.parentElement;
-      const c = card!.getBoundingClientRect();
-      const s = scrim!.getBoundingClientRect();
-      return {
-        card: { top: c.top, bottom: c.bottom, left: c.left, right: c.right },
-        scrim: { top: s.top, bottom: s.bottom, left: s.left, right: s.right },
-        vw: window.innerWidth,
-        vh: window.innerHeight,
-      };
-    });
-
-    // Fully on screen…
-    expect(box.card.top).toBeGreaterThanOrEqual(0);
-    expect(box.card.bottom).toBeLessThanOrEqual(box.vh);
-    expect(box.card.left).toBeGreaterThanOrEqual(0);
-    expect(box.card.right).toBeLessThanOrEqual(box.vw);
-    // Centred in the scrim: exact horizontally, looser vertically (the scroller moves with the screen behind),
-    // yet far tighter than the defect: the pad pinned to the top of a stretched scroller (260px+ off).
-    expect(Math.abs((box.card.left - box.scrim.left) - (box.scrim.right - box.card.right))).toBeLessThanOrEqual(2);
-    expect(Math.abs((box.card.top - box.scrim.top) - (box.scrim.bottom - box.card.bottom))).toBeLessThanOrEqual(24);
+    const mark = page.getByRole("button", { name: /hesap makinesini aç/i }).first();
+    await mark.click();
+    await page.getByRole("button", { name: "7", exact: true }).click();
+    const use = page.getByRole("button", { name: /Kullan/ });
+    await expect(use).toBeVisible();
+    // The page moves until the pad's last control shows: opened low on a short window it would end past the edge.
+    await expect.poll(async () => {
+      const box = (await use.boundingBox())!;
+      return box.y >= 0 && box.y + box.height <= viewport.h && box.x >= 0 && box.x + box.width <= viewport.w;
+    }).toBe(true);
+    // Under the field that asked for it, not over it.
+    expect((await use.boundingBox())!.y).toBeGreaterThan((await mark.boundingBox())!.y);
+    // Escape closes it, as it closed the window the pad used to stand in, and focus returns to what opened it.
+    await page.keyboard.press("Escape");
+    await expect(use).toHaveCount(0);
+    await expect(mark).toBeFocused();
+    await expect(page.getByRole("heading", { name: "Yeni İşlem" })).toBeVisible();
   });
 }
+
+test("Enter typed on the open calculator works the sum out and leaves the form beneath unsaved", async ({ page }) => {
+  await onboard(page);
+  await page.goto("/helix/transaction");
+  await page.getByRole("textbox", { name: "Tutar · TRY", exact: true }).fill("250");
+  await pickOption(page, "Ne tür bir harcama?", "Market");
+  await page.getByRole("button", { name: /hesap makinesini aç/i }).first().click();
+  const display = page.getByLabel(/^Hesap makinesi ekranı/);
+  // Focus on nothing: the form's own Enter shortcut is the one that would answer.
+  await display.click();
+  await page.keyboard.type("1+1");
+  await page.keyboard.press("Enter");
+  await expect(display).toHaveAccessibleName(/Hesap makinesi ekranı: 2\b/);
+  // A save would have left the form within this wait.
+  await page.waitForTimeout(1_000);
+  await expect(page.getByRole("heading", { name: "Yeni İşlem" })).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
 
 test("a wait shows one indicator for its whole duration", async ({ page, context }) => {
   // Hold the SQLite wasm so the app stays in its boot wait.
@@ -2528,9 +2505,8 @@ test("a dragged ledger rests on a whole month in the browser too", async ({ page
   }
 });
 
-// The indicator is a percentage of its track but the guide toggle is a fixed 44pt, so measuring against
-// the whole strip put it too far left on later segments.
-test("the financial-table pivot underlines the option it belongs to", async ({ page }) => {
+// The guide stands beside the track: measured against the two together, the knob was too far left on later segments.
+test("the financial-table pivot puts its knob under the option it belongs to", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await onboard(page);
   await openCashFlow(page);
@@ -2544,16 +2520,15 @@ test("the financial-table pivot underlines the option it belongs to", async ({ p
       .poll(async () =>
         option.evaluate((element) => {
           const strip = element.closest<HTMLElement>('[role="radiogroup"]')!;
-          const indicator = Array.from(strip.querySelectorAll<HTMLElement>("div")).find((node) => {
-            const style = getComputedStyle(node);
-            return style.position === "absolute" && node.getBoundingClientRect().height <= 4 && node.getBoundingClientRect().width > 20;
-          });
-          if (!indicator) return "no indicator";
-          const bar = indicator.getBoundingClientRect();
+          const track = strip.getBoundingClientRect();
+          // The track itself spans the strip; what stands in it and is narrower is the knob.
+          const knob = Array.from(strip.children).find((node) =>
+            getComputedStyle(node).position === "absolute" && node.getBoundingClientRect().width < track.width * 0.9);
+          if (!knob) return "no knob";
+          const box = knob.getBoundingClientRect();
           const seg = element.getBoundingClientRect();
-          return Math.round(Math.abs(bar.left - seg.left)) <= 2 && Math.round(Math.abs(bar.width - seg.width)) <= 2
-            ? "aligned"
-            : `left ${Math.round(bar.left - seg.left)} width ${Math.round(bar.width - seg.width)}`;
+          const off = Math.round(box.left + box.width / 2 - (seg.left + seg.width / 2));
+          return Math.abs(off) <= 2 && Math.abs(box.width - seg.width) <= 2 ? "aligned" : `off ${off} width ${Math.round(box.width - seg.width)}`;
         }),
       )
       .toBe("aligned");

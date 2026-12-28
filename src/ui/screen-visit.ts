@@ -2,8 +2,8 @@
  * A tiny external store for screen-arrival events.
  *
  * The arrival counter belongs to motion consumers, not to the Screen render
- * tree. Keeping it here lets the navigator notify only the entrance wrapper,
- * charts and hero figures; the page's data and form subtree remain settled.
+ * tree. Keeping it here lets the navigator notify only charts and counting
+ * figures; the page's data and form subtree remain settled.
  */
 export interface ScreenVisitStore {
   getSnapshot: () => number;

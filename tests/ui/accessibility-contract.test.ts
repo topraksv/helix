@@ -38,13 +38,13 @@ describe("text wraps before it is ever shortened", () => {
    */
   it("only user-authored names may shorten, and only where the row cannot grow", () => {
     // A name the user typed: the ledger's own label and the screen title a
-    // drill-down inherits from it. Everything else wraps, but for two of the
-    // kit's fixed words: the title that shrinks into the bar once its full
-    // self has scrolled away, and a field's caption inside its border.
+    // drill-down inherits from it. Everything else wraps, but for three places
+    // of the kit's: the title that shrinks into the bar once its full self has
+    // scrolled away, a field's caption inside its border, and a chip's name.
     const offenders = sourceFiles("src", { atLeast: 150 }).filter((file) =>
       /(numberOfLines|ellipsizeMode)\s*=/.test(source(file)),
     );
-    expect(offenders).toEqual(["src/kit/ui/components.tsx", "src/kit/ui/fields.tsx", "src/ui/header-bar.tsx", "src/ui/sticky-table.tsx"]);
+    expect(offenders).toEqual(["src/kit/ui/components.tsx", "src/kit/ui/fields.tsx", "src/kit/ui/tiles.tsx", "src/ui/header-bar.tsx", "src/ui/sticky-table.tsx"]);
     const table = source("src/ui/sticky-table.tsx");
     expect(table).toContain("const LABEL_MAX_LINES = 3;");
     // Every clamp reads the shared bound, so one file cannot drift to two.
@@ -122,18 +122,16 @@ describe("Dynamic Type is never opted out of", () => {
   it("keeps prose leading a web-only ratio, never a native constant", () => {
     expect(proseLeading).toBeGreaterThan(1.4);
     expect(proseLeading).toBeLessThan(1.7);
-    const primitives = source("src/ui/primitives.tsx");
     // Two call sites, and both are derived rather than written: prose, guarded,
     // and a figure's own role scaled to the size it was fitted to.
-    const leadingLines = primitives
-      .split("\n")
-      // The STYLE property, not a local of the same name (`useLedeAlignment`
-      // measures one and calls it that).
-      .filter((line) => /lineHeight:/.test(line));
-    expect(leadingLines).toHaveLength(2);
-    expect(leadingLines[0]).toContain('Platform.OS === "web"');
-    expect(leadingLines[0]).toContain("type.body.fontSize * proseLeading");
-    expect(leadingLines[1]).toContain("(fittedSize * role.lineHeight) / role.fontSize");
+    const leadingLines = (path: string) => source(path).split("\n").filter((line) => /lineHeight:/.test(line));
+    const prose = leadingLines("src/kit/ui/states.tsx");
+    expect(prose).toHaveLength(1);
+    expect(prose[0]).toContain('Platform.OS === "web"');
+    expect(prose[0]).toContain("type.body.fontSize * proseLeading");
+    const figures = leadingLines("src/ui/primitives.tsx");
+    expect(figures).toHaveLength(1);
+    expect(figures[0]).toContain("(fittedSize * role.lineHeight) / role.fontSize");
   });
 });
 

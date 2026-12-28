@@ -54,7 +54,7 @@ import { LOCK_KEY } from "../../../parts/identity";
 import { kv } from "../../../kit/services/kv";
 import { useDevicePreferences } from "../../../services/device-preferences";
 import { dateLabel, tr } from "../../../i18n/tr";
-import { Body, Card, DataStateNotice, Divider, IconButton, ListRow, OperationStatusNotice, Row, Screen, SectionHeader, ToggleRow } from "../../../ui/components";
+import { Body, Card, DataStateNotice, Divider, IconButton, ListRow, OperationStatusNotice, PanelHeader, Row, Screen, SectionHeader, ToggleRow } from "../../../ui/components";
 import { OperationCancelledError, useOperationGuard, useTrackedOperation, type TrackedOperationContext } from "../../../ui/operation-guard";
 import { density, radius, spacing, type, useTheme, weight } from "../../../ui/theme";
 import { Appearance, SyncCard } from "../../../kit/ui/settings-blocks";
@@ -67,6 +67,7 @@ import { OperationFlow } from "../../../ui/operation-flow";
 import { restoreWithoutNegativeBalanceHint } from "../../../ui/negative-balance-hint";
 import { clearLifecycleIntent, setLifecycleIntent, useAccountDeletion } from "../../../ui/lifecycle-intent";
 import { appConfirm, appError } from "../../../kit/ui/dialog";
+import { HoldButton } from "../../../kit/ui/hold-button";
 import { showNotice } from "../../../kit/ui/undo";
 
 /**
@@ -146,35 +147,6 @@ function SettingsDestinationGrid({
           />
         </View>
       ))}
-    </View>
-  );
-}
-
-function AccountActionRow({
-  testID,
-  icon,
-  title,
-  subtitle,
-  busy,
-  onPress,
-}: {
-  testID: string;
-  icon: LucideIcon;
-  title: string;
-  subtitle: string;
-  busy: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <View testID={testID}>
-      <ListRow
-        icon={icon}
-        title={title}
-        subtitle={subtitle}
-        chevron={!busy}
-        right={busy ? <DelayedLoadingIndicator size={7} label={title} /> : undefined}
-        onPress={busy ? undefined : onPress}
-      />
     </View>
   );
 }
@@ -407,7 +379,6 @@ export default function SettingsScreen() {
           right={dataBusy === "export" ? <DelayedLoadingIndicator size={7} label={tr.settings.export} /> : undefined}
           onPress={() => void exportJson()}
         />
-        <Divider flush />
         <ListRow
           icon={FileSpreadsheet}
           title={tr.settings.exportWorkbook}
@@ -416,7 +387,6 @@ export default function SettingsScreen() {
           right={dataBusy === "workbook" ? <DelayedLoadingIndicator size={7} label={tr.settings.exportWorkbook} /> : undefined}
           onPress={() => void exportWorkbook()}
         />
-        <Divider flush />
         <ListRow
           icon={FileUp}
           title={tr.settings.import}
@@ -425,9 +395,7 @@ export default function SettingsScreen() {
           right={dataBusy === "import" ? <DelayedLoadingIndicator size={7} label={tr.settings.import} /> : undefined}
           onPress={() => void importJson()}
         />
-        <Divider flush />
         <ListRow icon={FileSpreadsheet} title={tr.importer.title} subtitle={tr.importer.settingsDesc} chevron onPress={() => router.push("/import-wizard")} />
-        <Divider flush />
         <ListRow icon={FileText} title={tr.statement.title} subtitle={tr.statement.settingsDesc} chevron onPress={() => router.push("/statement-import")} />
       </Card>
       <OperationStatusNotice
@@ -456,7 +424,6 @@ export default function SettingsScreen() {
             </Row>
           )}
         />
-        <Divider flush />
         {Platform.OS !== "web" ? (
           <>
             <ToggleRow
@@ -469,7 +436,6 @@ export default function SettingsScreen() {
                 void kv.set(LOCK_KEY, String(v));
               }}
             />
-            <Divider flush />
             <ToggleRow
               icon={Bell}
               title={tr.settings.notifications}
@@ -492,7 +458,6 @@ export default function SettingsScreen() {
                   .finally(() => setNotificationBusy(false));
               }}
             />
-            <Divider flush />
             {notifications ? (
               <>
                 <ToggleRow
@@ -529,7 +494,6 @@ export default function SettingsScreen() {
                     </Body>
                   </View>
                 </View>
-                <Divider flush />
               </>
             ) : null}
           </>
@@ -562,14 +526,16 @@ export default function SettingsScreen() {
         </Card>
       ) : null}
       <Card rows testID="account-sign-out-card">
-        <AccountActionRow
-          testID="account-sign-out-action"
-          icon={LogOut}
-          title={tr.auth.signOut}
-          subtitle={isSupabaseConfigured ? tr.auth.signOutSignatureDescription : tr.auth.localSignOutSignatureDescription}
-          busy={signingOut}
-          onPress={() => void handleSignOut()}
-        />
+        <View testID="account-sign-out-action">
+          <ListRow
+            icon={LogOut}
+            title={tr.auth.signOut}
+            subtitle={isSupabaseConfigured ? tr.auth.signOutSignatureDescription : tr.auth.localSignOutSignatureDescription}
+            chevron={!signingOut}
+            right={signingOut ? <DelayedLoadingIndicator size={7} label={tr.auth.signOut} /> : undefined}
+            onPress={signingOut ? undefined : () => void handleSignOut()}
+          />
+        </View>
         {signingOut ? (
           <View style={{ marginBottom: spacing.md }}>
             <OperationFlow
@@ -581,30 +547,17 @@ export default function SettingsScreen() {
       </Card>
       {/* Cloud accounts end on Account Security; a local workspace has no such screen, so its ending stays here. */}
       {!isSupabaseConfigured ? (
-        <Card rows testID="account-delete-card">
-          <AccountActionRow
-            testID="account-delete-action"
-            icon={Trash}
-            title={tr.account.delete}
-            subtitle={tr.account.deleteSignatureDescription}
-            busy={deleting}
-            onPress={() => void operationGuard.run(handleDeleteAccount)}
-          />
-          {deleting ? (
-            <View style={{ marginBottom: spacing.md }}>
-              <OperationFlow kind="delete" label={tr.operation.deletingAccount} />
-            </View>
-          ) : null}
+        <Card testID="account-delete-card">
+          <PanelHeader icon={Trash} title={tr.account.delete} description={tr.account.deleteSignatureDescription} />
+          {deleting ? <OperationFlow kind="delete" label={tr.operation.deletingAccount} /> : <HoldButton label={tr.account.delete} disabled={signingOut} onDone={() => void operationGuard.run(handleDeleteAccount)} />}
         </Card>
       ) : null}
 
       <SectionHeader>{tr.settings.helpSection}</SectionHeader>
       <Card rows testID="settings-feedback">
         <ListRow icon={BookOpen} title={tr.tour.replay} subtitle={tr.tour.replayDesc} chevron onPress={() => setTourOpen(true)} />
-        <Divider flush />
         {/* Privacy is reachable from Settings, not only from sign-up. */}
         <ListRow icon={ShieldCheck} title={tr.legal.title} subtitle={tr.legal.subtitle} chevron onPress={() => router.push("/privacy")} />
-        <Divider flush />
         <ListRow icon={MessageSquare} title={tr.feedback.title} subtitle={tr.feedback.settingsDesc} chevron onPress={() => router.push("/feedback")} />
       </Card>
       {tourOpen ? <TourModal onClose={() => setTourOpen(false)} /> : null}

@@ -335,13 +335,13 @@ function StatementHistoryCard({ cardId }: { cardId: string }) {
               <View style={{ height: 4, borderRadius: radius.full, overflow: "hidden", backgroundColor: palette.surfaceAlt }}>
                 <View style={{ width: `${share}%`, height: "100%", borderRadius: radius.full, backgroundColor: palette.primary }} />
               </View>
-              <Body muted style={{ fontSize: type.small.fontSize }}>{dates}</Body>
+              <Body muted style={type.small}>{dates}</Body>
             </View>
           );
         })}
       </View>
       {statements.length > shown.length ? (
-        <Body muted style={{ marginTop: spacing.sm, fontSize: type.small.fontSize }}>{tr.sources.statementMore(statements.length - shown.length)}</Body>
+        <Body muted style={{ ...type.small, marginTop: spacing.sm }}>{tr.sources.statementMore(statements.length - shown.length)}</Body>
       ) : null}
     </Card>
   );
@@ -407,13 +407,13 @@ function WalletBalanceCard({ sourceId }: { sourceId: string }) {
             <Body muted>{tr.sources.walletDue}</Body>
             <Amount minor={entry.outlook.dueMinor} colorized={false} />
           </Spread>
-          <Body muted style={{ fontSize: type.small.fontSize }}>
+          <Body muted style={type.small}>
             {tr.sources.walletDeclared(formatMinorCompact(entry.balance.minor), dateLabel(entry.balance.at))}
           </Body>
           {entry.outlook.shortMinor > 0 ? (
             <Badge text={tr.sources.walletShort(formatMinorCompact(entry.outlook.shortMinor))} tone="warning" />
           ) : (
-            <Body muted style={{ fontSize: type.small.fontSize }}>{tr.sources.walletEnough}</Body>
+            <Body muted style={type.small}>{tr.sources.walletEnough}</Body>
           )}
         </View>
       ) : null}
@@ -436,7 +436,7 @@ function WalletBalanceCard({ sourceId }: { sourceId: string }) {
             <Spread key={tx.id} style={{ alignItems: "center", paddingVertical: spacing.xs }}>
               <View style={{ flex: 1, minWidth: 0, paddingRight: spacing.sm }}>
                 <Body>{nameOf(tx)}</Body>
-                <Body muted style={{ fontSize: type.small.fontSize }}>
+                <Body muted style={type.small}>
                   {tx.status === "pending" ? `${dateLabel(tx.effectiveDate)} · ${tr.tx.futureNote}` : dateLabel(tx.effectiveDate)}
                 </Body>
               </View>
@@ -444,7 +444,7 @@ function WalletBalanceCard({ sourceId }: { sourceId: string }) {
             </Spread>
           ))}
           {paid.length > WALLET_PAID_SHOWN ? (
-            <Body muted style={{ fontSize: type.small.fontSize }}>{tr.sources.walletMore(paid.length - WALLET_PAID_SHOWN)}</Body>
+            <Body muted style={type.small}>{tr.sources.walletMore(paid.length - WALLET_PAID_SHOWN)}</Body>
           ) : null}
         </View>
       ) : null}
@@ -468,7 +468,7 @@ function SourceFormCard({ form, persons, busy }: { form: ReturnType<typeof useSo
         </View>
         <TextField
           style={{ flex: 1 }}
-          label={tr.onboarding.addSource}
+          label={tr.onboarding.sourceName}
           value={form.name}
           onChangeText={form.setName}
           examples={tr.placeholders.source}
@@ -510,7 +510,7 @@ export default function SourcesScreen() {
   const removal = useSourceRemoval(sources, busy);
   const wallets = useWalletOutlooks();
   const { status, ready, retry } = combineLiveStates([sourcesState, statementsState, transactionsState, personsState]);
-  if (!ready) return <DataGateScreen title={tr.settings.sources} back="/(tabs)/settings" status={status} retry={retry} skeleton={<CardListSkeleton />} />;
+  if (!ready) return <DataGateScreen width="workspace" title={tr.settings.sources} back="/(tabs)/settings" status={status} retry={retry} skeleton={<CardListSkeleton />} />;
   return (
     <Screen title={tr.settings.sources} back="/(tabs)/settings" width="workspace" scrollRef={scrollRef}>
       <DataStateNotice status={status} retry={retry} />

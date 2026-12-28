@@ -7,9 +7,7 @@ import FileCheck2 from "lucide-react-native/icons/file-check-corner";
 import ScanLine from "lucide-react-native/icons/scan-line";
 import TableProperties from "lucide-react-native/icons/table-properties";
 import type { LucideIcon } from "lucide-react-native";
-import { Card } from "./legacy";
-import { SuccessPop } from "./motion-primitives";
-import { Body } from "./primitives";
+import { Body, Card, SuccessPop } from "./components";
 import { tr } from "../i18n/tr";
 import { circle, radius, spacing, type, useTheme, weight } from "./theme";
 
@@ -46,9 +44,6 @@ export function ImportArtwork({
       >
         {children}
       </View>
-      <View style={{ position: "absolute", left: 78, width: 30, height: 30, borderRadius: circle(30), alignItems: "center", justifyContent: "center", backgroundColor: ready ? palette.positive : palette.primary }}>
-        {ready ? <FileCheck2 accessible={false} size={17} color={palette.onPrimary} /> : <ArrowRight accessible={false} size={17} color={palette.onPrimary} />}
-      </View>
       <View
         style={{
           position: "absolute",
@@ -63,9 +58,15 @@ export function ImportArtwork({
           backgroundColor: palette.primarySoft,
         }}
       >
-        <Destination accessible={false} size={20} color={palette.primaryText} />
+        <View style={{ alignItems: "flex-end" }}>
+          <Destination accessible={false} size={20} color={palette.primaryText} />
+        </View>
         <View style={{ width: 51, height: 5, borderRadius: 3, backgroundColor: palette.primary, marginTop: spacing.sm }} />
         <View style={{ width: 38, height: 4, borderRadius: 2, backgroundColor: palette.border, marginTop: 5 }} />
+      </View>
+      {/* Last, or the surface it points at would lie over its half. */}
+      <View style={{ position: "absolute", left: 78, width: 30, height: 30, borderRadius: circle(30), alignItems: "center", justifyContent: "center", backgroundColor: ready ? palette.positive : palette.primary }}>
+        {ready ? <FileCheck2 accessible={false} size={17} color={palette.onPrimary} /> : <ArrowRight accessible={false} size={17} color={palette.onPrimary} />}
       </View>
     </View>
   );
@@ -96,7 +97,7 @@ export function ImportHero({ wide, artwork, title, body, children }: {
 }) {
   const { palette } = useTheme();
   return (
-    <Card style={{ backgroundColor: palette.surfaceAlt }}>
+    <Card>
       <View style={{ flexDirection: wide ? "row" : "column", alignItems: "center", gap: spacing.lg }}>
         {artwork}
         <View style={{ flex: 1, minWidth: 0, alignSelf: "stretch", justifyContent: "center" }}>
@@ -120,52 +121,53 @@ export function ImportJourney({ stage, fileIcon }: { stage: ImportStage; fileIco
     { label: tr.importer.stepImport, icon: TableProperties },
   ];
   return (
-    <View
-      accessible
-      accessibilityRole="image"
-      accessibilityLabel={steps.map((step, index) => (index === stage ? `${step.label} (${tr.importer.currentStep})` : step.label)).join(", ")}
-      // Not a Card, so it reserves its own gap below.
-      style={{ flexDirection: "row", alignItems: "center", marginBottom: spacing.md }}
-    >
-      {steps.map((item, index) => {
-        const Icon = item.icon;
-        const active = index <= stage;
-        return (
-          <Fragment key={item.label}>
-            <View style={{ flex: 1, minWidth: 0, alignItems: "center", gap: 5 }}>
-              {/* Keyed on the stage that owns it, so the step the wizard has
-                  just reached lands rather than simply being a different
-                  colour from the one before. An import is the longest thing
-                  this app asks anyone to sit through and it needs to be seen
-                  to advance. */}
-              <SuccessPop key={index === stage ? `at-${stage}` : `step-${index}`}>
-                <View
-                  style={{
-                    width: 38,
-                    height: 38,
-                    borderRadius: circle(38),
-                    alignItems: "center",
-                    justifyContent: "center",
-                    borderWidth: 1,
-                    borderColor: active ? palette.primary : palette.border,
-                    backgroundColor: active ? palette.primarySoft : palette.surface,
-                  }}
-                >
-                  <Icon accessible={false} size={18} color={active ? palette.primaryText : palette.textSecondary} />
-                </View>
-              </SuccessPop>
-              <Text style={[type.small, { color: active ? palette.text : palette.textSecondary, fontWeight: active ? weight.semibold : weight.regular, textAlign: "center" }]}>
-                {item.label}
-              </Text>
-            </View>
-            {index < steps.length - 1 ? (
-              <View style={{ width: 34, alignItems: "center", marginTop: -18 }}>
-                <ArrowRight accessible={false} size={16} color={index < stage ? palette.primary : palette.border} />
+    <Card>
+      <View
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel={steps.map((step, index) => (index === stage ? `${step.label} (${tr.importer.currentStep})` : step.label)).join(", ")}
+        style={{ flexDirection: "row", alignItems: "center" }}
+      >
+        {steps.map((item, index) => {
+          const Icon = item.icon;
+          const active = index <= stage;
+          return (
+            <Fragment key={item.label}>
+              <View style={{ flex: 1, minWidth: 0, alignItems: "center", gap: 5 }}>
+                {/* Keyed on the stage that owns it, so the step the wizard has
+                    just reached lands rather than simply being a different
+                    colour from the one before. An import is the longest thing
+                    this app asks anyone to sit through and it needs to be seen
+                    to advance. */}
+                <SuccessPop key={index === stage ? `at-${stage}` : `step-${index}`}>
+                  <View
+                    style={{
+                      width: 38,
+                      height: 38,
+                      borderRadius: circle(38),
+                      alignItems: "center",
+                      justifyContent: "center",
+                      borderWidth: 1,
+                      borderColor: active ? palette.primary : palette.border,
+                      backgroundColor: active ? palette.primarySoft : palette.surface,
+                    }}
+                  >
+                    <Icon accessible={false} size={18} color={active ? palette.primaryText : palette.textSecondary} />
+                  </View>
+                </SuccessPop>
+                <Text style={[type.small, { color: active ? palette.text : palette.textSecondary, fontWeight: active ? weight.semibold : weight.regular, textAlign: "center" }]}>
+                  {item.label}
+                </Text>
               </View>
-            ) : null}
-          </Fragment>
-        );
-      })}
-    </View>
+              {index < steps.length - 1 ? (
+                <View style={{ width: 34, alignItems: "center", marginTop: -18 }}>
+                  <ArrowRight accessible={false} size={16} color={index < stage ? palette.primary : palette.border} />
+                </View>
+              ) : null}
+            </Fragment>
+          );
+        })}
+      </View>
+    </Card>
   );
 }

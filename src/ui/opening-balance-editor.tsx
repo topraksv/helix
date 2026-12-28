@@ -18,7 +18,7 @@ import { dateLabel, monthLabel, tr } from "../i18n/tr";
 import { Amount, Body, Button, Card, CardList, CardListSkeleton, DataGateScreen, DataStateNotice, EmptyState, FadeIn, IconButton, Label, ListRow, MoneyField, MonthStepper, Notice, PanelHeader, Row, Screen, SectionHeader, StatusPill } from "./components";
 import { userMessage } from "../kit/domain/user-error";
 import { devError } from "../services/logger";
-import { appType, radius, spacing, type, useTheme } from "./theme";
+import { radius, spacing, type, useTheme, weight } from "./theme";
 import { navigateBack } from "../kit/ui/navigation";
 import { useDirtyExitGuard } from "../kit/ui/dirty-exit";
 import { WorkspaceSplit } from "./workspace-layout";
@@ -49,8 +49,8 @@ function BalanceBridge({
       }}
     >
       <View style={{ flex: 1, minWidth: 0, justifyContent: "center" }}>
-        <Body muted style={{ fontSize: appType.micro.fontSize, marginBottom: spacing.xs }}>{tr.settings.computedBalance}</Body>
-        <Amount minor={computedMinor} colorized={false} style={{ fontSize: type.label.fontSize, textAlign: "left" }} />
+        <Body muted style={{ ...type.caption, marginBottom: spacing.xs }}>{tr.settings.computedBalance}</Body>
+        <Amount minor={computedMinor} colorized={false} style={{ ...type.label, textAlign: "left" }} />
       </View>
       <View
         style={{
@@ -68,12 +68,12 @@ function BalanceBridge({
         <Amount
           minor={differenceMinor}
           color={differenceMinor > 0 ? palette.positiveText : differenceMinor < 0 ? palette.negativeText : palette.text}
-          style={{ fontSize: type.caption.fontSize, marginTop: 2 }}
+          style={{ ...type.caption, fontWeight: weight.semibold, marginTop: 2 }}
         />
       </View>
       <View style={{ flex: 1, minWidth: 0, justifyContent: "center", alignItems: "flex-end" }}>
-        <Body muted style={{ fontSize: appType.micro.fontSize, marginBottom: spacing.xs, textAlign: "right" }}>{tr.settings.realBalance}</Body>
-        <Amount minor={targetMinor} colorized={false} style={{ fontSize: type.label.fontSize }} />
+        <Body muted style={{ ...type.caption, marginBottom: spacing.xs, textAlign: "right" }}>{tr.settings.realBalance}</Body>
+        <Amount minor={targetMinor} colorized={false} style={type.label} />
       </View>
     </View>
   );
@@ -240,7 +240,7 @@ function CurrentBalanceCard({ form, bundle, settings }: { form: ReturnType<typeo
         ) : null}
         <MoneyField label={tr.settings.realBalance} value={target.value} onChangeMinor={target.onChange} />
         <BalanceBridge computedMinor={computed} targetMinor={target.minor ?? computed} />
-        <Body muted style={{ fontSize: type.small.fontSize, marginBottom: spacing.md }}>
+        <Body muted style={{ ...type.small, marginBottom: spacing.md }}>
           {`${tr.settings.balanceScopeHint} ${tr.settings.balanceWillMark(balanceColumns.closingLabel)}`}
         </Body>
         <Button label={tr.common.save} onPress={() => void form.save()} disabled={!target.changed} loading={form.saving} />

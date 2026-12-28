@@ -6,10 +6,11 @@
  */
 
 import React, { useState } from "react";
-import { FlatList, Text, View } from "react-native";
-import { Redirect, Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { FlatList, View } from "react-native";
+import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import MessageSquareText from "lucide-react-native/icons/message-square-text";
 import PlusCircle from "lucide-react-native/icons/circle-plus";
+import Table2 from "lucide-react-native/icons/table-2";
 import { addTransaction, deleteTransaction, restoreTransaction, saveCellNote } from "../data/repo";
 import {
   useAttachmentsState,
@@ -34,14 +35,14 @@ import { categoryTableEntryType, signedBalanceEffectOf } from "../domain/transac
 import { transactionRowDetail } from "../ui/transaction-date";
 import { monthLabel, tr } from "../i18n/tr";
 import { scheduleSync } from "../sync/engine";
-import { Amount, Body, Button, Card, DataGateScreen, DataStateNotice, Divider, EmptyState, Field, MoneyField, PanelHeader, Row, Screen, SectionHeader } from "../ui/legacy";
-import { ExpectationRow, TransactionRow, transactionBadge } from "../ui/transaction-row";
-import { useRotatingPlaceholder } from "../kit/ui/placeholders";
+import { Body, Button, Card, DataGateScreen, DataStateNotice, EmptyState, InlineEditRow, ListRow, MoneyField, PanelHeader, Screen, SectionHeader, TextField, usePageRoom } from "../ui/components";
+import { ExpectationRow, TransactionRow, transactionBadge, useCardSlice } from "../ui/transaction-row";
+import { INPUT_LIMITS } from "../domain/input";
+import { Figure } from "../kit/ui/figure";
 import { spacing, type, useTheme } from "../ui/theme";
 import { useOperationGuard } from "../ui/operation-guard";
 import { useDirtyExitGuard } from "../kit/ui/dirty-exit";
 import { renderKeyboardSafeListScroll } from "../ui/keyboard-list";
-import { WorkspaceGrid } from "../ui/workspace-layout";
 import { appError } from "../kit/ui/dialog";
 import { showUndo } from "../kit/ui/undo";
 import { warningNotice } from "../kit/ui/haptics";
@@ -66,6 +67,7 @@ export default function CellEditorModal() {
 }
 
 function CellEditor({ month, categoryId }: { month: string; categoryId: string }) {
+  const room = usePageRoom();
   const userId = useUserId();
   const router = useRouter();
   const categoriesState = useCategoriesState();
@@ -81,6 +83,7 @@ function CellEditor({ month, categoryId }: { month: string; categoryId: string }
   const autoConfirmed = useAutoConfirmedTransactionIds();
   const walletStarts = useWalletDrawStarts();
   const { palette } = useTheme();
+  const cardSlice = useCardSlice();
   const [entryRaw, setEntryRaw] = useState("");
   const [attempted, setAttempted] = useState(false);
   const [noteDraft, setNoteDraft] = useState<string | null>(null);
@@ -189,139 +192,109 @@ function CellEditor({ month, categoryId }: { month: string; categoryId: string }
     }
   };
 
+  const title = [category?.name, monthLabel(month)].filter(Boolean).join(" · ");
   const header = (
     <View>
       <DataStateNotice status={dataStatus} retry={retryData} />
-      <View
-        testID="cell-total-row"
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          gap: spacing.md,
-          minWidth: 0,
-          marginBottom: spacing.md,
-        }}
-      >
-        <Body muted style={{ flexShrink: 0 }}>{tr.cell.total}</Body>
-        <View style={{ flex: 1, minWidth: 0, alignItems: "flex-end" }}>
-          <Amount
-            testID="cell-total-amount"
-            minor={selfSum}
-            large
-            accessibilityLabel={formatMinorCompact(selfSum)}
-            style={{ maxWidth: "100%" }}
-          />
+      <View testID="cell-total-row" style={{ marginBottom: spacing.lg }}>
+        <Body muted style={type.label}>{tr.cell.total}</Body>
+        <View testID="cell-total-amount">
+          <Figure value={formatMinorCompact(selfSum)} label={formatMinorCompact(selfSum)} style={{ color: palette.textStrong }} />
         </View>
       </View>
 
-      <WorkspaceGrid testID="cell-editor-tools">
-        <Card>
-          <PanelHeader icon={PlusCircle} title={tr.cell.quickEntry} description={tr.cell.quickEntryHint} />
-          <MoneyField
-            accessibilityLabel={tr.cell.quickEntry}
-            value={entryRaw}
-            onChangeMinor={(raw) => setEntryRaw(raw)}
-            placeholder={useRotatingPlaceholder(tr.placeholders.amount)}
-            error={attempted && (entryMinor == null || entryMinor === 0) ? tr.required.amount : null}
-            expression
-          />
-          {entryMinor != null && isExpression ? (
-            <Body muted style={{ marginBottom: spacing.sm }}>
-              = {formatMinorCompact(entryMinor)}
-            </Body>
-          ) : null}
-          <Button
-            label={tr.common.add}
-            onPress={() => void addEntry()}
-            loading={busy}
-          />
-        </Card>
+      <Card>
+        <PanelHeader icon={PlusCircle} title={tr.cell.quickEntry} description={tr.cell.quickEntryHint} />
+        <MoneyField
+          accessibilityLabel={tr.cell.quickEntry}
+          value={entryRaw}
+          onChangeMinor={(raw) => setEntryRaw(raw)}
+          error={attempted && (entryMinor == null || entryMinor === 0) ? tr.required.amount : null}
+          expression
+        />
+        {entryMinor != null && isExpression ? <Body muted style={{ marginBottom: spacing.sm }}>= {formatMinorCompact(entryMinor)}</Body> : null}
+        <Button label={tr.common.add} onPress={() => void addEntry()} loading={busy} />
+      </Card>
 
-        <Card>
-          <PanelHeader icon={MessageSquareText} title={tr.cashflow.cellNote} description={tr.cell.noteHint} />
-          {noteDraft === null ? (
-            <View>
-              {note?.body ? (
-                <Text style={[type.body, { color: palette.text, marginBottom: spacing.sm }]}>{note.body}</Text>
-              ) : (
-                <Body muted style={{ marginBottom: spacing.sm }}>
-                  {tr.cell.noNote}
-                </Body>
-              )}
-              <Button
-                label={note?.body ? tr.common.edit : tr.cell.addNote}
-                variant="secondary"
-                size="sm"
-                onPress={() => setNoteDraft(note?.body ?? "")}
-              />
-            </View>
-          ) : (
-            <View>
-              <Field accessibilityLabel={tr.common.note} value={noteDraft} onChangeText={setNoteDraft} multiline placeholder={tr.cell.notePlaceholder} />
-              <Row gap={spacing.sm}>
-                <View style={{ flex: 1 }}>
-                  <Button label={tr.common.save} size="sm" onPress={() => void saveNote(noteDraft)} loading={busy} disabled={busy} />
-                </View>
-                <Button label={tr.common.cancel} variant="ghost" size="sm" onPress={() => setNoteDraft(null)} />
-              </Row>
-            </View>
-          )}
+      {noteDraft === null ? (
+        <Card rows>
+          <ListRow
+            icon={MessageSquareText}
+            title={note?.body || tr.cell.addNote}
+            subtitle={note?.body ? tr.cashflow.cellNote : tr.cell.noteHint}
+            chevron
+            onPress={() => setNoteDraft(note?.body ?? "")}
+          />
         </Card>
-      </WorkspaceGrid>
+      ) : (
+        <Card>
+          <InlineEditRow
+            field={(
+              <TextField
+                label={tr.cashflow.cellNote}
+                value={noteDraft}
+                onChangeText={setNoteDraft}
+                maxLength={INPUT_LIMITS.note}
+                multiline
+                autoFocus
+                placeholder={tr.cell.notePlaceholder}
+              />
+            )}
+            onCancel={() => setNoteDraft(null)}
+            onSave={() => void saveNote(noteDraft)}
+            saveDisabled={busy}
+          />
+        </Card>
+      )}
 
       <SectionHeader description={tr.cell.transactionsHint}>{tr.cashflow.cellTransactions}</SectionHeader>
     </View>
   );
 
-  if (!dataReady) {
-    return (
-      <DataGateScreen status={dataStatus} retry={retryData}>
-        <Stack.Screen options={{ title: monthLabel(month) }} />
-      </DataGateScreen>
-    );
-  }
+  if (!dataReady) return <DataGateScreen title={title} back="/(tabs)/cash-flow" status={dataStatus} retry={retryData} />;
 
+  // What has happened, then the rules' unpaid occurrences the total already counts.
+  const rows = [
+    ...cellTx.map((tx) => ({ id: tx.id, tx, item: null })),
+    ...cellExpected.map((item) => ({ id: item.id, tx: null, item })),
+  ];
   return (
     // A single cell of the ledger: two small editors and the movements behind
     // one number. That is a form, not a workspace — given the wide column the
     // movement rows put their amount 350px from their own label.
-    <Screen scroll={false} width="form">
-      <Stack.Screen options={{ title: `${category?.name ?? ""} · ${monthLabel(month)}` }} />
+    <Screen title={title} back="/(tabs)/cash-flow" scroll="list">
       <FlatList
-        data={cellTx}
-        keyExtractor={(t) => t.id}
+        data={rows}
+        keyExtractor={(row) => row.id}
+        contentContainerStyle={{ paddingBottom: room }}
         renderScrollComponent={renderKeyboardSafeListScroll}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustContentInsets={false}
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={header}
-        ListEmptyComponent={cellExpected.length > 0 ? undefined : <EmptyState title={tr.cashflow.emptyMonth} />}
-        ListFooterComponent={cellExpected.length > 0 ? (
-          <View>
-            {cellTx.length > 0 ? <Divider flush /> : null}
-            {cellExpected.map((item, index) => (
-              <ExpectationRow key={item.id} item={item} onEdit={() => openRule(item)} divider={index < cellExpected.length - 1} />
-            ))}
-          </View>
-        ) : undefined}
-        renderItem={({ item: t, index }) => {
-          const installmentTitle = t.installmentPlanId
-            ? installmentDisplayTitle(planTitle.get(t.installmentPlanId), t.note, tr.installments.plan)
-            : null;
+        ListEmptyComponent={<EmptyState icon={Table2} title={tr.cashflow.emptyMonth} hint={tr.cell.emptyHint} />}
+        renderItem={({ item: { tx: t, item }, index }) => {
+          const divider = index < rows.length - 1;
           return (
-            <TransactionRow
-              installmentTitle={installmentTitle}
-              dateText={transactionRowDetail(t)}
-              note={t.note}
-              pending={t.status === "pending"}
-              hasDocuments={documented.has(t.id)}
-              automatic={autoConfirmed.has(t.id)}
-              reversalBadge={transactionBadge(t, walletStarts)}
-              amountMinor={signedBalanceEffectOf(t.type, t.amountTryMinor, category?.kind ?? null)}
-              onEdit={() => router.push({ pathname: "/transaction", params: { id: t.id } })}
-              onDelete={() => void removeTx(t.id)}
-              divider={index < cellTx.length - 1}
-            />
+            <View style={cardSlice({ first: index === 0, last: !divider })}>
+              {item ? (
+                <ExpectationRow item={item} onEdit={() => openRule(item)} divider={divider} />
+              ) : (
+                <TransactionRow
+                  installmentTitle={t.installmentPlanId ? installmentDisplayTitle(planTitle.get(t.installmentPlanId), t.note, tr.installments.plan) : null}
+                  dateText={transactionRowDetail(t)}
+                  note={t.note}
+                  pending={t.status === "pending"}
+                  hasDocuments={documented.has(t.id)}
+                  automatic={autoConfirmed.has(t.id)}
+                  reversalBadge={transactionBadge(t, walletStarts)}
+                  amountMinor={signedBalanceEffectOf(t.type, t.amountTryMinor, category?.kind ?? null)}
+                  onEdit={() => router.push({ pathname: "/transaction", params: { id: t.id } })}
+                  onDelete={() => void removeTx(t.id)}
+                  divider={divider}
+                />
+              )}
+            </View>
           );
         }}
       />

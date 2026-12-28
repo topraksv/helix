@@ -1195,3 +1195,10 @@ describe("a new password", () => {
     expect(["1234567", "şifreğü", ""].map(isValidNewPassword)).toEqual([false, false, false]);
   });
 });
+
+describe("an invitation held through a sign-in", () => {
+  it("is never there: one person's money is shared with nobody, even when the sign-in takes it", async () => {
+    const { heldInvite } = await import("../../src/sync/sharing");
+    expect([await heldInvite(), await heldInvite({ take: true })]).toEqual([null, null]);
+  });
+});

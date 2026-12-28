@@ -28,7 +28,7 @@ import { formatMinorCompact, formatMinorInput } from "../../../domain/money";
 import { userMessage } from "../../../kit/domain/user-error";
 import { dateLabel, tr } from "../../../i18n/tr";
 import { scheduleSync } from "../../../sync/engine";
-import { DateField } from "../../../ui/calendar";
+import { DateField } from "../../../kit/ui/date-field";
 import { Amount, Body, Button, Card, CardListSkeleton, DataGateScreen, Divider, Eyebrow, FadeIn, FieldNote, IconButton, MoneyField, Notice, PanelHeader, Screen, Select, TextField, ToggleRow } from "../../../ui/components";
 import { Segmented } from "../../../kit/ui/segmented";
 import { INPUT_LIMITS } from "../../../domain/input";
@@ -390,7 +390,7 @@ function HeldQuantity({ atoms }: { atoms: bigint }) {
 
 function QuoteFields({ draft }: { draft: OperationDraft }) {
   const { quantity, unit, total, quoted } = draft;
-  const unitPlaceholder = useRotatingPlaceholder(tr.placeholders.investmentUnitPrice, unit.raw.length === 0 || total.raw.length === 0, true);
+  const unitPlaceholder = useRotatingPlaceholder(tr.placeholders.investmentUnitPrice, unit.raw.length === 0 || total.raw.length === 0);
   const onTotal = (raw: string, minor: number | null) => draft.setTotal({ raw, minor });
   if (draft.amountOnly) return <MoneyField label={tr.investments.requiredTotal} value={total.raw} placeholder={unitPlaceholder} onChangeMinor={onTotal} error={draft.missing.total} />;
   return (
@@ -507,7 +507,9 @@ function OperationFields({ draft }: { draft: OperationDraft }) {
           <Button icon={Plus} label={tr.investments.addProduct} onPress={addProduct} />
         </View>
       ) : null}
-      <DateField label={tr.investments.operationDate} value={draft.date} onChange={draft.setDate} max={todayISO()} />
+      <View style={{ marginBottom: spacing.md }}>
+        <DateField label={tr.investments.operationDate} value={draft.date} onChange={draft.setDate} max={todayISO()} />
+      </View>
       {draft.kind === "contribution" ? (
         <View style={{ marginBottom: spacing.md }}>
           <Segmented

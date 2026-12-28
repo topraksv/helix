@@ -13,6 +13,8 @@ import { ScrollView, Text, View, type ScrollViewInstance } from "react-native";
 import { useRouter } from "expo-router";
 import * as DocumentPicker from "expo-document-picker";
 import CheckCircle2 from "lucide-react-native/icons/circle-check";
+import CreditCard from "lucide-react-native/icons/credit-card";
+import Database from "lucide-react-native/icons/database";
 import FileSpreadsheet from "lucide-react-native/icons/file-spreadsheet";
 import Scale from "lucide-react-native/icons/scale";
 import { GuideBullets, ImportArtwork, ImportHero, ImportJourney } from "../ui/import-journey";
@@ -32,8 +34,7 @@ import { monthLabel, tr } from "../i18n/tr";
 import { collectInstallmentPlans, MAX_WORKBOOK_BYTES, parseWorkbookBytes, type CellData, type ParsedSheet, type ParsedWorkbook } from "../services/spreadsheet-import";
 import { scheduleSync } from "../sync/engine";
 import { userMessage } from "../kit/domain/user-error";
-import { Amount, Body, Button, Card, DataGateScreen, DataStateNotice, FieldNote, OperationStatusNotice, PanelHeader, Row, Screen, SectionHeader, SelectionGrid, Spread, Toggle } from "../ui/legacy";
-import { Select } from "../ui/selection-controls";
+import { Amount, Body, Button, Card, DataGateScreen, DataStateNotice, Notice, OperationStatusNotice, PanelHeader, Row, Screen, SectionHeader, Select, SelectionGrid, Spread, ToggleRow } from "../ui/components";
 import { appType, circle, type Palette, radius, spacing, type, useTheme, weight } from "../ui/theme";
 import { navigateBack } from "../kit/ui/navigation";
 import { OperationCancelledError, useTrackedOperation, type TrackedOperationContext } from "../ui/operation-guard";
@@ -91,7 +92,7 @@ function MiniCell({ text, tone, palette, big }: { text?: string; tone: "month" |
         backgroundColor: bg,
       }}
     >
-      <Text style={{ fontSize: big ? type.label.fontSize : appType.micro.fontSize, color, fontWeight: weight.semibold }}>
+      <Text style={[big ? type.label : type.caption, { color, fontWeight: weight.semibold }]}>
         {text ?? "·"}
       </Text>
     </View>
@@ -157,8 +158,7 @@ function FormatGuide({ wide }: { wide: boolean }) {
   const { palette } = useTheme();
   return (
     <Card>
-      <SectionHeader>{tr.importer.guideTitle}</SectionHeader>
-      <Body muted style={{ marginBottom: spacing.lg }}>{tr.importer.guideLead}</Body>
+      <PanelHeader icon={TableProperties} title={tr.importer.guideTitle} description={tr.importer.guideLead} />
       <View style={{ flexDirection: wide ? "row" : "column", gap: spacing.xl, justifyContent: "center", alignItems: "center", marginBottom: spacing.xl }}>
         <SheetLayoutDiagram orientation="vertical" caption={tr.importer.layoutVertical} big={wide} />
         <SheetLayoutDiagram orientation="horizontal" caption={tr.importer.layoutHorizontal} big={wide} />
@@ -210,8 +210,7 @@ function TemplateCard() {
   };
   return (
     <Card>
-      <SectionHeader>{tr.importer.templateTitle}</SectionHeader>
-      <Body muted style={{ marginBottom: spacing.lg }}>{tr.importer.templateLead}</Body>
+      <PanelHeader icon={Download} title={tr.importer.templateTitle} description={tr.importer.templateLead} />
       <View style={{ gap: spacing.sm, marginBottom: spacing.lg }}>
         {tr.importer.templateSteps.map((step, index) => (
           <Row key={step} gap={spacing.sm} style={{ alignItems: "flex-start" }}>
@@ -232,7 +231,7 @@ function TemplateCard() {
           </Row>
         ))}
       </View>
-      <Body muted style={{ fontSize: type.small.fontSize, marginBottom: spacing.md }}>
+      <Body muted style={{ ...type.small, marginBottom: spacing.md }}>
         {tr.importer.templateNote}
       </Body>
       <Button
@@ -277,11 +276,10 @@ function RecordProblems({ problems }: { problems: RecordProblem[] }) {
 function RecordsCard({ plan }: { plan: RecordImportPlan }) {
   return (
     <Card>
-      <SectionHeader>{tr.importer.recordsTitle}</SectionHeader>
-      <Body muted style={{ marginBottom: spacing.sm }}>{tr.importer.recordsHint}</Body>
+      <PanelHeader icon={Database} title={tr.importer.recordsTitle} description={tr.importer.recordsHint} />
       <Body>{tr.importer.recordsCounts(tr.importer.recordsSubscriptions, plan.subscriptions)}</Body>
       <Body>{tr.importer.recordsCounts(tr.importer.recordsInvestments, plan.investments)}</Body>
-      {plan.walletMissing ? <Body muted style={{ marginTop: spacing.sm }}>{tr.importer.recordsWalletMissing}</Body> : null}
+      {plan.walletMissing ? <Body muted style={{ ...type.small, marginTop: spacing.sm }}>{tr.importer.recordsWalletMissing}</Body> : null}
       <RecordProblems problems={plan.problems} />
     </Card>
   );
@@ -352,21 +350,21 @@ function ImportDoneCard({ count, ledger, plans, records }: { count: number; ledg
   return (
     <>
       <ImportJourney stage={2} fileIcon={FileSpreadsheet} />
-      <Card tone="success">
-        <Row gap={spacing.md} style={{ alignItems: "center" }}>
+      <Card>
+        <Row>
           <CheckCircle2 accessible={false} size={26} color={palette.success} />
           <View style={{ flex: 1 }}>
             <Text accessibilityRole="header" style={[type.heading, { color: palette.text }]}>{ledger ? tr.importer.doneTitle(count) : tr.importer.recordsTitle}</Text>
-            {ledger ? <Body muted style={{ marginTop: spacing.xs }}>{tr.importer.doneHint}</Body> : null}
+            {ledger ? <Body muted style={{ ...type.small, marginTop: spacing.xs }}>{tr.importer.doneHint}</Body> : null}
             {/* Said out loud: the plans a workbook's instalment notes produce are
                 the half of the import nobody can see from the table. */}
-            {plans > 0 ? <Body muted style={{ marginTop: spacing.xs }}>{tr.importer.donePlans(plans)}</Body> : null}
+            {plans > 0 ? <Body muted style={{ ...type.small, marginTop: spacing.xs }}>{tr.importer.donePlans(plans)}</Body> : null}
             {records ? (
               <>
-                <Body muted style={{ marginTop: spacing.xs }}>
+                <Body muted style={{ ...type.small, marginTop: spacing.xs }}>
                   {tr.importer.recordsDone(records.subscriptions.added + records.subscriptions.updated, records.investments.added + records.investments.updated)}
                 </Body>
-                {records.walletMissing ? <Body muted style={{ marginTop: spacing.xs }}>{tr.importer.recordsWalletMissing}</Body> : null}
+                {records.walletMissing ? <Body muted style={{ ...type.small, marginTop: spacing.xs }}>{tr.importer.recordsWalletMissing}</Body> : null}
                 <RecordProblems problems={records.problems} />
               </>
             ) : null}
@@ -386,9 +384,8 @@ function ColumnsPicker({ columns, choice, onChoice }: { columns: ReturnType<type
   const labels = columns.map((column) => column.label);
   return (
     <>
-      <SectionHeader>{tr.importer.columnsTitle}</SectionHeader>
-      <Body muted style={{ marginBottom: spacing.sm }}>{tr.importer.columnsLead}</Body>
-      <Row gap={spacing.sm} style={{ marginBottom: spacing.sm, alignItems: "center" }}>
+      <SectionHeader description={tr.importer.columnsLead}>{tr.importer.columnsTitle}</SectionHeader>
+      <Row gap={spacing.sm} style={{ marginBottom: spacing.sm }}>
         <Button label={tr.common.selectAll} variant="ghost" size="sm" disabled={on.length === columns.length} onPress={() => onChoice({ excluded: [], included: labels })} />
         <Button label={tr.common.clearAll} variant="ghost" size="sm" disabled={on.length === 0} onPress={() => onChoice({ excluded: labels, included: [] })} />
       </Row>
@@ -404,7 +401,7 @@ function ColumnsPicker({ columns, choice, onChoice }: { columns: ReturnType<type
       {/* Said where the decision is made: a running total is off because importing
           it counts the month twice, and this is where a mis-read heading gets put right. */}
       {balanceLike.length > 0 ? (
-        <Body muted style={{ marginBottom: spacing.md }}>{tr.importer.balanceColumnsNote(balanceLike.map((column) => column.label).join(", "))}</Body>
+        <Body muted style={{ ...type.small, marginBottom: spacing.md }}>{tr.importer.balanceColumnsNote(balanceLike.map((column) => column.label).join(", "))}</Body>
       ) : null}
     </>
   );
@@ -457,15 +454,13 @@ function OpeningCard({ sheets, selectedYears, column, onColumn, adopt, onAdopt }
             <Amount minor={opening.minor ?? 0} colorized={false} />
           </Spread>
           {earlier ? (
-            <Body muted>{tr.importer.openingEarlier}</Body>
+            <Body muted style={type.small}>{tr.importer.openingEarlier}</Body>
           ) : (
-            <FieldNote note={tr.importer.openingAdoptHint(monthLabel(currentStart ?? opening.month))}>
-              <Toggle label={tr.importer.openingAdopt} value={adopt} onValueChange={onAdopt} />
-            </FieldNote>
+            <ToggleRow title={tr.importer.openingAdopt} subtitle={tr.importer.openingAdoptHint(monthLabel(currentStart ?? opening.month))} value={adopt} onValueChange={onAdopt} />
           )}
         </>
       ) : (
-        <Body muted style={{ marginTop: spacing.sm }}>{tr.importer.openingNone}</Body>
+        <Body muted style={type.small}>{tr.importer.openingNone}</Body>
       )}
     </Card>
   );
@@ -475,8 +470,7 @@ function CardCyclesCard({ cycles }: { cycles: CardCycles }) {
   if (cycles.cards.length === 0) return null;
   return (
     <Card>
-      <SectionHeader>{tr.importer.cardCyclesTitle}</SectionHeader>
-      <Body muted style={{ marginBottom: spacing.md }}>{tr.importer.cardCyclesHint}</Body>
+      <PanelHeader icon={CreditCard} title={tr.importer.cardCyclesTitle} description={tr.importer.cardCyclesHint} />
       {cycles.cards.map((card) => {
         const cycle = cycles.draftOf(card);
         return (
@@ -500,11 +494,11 @@ function SheetPreview({ sheet }: { sheet: ParsedSheet }) {
   const { palette } = useTheme();
   return (
     <>
-      <Body muted style={{ marginBottom: spacing.sm }}>
+      <Body muted style={{ ...type.small, marginBottom: spacing.sm }}>
         {tr.importer.detected(sheet.months.length, sheet.columns.length)}
         {sheet.skippedColumns.length > 0 ? ` ${tr.importer.skipped(sheet.skippedColumns.join(", "))}` : ""}
       </Body>
-      <Card padded={false}>
+      <Card bleed>
         <ScrollView horizontal>
           <View style={{ padding: spacing.md }}>
             <View style={{ flexDirection: "row" }}>
@@ -532,7 +526,7 @@ function SheetPreview({ sheet }: { sheet: ParsedSheet }) {
           </View>
         </ScrollView>
       </Card>
-      <Body muted style={{ marginTop: spacing.xs, marginBottom: spacing.md, fontSize: type.small.fontSize }}>{tr.importer.breakdownHint}</Body>
+      <Body muted style={{ ...type.small, marginTop: spacing.xs, marginBottom: spacing.md }}>{tr.importer.breakdownHint}</Body>
     </>
   );
 }
@@ -542,7 +536,6 @@ export default function ImportWizardModal() {
   const personsState = usePersonsState();
   const sourcesState = useSourcesState();
   const settingsState = useSettingsMapState();
-  const { palette } = useTheme();
   const wide = shouldUseWideImportGuide(useContentWidth());
   const [workbook, setWorkbook] = useState<ParsedWorkbook | null>(null);
   const [selectedYears, setSelectedYears] = useState<number[]>([]);
@@ -683,10 +676,11 @@ export default function ImportWizardModal() {
   const doImport = (mode: "replace" | "add") => attempt("import.run", (context) => performImport(mode, context), (e) =>
     e instanceof ImportBatchUnreadableError ? tr.importer.batchUnreadable(e.years.join(", ")) : userMessage(e, tr.errors.requestFailed));
 
-  if (!dataReady) return <DataGateScreen status={dataStatus} retry={retryData} scrollRef={scrollRef} width="workspace" />;
+  const page = { title: tr.importer.title, back: "/(tabs)/settings", scrollRef, width: "workspace" } as const;
+  if (!dataReady) return <DataGateScreen {...page} status={dataStatus} retry={retryData} />;
   if (done != null) {
     return (
-      <Screen scrollRef={scrollRef} width="workspace">
+      <Screen {...page}>
         <ImportDoneCard count={done.count} ledger={done.ledger} plans={done.plans} records={done.records} />
       </Screen>
     );
@@ -696,7 +690,7 @@ export default function ImportWizardModal() {
   const preview: ParsedSheet | undefined = activeSheets[0];
   const importDisabled = busy || !cycles.valid;
   return (
-    <Screen scrollRef={scrollRef} width="workspace">
+    <Screen {...page}>
       <DataStateNotice status={dataStatus} retry={retryData} />
       <ImportHero
         wide={wide}
@@ -716,10 +710,10 @@ export default function ImportWizardModal() {
       <ImportJourney stage={workbook ? 1 : 0} fileIcon={FileSpreadsheet} />
       <OperationStatusNotice state={operation.state} label={workbook ? tr.operation.importing : tr.dataState.loading} onCancel={committing ? undefined : operation.cancel} />
       {error ? (
-        <Card tone="error">
+        <>
           <SectionHeader>{tr.importer.errorTitle}</SectionHeader>
-          <Body accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: palette.errorText, marginBottom: spacing.sm }}>{error}</Body>
-        </Card>
+          <Notice tone="error" text={error} />
+        </>
       ) : null}
       {!workbook ? (
         <>
@@ -742,7 +736,7 @@ export default function ImportWizardModal() {
             </>
           ) : null}
           {workbook.unparsed.length > 0 ? (
-            <Body muted style={{ marginBottom: spacing.md }}>{tr.importer.unparsedNote(workbook.unparsed.map((s) => s.sheetName).join(", "))}</Body>
+            <Body muted style={{ ...type.small, marginBottom: spacing.md }}>{tr.importer.unparsedNote(workbook.unparsed.map((s) => s.sheetName).join(", "))}</Body>
           ) : null}
           {recordPlan ? <RecordsCard plan={recordPlan} /> : null}
           {!preview && hasRecords(workbook) ? (

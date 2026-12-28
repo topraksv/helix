@@ -50,7 +50,7 @@ describe("operation progress language", () => {
   });
 
   it("uses one shared caption without repeating a second waiting message", () => {
-    const components = readFileSync(join(process.cwd(), "src/ui/legacy.tsx"), "utf8");
+    const components = readFileSync(join(process.cwd(), "src/ui/components.tsx"), "utf8");
     const rootLayout = readFileSync(join(process.cwd(), "src/app/_layout.tsx"), "utf8");
     const settings = readFileSync(join(process.cwd(), "src/app/(tabs)/settings/index.tsx"), "utf8");
 
@@ -67,7 +67,7 @@ describe("operation progress language", () => {
   });
 
   it("keeps the first-pull wait in the active theme and uses a compact presentation", () => {
-    const components = readFileSync(join(process.cwd(), "src/ui/legacy.tsx"), "utf8");
+    const components = readFileSync(join(process.cwd(), "src/ui/components.tsx"), "utf8");
     const rootLayout = readFileSync(join(process.cwd(), "src/app/_layout.tsx"), "utf8");
     // One theme over the whole root, so the wait and the lock, drawn before any navigator, cannot fall back to the
     // light default and put a white card on a dark page.
@@ -111,8 +111,7 @@ describe("operation progress language", () => {
     expect(accountSecurity).toContain("<HoldButton label={tr.account.delete} disabled={freezing} onDone={() => void operationGuard.run(handleDeleteAccount)} />");
     expect(settings).toContain("{!isSupabaseConfigured ? (");
     const localOnlyDelete = settings.slice(settings.indexOf("{!isSupabaseConfigured ? ("));
-    expect(localOnlyDelete).toContain('testID="account-delete-action"');
-    expect(localOnlyDelete).toContain("onPress={() => void operationGuard.run(handleDeleteAccount)}");
+    expect(localOnlyDelete).toContain("<HoldButton label={tr.account.delete} disabled={signingOut} onDone={() => void operationGuard.run(handleDeleteAccount)} />");
     expect(accountSecurity).toContain("chevron={!freezing && !deleting}");
     expect(accountSecurity).toContain("onPress={freezing || deleting ? undefined :");
   });

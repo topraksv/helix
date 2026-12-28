@@ -135,7 +135,7 @@ export default function PersonsScreen() {
     : [];
 
   const title = tr.settings.persons;
-  if (!dataReady) return <DataGateScreen title={title} back="/(tabs)/settings" status={dataStatus} retry={retryData} skeleton={<CardListSkeleton />} />;
+  if (!dataReady) return <DataGateScreen width="workspace" title={title} back="/(tabs)/settings" status={dataStatus} retry={retryData} skeleton={<CardListSkeleton />} />;
 
   return (
     <Screen title={title} back="/(tabs)/settings" width="workspace">
