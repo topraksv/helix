@@ -6,6 +6,35 @@ defterinde yazılıdır ve bu depoya dahil değildir.
 
 Notlar kısa tutulur: ne değişti, tek cümle. Sebebi ve ölçümü commit'te.
 
+## 2.1.0
+
+### Minor Changes
+
+- Ayarlar'da tema ve renk paleti, ekranın küçük resmini gösteren kutulardan seçiliyor. Paletler Amber, Petrol ve Adaçayı; Servi kullanıyorsan uygulama Adaçayı ile açılıyor.
+- Ekranların arkasına yavaşça hareket eden bir zemin geliyor, kartlar cam gibi görünüyor. Ayarlar'da "Canlı zemin" hareketi durduruyor, "Saydamlığı azalt" kartları düz renkle çiziyor.
+- Yazılar büyüyor ve cihazın kendi yazı tipiyle gösteriliyor.
+- Yatırım hareketi, taksit planı, iade, ekstre satırı, boş kalem, kullanılmayan kişi ve ödeme yöntemi soru sorulmadan siliniyor. Altta 6 saniye duran "Geri Al" silineni geri getiriyor.
+- Geri alınamayan işler için düğmeyi basılı tutman gerekiyor: hesap silme, veri sıfırlama, "Ürünü Tamamen Kaldır" ve "Aktar ve Sil".
+- Hesap makinesi ve takvim ayrı bir pencerede değil, alanın altında açılıyor.
+- Durum'da "Ay sonu tahmini" bakiyenin hemen altında duruyor.
+- Ay Detayı önce ay sonundaki bakiyeyi, sonra gelir, gider ve neti gösteriyor. Kayıtlar türüne göre gruplanıyor.
+- Mali Tablo'nun "Tek ay" görünümünde kalemler Giderler, Gelirler ve "Ay sonucu" başlıkları altında toplanıyor.
+- Bir kalemin sayfasında kayıtlı ayların ortalaması ve her ay için bir çubuk var. Çubuğa basınca o ay açılıyor.
+- Abonelikler'de aylık maliyet, yıllık toplam, sıradaki ödeme ve son fiyat değişikliği tek kartta. Daha önceki fiyat değişiklikleri de bu karttan açılıyor.
+- Yaklaşan Takvimi günü başa yazıyor. Gelirler artı işaretiyle yeşil, ödemeler kırmızı görünüyor.
+- Abonelik kartında sıradaki ödeme günleri yan yana bir şeritte duruyor.
+- Geri yükleme eksiksiz bittiğinde pencere açılmıyor, altta kısa bir bildirim çıkıyor. Alınamayan satır varsa pencere yine açılıyor.
+
+### Patch Changes
+
+- Yatırım eklerken "Yeni Ürün Tanımla" ile tanımlanan ürün forma seçili geliyor. Önceden form eski üründe kalabiliyor, alım yanlış ürüne yazılabiliyordu.
+- Yeni ürün tanımlandıktan sonra yazdıkların duran aynı forma dönülüyor. Önceden kaydedilmiş form altta açık kalıyor, aynı hareket ikinci kez kaydedilebiliyordu.
+- Bir yatırım hareketini düzenlerken yeni ürün tanımlayınca düzenleme kaldığı yerden sürüyor. Önceden yeni bir hareketin formu açılıyordu.
+- Düzenlenen yatırım hareketinin ürünü formda seçili geliyor. Önceden birden fazla ürün varken "Ürün" boş açılıyordu.
+- Formu açıkken silinen bir yatırım hareketi için "Yatırım hareketi silindi" yazıyor ve form kapanıyor. Önceden form sessiz kalıyor ya da yanlış yere "Henüz yatırım ürünü yok" diyordu.
+- Dokunulmamış bir yatırım formundan çıkarken "Kaydedilmemiş değişiklikler var" diye sorulmuyor.
+- Geniş ekranda sayfalar yüklenirken dar açılıp sonra yana kaymıyor.
+
 ## 2.0.8
 
 ### Patch Changes
