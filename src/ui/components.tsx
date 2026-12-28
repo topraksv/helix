@@ -425,7 +425,7 @@ export function MetricStrip({
       {items.map((item, at) => (
         <View
           key={item.label}
-          style={{ flex: 1, flexBasis: 0, minWidth: 0, marginTop: spacing.sm, paddingLeft: at === 0 ? 0 : spacing.sm, borderLeftWidth: at === 0 ? 0 : StyleSheet.hairlineWidth, borderLeftColor: palette.border }}
+          style={{ flexGrow: 1, flexShrink: 1, minWidth: "30%", marginTop: spacing.sm, paddingLeft: at === 0 ? 0 : spacing.sm, borderLeftWidth: at === 0 ? 0 : StyleSheet.hairlineWidth, borderLeftColor: palette.border }}
         >
           {/* The columns are one height and the name takes what is spare, so a name of one line and one of two leave their figures level. */}
           <Text style={[type.small, { color: palette.textSecondary, flexGrow: 1 }]}>{item.label}</Text>

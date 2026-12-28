@@ -163,15 +163,14 @@ function WindowCard({ range, minYear, categories, categoryFilter, onCategoryFilt
   return (
     <Card>
       <SectionHeader flush>{tr.analysis.viewWindow}</SectionHeader>
-      {/* Two groups that wrap whole: the lengths that end today, then the spans the owner places. */}
+      {/* Two groups that wrap whole, so a phone breaks the six into three and three. */}
       <Row gap={spacing.sm} style={{ flexWrap: "wrap", rowGap: 0 }}>
         <Chips
-          label={tr.analysis.viewWindow}
+          label={tr.markets.period}
           options={[
             { id: "1m", name: tr.analysis.period1m, ...locked },
             { id: "3m", name: tr.analysis.period3m, ...locked },
             { id: "6m", name: tr.analysis.period6m, ...locked },
-            { id: "12m", name: tr.analysis.period12m, ...locked },
           ]}
           chosen={period}
           onChoose={range.setPeriod}
@@ -179,6 +178,7 @@ function WindowCard({ range, minYear, categories, categoryFilter, onCategoryFilt
         <Chips
           label={tr.analysis.viewWindowPlaced}
           options={[
+            { id: "12m", name: tr.analysis.period12m, ...locked },
             { id: "year", name: tr.analysis.periodYear, ...locked },
             { id: "custom", name: tr.analysis.periodCustom, ...locked },
           ]}

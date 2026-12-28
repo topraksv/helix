@@ -83,7 +83,7 @@ appId: com.toprak.helix
 
 # Create an investment wallet, an equity product and a persisted purchase.
 - tapOn: "Yatırımlar"
-- assertVisible: "Yatırım alanını başlat"
+- assertVisible: "Yatırım Alanını Başlat"
 - tapOn: "Yatırım Alanını Aç"
 - tapOn:
     id: "investment-opening-cash"

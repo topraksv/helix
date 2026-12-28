@@ -24,6 +24,7 @@ Notlar kısa tutulur: ne değişti, tek cümle. Sebebi ve ölçümü commit'te.
 - Yaklaşan Takvimi günü başa yazıyor. Gelirler artı işaretiyle yeşil, ödemeler kırmızı görünüyor.
 - Abonelik kartında sıradaki ödeme günleri yan yana bir şeritte duruyor.
 - Geri yükleme eksiksiz bittiğinde pencere açılmıyor, altta kısa bir bildirim çıkıyor. Alınamayan satır varsa pencere yine açılıyor.
+- Düğmelerin, başlıkların ve menü satırlarının yazısında kelimeler büyük harfle başlıyor ("Giriş Yap", "Geri Bildirim").
 
 ### Patch Changes
 

@@ -537,7 +537,7 @@ test("modal actions stay reachable in a short landscape viewport @cross-browser"
   const lastOption = options.getByRole("radio").last();
   await lastOption.scrollIntoViewIfNeeded();
   await expect(lastOption).toBeInViewport();
-  const createOption = selectModal.getByRole("button", { name: "Yeni kalem ekle", exact: true });
+  const createOption = selectModal.getByRole("button", { name: "Yeni Kalem Ekle", exact: true });
   await createOption.scrollIntoViewIfNeeded();
   await expect(createOption).toBeInViewport();
   await page.keyboard.press("Escape");

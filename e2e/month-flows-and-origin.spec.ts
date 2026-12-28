@@ -184,11 +184,11 @@ test("the transfer classification appears once, in the row being edited", async 
 test("Analysis returns to Summary even after a detour through Budgets @cross-browser", async ({ page }) => {
   await onboard(page);
   // Opened from another tab, so it is the ROOT route: what sits under it is Summary itself.
-  await page.getByRole("button", { name: "Ayrıntılı analizi aç" }).click();
+  await page.getByRole("button", { name: "Ayrıntılı Analizi Aç" }).click();
   await expect(page.getByRole("heading", { name: "Analiz", exact: true })).toBeVisible();
   await expect(page).toHaveURL(/\/helix\/analytics$/);
 
-  await page.getByRole("button", { name: /Aylık harcama limitini belirle/ }).click();
+  await page.getByRole("button", { name: /Aylık Harcama Limitini Belirle/ }).click();
   await expect(page).toHaveURL(/\/helix\/budgets$/);
 
   await page.getByRole("button", { name: "Geri" }).click();
@@ -229,7 +229,7 @@ test("Installments goes back to the Financial Table after a dirty form is discar
   await page.getByRole("button", { name: "Taksit veya Kredi Ekle" }).first().click();
   await page.getByRole("textbox", { name: "Başlık", exact: true }).fill("Kaydedilmeyecek plan");
   await page.getByRole("button", { name: "Geri", exact: true }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Değişiklikleri sil", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Değişiklikleri Sil", exact: true }).click();
   await expect(page).toHaveURL(/\/helix\/cash-flow\/installments$/);
 
   await page.getByRole("button", { name: "Geri", exact: true }).click();

@@ -269,7 +269,7 @@ function InvestmentRefundForm({ transactionsState }: { transactionsState: Return
           <Figure value={formatMinorCompact(wallet?.cashMinor ?? 0)} label={formatMinorCompact(wallet?.cashMinor ?? 0)} style={{ color: palette.textStrong }} />
         </View>
         <Chips
-          label={tr.investments.refundAmountTitle}
+          label={tr.tx.amount}
           options={[{ id: "all", name: tr.investments.refundAll }, { id: "partial", name: tr.investments.refundPartial }]}
           chosen={amountMode}
           onChoose={setAmountMode}

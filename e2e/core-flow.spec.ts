@@ -139,7 +139,7 @@ test("a clean browser restores a backup and a relationally invalid file writes n
   const restoreErrors = collectRuntimeErrors(restorePage);
   await restorePage.goto("/helix/");
   const chooserPromise = restorePage.waitForEvent("filechooser");
-  await restorePage.getByRole("button", { name: /Yedek \(JSON\) içe aktar/ }).click();
+  await restorePage.getByRole("button", { name: /Yedek \(JSON\) İçe Aktar/ }).click();
   await (await chooserPromise).setFiles(backupPath);
   await expect(restorePage.getByRole("tab", { name: "Durum", selected: true })).toBeVisible();
   await restorePage.goto(`/helix/cash-flow/${currentMonthKey()}`);
@@ -167,7 +167,7 @@ test("a clean browser restores a backup and a relationally invalid file writes n
   const invalidPage = await invalidContext.newPage();
   await invalidPage.goto("/helix/");
   const invalidChooser = invalidPage.waitForEvent("filechooser");
-  await invalidPage.getByRole("button", { name: /Yedek \(JSON\) içe aktar/ }).click();
+  await invalidPage.getByRole("button", { name: /Yedek \(JSON\) İçe Aktar/ }).click();
   await (await invalidChooser).setFiles(invalidPath);
   // The refusal must say where, not just that it happened.
   await expect(invalidPage.getByText(/Geçersiz yedek dosyası\./)).toBeVisible();
@@ -197,7 +197,7 @@ test("the subscription cost summary reports the price history it stores", async 
   // One monthly rule: the annual figure is twelve of it, not a second model.
   await expect(summary.getByRole("img", { name: /^Aylık maliyet, ₺229,99$/u })).toBeVisible();
   await expect(summary).toContainText("₺2.759,88");
-  await expect(summary).toContainText("Fiyat değişikliği kaydedilmedi.");
+  await expect(summary.getByLabel(/Netflix zamlandı/u)).toHaveCount(0);
 
   await page.getByRole("button", { name: /Düzenle · Netflix/ }).first().click();
   await expect(page).toHaveURL(/subscription-form\?id=/);
@@ -387,7 +387,7 @@ test("a card statement is read locally, reviewed, and only then written", async 
   // A line it could not read is surfaced, not silently dropped.
   await expect(page.getByText("Tarih geçersiz", { exact: true })).toBeVisible();
   // The card's own settlement is left out but said, so totals reconcile with the paper.
-  await expect(page.getByText("Bilerek alınmayanlar", { exact: true })).toBeVisible();
+  await expect(page.getByText("Bilerek Alınmayanlar", { exact: true })).toBeVisible();
   await expect(page.getByText(/HESAPTAN YAPILAN ODEME/u)).toBeVisible();
   await expect(page.getByRole("checkbox", { name: /HESAPTAN YAPILAN ODEME/u })).toHaveCount(0);
   // Nothing is in the ledger yet.
@@ -424,7 +424,7 @@ test("a card statement is read locally, reviewed, and only then written", async 
   // Next month's statement must join this plan, not open a rival.
   await expect(page.getByText(/TEKNOSA taksit planı bu ödemeyi zaten oluşturuyor/u)).toBeVisible();
   // And nothing is pre-selected, so accepting the defaults writes nothing.
-  await expect(page.getByTestId("statement-commit")).toHaveAccessibleName("0 satırı aktar");
+  await expect(page.getByTestId("statement-commit")).toHaveAccessibleName("0 Satırı Aktar");
   await page.getByTestId("statement-commit").click();
   const nothingChosen = page.locator('[aria-modal="true"]');
   await expect(nothingChosen.getByText("Aktarmak için en az bir satır seç.", { exact: true })).toBeVisible();
@@ -657,7 +657,7 @@ test("the subscription sheet of an exported workbook comes back through the impo
   await page.getByRole("button", { name: "Abonelik ve Yatırımları Aktar" }).click();
   await expect(page.getByText("1 abonelik ve 0 yatırım işlemi eklendi ya da güncellendi.", { exact: true })).toBeVisible();
   // Nothing of the ledger was written, so its summary is not claimed.
-  await expect(page.getByRole("heading", { name: "Abonelikler ve yatırımlar", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Abonelikler ve Yatırımlar", exact: true })).toBeVisible();
   await expect(page.getByText(/kayıt geldi|Toplamlar tek tek ayrıldı/u)).toHaveCount(0);
 
   // The wizard is a page over the tabs; leaving it is what brings them back.
@@ -696,7 +696,7 @@ test("a payment from a digital wallet with a typed balance is listed and not cou
 
   await page.goto("/helix/settings/payment-sources");
   await page.getByRole("button", { name: "Düzenle · Tami" }).click();
-  await expect(page.getByText("Cüzdandan ödenenler", { exact: true })).toBeVisible();
+  await expect(page.getByText("Cüzdandan Ödenenler", { exact: true })).toBeVisible();
   // Recorded after the figure was typed, so it comes off what is left.
   await expect(page.getByTestId("wallet-left")).toContainText("300,00");
   await expect(page.getByText(/Kalan: .*300,00/u)).toBeVisible();

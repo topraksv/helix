@@ -19,7 +19,7 @@ appId: com.toprak.helix
 
 - tapOn: "Yatırımlar"
 - extendedWaitUntil:
-    visible: "Yatırım alanını başlat"
+    visible: "Yatırım Alanını Başlat"
     timeout: 30000
 - tapOn: "Yatırım Alanını Aç"
 - tapOn:
@@ -84,7 +84,7 @@ appId: com.toprak.helix
     id: "investment-operation-save"
 - scrollUntilVisible:
     element:
-      text: "Yatırım hareketleri"
+      text: "Yatırım Hareketleri"
     direction: DOWN
     timeout: 30000
 

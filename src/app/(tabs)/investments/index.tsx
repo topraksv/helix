@@ -424,26 +424,18 @@ export default function InvestmentsScreen() {
               // Every row draws the same two icons, so the name is what tells a listener which record they act on —
               // everything the row shows, amount included, or two buys on one day read alike.
               const subject = `${productName} · ${detail} · ${formatMinorCompact(operation.totalMinor)}`;
-              const amount = (
-                <Amount
-                  minor={operation.totalMinor}
-                  colorized={false}
-                  color={palette.text}
-                  accessibilityLabel={formatMinorCompact(operation.totalMinor)}
-                  style={[appType.amountSm, { textAlign: compact ? "left" : "right" }]}
-                />
-              );
               return (
                 <ListRow
                   title={productName}
                   subtitle={detail}
-                  footer={compact ? amount : undefined}
-                  value={compact ? undefined : amount}
                   right={(
-                    <Row gap={spacing.xs}>
-                      <IconButton label={`${tr.common.edit} · ${subject}`} icon={Pencil} onPress={() => router.push({ pathname: "/investments/operation", params: { id: operation.id, kind: operation.kind } })} />
-                      <IconButton label={`${tr.investments.deleteOperation} · ${subject}`} icon={Trash} tone="danger" onPress={() => void deleteOperation(operation.id)} />
-                    </Row>
+                    <View style={compact ? { alignItems: "flex-end", gap: spacing.xs } : { flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+                      <Amount minor={operation.totalMinor} colorized={false} accessibilityLabel={formatMinorCompact(operation.totalMinor)} />
+                      <Row gap={spacing.xs}>
+                        <IconButton label={`${tr.common.edit} · ${subject}`} icon={Pencil} onPress={() => router.push({ pathname: "/investments/operation", params: { id: operation.id, kind: operation.kind } })} />
+                        <IconButton label={`${tr.investments.deleteOperation} · ${subject}`} icon={Trash} tone="danger" onPress={() => void deleteOperation(operation.id)} />
+                      </Row>
+                    </View>
                   )}
                 />
               );

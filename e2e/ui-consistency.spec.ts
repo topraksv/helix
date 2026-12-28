@@ -414,7 +414,7 @@ test("a product defined on the way to an operation comes back to the same form, 
   await page.getByRole("button", { name: "Sahip Olduğumu Ekle" }).click();
   await enterValue(quantity, "1");
   await page.getByRole("textbox", { name: "Birim fiyat", exact: true }).fill("10");
-  await page.getByRole("button", { name: "Mevcut yatırımı ekle", exact: true }).click();
+  await page.getByRole("button", { name: "Mevcut Yatırımı Ekle", exact: true }).click();
   await page.getByRole("button", { name: /^Düzenle · Birinci Hisse/ }).click();
   // Under a screen it opened the form waits: its way out is a back step, which would close that screen instead.
   await product.click();
@@ -444,7 +444,7 @@ test("a product defined on the way to an operation comes back to the same form, 
   await expect(product).toContainText("İkinci Hisse");
   await expect(quantity).toHaveValue("3");
   await page.getByRole("textbox", { name: "Birim fiyat", exact: true }).fill("100");
-  await page.getByRole("button", { name: "Mevcut yatırımı ekle", exact: true }).click();
+  await page.getByRole("button", { name: "Mevcut Yatırımı Ekle", exact: true }).click();
   // No older form is left under the saved one to save again.
   await expect(page).not.toHaveURL(/operation/);
   await page.getByRole("button", { name: /^Düzenle · İkinci Hisse/ }).click();
@@ -457,7 +457,7 @@ test("a product defined on the way to an operation comes back to the same form, 
   await page.getByRole("button", { name: "Ürünü Kaydet", exact: true }).click();
   await expect(product).toContainText("Üçüncü Hisse");
   await expect(quantity).toHaveValue("3");
-  await page.getByRole("button", { name: "Yatırım hareketini düzenle", exact: true }).click();
+  await page.getByRole("button", { name: "Yatırım Hareketini Düzenle", exact: true }).click();
   await expect(page.getByRole("button", { name: /^Düzenle · Üçüncü Hisse/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Düzenle · / })).toHaveCount(1);
   // An address that names no row answers the same way, where it used to open a new operation's form.
@@ -505,7 +505,7 @@ test("deleting an imported column can move its records to a compatible column", 
   await page.goto("/helix/columns-editor");
 
   await page.getByRole("button", { name: "Sil · 2025 Gider", exact: true }).click();
-  const resolution = page.getByRole("dialog", { name: "“2025 Gider” kalemini sil", exact: true });
+  const resolution = page.getByRole("dialog", { name: "“2025 Gider” Kalemini Sil", exact: true });
   await expect(resolution).toBeVisible();
   await expect(resolution.getByText(/bağlı 1 kayıt var/)).toBeVisible();
   await resolution.getByRole("radio", { name: "2026 Gider", exact: true }).click();
@@ -536,7 +536,7 @@ test("a column with only transactions can be deleted and left uncategorized", as
   const trash = page.getByRole("button", { name: "Sil · Dernek Aidatı", exact: true });
   await trash.scrollIntoViewIfNeeded();
   await trash.click();
-  const resolution = page.getByRole("dialog", { name: "“Dernek Aidatı” kalemini sil", exact: true });
+  const resolution = page.getByRole("dialog", { name: "“Dernek Aidatı” Kalemini Sil", exact: true });
   await expect(resolution).toBeVisible();
   const sheetBox = await resolution.boundingBox();
   expect(sheetBox, "the resolution sheet is laid out").not.toBeNull();
@@ -576,7 +576,7 @@ test("deleting one of two identically-named columns still offers the other as a 
   await page.goto("/helix/columns-editor");
 
   await page.getByRole("button", { name: "Sil · Market Alışverişi", exact: true }).first().click();
-  const resolution = page.getByRole("dialog", { name: "“Market Alışverişi” kalemini sil", exact: true });
+  const resolution = page.getByRole("dialog", { name: "“Market Alışverişi” Kalemini Sil", exact: true });
   await expect(resolution).toBeVisible();
   // The remaining same-name column is the only compatible target and is auto-selected: the "same name, two years" import case.
   await expect(resolution.getByRole("radio", { name: "Market Alışverişi", exact: true })).toHaveAttribute("aria-checked", "true");
@@ -1155,7 +1155,7 @@ test("subscriptions explain recurrence and summarize the next payment path", asy
   await onboard(page);
   await page.goto("/helix/subscription-form");
 
-  await expect(page.getByRole("img", { name: /Aboneliğin kimliği.*Aylık.*Aylık karşılığı/ })).toBeVisible();
+  await expect(page.getByRole("img", { name: /Aboneliğin Kimliği.*Aylık.*Aylık karşılığı/ })).toBeVisible();
   // One date to read; the one after it is a note, not a second box.
   await expect(page.getByText("Sonraki ödeme", { exact: true })).toBeVisible();
   await expect(page.getByText(/^Ondan sonra: /u)).toBeVisible();
@@ -1172,7 +1172,7 @@ test("subscriptions explain recurrence and summarize the next payment path", asy
   await expect(page.getByText("Aylık maliyet", { exact: true })).toHaveCount(1);
   const titleRow = page.getByRole("heading", { level: 1, name: "Abonelikler", exact: true }).locator("..");
   await expect(titleRow.getByRole("button", { name: "Abonelik Ekle", exact: true })).toBeVisible();
-  await expect(page.getByTestId("subscription-cycle-summary").getByText("Müzik", { exact: true })).toBeVisible();
+  await expect(page.getByTestId("subscription-payment-stops").getByText("Müzik", { exact: true })).toBeVisible();
   expect(await scrollsSideways(page)).toBe(false);
 
   await page.setViewportSize({ width: 1200, height: 900 });
@@ -1246,7 +1246,7 @@ test("a dirty subscription can be dismissed without saving", async ({ page }) =>
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page).toHaveURL(/\/helix\/subscription-form$/);
   await page.getByRole("button", { name: "Vazgeç", exact: true }).click();
-  await page.getByRole("button", { name: "Değişiklikleri sil", exact: true }).click();
+  await page.getByRole("button", { name: "Değişiklikleri Sil", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Abonelikler", exact: true })).toBeVisible();
   await expect(page).toHaveURL(/\/helix\/subscriptions$/);
 });
@@ -1271,7 +1271,7 @@ test("a dirty balance correction can be cancelled, cleared and reopened safely",
   await page.goto("/helix/opening-balance");
   await amount().fill("100");
   await back().click();
-  await page.getByRole("dialog").getByRole("button", { name: "Değişiklikleri sil", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Değişiklikleri Sil", exact: true }).click();
   await expect(page).toHaveURL(/\/helix\/cash-flow$/);
 });
 
@@ -1408,15 +1408,15 @@ test("a mistaken investment journal and its selected ledger refund are removed t
   await page.getByRole("button", { name: "Sahip Olduğumu Ekle" }).click();
   await enterValue(page.getByRole("textbox", { name: "Miktar / adet · zorunlu", exact: true }), "1");
   await page.getByRole("textbox", { name: "Birim fiyat", exact: true }).fill("100.000");
-  await page.getByRole("button", { name: "Mevcut yatırımı ekle", exact: true }).click();
+  await page.getByRole("button", { name: "Mevcut Yatırımı Ekle", exact: true }).click();
   // The tiles answer from the projection, so each step waits for the journal row the last one wrote.
-  await expect(page.getByRole("button", { name: /^Düzenle · Yanlış ürün · Mevcut yatırımı ekle/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Düzenle · Yanlış ürün · Mevcut Yatırımı Ekle/ })).toBeVisible();
 
   await page.getByRole("button", { name: "Satış Yap" }).click();
   await enterValue(page.getByRole("textbox", { name: "Miktar / adet · zorunlu", exact: true }), "1");
   await page.getByRole("textbox", { name: "Birim fiyat", exact: true }).fill("100.000");
-  await page.getByRole("button", { name: "Satış yap", exact: true }).click();
-  await expect(page.getByRole("button", { name: /^Düzenle · Yanlış ürün · Satış yap/ })).toBeVisible();
+  await page.getByRole("button", { name: "Satış Yap", exact: true }).click();
+  await expect(page.getByRole("button", { name: /^Düzenle · Yanlış ürün · Satış Yap/ })).toBeVisible();
 
   await page.getByRole("button", { name: "Serbest Bakiyeyi Aktar" }).click();
   await page.getByRole("button", { name: "Mali Tabloya Aktar", exact: true }).click();
@@ -1468,7 +1468,7 @@ test("a mistaken investment journal and its selected ledger refund are removed t
   await expect(page).toHaveURL(/investments\/?$/);
   await expect(removeProduct).toHaveCount(0);
   await expect(page.getByText("Henüz yatırım ürünü yok", { exact: true })).toBeVisible();
-  await expect(page.getByText("Yatırım hareketleri", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Yatırım Hareketleri", { exact: true })).toHaveCount(0);
 });
 
 test("investment setup, weighted sale, BES contribution and wallet refund form one flow @cross-browser", async ({ page }) => {
@@ -1476,7 +1476,7 @@ test("investment setup, weighted sale, BES contribution and wallet refund form o
   await onboard(page);
   await page.getByRole("tab", { name: "Yatırımlar", exact: true }).click();
 
-  await expect(page.getByRole("heading", { name: "Yatırım alanını başlat", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Yatırım Alanını Başlat", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Yatırım Alanını Aç", exact: true }).click();
   // Every MoneyField here uses the calculator seam (Firefox drops controlled keystrokes under CI load);
   // only Firefox-tagged tests pay a click per character.
@@ -1505,7 +1505,7 @@ test("investment setup, weighted sale, BES contribution and wallet refund form o
   await enterAmountViaCalculator(page, total, "2000", "2.000,00");
   await expect(page.locator("[aria-live]").filter({ hasText: "birbiriyle uyuşmuyor" })).toBeVisible();
   await enterAmountViaCalculator(page, total, "1000", "1.000,00");
-  await page.getByRole("button", { name: "Alış ekle", exact: true }).click();
+  await page.getByRole("button", { name: "Alış Ekle", exact: true }).click();
   await expect(page.getByText("SASA", { exact: true }).filter({ visible: true }).first()).toBeVisible();
 
   await page.getByRole("button", { name: "Satış Yap" }).click();
@@ -1516,7 +1516,7 @@ test("investment setup, weighted sale, BES contribution and wallet refund form o
     "150",
     "150,00",
   );
-  await page.getByRole("button", { name: "Satış yap", exact: true }).click();
+  await page.getByRole("button", { name: "Satış Yap", exact: true }).click();
   await expect(page.getByText("₺200,00", { exact: true }).filter({ visible: true }).first()).toBeVisible();
 
   await defineProduct(page, "BES", "Emeklilik Planım");
@@ -1529,7 +1529,7 @@ test("investment setup, weighted sale, BES contribution and wallet refund form o
     "500",
     "500,00",
   );
-  await page.getByRole("button", { name: "BES katkısı ekle", exact: true }).click();
+  await page.getByRole("button", { name: "BES Katkısı Ekle", exact: true }).click();
   await expect(page.getByText("Pay bilgisi yok", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Serbest Bakiyeyi Aktar" }).click();
@@ -1753,7 +1753,7 @@ test("the financial-table tools are one control, one row, at every width", async
   await expect(onFocusedScreen(page.getByRole("button", { name: "İşlem Ekle", exact: true }))).toBeVisible();
 
   // ONE toolbar at every width: it was six labelled buttons above a tablet and five 9px icon tiles below.
-  const toolRow = page.locator("text=/^(Kalemler|Taksitler|Analiz|Geçmiş Ay|Bakiyemi düzelt)$/");
+  const toolRow = page.locator("text=/^(Kalemler|Taksitler|Analiz|Geçmiş Ay|Bakiyemi Düzelt)$/");
   const measure = async () => {
     const tools = page.getByRole("button").filter({ has: toolRow });
     await expect(tools).toHaveCount(5);
@@ -1889,7 +1889,7 @@ test("desktop action systems use intentional full-width or single-stream geometr
   expect(toolbarBox!.width).toBeGreaterThanOrEqual(contentBox!.width * 0.9);
 
   await page.goto("/helix/subscription-form");
-  const behavior = page.getByText("Takip ve otomasyon", { exact: true });
+  const behavior = page.getByText("Takip ve Otomasyon", { exact: true });
   await expect(behavior).toBeVisible();
   const behaviorCard = behavior.locator("..").locator("..");
   const behaviorBox = await behaviorCard.boundingBox();
@@ -1956,7 +1956,7 @@ test("lifecycle confirmations say what goes and what to do first", async ({ page
   const signOutAction = signOutCard.getByTestId("account-sign-out-action");
   await expect(signOutAction).toBeVisible();
   expect((await signOutAction.boundingBox())!.height).toBeLessThan(90);
-  const signOutButton = signOutAction.getByRole("button", { name: /Çıkış yap/ });
+  const signOutButton = signOutAction.getByRole("button", { name: /Çıkış Yap/ });
   await expect(signOutButton).toBeVisible();
 
   await signOutButton.click();
@@ -1977,7 +1977,7 @@ test("lifecycle confirmations say what goes and what to do first", async ({ page
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/helix/settings");
-  await page.getByTestId("account-sign-out-action").getByRole("button", { name: /Çıkış yap/ }).click();
+  await page.getByTestId("account-sign-out-action").getByRole("button", { name: /Çıkış Yap/ }).click();
   const mobileSurface = page.getByRole("dialog", { name: "Tüm veriler silinecek", exact: true });
   await expect(mobileSurface).toBeVisible();
   const mobileBox = await mobileSurface.boundingBox();
@@ -2125,7 +2125,7 @@ test("shared selection tiles search, toggle and reflow long labels consistently"
 
   await page.goto("/helix/workspace-template");
   await expect(page.getByRole("heading", { name: "Önerilen Kalemler", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Zaten sende olanlar", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Zaten Sende Olanlar", exact: true })).toBeVisible();
   const states = await page.getByRole("checkbox").evaluateAll((elements) =>
     elements.map((element) => ({
       disabled: element.getAttribute("aria-disabled") === "true" || (element as HTMLButtonElement).disabled,
@@ -2141,8 +2141,8 @@ test("management forms keep their purpose, status and controls visible across th
   test.setTimeout(180_000);
   await onboard(page);
   const routes = [
-    { path: "/helix/settings/payment-sources", heading: "Yöntem bilgileri", control: "Yöntem adı" },
-    { path: "/helix/settings/incomes", heading: "Düzenli gelir ekle", control: "Başlık" },
+    { path: "/helix/settings/payment-sources", heading: "Yöntem Bilgileri", control: "Yöntem adı" },
+    { path: "/helix/settings/incomes", heading: "Düzenli Gelir Ekle", control: "Başlık" },
     { path: "/helix/opening-balance", heading: "Gerçek güncel bakiyen", control: "Gerçek güncel bakiyen", status: "Bakiye eşleşiyor" },
   ];
   const viewports = [
@@ -2365,7 +2365,7 @@ test("disabled primary actions remain readable in every theme", async ({ page })
       // A save button is live for a missing field (docs/UI.md §4); the one-field prompt is the primary still disabled while empty.
       await page.goto("/helix/transaction");
       await page.getByRole("button", { name: "Ne tür bir harcama?", exact: true }).click();
-      await page.getByRole("button", { name: "Yeni kalem ekle", exact: true }).click();
+      await page.getByRole("button", { name: "Yeni Kalem Ekle", exact: true }).click();
       const add = page.getByRole("button", { name: "Ekle", exact: true });
       await expect(add).toBeDisabled();
       expect(await effectiveControlTextContrast(page, "Ekle"), `${palette} · ${scheme}`).toBeGreaterThanOrEqual(4.5);

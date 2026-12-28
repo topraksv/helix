@@ -1,7 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import ArrowUpFromLine from "lucide-react-native/icons/arrow-up-from-line";
-import Landmark from "lucide-react-native/icons/landmark";
 import TriangleAlert from "lucide-react-native/icons/triangle-alert";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { removeInvestmentProductHistory } from "../../../data/repo";
@@ -13,7 +12,7 @@ import { singleParam } from "../../../domain/route-params";
 import { userMessage } from "../../../kit/domain/user-error";
 import { tr } from "../../../i18n/tr";
 import { scheduleSync } from "../../../sync/engine";
-import { Body, Card, DataStateNotice, EmptyState, ListRow, PanelHeader, Screen, SectionHeader } from "../../../ui/components";
+import { Body, Card, DataStateNotice, ListRow, PanelHeader, Screen, SectionHeader } from "../../../ui/components";
 import { useOperationGuard } from "../../../ui/operation-guard";
 import { spacing } from "../../../ui/theme";
 import { appError } from "../../../kit/ui/dialog";
@@ -133,10 +132,8 @@ export default function InvestmentCorrectionScreen() {
         <PanelHeader icon={TriangleAlert} title={productName} description={tr.investments.removeProductHistoryLead(productName)} />
       </Card>
 
-      <SectionHeader description={tr.investments.correctionTransfersHint}>{tr.investments.correctionTransfers}</SectionHeader>
-      {candidates.length === 0 ? (
-        <EmptyState icon={Landmark} title={tr.investments.correctionNoTransfers} hint={tr.investments.correctionNoTransfersHint} />
-      ) : (
+      <SectionHeader description={candidates.length === 0 ? tr.investments.correctionNoTransfers : tr.investments.correctionTransfersHint}>{tr.investments.correctionTransfers}</SectionHeader>
+      {candidates.length === 0 ? null : (
         <Card rows>
           {candidates.map((transaction) => (
             <View key={transaction.id} testID={`investment-correction-transfer-${transaction.id}`}>

@@ -204,10 +204,10 @@ test("follow-up controls stay understandable on a narrow phone", async ({ page }
   expect(typeBoxes.every((box) => box != null && box.height === typeBoxes[0]?.height && box.y === typeBoxes[0]?.y)).toBe(true);
 
   // The period field is usable from the start and independent of the payment method.
-  const searchFilters = page.getByRole("button", { name: "Arama filtreleri", exact: true });
+  const searchFilters = page.getByRole("button", { name: "Arama Filtreleri", exact: true });
   await expect(searchFilters).toHaveAttribute("aria-expanded", "false");
   await searchFilters.click();
-  await expect(page.getByRole("button", { name: "Filtreleri gizle", exact: true })).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByRole("button", { name: "Filtreleri Gizle", exact: true })).toHaveAttribute("aria-expanded", "true");
   const period = page.getByRole("button", { name: "Arama dönemi", exact: true });
   await expect(period).toBeEnabled();
   await page.getByRole("button", { name: "Ödeme yöntemi", exact: true }).click();
@@ -254,7 +254,7 @@ test("follow-up controls stay understandable on a narrow phone", async ({ page }
   await page.getByRole("textbox", { name: "Ara", exact: true }).fill("Arşivde olmayan işlem");
   await expect(page.getByText("Eşleşen işlem yok.", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Tüm Zamanlarda Ara", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Filtreleri gizle", exact: true })).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByRole("button", { name: "Filtreleri Gizle", exact: true })).toHaveAttribute("aria-expanded", "true");
   await page.getByRole("button", { name: "Arama dönemi", exact: true }).click();
   await expect(page.getByRole("radio", { name: "Tüm zamanlar", exact: true })).toHaveAttribute("aria-checked", "true");
   await page.keyboard.press("Escape");

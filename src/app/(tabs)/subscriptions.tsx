@@ -106,9 +106,10 @@ function PriceChanges({ changes }: { changes: PriceChange[] }) {
   const { palette } = useTheme();
   const [open, setOpen] = React.useState(false);
   const [latest, ...earlier] = changes;
-  if (!latest) return <Text style={[type.small, { color: palette.textSecondary }]}>{tr.subs.noPriceChanges}</Text>;
+  if (!latest) return null;
   return (
     <>
+      <Divider />
       <PriceChangeLine change={latest} />
       {earlier.length > 0 ? (
         <>
@@ -182,14 +183,16 @@ function SubscriptionSummary({ subscriptions, active, priceHistory, today }: {
             <Text style={[quiet, { flex: 1 }]}>{tr.subs.nextCharge}</Text>
             <Text style={quiet}>{tr.dashboard.inDays(Math.max(0, daysBetweenISO(today, nextDate)))}</Text>
           </Row>
-          <Row gap={spacing.sm} style={{ flexWrap: "wrap", rowGap: 0 }}>
-            <Text style={[type.label, { flexGrow: 1, color: palette.textStrong }]}>{nextName}</Text>
-            <Text style={[type.label, { color: palette.text }]}>{nextFacts}</Text>
-          </Row>
+          {/* The first stop below says it; past the horizon there is no stop to. */}
+          {upcoming.length === 0 ? (
+            <Row gap={spacing.sm} style={{ flexWrap: "wrap", rowGap: 0 }}>
+              <Text style={[type.label, { flexGrow: 1, color: palette.textStrong }]}>{nextName}</Text>
+              <Text style={[type.label, { color: palette.text }]}>{nextFacts}</Text>
+            </Row>
+          ) : null}
           <Text style={quiet}>{tr.subs.scheduleSummary(upcoming.length, automatic, manual)}</Text>
         </View>
         <PaymentStops upcoming={upcoming} priceHistory={priceHistory} />
-        <Divider />
         <PriceChanges changes={cost.recentChanges} />
       </Card>
     </View>

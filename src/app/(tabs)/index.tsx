@@ -716,6 +716,7 @@ const TIMELINE_TYPE_LABELS = {
 
 function UpcomingPanel({ data, actions, fill }: { data: DashboardData; actions: ReturnType<typeof useExpectedActions>; fill: boolean }) {
   const router = useRouter();
+  const { palette } = useTheme();
   const { model, upcoming, today, expected } = data;
   const status = data.live.status;
   // One rule for how an estimated amount reads, shared with the catch-up and upcoming screens.
@@ -733,6 +734,13 @@ function UpcomingPanel({ data, actions, fill }: { data: DashboardData; actions: 
       disabled={actions.confirmingId != null}
       onPress={onPress}
     />
+  );
+  /** The word that qualifies an amount takes its own line, or the pair would narrow the name. */
+  const rowEnd = (item: Parameters<typeof amountFragment>[0], button?: React.ReactNode) => (
+    <View style={{ alignItems: "flex-end", gap: spacing.xs }}>
+      <Text style={[appType.amountCell, { color: palette.text, textAlign: "right" }]}>{amountFragment(item).replace(" · ", "\n")}</Text>
+      {button}
+    </View>
   );
   if (status === "error") return null;
   if (status === "loading") {
@@ -760,8 +768,8 @@ function UpcomingPanel({ data, actions, fill }: { data: DashboardData; actions: 
               key={e.id}
               icon={e.direction === "in" ? ArrowDownLeft : ArrowUpRight}
               title={name}
-              subtitle={`${tr.dashboard.late} · ${dateLabel(e.dueDate)} · ${amountFragment(e)}`}
-              right={payButton(e.id, name, e.direction, actions.needsAmountEntry(e), () => actions.open(e))}
+              subtitle={`${tr.dashboard.late} · ${dateLabel(e.dueDate)}`}
+              right={rowEnd(e, payButton(e.id, name, e.direction, actions.needsAmountEntry(e), () => actions.open(e)))}
             />
           );
         })}
@@ -773,16 +781,18 @@ function UpcomingPanel({ data, actions, fill }: { data: DashboardData; actions: 
               key={u.key}
               icon={u.direction === "in" ? ArrowDownLeft : CalendarClock}
               title={name}
-              subtitle={`${TIMELINE_TYPE_LABELS[u.sourceType]()} · ${tr.dashboard.inDays(daysBetweenISO(today, u.date))} · ${amountFragment(u)}${u.paidMinor ? ` · ${tr.dashboard.cardStatementPaid(formatMinorCompact(u.paidMinor))}` : ""}`}
+              subtitle={`${TIMELINE_TYPE_LABELS[u.sourceType]()} · ${tr.dashboard.inDays(daysBetweenISO(today, u.date))}${u.paidMinor ? ` · ${tr.dashboard.cardStatementPaid(formatMinorCompact(u.paidMinor))}` : ""}`}
               // Statements open at a root route; a push into the Mali Tablo stack stayed there until restart.
               onPress={u.kind === "card_statement"
                 ? () => router.push({ pathname: "/card-statement", params: { card: u.refId, ...(u.statementId ? { statement: u.statementId } : {}) } })
                 : undefined}
               chevron={u.kind === "card_statement"}
-              right={u.kind === "expected" && u.expectedId
-                ? payButton(u.expectedId, name, u.direction, Boolean(u.amountIsEstimated), () => {
+              says={amountFragment(u)}
+              value={u.expectedId ? undefined : rowEnd(u)}
+              right={u.expectedId
+                ? rowEnd(u, payButton(u.expectedId, name, u.direction, Boolean(u.amountIsEstimated), () => {
                     if (expectedItem) actions.open(expectedItem);
-                  })
+                  }))
                 : undefined}
             />
           );

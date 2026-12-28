@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { View } from "react-native";
 import { PaymentSourceLogo } from "../../../ui/logo";
-import { useContentWidth } from "../../../ui/viewport";
 import {
   useAllTransactionsState,
   useCategoriesState,
@@ -33,18 +32,15 @@ import { dateLabel, monthLabel, tr } from "../../../i18n/tr";
 import { INPUT_LIMITS } from "../../../domain/input";
 import { formatMinorCompact } from "../../../domain/money";
 import { scheduleSync } from "../../../sync/engine";
-import Banknote from "lucide-react-native/icons/banknote";
-import CreditCard from "lucide-react-native/icons/credit-card";
-import Landmark from "lucide-react-native/icons/landmark";
 import Pencil from "lucide-react-native/icons/pencil";
 import Plus from "lucide-react-native/icons/plus";
 import ReceiptText from "lucide-react-native/icons/receipt-text";
 import Trash from "lucide-react-native/icons/trash";
 import WalletCards from "lucide-react-native/icons/wallet-cards";
-import type { LucideIcon } from "lucide-react-native";
-import { Amount, Badge, Body, Button, Card, CardList, CardListSkeleton, ChoiceTile, DataGateScreen, DataStateNotice, EmptyState, IconButton, ListRow, MoneyField, PanelHeader, Row, Screen, SectionHeader, Spread, TextField, useScrollToForm } from "../../../ui/components";
+import { Amount, Badge, Body, Button, Card, CardList, CardListSkeleton, DataGateScreen, DataStateNotice, EmptyState, FieldLabel, IconButton, ListRow, MoneyField, PanelHeader, Row, Screen, SectionHeader, Spread, TextField, useScrollToForm } from "../../../ui/components";
 import { ReferenceInUseCard } from "../../../ui/category-delete-sheet";
-import { controlSize, field, iconSize, radius, spacing, type, useTheme } from "../../../ui/theme";
+import { controlSize, field, radius, spacing, type, useTheme } from "../../../ui/theme";
+import { Chips } from "../../../kit/ui/tiles";
 import { useOperationGuard } from "../../../ui/operation-guard";
 import { confirmDiscard, useDirtyExitGuard } from "../../../kit/ui/dirty-exit";
 import { WorkspaceSplit } from "../../../ui/workspace-layout";
@@ -54,54 +50,11 @@ import { CardCycleFields, CardCycleRing, cardCycleError } from "../../../ui/card
 import { warningNotice } from "../../../kit/ui/haptics";
 import { assignedPersonId, PersonAssignment } from "../../../ui/person-assignment";
 import { isValidCardCycle, statementAmounts } from "../../../domain/card-statements";
-import { shouldUseTripleTileGrid } from "../../../ui/responsive";
 import { appConfirm, appError } from "../../../kit/ui/dialog";
 import { showUndo } from "../../../kit/ui/undo";
 
-const TYPES = PAYMENT_SOURCE_TYPES.map((value) => ({ value, label: tr.sources[value] }));
+const TYPES = PAYMENT_SOURCE_TYPES.map((id) => ({ id, name: tr.sources[id] }));
 const NO_SOURCE = "__none__";
-
-const sourceIcon = (value: PaymentSourceType): LucideIcon =>
-  value === "cash"
-    ? Banknote
-    : value === "e_wallet"
-      ? WalletCards
-      : value === "bank_transfer"
-        ? Landmark
-        : value === "direct_debit"
-          ? ReceiptText
-          : CreditCard;
-
-function SourceTypePicker({ value, onChange }: { value: PaymentSourceType; onChange: (value: PaymentSourceType) => void }) {
-  const { palette } = useTheme();
-  const tripleTiles = shouldUseTripleTileGrid(useContentWidth());
-  return (
-    <View
-      role="radiogroup"
-      accessibilityLabel={tr.tx.type}
-      style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: spacing.md }}
-    >
-      {TYPES.map((option) => {
-        const selected = option.value === value;
-        const Icon = sourceIcon(option.value);
-        return (
-          <ChoiceTile
-            key={option.value}
-            label={option.label}
-            selected={selected}
-            layout="row"
-            minHeight={controlSize.regular}
-            // The credit card takes the double-width tile, leaving an even six below.
-            basis={option.value === "credit_card" ? (tripleTiles ? "48%" : "100%") : tripleTiles ? "23%" : "47%"}
-            onPress={() => onChange(option.value)}
-          >
-            <Icon accessible={false} size={iconSize.control} color={selected ? palette.primary : palette.textSecondary} />
-          </ChoiceTile>
-        );
-      })}
-    </View>
-  );
-}
 
 function PaymentSourceRow({ source, ownerName, walletLeftMinor, onEdit, onDelete }: {
   source: Source;
@@ -485,7 +438,8 @@ function SourceFormCard({ form, persons, busy }: { form: ReturnType<typeof useSo
           error={form.attempted && !form.name.trim() ? tr.required.name : null}
         />
       </Row>
-      <SourceTypePicker value={form.sourceType} onChange={form.setSourceType} />
+      <FieldLabel>{tr.tx.type}</FieldLabel>
+      <Chips label={tr.tx.type} options={TYPES} chosen={form.sourceType} onChoose={form.setSourceType} />
       <PersonAssignment label={tr.tx.personOwner} people={persons} value={form.personId} onChange={form.setPersonChoice} />
       {form.sourceType === "credit_card" ? (
         <CardCycleFields

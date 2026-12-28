@@ -5,27 +5,27 @@ appId: com.toprak.helix
 - launchApp:
     clearState: true
 - extendedWaitUntil:
-    visible: "Hesabına giriş yap"
+    visible: "Hesabına Giriş Yap"
     timeout: 90000
 - assertVisible: "E-posta"
 - assertVisible: "Şifre"
 # At Dynamic Type sizes the form is taller than the phone: scroll to a control before asserting it.
 - scrollUntilVisible:
     element:
-      text: "Giriş yap"
+      text: "Giriş Yap"
     direction: DOWN
     timeout: 10000
-- assertVisible: "Giriş yap"
-- assertVisible: "Şifremi unuttum"
+- assertVisible: "Giriş Yap"
+- assertVisible: "Şifremi Unuttum"
 - assertVisible: "Verilerin cihazında saklanır, internet yokken de çalışır."
 # Both directions of the mode switch are exercised so the link cannot drift from the form.
 - scrollUntilVisible:
     element:
-      text: "Yeni hesap oluştur"
+      text: "Yeni Hesap Oluştur"
     direction: DOWN
     timeout: 10000
-- tapOn: "Yeni hesap oluştur"
-- assertVisible: "Hesap oluştur"
+- tapOn: "Yeni Hesap Oluştur"
+- assertVisible: "Hesap Oluştur"
 # Consent is a condition of creating the account, and the notice must open from the form (the root
 # guard once bounced signed-out readers away from it).
 - assertVisible: "Aydınlatma Metni'ni oku ve onayla"
@@ -35,7 +35,7 @@ appId: com.toprak.helix
     timeout: 20000
 # It opens over the form: a push would cost whatever had been typed.
 - tapOn: "Kapat"
-- assertVisible: "Hesap oluştur"
+- assertVisible: "Hesap Oluştur"
 # Closing without reading leaves consent ungiven.
 - assertVisible: "Aydınlatma Metni'ni oku ve onayla"
 # The notice must scroll: it once nested its ScrollView in a Pressable, which swallowed the drag.
@@ -56,9 +56,9 @@ appId: com.toprak.helix
     timeout: 20000
 - scrollUntilVisible:
     element:
-      text: "Zaten hesabım var, giriş yap"
+      text: "Zaten Hesabım Var, Giriş Yap"
     direction: DOWN
     timeout: 10000
-- assertVisible: "Zaten hesabım var, giriş yap"
-- tapOn: "Zaten hesabım var, giriş yap"
-- assertVisible: "Hesabına giriş yap"
+- assertVisible: "Zaten Hesabım Var, Giriş Yap"
+- tapOn: "Zaten Hesabım Var, Giriş Yap"
+- assertVisible: "Hesabına Giriş Yap"

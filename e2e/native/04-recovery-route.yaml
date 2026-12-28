@@ -6,15 +6,15 @@ appId: com.toprak.helix
 - launchApp:
     clearState: true
 - extendedWaitUntil:
-    visible: "Hesabına giriş yap"
+    visible: "Hesabına Giriş Yap"
     timeout: 90000
 - scrollUntilVisible:
     element:
-      text: "Şifremi unuttum"
+      text: "Şifremi Unuttum"
     direction: DOWN
     timeout: 10000
-- tapOn: "Şifremi unuttum"
-- assertVisible: "Şifreni yenile"
+- tapOn: "Şifremi Unuttum"
+- assertVisible: "Şifreni Yenile"
 - scrollUntilVisible:
     element:
       text: "Kod Gönder"
@@ -22,15 +22,15 @@ appId: com.toprak.helix
     timeout: 10000
 - assertVisible: "Kod Gönder"
 # Never reveal whether an address has an account.
-- assertNotVisible: "Hesabına giriş yap"
-# The reset screen's own way back, not the sign-up screen's "Zaten hesabım var".
+- assertNotVisible: "Hesabına Giriş Yap"
+# The reset screen's own way back, not the sign-up screen's "Zaten Hesabım Var".
 - scrollUntilVisible:
     element:
-      text: "Giriş ekranına dön"
+      text: "Giriş Ekranına Dön"
     direction: DOWN
     timeout: 10000
-- tapOn: "Giriş ekranına dön"
+- tapOn: "Giriş Ekranına Dön"
 - extendedWaitUntil:
-    visible: "Hesabına giriş yap"
+    visible: "Hesabına Giriş Yap"
     timeout: 20000
-- assertVisible: "Şifremi unuttum"
+- assertVisible: "Şifremi Unuttum"

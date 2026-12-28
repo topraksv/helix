@@ -52,6 +52,16 @@ export function MonthDayField({
   return (
     <View onLayout={onBoxLayout}>
       <FieldLabel>{label}</FieldLabel>
+      <TextField
+        accessibilityLabel={label}
+        value={value}
+        onChangeText={onChange}
+        keyboardType="number-pad"
+        maxLength={INPUT_LIMITS.numeric}
+        placeholder={tr.dates.monthDayPlaceholder}
+        error={error ?? null}
+        style={{ marginBottom: spacing.md }}
+      />
       {options.length > 0 ? (
         <Chips label={label} options={options} chosen={selected} onChoose={(day) => day != null && onChange(day)} />
       ) : null}
@@ -70,16 +80,6 @@ export function MonthDayField({
           accessibilityHint={monthEndTaken ? unavailableHint : undefined}
         />
       </View>
-      <TextField
-        accessibilityLabel={label}
-        value={value}
-        onChangeText={onChange}
-        keyboardType="number-pad"
-        maxLength={INPUT_LIMITS.numeric}
-        placeholder={tr.dates.monthDayPlaceholder}
-        error={error ?? null}
-        style={{ marginBottom: spacing.md }}
-      />
     </View>
   );
 }

@@ -199,7 +199,7 @@ test("a dirty-exit dialog isolates the form's Enter shortcut", async ({ page }) 
 
   // Shift+Tab from the heading wraps to the final dialog action.
   await page.keyboard.press("Shift+Tab");
-  await expect(page.getByRole("button", { name: "Değişiklikleri sil", exact: true })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Değişiklikleri Sil", exact: true })).toBeFocused();
   await page.getByRole("button", { name: "Vazgeç", exact: true }).click();
   await expect(dialogTitle).toHaveCount(0);
   await expect(page.getByRole("textbox", { name: "Tutar · TRY" })).toHaveValue("125,00");
@@ -237,7 +237,7 @@ test("dirty drafts guard browser unload and same-screen context changes", async 
 
   await page.getByRole("button", { name: "Sonraki" }).click();
   await expect(dialogTitle).toBeVisible();
-  await page.getByRole("button", { name: "Değişiklikleri sil", exact: true }).click();
+  await page.getByRole("button", { name: "Değişiklikleri Sil", exact: true }).click();
   await expect(dialogTitle).toHaveCount(0);
   await expect(amount).toHaveValue("");
   await expect(monthHeading).not.toHaveText(monthBefore ?? "");
@@ -374,7 +374,7 @@ test("screens with their own controls gain no extra tab stop", async ({ page }) 
     ["/helix/", "Bu Ay"],
     ["/helix/settings", "Ayarlar"],
     ["/helix/transaction", "Yeni İşlem"],
-    ["/helix/feedback", "Geri bildirim"],
+    ["/helix/feedback", "Geri Bildirim"],
   ] as const) {
     await openRouteForAudit(page, route);
     await expect(page.getByRole("heading", { name: heading, exact: true }).first(), route).toBeVisible();

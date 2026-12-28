@@ -31,7 +31,7 @@ import { userMessage } from "../../../kit/domain/user-error";
 import { dateLabel, tr } from "../../../i18n/tr";
 import { scheduleSync } from "../../../sync/engine";
 import { DateField } from "../../../kit/ui/date-field";
-import { Amount, Body, Button, Card, CardListSkeleton, DataGateScreen, Divider, FadeIn, FieldNote, IconButton, MoneyField, Notice, PanelHeader, Screen, Select, TextField, ToggleRow } from "../../../ui/components";
+import { Amount, Body, Button, Card, CardListSkeleton, DataGateScreen, Divider, FadeIn, FieldNote, IconButton, MoneyField, Notice, Screen, Select, TextField, ToggleRow } from "../../../ui/components";
 import { Segmented } from "../../../kit/ui/segmented";
 import { INPUT_LIMITS } from "../../../domain/input";
 import { navigateBack } from "../../../kit/ui/navigation";
@@ -358,8 +358,7 @@ function OperationSummary({ draft }: { draft: OperationDraft }) {
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={[type.small, { color: palette.textSecondary }]}>{tr.investments.calculationSummary}</Text>
-              <Text style={[type.heading, { color: palette.textStrong, marginTop: 2 }]}>{title}</Text>
-              <Text style={[type.small, { color: palette.textSecondary, marginTop: 2 }]}>
+              <Text style={[type.heading, { color: palette.textStrong, marginTop: 2 }]}>
                 {selected ? `${selected.name} · ${tr.investments.types[selected.assetType]}` : tr.investments.product}
               </Text>
             </View>
@@ -536,7 +535,6 @@ function OperationFields({ draft }: { draft: OperationDraft }) {
   const addProduct = () => router.push({ pathname: "/investments/product", params: { next: baseKind, ...(id ? { id } : {}) } });
   return (
     <Card>
-      <PanelHeader icon={IMPACT_ICONS[draft.kind]} title={draft.title} />
       <Select
         label={tr.investments.product}
         options={products.map((product) => ({ value: product.id, label: `${product.name} · ${tr.investments.types[product.assetType]}` }))}

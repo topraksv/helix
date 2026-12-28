@@ -109,7 +109,7 @@ const enumeration = <Row>(
 /**
  * Labels come from the app's own vocabulary wherever it has one, so the
  * workbook never names a holding differently from the screen. `OPERATION_KINDS`
- * is the exception: `tr.investments` labels those as actions ("Alış ekle"), and
+ * is the exception: `tr.investments` labels those as actions ("Alış Ekle"), and
  * a table column holds a noun.
  */
 const AMOUNT_MODES = { fixed: "Sabit", variable: "Değişken" } as const;
