@@ -518,3 +518,10 @@ describe("a reset and a restore", () => {
     expect(outbox("A")).toBe(0);
   });
 });
+
+describe("two people", () => {
+  it("never share: a sign-in holds no invitation, even one it would take", async () => {
+    const { heldInvite } = await import("../../src/sync/sharing");
+    expect([await heldInvite(), await heldInvite({ take: true })]).toEqual([null, null]);
+  });
+});

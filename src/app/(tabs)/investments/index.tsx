@@ -195,7 +195,7 @@ export default function InvestmentsScreen() {
 
   if (!state) {
     return (
-      <Screen title={tr.investments.title}>
+      <Screen title={tr.investments.title} width="workspace">
         {/* A replay refusal (oversold, wallet overdrawn) gets its own message; DataStateNotice covers only read failures. */}
         {status === "ready" ? (
           <EmptyState
