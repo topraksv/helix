@@ -453,7 +453,7 @@ function CloseLoanCard({ plan, instalments }: { plan: Plan; instalments: PlanRow
   return (
     <Card>
       <PanelHeader icon={Landmark} title={tr.installments.closeTitle} description={tr.installments.closeHint} />
-      <View style={{ marginBottom: spacing.md }}>
+      <View testID="date-field" style={{ marginBottom: spacing.md }}>
         <DateField label={tr.installments.closedOnField} value={closedOn} onChange={setClosedOn} max={today} />
       </View>
       <MoneyField

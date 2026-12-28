@@ -18,7 +18,7 @@
  * promise about two file types, and this is the more dangerous of them.
  */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import * as DocumentPicker from "expo-document-picker";
@@ -493,6 +493,7 @@ export default function StatementImportScreen() {
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   /** Lines the owner removed from the review. Never written, never re-offered. */
   const [removed, setRemoved] = useState<Set<string>>(new Set());
+  const filesRead = useRef(0);
   const [editingKey, setEditingKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [picking, setPicking] = useState(false);
@@ -531,8 +532,8 @@ export default function StatementImportScreen() {
       setPeriod(billedMonth);
       setCardId(statementCard);
       setExtracted(parsed);
-      // The bar of a row removed from the last file would bring back a row this one does not have.
-      clearUndo();
+      // The bar of a row removed from the last file would bring back a row this one does not have; every other bar stays.
+      filesRead.current += 1;
       setRemoved(new Set());
       setEditingKey(null);
       setDrafts(Object.fromEntries(parsed.candidates.map((candidate) => [candidate.importKey, draftOf(candidate, ledger.expenseCategories)])));
@@ -554,7 +555,9 @@ export default function StatementImportScreen() {
     setSelected((current) => without(current, key));
     if (editingKey === key) setEditingKey(null);
     warningNotice();
+    const file = filesRead.current;
     showUndo(`${drafts[key]?.description ?? candidate.description} · ${tr.common.deleted}`, async () => {
+      if (filesRead.current !== file) return;
       setRemoved((current) => without(current, key));
       if (wasSelected) setSelected((current) => new Set(current).add(key));
     }, "warning", { text: tr.statement.removedDetail });

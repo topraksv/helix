@@ -157,7 +157,8 @@ export default function Root({ children }: PropsWithChildren) {
           dangerouslySetInnerHTML={{
             __html:
               "if('serviceWorker' in navigator && location.pathname.indexOf('/helix/')===0){" +
-              "window.addEventListener('load',function(){navigator.serviceWorker.register('/helix/sw.js',{scope:'/helix/'}).catch(function(){});});}",
+              // Double quotes: `check-web-budget.mjs` counts a first-load script by `/<path>"`.
+              "window.addEventListener('load',function(){navigator.serviceWorker.register(\"/helix/sw.js\",{scope:'/helix/'}).catch(function(){});});}",
           }}
         />
         {headNodes}

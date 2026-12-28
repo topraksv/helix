@@ -131,6 +131,15 @@ describe("spec citations", () => {
   });
 });
 
+describe("the dialog queues", () => {
+  it("routes BOTH stores through the shared reducer", () => {
+    const dialog = readFileSync(join(ROOT, "src/kit/ui/dialog.tsx"), "utf8");
+    for (const through of ["create<RequestQueue<", "enqueueRequest(", "closeRequest("]) {
+      expect(dialog.split(through).length - 1, through).toBe(2);
+    }
+  });
+});
+
 /** These screens import react-native, so the wiring is asserted from source. */
 describe("undo callbacks are owned everywhere", () => {
   it("makes the shared snackbar await and report every discovered undo", () => {
@@ -139,7 +148,7 @@ describe("undo callbacks are owned everywhere", () => {
       .filter((file) => readFileSync(file, "utf8").includes("showUndo("));
     expect(callers.length).toBeGreaterThanOrEqual(10);
     const primitive = readFileSync(join(ROOT, "src/kit/ui/undo.tsx"), "utf8");
-    expect(primitive).toContain("await bar.onUndo()");
+    expect(primitive).toContain("await restored(bar.onUndo)");
     expect(primitive).toContain("tr.errors.undoFailed");
     for (const caller of callers) {
       expect(readFileSync(caller, "utf8"), caller).not.toMatch(/showUndo\([^;]+\(\) => void /s);

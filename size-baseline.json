@@ -1,8 +1,8 @@
 {
-  "src": 2444078,
-  "srcLines": 63683,
-  "tests": 2202901,
-  "testsLines": 50644,
+  "src": 2447244,
+  "srcLines": 63730,
+  "tests": 2204810,
+  "testsLines": 50684,
   "raised": [
     {
       "on": "2026-12-05",
@@ -379,6 +379,14 @@
       "tests": 2204482,
       "testsLines": 50677,
       "reason": "Redesign stage: the layout review's findings, the kit's closing parts (knob ring, legal notice's close word, password button's tick) and the product handed back to the operation form outside the address"
+    },
+    {
+      "on": "2026-12-28",
+      "src": 2447244,
+      "srcLines": 63730,
+      "tests": 2204810,
+      "testsLines": 50684,
+      "reason": "Redesign review: the subscription card shows its payment days again, Enter waits for an open calculator or month, a second statement file leaves other screens' bars alone, and the restored tests"
     }
   ]
 }

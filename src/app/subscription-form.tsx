@@ -458,7 +458,7 @@ function SubscriptionScheduleCard({ form }: { form: SubscriptionFormModel }) {
       ) : null}
       {fields.cycle === "yearly" ? (
         <FieldNote note={tr.subs.yearlyRenewalHint}>
-          <View style={{ marginBottom: spacing.md }}>
+          <View testID="date-field" style={{ marginBottom: spacing.md }}>
             <DateField
               label={tr.subs.yearlyRenewalDate}
               value={fields.yearlyRenewalDate}
@@ -543,7 +543,7 @@ function SubscriptionBehaviorCard({ form }: { form: SubscriptionFormModel }) {
       <PanelHeader icon={BellRing} title={tr.subs.formBehavior} description={tr.subs.formBehaviorHint} />
       <ToggleRow title={tr.subs.trialToggle} subtitle={tr.subs.trialToggleHint} value={fields.isTrial} onValueChange={(isTrial) => patch({ isTrial })} />
       {fields.isTrial ? (
-        <View style={{ marginBottom: spacing.sm }}>
+        <View testID="date-field" style={{ marginBottom: spacing.sm }}>
           <DateField label={tr.subs.trialDate} value={fields.trialDate} onChange={(trialDate) => patch({ trialDate })} />
           {form.attempted && form.missing.trial ? <FieldError text={tr.required.date} /> : null}
         </View>

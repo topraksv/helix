@@ -81,7 +81,8 @@ export default function SyncIssuesScreen() {
         successNotice();
         showNotice(tr.settings.syncQuarantineRetryDone(requeued));
       } else {
-        void appError(tr.settings.syncQuarantineRetryNone);
+        // No error dialog: nothing went wrong, these rows cannot be sent as they stand, and each one now says why.
+        showNotice(tr.settings.syncQuarantineRetryNone);
       }
     } catch (error) {
       devError("sync-issues.retry", error);

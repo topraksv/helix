@@ -109,12 +109,15 @@ function contrastRatio(a: string, b: string): number {
 
 function expectBodyTextContrast(palette: Palette): void {
   const fill = over(palette.surfaceAlt, palette.surface);
+  // The same fill where no card lies under it.
+  const bareFill = over(palette.surfaceAlt, palette.background);
   const surfacePairs = [
     [palette.text, palette.background],
     [palette.text, palette.surface],
     [palette.textStrong, palette.background],
     [palette.textSecondary, palette.surface],
     [palette.textSecondary, fill],
+    [palette.textSecondary, bareFill],
     // The page itself, not a card on it. Every full-screen state — the boot
     // failure, the empty states, the recovery notice — paints `background` and
     // puts its explanation in `textSecondary`, and that pair was the one this
@@ -134,6 +137,10 @@ function expectBodyTextContrast(palette: Palette): void {
     [palette.positiveText, fill],
     [palette.negativeText, fill],
     [palette.warningText, fill],
+    [palette.primaryText, bareFill],
+    [palette.positiveText, bareFill],
+    [palette.negativeText, bareFill],
+    [palette.warningText, bareFill],
     [palette.accentText, palette.surface],
   ] as const;
   for (const [foreground, background] of surfacePairs) {
@@ -334,8 +341,10 @@ describe("semantic theme contrast", () => {
   it("uses no pure white or pure black", () => {
     for (const palette of shippedPalettes) {
       for (const [role, value] of Object.entries(palette)) {
-        expect(value.toUpperCase(), `${role}`).not.toBe("#FFFFFF");
-        expect(value.toUpperCase(), `${role}`).not.toBe("#000000");
+        const rgb = value.slice(0, 7).toUpperCase();
+        const solid = value.length === 7 || value.slice(7).toUpperCase() === "FF";
+        expect(rgb, `${role}`).not.toBe("#000000");
+        if (solid) expect(rgb, `${role}`).not.toBe("#FFFFFF");
       }
     }
   });

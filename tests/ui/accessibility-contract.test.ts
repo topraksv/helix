@@ -82,10 +82,12 @@ describe("Dynamic Type is never opted out of", () => {
    */
   it("no component disables font scaling", () => {
     // A digit strip needs its row's exact height, so it multiplies the size by the system's scale itself, up to the same ceiling.
-    const offenders = sourceFiles("src", { atLeast: 150 }).filter((file) =>
-      /allowFontScaling\s*=\s*\{?\s*false/.test(source(file)) && !source(file).includes("Math.min(fontScale, maxFontScale.measuredBox)"),
+    const offenders = sourceFiles("src", { atLeast: 150 }).flatMap((file) =>
+      source(file).split("\n").flatMap((line, index) =>
+        /allowFontScaling\s*=\s*\{?\s*false/.test(line) && !line.includes("glyphs.text") ? [`${file}:${index + 1}`] : []),
     );
     expect(offenders).toEqual([]);
+    expect(source("src/kit/ui/figure.tsx")).toContain("const size = written.fontSize * Math.min(fontScale, maxFontScale.measuredBox);");
   });
 
   it("caps the font multiplier only at the shared 200% token", () => {
@@ -173,5 +175,16 @@ describe("auth quiet actions", () => {
     for (const label of [tr.auth.toSignUp, tr.auth.toSignIn, tr.auth.forgotPassword, tr.auth.backToSignIn]) {
       expect(label.trim().split(/\s+/).length, label).toBeGreaterThan(1);
     }
+  });
+
+  it("stacks them, each saying what it does on its own", () => {
+    const signIn = source("src/app/(auth)/sign-in.tsx");
+    const start = signIn.indexOf("function ModeLinks(");
+    const links = signIn.slice(start, signIn.indexOf("</View>", start));
+    expect(links).not.toContain('flexDirection: "row"');
+    expect(links).toContain('alignItems: "center"');
+    const buttons = links.match(/<Button\b.*/g) ?? [];
+    expect(buttons).toHaveLength(3);
+    for (const button of buttons) expect(button).toContain('variant="ghost" size="sm"');
   });
 });

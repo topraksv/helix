@@ -445,6 +445,7 @@ function QuoteFields({ draft }: { draft: OperationDraft }) {
           onChangeText={(raw) => draft.setQuantity(raw.replace(/[^\d.,]/g, "").slice(0, 30))}
           keyboardType="decimal-pad"
           inputMode="decimal"
+          maxLength={INPUT_LIMITS.text}
           examples={tr.placeholders.investmentQuantity}
           style={{ flex: 1, minWidth: 0 }}
         />

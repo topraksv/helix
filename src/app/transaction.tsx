@@ -925,7 +925,7 @@ function TimingFields({ form }: { form: TransactionFormModel }) {
             ? tr.tx.cardPurchaseHint(dateLabel(preview.statementDate), dateLabel(preview.dueDate))
             : cardNote ?? (entry.dateStr > todayISO() ? tr.tx.futureHint : tr.tx.effectiveDateHint)}
         >
-          <View style={{ marginBottom: spacing.md }}>
+          <View testID="date-field" style={{ marginBottom: spacing.md }}>
             <DateField label={isCreditCardExpense ? tr.tx.cardPurchaseDate : tr.tx.effectiveDate} value={entry.dateStr} onChange={(dateStr) => patch({ dateStr })} />
           </View>
         </FieldNote>

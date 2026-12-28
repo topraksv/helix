@@ -263,7 +263,7 @@ export function MoneyField({ label, value, onChangeMinor, placeholder, expressio
       ) : box}
       {refusal ? <FieldError text={refusal} /> : null}
       {calculating ? (
-        <View style={{ marginTop: spacing.md }}>
+        <View testID="open-calculator" style={{ marginTop: spacing.md }}>
           <Suspense fallback={null}>
             <CalculatorPad toValue={majorToMinor} show={formatMinorCompact} unusable={tr.calc.unusable} onResult={take} />
           </Suspense>

@@ -676,9 +676,9 @@ describe("a press lights the control it is on", () => {
     for (const path of sourceFiles("src", { atLeast: 150 })) {
       // Where the rule is defined.
       if (path === "src/kit/ui/interaction.ts") continue;
-      // Two controls that stand alone, the back arrow and a panel's "Kapat": they give back their own box's
-      // padding so the glyph lines up with the text under it. Neither is a row.
-      if (path === "src/kit/ui/components.tsx" || path === "src/kit/ui/sheets.tsx") continue;
+      // A control that stands alone, a panel's "Kapat": it gives back its own box's padding so the glyph lines up
+      // with the text under it. It is no row.
+      if (path === "src/kit/ui/sheets.tsx") continue;
       const source = read(path);
       if (!source.includes("interactionSurface(")) continue;
       for (const match of source.matchAll(/margin(?:Horizontal|Left|Right): -/g)) {
@@ -992,7 +992,7 @@ describe("only a hero figure rolls", () => {
    */
   it("rolls one figure on a screen, and on these screens alone", () => {
     const count = (path: string, pattern: RegExp): number => (read(path).match(pattern) ?? []).length;
-    const askers = (pattern: RegExp) => sourceFiles("src/app", { atLeast: 40 }).filter((path) => count(path, pattern) > 0).sort();
+    const askers = (pattern: RegExp) => sourceFiles("src", { atLeast: 150 }).filter((path) => path !== "src/kit/ui/figure.tsx" && count(path, pattern) > 0).sort();
     const rolls = /<(?:Hero)?Figure\b/g;
     const mine = [
       "src/app/(tabs)/cash-flow/[month].tsx",
@@ -1276,6 +1276,9 @@ describe("nothing changes state by cutting to it", () => {
    */
   it("does not buy a modal exit with the focus of the screen underneath", () => {
     expect(selectionControls, "the option list unmounts rather than animating out").not.toMatch(/<Modal[^>]*visible=\{/);
+    const dialog = read("src/kit/ui/dialog.tsx");
+    expect(dialog.match(/= useAnswer\(/g), "both of the kit's dialogs answer after their exit").toHaveLength(2);
+    expect(dialog).toContain("if (answered) settle(answered.value);");
   });
 
   it("redraws a chart when its own data changes, not only on first render", () => {

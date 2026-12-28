@@ -1,7 +1,7 @@
 /** Subscriptions: one card on what they cost and what is next, then the active, watched and passive rules. */
 
 import React from "react";
-import { Text, View } from "react-native";
+import { Platform, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import Activity from "lucide-react-native/icons/activity";
 import Plus from "lucide-react-native/icons/plus";
@@ -11,6 +11,7 @@ import TrendingDown from "lucide-react-native/icons/trending-down";
 import TrendingUp from "lucide-react-native/icons/trending-up";
 import User from "lucide-react-native/icons/user";
 import { normalizedMonthlyLoadMinor } from "../../domain/analytics";
+import { groupBy } from "../../domain/card-statements";
 import { lastRealizedCharges, subscriptionCostSummary, variableAmountBand } from "../../domain/subscriptions";
 import { addDaysISO, daysBetweenISO, type ISODate, todayISO } from "../../domain/calendar";
 import { formatMinorCompact } from "../../domain/money";
@@ -53,6 +54,32 @@ function dayAmountText(payments: Subscriptions, priceHistory: PriceHistory): str
   return band.minMinor === band.maxMinor
     ? tr.subs.expectedAround(formatMinorCompact(band.minMinor, currency))
     : tr.subs.expectedBand(formatMinorCompact(band.minMinor, currency), formatMinorCompact(band.maxMinor, currency));
+}
+
+const dayName = (payments: Subscriptions): string => payments.length === 1 ? payments[0]!.name : tr.subs.sameDayPayments(payments.length);
+
+/** Every day with a payment inside the horizon, in order. More days than the card holds are reached sideways. */
+function PaymentStops({ upcoming, priceHistory }: { upcoming: Subscriptions; priceHistory: PriceHistory }) {
+  const { palette } = useTheme();
+  if (upcoming.length === 0) return null;
+  return (
+    <View testID="subscription-payment-stops" style={{ marginTop: spacing.md, gap: spacing.sm }}>
+      <Text style={[type.small, { color: palette.textSecondary }]}>{tr.subs.paymentPath}</Text>
+      {/* The days past the edge are out of a keyboard's reach unless the strip itself takes focus. */}
+      <ScrollView horizontal focusable={Platform.OS === "web"} accessibilityLabel={tr.subs.paymentPath} showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
+        {[...groupBy(upcoming, (payment) => payment.nextDueDate)].map(([date, payments]) => {
+          const amount = dayAmountText(payments, priceHistory);
+          return (
+            <View key={date} accessible style={{ paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.md, backgroundColor: palette.surfaceAlt }}>
+              <Text style={[type.label, { color: palette.textStrong }]}>{shortDateLabel(date as ISODate)}</Text>
+              <Text style={[type.small, { color: palette.textSecondary }]}>{dayName(payments)}</Text>
+              {amount ? <Text style={[type.small, { color: palette.textSecondary, fontVariant: ["tabular-nums"] }]}>{amount}</Text> : null}
+            </View>
+          );
+        })}
+      </ScrollView>
+    </View>
+  );
 }
 
 /** A rule's old price and its new one. Direction is a glyph and a spoken word, never colour alone. */
@@ -126,10 +153,10 @@ function SubscriptionSummary({ subscriptions, active, priceHistory, today }: {
   const schedule = [...active].sort((a, b) => a.nextDueDate.localeCompare(b.nextDueDate));
   const nextDate = schedule[0]!.nextDueDate as ISODate;
   const nextPayments = schedule.filter((subscription) => subscription.nextDueDate === nextDate);
-  const nextName = nextPayments.length === 1 ? nextPayments[0]!.name : tr.subs.sameDayPayments(nextPayments.length);
+  const nextName = dayName(nextPayments);
   const nextFacts = tr.common.joined(shortDateLabel(nextDate), dayAmountText(nextPayments, priceHistory) ?? undefined);
   const horizonEnd = addDaysISO(today, HORIZON_DAYS - 1);
-  const upcoming = schedule.filter((subscription) => subscription.nextDueDate <= horizonEnd).length;
+  const upcoming = schedule.filter((subscription) => subscription.nextDueDate <= horizonEnd);
   const automatic = active.filter((subscription) => subscription.autoPay).length;
   const manual = active.length - automatic;
   const monthly = formatMinorCompact(cost.monthlyTryMinor);
@@ -148,7 +175,7 @@ function SubscriptionSummary({ subscriptions, active, priceHistory, today }: {
           testID="subscription-cycle-summary"
           accessible
           accessibilityRole="image"
-          accessibilityLabel={`${tr.subs.nextCharge}: ${tr.common.joined(nextName, nextFacts)}. ${tr.subs.scheduleOverviewA11y(active.length, upcoming, automatic, manual)}`}
+          accessibilityLabel={`${tr.subs.nextCharge}: ${tr.common.joined(nextName, nextFacts)}. ${tr.subs.scheduleOverviewA11y(active.length, upcoming.length, automatic, manual)}`}
           style={{ gap: offset.tight }}
         >
           <Row gap={spacing.sm}>
@@ -159,8 +186,9 @@ function SubscriptionSummary({ subscriptions, active, priceHistory, today }: {
             <Text style={[type.label, { flexGrow: 1, color: palette.textStrong }]}>{nextName}</Text>
             <Text style={[type.label, { color: palette.text }]}>{nextFacts}</Text>
           </Row>
-          <Text style={quiet}>{tr.subs.scheduleSummary(upcoming, automatic, manual)}</Text>
+          <Text style={quiet}>{tr.subs.scheduleSummary(upcoming.length, automatic, manual)}</Text>
         </View>
+        <PaymentStops upcoming={upcoming} priceHistory={priceHistory} />
         <Divider />
         <PriceChanges changes={cost.recentChanges} />
       </Card>

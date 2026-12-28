@@ -84,7 +84,6 @@ export function FadeIn({
   delay = 0,
   rise = true,
   style,
-  replayToken,
   testID,
   accessibilityRole,
   accessibilityLiveRegion,
@@ -101,8 +100,6 @@ export function FadeIn({
    */
   rise?: boolean;
   style?: StyleProp<ViewStyle>;
-  /** Reset and replay without remounting the child tree. */
-  replayToken?: string | number;
   testID?: string;
   accessibilityRole?: ViewProps["accessibilityRole"];
   accessibilityLiveRegion?: ViewProps["accessibilityLiveRegion"];
@@ -123,7 +120,7 @@ export function FadeIn({
     });
     anim.start();
     return () => anim.stop();
-  }, [progress, delay, reducedMotion, replayToken]);
+  }, [progress, delay, reducedMotion]);
   return (
     <Animated.View
       testID={testID}

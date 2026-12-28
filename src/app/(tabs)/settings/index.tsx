@@ -35,7 +35,7 @@ import Wallet from "lucide-react-native/icons/wallet";
 import Wrench from "lucide-react-native/icons/wrench";
 import type { LucideIcon } from "lucide-react-native";
 import { SIGN_OUT_PENDING_CHANGES, useSession } from "../../../kit/auth/session";
-import { useSettingsMapState, settingValue, useUserId } from "../../../data/hooks";
+import { useSettingsMapState, settingValue, useSyncDeadLettersState, useUserId } from "../../../data/hooks";
 import { combineLiveStates } from "../../../data/live-state";
 import { pendingSyncChangeCount, setPendingTableVisibility, setReminderDays } from "../../../data/repo";
 import { buildExportText, buildWorkbookBytes, importBundle, saveFile } from "../../../services/export-import";
@@ -155,6 +155,7 @@ export default function SettingsScreen() {
   const userId = useUserId();
   const { signOut } = useSession();
   const settingsState = useSettingsMapState();
+  const refused = useSyncDeadLettersState();
   const settingsData = combineLiveStates([settingsState]);
   const settings = settingsState.data;
   const router = useRouter();
@@ -331,7 +332,9 @@ export default function SettingsScreen() {
         result.skipped > 0
           ? `${tr.settings.importSuccess(result.imported)} ${tr.errors.importSkippedRows(result.skipped)}`
           : tr.settings.importSuccess(result.imported);
-      showNotice(message);
+      // Rows left out are an answer that waits for its reader.
+      if (result.skipped > 0) void appError(message);
+      else showNotice(message);
       void syncNow(userId);
     });
   };
@@ -516,7 +519,7 @@ export default function SettingsScreen() {
       {isSupabaseConfigured ? (
         <>
           <SectionHeader>{tr.settings.syncSection}</SectionHeader>
-          <SyncCard />
+          <SyncCard waiting={refused.data.length > 0} />
         </>
       ) : null}
 

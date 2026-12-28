@@ -761,6 +761,7 @@ export function Lines({
         ) : null)}
         {series.map((s) => {
           const runs = segmentsOf(s.points);
+          const end = s.points.reduce<number>((last, point, at) => (point != null ? at : last), -1);
           return (
             <React.Fragment key={s.label}>
               {runs.map((run) => {
@@ -786,6 +787,8 @@ export function Lines({
                   </React.Fragment>
                 );
               })}
+              {/* Each series ends at its own last value, which is not always the newest month. */}
+              {end >= 0 ? <Circle cx={x(end)} cy={y(s.points[end]!)} r={chart.markerRadius} fill={s.color} stroke={palette.surface} strokeWidth={2} /> : null}
             </React.Fragment>
           );
         })}
@@ -809,7 +812,7 @@ export function Lines({
         )}
         {/* The rule under the markers, so a point is never covered by the line saying which one it is. */}
         {chosen == null ? null : <SvgLine x1={read.x} y1={padding.top} x2={read.x} y2={padding.top + plotH} stroke={palette.textSecondary} strokeWidth={1} />}
-        {read.points.map((point) => (
+        {chosen == null ? null : read.points.map((point) => (
           <Circle key={point.label} cx={read.x} cy={y(point.point)} r={chart.markerRadius} fill={point.color} stroke={palette.surface} strokeWidth={2} />
         ))}
       </Svg>

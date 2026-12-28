@@ -723,12 +723,13 @@ function UpcomingPanel({ data, actions, fill }: { data: DashboardData; actions: 
   const late = model.lateItems.slice(0, 5);
   const coming = upcoming.slice(0, Math.max(0, 5 - late.length));
   const payLabel = (direction: string, entry: boolean) => (entry ? tr.subs.enterAmount : direction === "in" ? tr.dashboard.received : tr.dashboard.markPaid);
-  const payButton = (name: string, direction: string, entry: boolean, onPress: () => void) => (
+  const payButton = (id: string, name: string, direction: string, entry: boolean, onPress: () => void) => (
     <Button
       size="sm"
       label={payLabel(direction, entry)}
       accessibilityLabel={tr.common.withDetail(payLabel(direction, entry), name)}
       variant="secondary"
+      loading={actions.confirmingId === id}
       disabled={actions.confirmingId != null}
       onPress={onPress}
     />
@@ -760,7 +761,7 @@ function UpcomingPanel({ data, actions, fill }: { data: DashboardData; actions: 
               icon={e.direction === "in" ? ArrowDownLeft : ArrowUpRight}
               title={name}
               subtitle={`${tr.dashboard.late} · ${dateLabel(e.dueDate)} · ${amountFragment(e)}`}
-              right={payButton(name, e.direction, actions.needsAmountEntry(e), () => actions.open(e))}
+              right={payButton(e.id, name, e.direction, actions.needsAmountEntry(e), () => actions.open(e))}
             />
           );
         })}
@@ -779,7 +780,7 @@ function UpcomingPanel({ data, actions, fill }: { data: DashboardData; actions: 
                 : undefined}
               chevron={u.kind === "card_statement"}
               right={u.kind === "expected" && u.expectedId
-                ? payButton(name, u.direction, Boolean(u.amountIsEstimated), () => {
+                ? payButton(u.expectedId, name, u.direction, Boolean(u.amountIsEstimated), () => {
                     if (expectedItem) actions.open(expectedItem);
                   })
                 : undefined}

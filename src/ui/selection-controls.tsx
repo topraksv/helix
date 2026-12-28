@@ -9,6 +9,7 @@ import Check from "lucide-react-native/icons/check";
 import Minus from "lucide-react-native/icons/minus";
 import Plus from "lucide-react-native/icons/plus";
 import type { LucideIcon } from "lucide-react-native";
+import { INPUT_LIMITS } from "../domain/input";
 import { tr } from "../i18n/tr";
 import { filterSelectionOptions, type SelectionOption } from "./selection-options";
 import { selectionTap, selectionTapIfChanged } from "../kit/ui/haptics";
@@ -211,6 +212,7 @@ export function SelectionGrid({
           onChangeText={setQuery}
           placeholder={tr.selection.searchPlaceholder}
           autoCapitalize="none"
+          maxLength={INPUT_LIMITS.text}
           returnKeyType="search"
           editable={!readOnly}
           style={{ marginBottom: spacing.md }}

@@ -294,7 +294,7 @@ test("every tab's title band has one height, so a tab change moves nothing under
       await expect(title).toBeVisible();
       await expect.poll(() => peakDrift(title, page, 250)).toBeLessThan(0.5);
       bands[tab] = await title.evaluate((element) => {
-        const band = (element.closest("[data-testid='screen-header']") ?? element.parentElement!).getBoundingClientRect();
+        const band = element.parentElement!.getBoundingClientRect();
         const box = element.getBoundingClientRect();
         return { height: Math.round(band.height), title: Math.round(box.top + box.height / 2 - band.top) };
       });
@@ -2438,6 +2438,8 @@ test("Enter typed on the open calculator works the sum out and leaves the form b
   await page.keyboard.type("1+1");
   await page.keyboard.press("Enter");
   await expect(display).toHaveAccessibleName(/Hesap makinesi ekranı: 2\b/);
+  // A text box keeps its own Enter, and beside an open pad that one saves nothing either: the sum would be left out.
+  await page.getByRole("textbox", { name: "Tutar · TRY", exact: true }).press("Enter");
   // A save would have left the form within this wait.
   await page.waitForTimeout(1_000);
   await expect(page.getByRole("heading", { name: "Yeni İşlem" })).toBeVisible();

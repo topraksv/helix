@@ -32,7 +32,7 @@ import { confirmDiscard, useDirtyExitGuard } from "../../../kit/ui/dirty-exit";
 import { WorkspaceSplit } from "../../../ui/workspace-layout";
 import { MAX_BALANCE_COLUMN_LABEL } from "../../../domain/matrix-preferences";
 import { appError } from "../../../kit/ui/dialog";
-import { showUndo } from "../../../kit/ui/undo";
+import { showNotice, showUndo } from "../../../kit/ui/undo";
 import { warningNotice } from "../../../kit/ui/haptics";
 
 /** The two balance columns, named by the owner; neither categories nor computed columns. */
@@ -229,7 +229,8 @@ export default function CategoriesScreen({ header, back = "/(tabs)/settings" }: 
 
   const showInYear = async (c: CategoryItem, shown: boolean) => {
     if (!shown && usedThisYear.has(c.id)) {
-      appError(tr.settings.columnHasDataInYear(c.name, year));
+      // Nothing failed: the column stays because the year holds its figures.
+      showNotice(tr.settings.columnHasDataInYear(c.name, year));
       return;
     }
     try {
