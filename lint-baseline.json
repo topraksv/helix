@@ -1,10 +1,10 @@
 {
-  "total": 155,
+  "total": 103,
   "rules": {
-    "complexity": 67,
-    "react-hooks/refs": 69,
-    "react-hooks/set-state-in-effect": 14,
-    "react-hooks/preserve-manual-memoization": 3,
+    "react-hooks/refs": 25,
+    "complexity": 61,
+    "react-hooks/set-state-in-effect": 13,
+    "react-hooks/preserve-manual-memoization": 2,
     "react-hooks/globals": 1,
     "react-hooks/static-components": 1
   }
