@@ -707,16 +707,6 @@
       "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
       "measuredDate": "2026-10-19"
     },
-    "src/domain/undo-outcome.ts": {
-      "score": 100,
-      "killed": 7,
-      "timeout": 0,
-      "survived": 0,
-      "noCoverage": 0,
-      "cost": 10,
-      "measuredOn": "59969dd5ac2ef8264d5e82a5252831bcc02d383c",
-      "measuredDate": "2026-10-19"
-    },
     "src/domain/upcoming.ts": {
       "score": 98.69,
       "killed": 151,
@@ -1315,6 +1305,17 @@
       "ms": 130349,
       "measuredOn": "8bad3fb09437065026e44fc0e30211dcfedc4d62",
       "measuredDate": "2026-12-18"
+    },
+    "src/sync/sharing.ts": {
+      "score": 100,
+      "killed": 1,
+      "timeout": 0,
+      "survived": 0,
+      "noCoverage": 0,
+      "cost": 1,
+      "ms": 15,
+      "measuredOn": "f58d5e82befad5777c658a3785f274dc76491faa",
+      "measuredDate": "2026-12-28"
     }
   }
 }
