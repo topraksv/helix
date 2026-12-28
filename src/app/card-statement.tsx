@@ -8,7 +8,7 @@
  * so before it is used rather than after.
  */
 
-import { useState } from "react";
+import { type ReactElement, useState } from "react";
 import { View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import CreditCard from "lucide-react-native/icons/credit-card";
@@ -63,7 +63,9 @@ import {
 } from "../ui/components";
 import { useDirtyExitGuard, useDraftDirty } from "../kit/ui/dirty-exit";
 import { useOperationGuard } from "../ui/operation-guard";
-import { appType, spacing, type } from "../ui/theme";
+import { appType, optionTile, spacing, type } from "../ui/theme";
+import { shouldUseTripleTileGrid } from "../ui/responsive";
+import { useContentWidth } from "../ui/viewport";
 import { scheduleSync } from "../sync/engine";
 import { devError } from "../services/logger";
 import { appError } from "../kit/ui/dialog";
@@ -135,6 +137,7 @@ function StatementDetail({
   const operationGuard = useOperationGuard();
   const { byStatement } = useCardSettlement();
   const today = todayISO();
+  const tripleTiles = shouldUseTripleTileGrid(useContentWidth());
   const { chargesMinor, paidMinor, remainingMinor } = statementTotals(charges, payments);
   const settled = byStatement.get(statement.id);
 
@@ -253,9 +256,9 @@ function StatementDetail({
         ) : (
           <>
             <View role="radiogroup" {...radioGroupKeys()} accessibilityLabel={tr.cardStatement.addTitle} style={{ marginBottom: spacing.md }}>
-              <TileGrid wanted={3}>
+              <TileGrid wanted={tripleTiles ? 3 : 1}>
                 {KINDS.map((value) => (
-                  <ChoiceTile key={value} label={kindLabel[value]} description={kindHint[value]} selected={kind === value} onPress={() => setKind(value)} minHeight={76} />
+                  <ChoiceTile key={value} label={kindLabel[value]} description={kindHint[value]} selected={kind === value} onPress={() => setKind(value)} layout={tripleTiles ? "stack" : "row"} minHeight={optionTile.minHeight} />
                 ))}
               </TileGrid>
             </View>
@@ -281,49 +284,51 @@ function StatementDetail({
         )}
       </Card>
 
-      <SectionHeader>{tr.cardStatement.paymentsTitle}</SectionHeader>
-      {payments.length === 0 ? (
-        <Card><Body muted>{tr.cardStatement.paymentsEmpty}</Body></Card>
-      ) : (
-        <CardList
-          items={payments}
-          keyExtractor={(payment) => payment.id}
-          renderItem={(payment) => (
-            <ListRow
-              title={kindLabel[payment.kind]}
-              subtitle={[dateLabel(payment.paidOn), payment.note].filter(Boolean).join(" · ")}
-              right={(
-                <Row gap={spacing.sm}>
-                  <Amount minor={payment.amountMinor} colorized={false} style={[appType.amountSm, { textAlign: "right" }]} />
-                  <IconButton
-                    icon={Trash}
-                    tone="danger"
-                    label={`${tr.common.delete} · ${formatMinorCompact(payment.amountMinor)}`}
-                    onPress={() => remove(payment)}
-                  />
-                </Row>
-              )}
-            />
-          )}
-        />
-      )}
+      <RowsSection
+        title={tr.cardStatement.paymentsTitle}
+        empty={tr.cardStatement.paymentsEmpty}
+        items={payments}
+        renderItem={(payment) => (
+          <ListRow
+            title={kindLabel[payment.kind]}
+            subtitle={[dateLabel(payment.paidOn), payment.note].filter(Boolean).join(" · ")}
+            right={(
+              <Row gap={spacing.sm}>
+                <Amount minor={payment.amountMinor} colorized={false} style={[appType.amountCell, { textAlign: "right" }]} />
+                <IconButton
+                  icon={Trash}
+                  tone="danger"
+                  label={`${tr.common.delete} · ${formatMinorCompact(payment.amountMinor)}`}
+                  onPress={() => remove(payment)}
+                />
+              </Row>
+            )}
+          />
+        )}
+      />
+      <RowsSection
+        title={tr.cardStatement.chargesTitle}
+        empty={tr.cardStatement.chargesEmpty}
+        items={charges}
+        renderItem={(tx) => (
+          <ListRow
+            title={categoryName(tx.categoryId)}
+            subtitle={dateLabel(tx.purchaseDate ?? tx.effectiveDate)}
+            right={<Amount minor={financialFlow(tx).amountTryMinor} colorized={false} style={[appType.amountCell, { textAlign: "right" }]} />}
+          />
+        )}
+      />
+    </>
+  );
+}
 
-      <SectionHeader>{tr.cardStatement.chargesTitle}</SectionHeader>
-      {charges.length === 0 ? (
-        <Card><Body muted>{tr.cardStatement.chargesEmpty}</Body></Card>
-      ) : (
-        <CardList
-          items={charges}
-          keyExtractor={(tx) => tx.id}
-          renderItem={(tx) => (
-            <ListRow
-              title={categoryName(tx.categoryId)}
-              subtitle={dateLabel(tx.purchaseDate ?? tx.effectiveDate)}
-              right={<Amount minor={financialFlow(tx).amountTryMinor} colorized={false} style={[appType.amountSm, { textAlign: "right" }]} />}
-            />
-          )}
-        />
-      )}
+/** A named list, or under its name the line that says it has no rows. */
+function RowsSection<T extends { id: string }>({ title, empty, items, renderItem }: { title: string; empty: string; items: T[]; renderItem: (item: T) => ReactElement }) {
+  const none = items.length === 0;
+  return (
+    <>
+      <SectionHeader description={none ? empty : undefined}>{title}</SectionHeader>
+      {none ? null : <CardList items={items} keyExtractor={(item) => item.id} renderItem={renderItem} />}
     </>
   );
 }

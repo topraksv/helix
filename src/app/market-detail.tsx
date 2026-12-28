@@ -18,7 +18,7 @@ import TrendingUp from "lucide-react-native/icons/trending-up";
 import { INVESTMENT_MARKET_TITLES } from "../domain/investment-catalog";
 import { historyDelta, historyExtent, marketBuyRatio, type MarketHistoryPoint, type MarketRange } from "../domain/market";
 import { fetchMarketHistory, useMarkets } from "../services/markets";
-import { clockOrDateTimeLabel, marketRateLabel, tr } from "../i18n/tr";
+import { clockOrDateTimeLabel, marketPriceLabel, marketRateLabel, tr } from "../i18n/tr";
 import { Body, Button, Card, MetricStrip, Notice, Row, Screen, StatusPill } from "../ui/components";
 import { ChartFrame, Lines, useSeriesColors } from "../ui/charts";
 import { useScreenFocus } from "../ui/motion-primitives";
@@ -52,7 +52,7 @@ function pointLabel(at: number, range: MarketRange): string {
 /** One side of the quote: its name over a price that rolls as the feed moves. */
 function Quote({ label, tryPrice }: { label: string; tryPrice: number }) {
   const { palette } = useTheme();
-  const price = `${marketRateLabel(tryPrice)} ₺`;
+  const price = marketPriceLabel(tryPrice);
   return (
     <View style={{ flex: 1, minWidth: 0 }}>
       <Text style={[type.small, { color: palette.textSecondary }]}>{label}</Text>
@@ -76,8 +76,8 @@ function RangeSummary({ low, high, current, changeLabel, delta }: {
   const Direction = ratio === 0 ? null : ratio > 0 ? TrendingUp : TrendingDown;
   const change = delta == null
     ? tr.markets.unchanged
-    : `%${marketRateLabel(delta.ratio * 100)} · ${delta.absoluteTry > 0 ? "+" : ""}${marketRateLabel(delta.absoluteTry)} ₺`;
-  const price = (value: number) => <Text selectable style={[appType.amountCell, { color: palette.text }]}>{`${marketRateLabel(value)} ₺`}</Text>;
+    : `%${marketRateLabel(delta.ratio * 100)} · ${delta.absoluteTry > 0 ? "+" : ""}${marketPriceLabel(delta.absoluteTry)}`;
+  const price = (value: number) => <Text selectable style={[appType.amountCell, { color: palette.text }]}>{marketPriceLabel(value)}</Text>;
   return (
     <>
       <Row gap={spacing.xs} style={{ marginTop: spacing.md, flexWrap: "wrap" }}>

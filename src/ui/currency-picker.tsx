@@ -50,7 +50,13 @@ export function OptionPill({ on, text, icon: Icon, end: End, ...press }: Omit<Co
  * Such a value is shown as-is and left alone — quietly rewriting it would
  * change what a stored amount means.
  */
-export function CurrencySelect({ value, onChange, testID }: { value: string; onChange: (currency: Currency) => void; testID?: string }) {
+export function CurrencySelect({ value, onChange, resting = "TRY", testID }: {
+  value: string;
+  onChange: (currency: Currency) => void;
+  /** The default a form's chip lights away from; null where no currency is one, as in the converter. */
+  resting?: Currency | null;
+  testID?: string;
+}) {
   const [open, setOpen] = useState(false);
   const pill = useRef<ViewInstance>(null);
   return (
@@ -60,7 +66,7 @@ export function CurrencySelect({ value, onChange, testID }: { value: string; onC
           testID={testID}
           accessibilityRole="button"
           accessibilityLabel={tr.tx.changeCurrency(currencyLabel(value))}
-          on={value !== "TRY"}
+          on={resting != null && value !== resting}
           text={currencyLabel(value)}
           end={ChevronDown}
           onPress={() => setOpen(true)}

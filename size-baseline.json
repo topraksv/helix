@@ -1,8 +1,8 @@
 {
-  "src": 2431609,
-  "srcLines": 63557,
-  "tests": 2198344,
-  "testsLines": 50568,
+  "src": 2447244,
+  "srcLines": 63822,
+  "tests": 2204482,
+  "testsLines": 50677,
   "raised": [
     {
       "on": "2026-12-05",
@@ -371,6 +371,14 @@
       "tests": 2198344,
       "testsLines": 50568,
       "reason": "The family's new design language from the kit: glass, the live ground, three palettes, and every screen rebuilt on the kit's parts"
+    },
+    {
+      "on": "2026-12-28",
+      "src": 2447244,
+      "srcLines": 63822,
+      "tests": 2204482,
+      "testsLines": 50677,
+      "reason": "Redesign stage: the layout review's findings, the kit's closing parts (knob ring, legal notice's close word, password button's tick) and the product handed back to the operation form outside the address"
     }
   ]
 }

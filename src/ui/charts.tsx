@@ -1,8 +1,8 @@
 /** Accessible SVG chart primitives shared by native and web. */
 
-import React, { useMemo, type ReactNode } from "react";
+import React, { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Animated, Platform, Pressable, StyleSheet, Text, View } from "react-native";
-import Svg, { Circle, ClipPath, Defs, Path, Rect, Line as SvgLine, Text as SvgText } from "react-native-svg";
+import Svg, { Circle, ClipPath, Defs, G, Path, Rect, Line as SvgLine, Text as SvgText } from "react-native-svg";
 import type { Distribution } from "../domain/analytics";
 import { compactMoneyScale, formatMinorCompact, formatMinorCompactAtScale, type CompactMoneyScale, usesCompactMoneyScale } from "../domain/money";
 import { tr, upperTR } from "../i18n/tr";
@@ -10,12 +10,13 @@ import { chartFocusActive, chartFocusReducer, EMPTY_CHART_FOCUS } from "./chart-
 import { resolveBarAxis } from "./chart-axis";
 import { Amount } from "./primitives";
 import { useDrawIn } from "./motion-primitives";
-import { appMotion, appType, chart, chartSeriesColors, radius, spacing, type, useTheme, weight } from "./theme";
+import { appMotion, appType, chart, chartSeriesColors, chartTouch, radius, spacing, type, useTheme, weight } from "./theme";
 import { useScrub } from "../kit/ui/chart-scrub";
 import { pane } from "../kit/ui/glass";
 import { useReduceTransparency } from "../kit/ui/glass-state";
 import { selectionTap } from "../kit/ui/haptics";
 import { interactionBleed, interactionSurface } from "../kit/ui/interaction";
+import { curve, useReducedMotion } from "../kit/ui/motion";
 import { useMeasuredWidth } from "./viewport";
 import { shouldUseLargeAxisType } from "./responsive";
 
@@ -31,6 +32,7 @@ import { shouldUseLargeAxisType } from "./responsive";
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const AnimatedRect = Animated.createAnimatedComponent(Rect);
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+const AnimatedG = Animated.createAnimatedComponent(G);
 
 /** Length of a polyline through the given points, for a dash-based reveal. */
 function polylineLength(points: { x: number; y: number }[]): number {
@@ -191,6 +193,39 @@ function useChartFocus(): ChartFocus {
 }
 
 /**
+ * Carries one arc `chartTouch.sliceOut` along `bisector` (degrees) while it is the chosen one. Each arc has its own
+ * value, because one returns while the next leaves. The group moves and not the path: on a phone only a `G` turns an
+ * animated `translateX` into the matrix it is drawn by, and a path would stand still until the travel ended.
+ */
+function SliceTravel({ chosen, bisector, children }: { chosen: boolean; bisector: number; children: ReactNode }) {
+  const reducedMotion = useReducedMotion();
+  const [travel] = useState(() => new Animated.Value(0));
+  const heading = useRef(0);
+  useEffect(() => {
+    const toValue = chosen ? 1 : 0;
+    // Nothing to run for an arc that is not going anywhere, which is every arc when the ring first draws in.
+    const still = heading.current === toValue;
+    heading.current = toValue;
+    if (reducedMotion) {
+      travel.setValue(toValue);
+      return;
+    }
+    if (still) return;
+    // No stop on the way out: the value's next start or `setValue` ends this one, and a stop alone would strand the arc midway.
+    Animated.timing(travel, { toValue, duration: chartTouch.sliceMs, easing: curve(chartTouch.sliceEase), useNativeDriver: false }).start();
+  }, [chosen, reducedMotion, travel]);
+  const out = polar(0, 0, chartTouch.sliceOut, bisector);
+  return (
+    <AnimatedG
+      translateX={travel.interpolate({ inputRange: [0, 1], outputRange: [0, out.x] })}
+      translateY={travel.interpolate({ inputRange: [0, 1], outputRange: [0, out.y] })}
+    >
+      {children}
+    </AnimatedG>
+  );
+}
+
+/**
  * Donut with gaps between its arcs and a paired legend. Supplemental rows share the
  * exact legend hierarchy but are excluded from the arcs, total and percentages
  * (for example signed refund rows that cannot form negative arc geometry).
@@ -222,8 +257,11 @@ export function Donut({
   );
   const largestPercent = largest && arcTotal > 0 ? Math.round((largest.valueMinor / arcTotal) * 100) : 0;
   const r = fittedSize / 2 - 14;
-  const cx = fittedSize / 2;
-  const cy = fittedSize / 2;
+  // Room for a slice that has moved out, on every side: a phone clips an SVG to its own box. The wrapper takes it back as
+  // a negative margin, so the page is laid out around the ring alone.
+  const room = chartTouch.sliceOut;
+  const cx = fittedSize / 2 + room;
+  const cy = fittedSize / 2 + room;
   const strokeWidth = chart.donutWidth;
   const centreLabelSize = Math.max(chart.axisFontSize, Math.round(fittedSize * chart.centreLabelRatio));
   const centreValueSize = Math.max(type.label.fontSize, Math.round(fittedSize * chart.centreValueRatio));
@@ -239,7 +277,7 @@ export function Donut({
   // this list. A slice worth nothing gets no arc, so the two lists drift apart
   // the moment one appears — and the legend selects by slice while the ring
   // selects by arc. One index space, named on the arc.
-  const arcs: (DonutSlice & { path: string; sweep: number; sliceIndex: number })[] = [];
+  const arcs: (DonutSlice & { path: string; sweep: number; bisector: number; sliceIndex: number })[] = [];
   let start = -90;
   for (const [sliceIndex, slice] of slices.entries()) {
     if (slice.valueMinor <= 0) continue;
@@ -247,7 +285,7 @@ export function Donut({
     const end = start + sweep;
     // The gap comes out of the arc: a line drawn over it would have to be the card's colour, and the card is glass.
     const gap = Math.min(sweep / 2, ((chart.donutGap / 2) * 360) / circumference);
-    arcs.push({ ...slice, path: describeArc(cx, cy, r, start + gap, end - gap), sweep, sliceIndex });
+    arcs.push({ ...slice, path: describeArc(cx, cy, r, start + gap, end - gap), sweep, bisector: start + sweep / 2, sliceIndex });
     start = end;
   }
   const activeSlice = active == null ? null : arcs.find((arc) => arc.sliceIndex === active) ?? null;
@@ -291,11 +329,11 @@ export function Donut({
           onPress={focus.clear}
           style={[StyleSheet.absoluteFill, { zIndex: 0 }]}
         />
-        <View style={{ zIndex: 1 }} pointerEvents="box-none">
+        <View style={{ zIndex: 1, margin: -room }} pointerEvents="box-none">
         {/* `box-none`: the SVG's own box is not a target, only the shapes it
             paints are. Without it the square around the ring swallowed every
             press — including the one in the hole that means "release". */}
-        <Svg accessible={false} pointerEvents="box-none" width={fittedSize} height={fittedSize}>
+        <Svg accessible={false} pointerEvents="box-none" width={fittedSize + 2 * room} height={fittedSize + 2 * room}>
           {/* The empty ring, left out once there is a slice: it would show
               through the gaps between the arcs. `controlBorder` is meant to
               be seen on whichever surface it lands on; `border` is a divider
@@ -303,7 +341,6 @@ export function Donut({
               `tests/ui/theme-contrast.test.ts` holds it against both. */}
           {arcs.length > 0 ? null : <Circle cx={cx} cy={cy} r={r} stroke={palette.controlBorder} strokeWidth={strokeWidth} fill="none" />}
           {arcs.map((a, i) => {
-            // Thinner, never fainter: fading would drop the ramp's weakest colour under 3:1 (see `chart.donutLift`).
             const width = active == null
               ? strokeWidth
               : active === a.sliceIndex
@@ -338,20 +375,20 @@ export function Donut({
             }
             const arcLength = (a.sweep / 360) * circumference;
             return (
-              <AnimatedPath
-                key={i}
-                {...press}
-                d={a.path}
-                stroke={a.color}
-                // Both directions grow or shrink from the same centre line, so
-                // nothing beside an arc moves — a slice that shifted would make
-                // the ring look like it had lost a segment.
-                strokeWidth={width}
-                fill="none"
-                strokeLinecap="butt"
-                strokeDasharray={[arcLength, circumference]}
-                strokeDashoffset={draw.interpolate({ inputRange: [0, 1], outputRange: [arcLength, 0] })}
-              />
+              <SliceTravel key={i} chosen={active === a.sliceIndex} bisector={a.bisector}>
+                <AnimatedPath
+                  {...press}
+                  d={a.path}
+                  stroke={a.color}
+                  // The chosen slice steps out and thickens. The rest only thin, about the same centre line, so the ring
+                  // they leave holds its place; fading them would drop the ramp's weakest colour under 3:1.
+                  strokeWidth={width}
+                  fill="none"
+                  strokeLinecap="butt"
+                  strokeDasharray={[arcLength, circumference]}
+                  strokeDashoffset={draw.interpolate({ inputRange: [0, 1], outputRange: [arcLength, 0] })}
+                />
+              </SliceTravel>
             );
           })}
           {/* The ring is drawn at 152, 236 or 300 depending on the viewport,

@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
+import { Redirect, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import ArrowDownToLine from "lucide-react-native/icons/arrow-down-to-line";
 import ArrowUpFromLine from "lucide-react-native/icons/arrow-up-from-line";
 import Landmark from "lucide-react-native/icons/landmark";
@@ -8,6 +8,7 @@ import Plus from "lucide-react-native/icons/plus";
 import Trash from "lucide-react-native/icons/trash";
 import { addInvestmentOperation, deleteInvestmentOperation, updateInvestmentOperation } from "../../../data/repo";
 import {
+  useAnsweredForId,
   useInvestmentCategoriesState,
   useInvestmentOperationsState,
   useInvestmentProfilesState,
@@ -17,6 +18,7 @@ import {
   useUserId,
 } from "../../../data/hooks";
 import { todayISO } from "../../../domain/calendar";
+import { classifyRecordId } from "../../../domain/route-params";
 import {
   formatInvestmentQuantityAtoms,
   InvestmentDomainError,
@@ -29,7 +31,7 @@ import { userMessage } from "../../../kit/domain/user-error";
 import { dateLabel, tr } from "../../../i18n/tr";
 import { scheduleSync } from "../../../sync/engine";
 import { DateField } from "../../../kit/ui/date-field";
-import { Amount, Body, Button, Card, CardListSkeleton, DataGateScreen, Divider, Eyebrow, FadeIn, FieldNote, IconButton, MoneyField, Notice, PanelHeader, Screen, Select, TextField, ToggleRow } from "../../../ui/components";
+import { Amount, Body, Button, Card, CardListSkeleton, DataGateScreen, Divider, FadeIn, FieldNote, IconButton, MoneyField, Notice, PanelHeader, Screen, Select, TextField, ToggleRow } from "../../../ui/components";
 import { Segmented } from "../../../kit/ui/segmented";
 import { INPUT_LIMITS } from "../../../domain/input";
 import { navigateBack } from "../../../kit/ui/navigation";
@@ -38,6 +40,7 @@ import { useRotatingPlaceholder } from "../../../kit/ui/placeholders";
 import { appType, controlSize, iconSize, iconStroke, radius, spacing, type, useTheme, weight } from "../../../ui/theme";
 import { balanceLine, showSaveResult } from "../../../ui/save-result";
 import { useOperationGuard } from "../../../ui/operation-guard";
+import { awaitProduct } from "../../../ui/product-handoff";
 import { appConfirm, appError } from "../../../kit/ui/dialog";
 import { showNotice } from "../../../kit/ui/undo";
 import { successNotice } from "../../../kit/ui/haptics";
@@ -58,6 +61,7 @@ function errorText(error: unknown): string {
     invalid_money: tr.investments.invalidAmount,
     invalid_date: tr.investments.invalidDate,
     unknown_product: tr.investments.noProducts,
+    unknown_operation: tr.investments.operationDeleted,
     invalid_operation: tr.investments.invalidOperation,
   }[error.code];
 }
@@ -120,6 +124,26 @@ function draftQuote(quantity: string, unitMinor: number | null, totalMinor: numb
   return { atoms, quantityError, calculated: attempt(false).quote, quote: full.quote, totalError: totalMinor != null ? full.error : null };
 }
 
+/**
+ * The product is derived, never stored. `asked` is the product defined on the way here, or else the one the address
+ * names. A hand's choice holds while `asked` is the one it was made under, and while one is held the form shows it or
+ * nothing, never another in its place. With none held the form shows `asked`, or the only product there is. A product
+ * defined on the way is asked for before its row reaches the table: the form waits for it with no product, where
+ * settling on the only other one booked the operation wrongly. An edit holds its row's product as a choice from the moment the row fills the form,
+ * and `waits` until then. `chosen` is what the leave-guard compares.
+ */
+function useProduct(products: readonly { id: string }[], asked: string | undefined, waits: boolean) {
+  const [pick, setPick] = useState<{ id: string; under: string | undefined } | null>(null);
+  const chosen = pick && pick.under === asked ? pick.id : null;
+  const named = chosen ?? asked;
+  const only = waits || products.length !== 1 ? null : products[0]!.id;
+  const productId = named ? (products.some((product) => product.id === named) ? named : null) : only;
+  // Choosing the product already named changes nothing to ask about. One shown only because it is the only one is
+  // held by a tap, so a second product arriving by sync does not clear what the user confirmed.
+  const pickProduct = (id: string) => (id === named ? undefined : setPick({ id, under: asked }));
+  return { productId, chosen, pickProduct };
+}
+
 function useOperationDraft() {
   const params = useLocalSearchParams<{ kind?: string; productId?: string; id?: string }>();
   const requestedKind: InvestmentOperationKind = VALID_KINDS.has(params.kind as InvestmentOperationKind) ? params.kind as InvestmentOperationKind : "buy";
@@ -137,7 +161,10 @@ function useOperationDraft() {
   const products = productsState.data.filter((product) =>
     baseKind === "contribution" ? product.assetType === "pension" : baseKind !== "sell" || (holdings.get(product.id) ?? 0n) > 0n,
   );
-  const [productId, setProductId] = useState<string | null>(params.productId ?? null);
+  const [hydrated, setHydrated] = useState<string | null>(null);
+  const [handed, setHanded] = useState<string>();
+  useEffect(() => awaitProduct(setHanded), []);
+  const { productId, chosen, pickProduct } = useProduct(products, handed ?? params.productId, params.id != null && hydrated !== params.id);
   const [date, setDate] = useState(todayISO());
   const [quantity, setQuantity] = useState("");
   const [unit, setUnit] = useState<{ raw: string; minor: number | null }>({ raw: "", minor: null });
@@ -146,34 +173,25 @@ function useOperationDraft() {
   const [contributionMode, setContributionMode] = useState<ContributionMode>("units");
   const [busy, setBusy] = useState(false);
   const operationGuard = useOperationGuard();
-  const hydratedEdit = useRef<string | null>(null);
-  // `useDraftDirty` reads this only until it captures a baseline, so it has to
-  // be false for exactly the renders between the row arriving and the effect
-  // below hydrating the form — otherwise the baseline is the empty form and
-  // the hydration itself reads as an edit the owner never made. An edit is
-  // opened with `{ id, kind }` and no `productId`, so the form showing this
-  // row's product is what proves the effect has run. A later change flips it
-  // back to false harmlessly: by then the baseline is already taken.
-  const settled = !params.id || (editing != null && productId === editing.productId);
+  // `useDraftDirty` reads this only until it captures a baseline, so it is false until the form below is filled from
+  // the row: otherwise the baseline is the empty form and the filling reads as the owner's edit.
+  const settled = !params.id || hydrated === params.id;
   const { allowExit } = useDirtyExitGuard(
-    useDraftDirty(JSON.stringify({ productId, date, quantity, unit: unit.raw, total: total.raw, note, contributionMode }), settled) && !busy,
+    useDraftDirty(JSON.stringify({ chosen, date, quantity, unit: unit.raw, total: total.raw, note, contributionMode }), settled) && !busy,
   );
 
-  useEffect(() => {
-    if (!editing || hydratedEdit.current === editing.id) return;
-    hydratedEdit.current = editing.id;
-    setProductId(editing.productId);
-    setDate(editing.operationDate);
-    setQuantity(editing.quantity ?? "");
-    setUnit({ minor: editing.unitPriceMinor, raw: editing.unitPriceMinor == null ? "" : formatMinorInput(editing.unitPriceMinor) });
-    setTotal({ minor: editing.totalMinor, raw: formatMinorInput(editing.totalMinor) });
-    setContributionMode(editing.kind === "contribution" && editing.quantity == null ? "amount" : "units");
-    setNote(editing.note ?? "");
-  }, [editing]);
-  useEffect(() => {
-    if (productId && products.some((product) => product.id === productId)) return;
-    setProductId(products.length === 1 ? products[0]!.id : null);
-  }, [productId, products]);
+  // Filled from the row in the render that first sees it, so no render shows an edit with an empty form.
+  const fill = (row: NonNullable<typeof editing>) => {
+    setHydrated(row.id);
+    pickProduct(row.productId);
+    setDate(row.operationDate);
+    setQuantity(row.quantity ?? "");
+    setUnit({ minor: row.unitPriceMinor, raw: row.unitPriceMinor == null ? "" : formatMinorInput(row.unitPriceMinor) });
+    setTotal({ minor: row.totalMinor, raw: formatMinorInput(row.totalMinor) });
+    setContributionMode(row.kind === "contribution" && row.quantity == null ? "amount" : "units");
+    setNote(row.note ?? "");
+  };
+  if (editing && hydrated !== editing.id) fill(editing);
 
   const selected = products.find((product) => product.id === productId);
   // A new purchase of a pension product is a contribution.
@@ -184,7 +202,8 @@ function useOperationDraft() {
   const oversellError = kind === "sell" && quoted.atoms != null && heldAtoms != null && quoted.atoms > heldAtoms
     ? tr.investments.oversoldWithHolding(formatInvestmentQuantityAtoms(heldAtoms))
     : null;
-  const canSave = productId != null && !busy && !oversellError && !quoted.quantityError && !quoted.totalError && (amountOnly ? total.minor != null : quoted.quote != null);
+  // An edit whose row is gone has nothing to change, and must not be saved as a new operation.
+  const canSave = productId != null && (!params.id || editing != null) && !busy && !oversellError && !quoted.quantityError && !quoted.totalError && (amountOnly ? total.minor != null : quoted.quote != null);
   /** Only after a refused save: the form does not scold while it is being filled. */
   const [attempted, setAttempted] = useState(false);
   const missing = attempted
@@ -251,6 +270,26 @@ function useOperationDraft() {
     });
   };
 
+  const left = useRef(false);
+  const gone = () => {
+    // Once: the write that finds the row gone and the read that reports it can both arrive.
+    if (left.current) return;
+    left.current = true;
+    showNotice(tr.investments.operationDeleted);
+    allowExit(() => navigateBack(router, "/(tabs)/investments"));
+  };
+  const leaveGone = useEffectEvent(gone);
+  // The row went while its form stood open (an undo, a sync), or the address names none: nothing here can be saved,
+  // so the form says so and leaves at once, where it used to turn into a new operation's form with a mute button.
+  // Only in front: the way out is a back step, which under another screen would close that one. And only on an answer
+  // later than the asking (ARCHITECTURE decision 21), so a row written a moment ago is not read as gone.
+  const record = classifyRecordId(params.id);
+  const answered = useAnsweredForId(operationsState, record, editing != null);
+  const focused = useIsFocused();
+  const rowGone = focused && Boolean(params.id) && !editing && (record == null || (answered && operationsState.status === "ready"));
+  useEffect(() => {
+    if (rowGone) leaveGone();
+  }, [rowGone]);
   // `busy` is state, read stale by a second tap in the same frame; the guard closes synchronously.
   const save = () => operationGuard.run(async () => {
     if (!productId || !canSave || fundError) {
@@ -268,14 +307,16 @@ function useOperationDraft() {
       scheduleSync(userId);
       allowExit(() => navigateBack(router, "/(tabs)/investments"));
     } catch (error) {
-      void appError(errorText(error));
+      // Removed between the press and the write, before this screen heard of it: the same answer.
+      if (error instanceof InvestmentDomainError && error.code === "unknown_operation") gone();
+      else void appError(errorText(error));
     } finally {
       setBusy(false);
     }
   });
 
   return {
-    profilesState, editing, baseKind, kind, products, selected, productId, setProductId, date, setDate, quantity, setQuantity, unit, setUnit, total, setTotal,
+    profilesState, editing, baseKind, kind, products, selected, productId, setProductId: pickProduct, date, setDate, quantity, setQuantity, unit, setUnit, total, setTotal,
     note, setNote, contributionMode, setContributionMode, amountOnly, quoted, heldAtoms, oversellError, canSave, busy, save, missing,
     walletCash, operationTotal, shortMinor, fundOn, setFundOn, fund, setFund, fundError, banks, bankOn, setBankOn,
     ledgerItems, ledgerItem, setLedgerItemId, ledgerItemName,
@@ -316,7 +357,7 @@ function OperationSummary({ draft }: { draft: OperationDraft }) {
               <Icon accessible={false} size={iconSize.tile} color={palette.accentText} strokeWidth={iconStroke.regular} />
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Eyebrow>{tr.investments.calculationSummary}</Eyebrow>
+              <Text style={[type.small, { color: palette.textSecondary }]}>{tr.investments.calculationSummary}</Text>
               <Text style={[type.heading, { color: palette.textStrong, marginTop: 2 }]}>{title}</Text>
               <Text style={[type.small, { color: palette.textSecondary, marginTop: 2 }]}>
                 {selected ? `${selected.name} · ${tr.investments.types[selected.assetType]}` : tr.investments.product}
@@ -488,8 +529,10 @@ function LedgerTransfer({ draft }: { draft: OperationDraft }) {
 
 function OperationFields({ draft }: { draft: OperationDraft }) {
   const router = useRouter();
+  // The address's id and not the row's: the button is live before the row is read.
+  const { id } = useLocalSearchParams<{ id?: string }>();
   const { baseKind, products } = draft;
-  const addProduct = () => router.push({ pathname: "/investments/product", params: { next: baseKind } });
+  const addProduct = () => router.push({ pathname: "/investments/product", params: { next: baseKind, ...(id ? { id } : {}) } });
   return (
     <Card>
       <PanelHeader icon={IMPACT_ICONS[draft.kind]} title={draft.title} />

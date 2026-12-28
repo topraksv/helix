@@ -14,6 +14,7 @@ import { tr } from "../../../i18n/tr";
 import { scheduleSync } from "../../../sync/engine";
 import { Body, Button, Card, CardListSkeleton, ChoiceTile, DataGateScreen, PanelHeader, Row, Screen, Select, TextField } from "../../../ui/components";
 import { navigateBack } from "../../../kit/ui/navigation";
+import { handProduct } from "../../../ui/product-handoff";
 import { useDirtyExitGuard, useDraftDirty } from "../../../kit/ui/dirty-exit";
 import { radioGroupKeys } from "../../../kit/ui/keys";
 import { TileGrid } from "../../../kit/ui/tiles";
@@ -48,7 +49,7 @@ function metalMark(
 
 export default function InvestmentProductScreen() {
   const router = useRouter();
-  const { next } = useLocalSearchParams<{ next?: string }>();
+  const { next, id: edited } = useLocalSearchParams<{ next?: string; id?: string }>();
   const nextOperation: InvestmentOperationKind | null =
     next === "existing" || next === "buy" || next === "sell" || next === "contribution"
       ? next
@@ -96,8 +97,12 @@ export default function InvestmentProductScreen() {
       });
       scheduleSync(userId);
       allowExit(() => {
-        if (nextOperation) {
-          router.replace({ pathname: "/investments/operation", params: { kind: nextOperation, productId: id } });
+        if (nextOperation && handProduct(id)) {
+          // Back to the form that asked, with what it holds: a form put over the asking one left that one underneath
+          // to come back to and save again.
+          router.back();
+        } else if (nextOperation) {
+          router.dismissTo({ pathname: "/investments/operation", params: { kind: nextOperation, productId: id, ...(edited ? { id: edited } : {}) } });
         } else {
           navigateBack(router, "/(tabs)/investments");
         }

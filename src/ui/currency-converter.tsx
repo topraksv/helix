@@ -68,7 +68,7 @@ export function CurrencyConverter() {
         }}
       />
       <View style={{ alignItems: "flex-start", marginBottom: spacing.md }}>
-        <CurrencySelect value={from} onChange={setFrom} />
+        <CurrencySelect value={from} onChange={setFrom} resting={null} />
       </View>
 
       <View style={{ alignItems: "center", marginVertical: spacing.xs }}>
@@ -77,7 +77,7 @@ export function CurrencyConverter() {
 
       <FieldLabel>{tr.calc.convertTo}</FieldLabel>
       <View style={{ alignItems: "flex-start" }}>
-        <CurrencySelect value={to} onChange={setTo} />
+        <CurrencySelect value={to} onChange={setTo} resting={null} />
       </View>
 
       <View

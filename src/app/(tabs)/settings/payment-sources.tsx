@@ -37,6 +37,7 @@ import Banknote from "lucide-react-native/icons/banknote";
 import CreditCard from "lucide-react-native/icons/credit-card";
 import Landmark from "lucide-react-native/icons/landmark";
 import Pencil from "lucide-react-native/icons/pencil";
+import Plus from "lucide-react-native/icons/plus";
 import ReceiptText from "lucide-react-native/icons/receipt-text";
 import Trash from "lucide-react-native/icons/trash";
 import WalletCards from "lucide-react-native/icons/wallet-cards";
@@ -457,7 +458,8 @@ function SourceFormCard({ form, persons, busy }: { form: ReturnType<typeof useSo
   return (
     <Card>
       <PanelHeader
-        icon={sourceIcon(form.sourceType)}
+        // The mark beside the name already draws the type.
+        icon={form.editingId ? Pencil : Plus}
         title={form.editingId ? tr.sources.editTitle : tr.sources.formTitle}
         description={form.editingId ? tr.sources.editHint(form.name || tr.sources.formTitle) : tr.sources.formHint}
       />

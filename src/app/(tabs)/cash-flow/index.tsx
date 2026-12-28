@@ -440,6 +440,13 @@ function MonthFocusTable({
     ? tr.cashflow.adjustedCell(formatMinorCompact(monthData.adjustmentMinor))
     : undefined;
 
+  const categoryOf = (column: CashFlowMatrixColumn) => columnCategories.find((item) => item.id === column.categoryId);
+  // Named by kind and never reordered: the owner arranges the items, and `arranged` keeps each kind together.
+  const groupOf = (column: CashFlowMatrixColumn): string => {
+    const kind = categoryOf(column)?.kind;
+    return kind === "expense" ? tr.cashflow.expenses : kind === "income" ? tr.cashflow.incomes : tr.cashflow.monthResult;
+  };
+
   const actionFor = (column: CashFlowMatrixColumn): (() => void) | undefined => {
     if (column.categoryId) {
       return () => router.push({ pathname: "/cell-editor", params: { month, categoryId: column.categoryId! } });
@@ -482,37 +489,26 @@ function MonthFocusTable({
       ) : null}
 
       <Card bleed>
-        <View
-          style={{
-            minHeight: controlSize.minimumTarget,
-            flexDirection: "row",
-            alignItems: "center",
-            paddingHorizontal: spacing.md,
-            borderBottomWidth: StyleSheet.hairlineWidth,
-            borderColor: palette.border,
-          }}
-        >
-          <Text style={[type.label, { color: palette.textSecondary, flex: 1 }]}>{tr.cashflow.itemHeader}</Text>
-          <Text style={[type.label, { color: palette.textSecondary, width: 108, textAlign: "right" }]}>{tr.tx.amount}</Text>
-        </View>
         {matrix.columns.map((column, index) => {
-          const category = column.categoryId
-            ? columnCategories.find((item) => item.id === column.categoryId)
-            : undefined;
-          const value = column.values.get(month) ?? 0;
+          const category = categoryOf(column);
+          const previous = matrix.columns[index - 1];
+          const group = previous && groupOf(previous) === groupOf(column) ? null : groupOf(column);
+          const value = column.values.get(month) ?? null;
+          const printed = hasPrintableValue(value, column.system);
           const note = column.key === "closing"
             ? adjustmentNote
             : column.categoryId
               ? noteByCategory.get(column.categoryId)
               : undefined;
           const onPress = actionFor(column);
-          return (
+          return [
+            group ? <MonthGroupLabel key={group} first={index === 0} name={group} /> : null,
             <Pressable
               key={column.key}
               disabled={!onPress}
               onPress={onPress}
               role={onPress ? "button" : "group"}
-              accessibilityLabel={tr.a11y.matrixCell(monthLabel(month), column.label, formatMinorCompact(value), Boolean(note))}
+              accessibilityLabel={tr.a11y.matrixCell(monthLabel(month), column.label, printed ? formatMinorCompact(value) : tr.a11y.emptyValue, Boolean(note))}
               accessibilityHint={note}
               style={(state) => ({
                 minHeight: controlSize.regular,
@@ -552,15 +548,17 @@ function MonthFocusTable({
                   </Text>
                 ) : null}
               </View>
-              <Amount
-                testID="matrix-value"
-                minor={value}
-                colorized={false}
-                color={value < 0 ? palette.negativeText : value === 0 ? palette.textSecondary : palette.text}
-                style={[appType.amountSm, { width: 108, textAlign: "right", fontSize: type.small.fontSize }]}
-              />
-            </Pressable>
-          );
+              {printed ? (
+                <Amount
+                  testID="matrix-value"
+                  minor={value}
+                  colorized={false}
+                  color={value < 0 ? palette.negativeText : palette.text}
+                  style={[appType.amountSm, { width: 108, textAlign: "right", fontSize: type.small.fontSize }]}
+                />
+              ) : null}
+            </Pressable>,
+          ];
         })}
         {matrix.hasUncategorized ? (
           <Pressable
@@ -582,6 +580,27 @@ function MonthFocusTable({
         ) : null}
       </Card>
     </View>
+  );
+}
+
+/** What the rows under it have in common, which is also what says their direction: the figures are magnitudes. */
+function MonthGroupLabel({ name, first }: { name: string; first: boolean }) {
+  const { palette } = useTheme();
+  return (
+    <Text
+      accessibilityRole="header"
+      aria-level={2}
+      style={[type.label, {
+        color: palette.textSecondary,
+        paddingHorizontal: spacing.md,
+        paddingTop: first ? spacing.md : spacing.lg,
+        paddingBottom: spacing.sm,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderColor: palette.border,
+      }]}
+    >
+      {name}
+    </Text>
   );
 }
 

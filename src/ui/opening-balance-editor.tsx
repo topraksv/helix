@@ -4,7 +4,6 @@ import { useState } from "react";
 import { View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import ArrowRight from "lucide-react-native/icons/arrow-right";
-import History from "lucide-react-native/icons/rotate-ccw-clock";
 import Scale from "lucide-react-native/icons/scale";
 import Trash from "lucide-react-native/icons/trash";
 import { declareMonthOpeningBalance, deleteBalanceAdjustment, restoreBalanceAdjustment, setBalanceDeclaration, setCurrentBalance, setOpeningBalance } from "../data/repo";
@@ -15,7 +14,7 @@ import { addMonthsToKey, type MonthKey, monthKeyOf, todayISO, yearOf } from "../
 import { balanceDeclarationDrift, declarationAdjustmentMinor, declaredMonthOf, driftCandidates, parseBalanceDeclaration } from "../domain/balance-declaration";
 import { formatMinorCompact, formatMinorInput } from "../domain/money";
 import { dateLabel, monthLabel, tr } from "../i18n/tr";
-import { Amount, Body, Button, Card, CardList, CardListSkeleton, DataGateScreen, DataStateNotice, EmptyState, FadeIn, IconButton, Label, ListRow, MoneyField, MonthStepper, Notice, PanelHeader, Row, Screen, SectionHeader, StatusPill } from "./components";
+import { Amount, Body, Button, Card, CardList, CardListSkeleton, DataGateScreen, DataStateNotice, FadeIn, IconButton, Label, ListRow, MoneyField, MonthStepper, Notice, PanelHeader, Row, Screen, SectionHeader, StatusPill } from "./components";
 import { userMessage } from "../kit/domain/user-error";
 import { devError } from "../services/logger";
 import { radius, spacing, type, useTheme, weight } from "./theme";
@@ -48,7 +47,8 @@ function BalanceBridge({
         marginBottom: spacing.lg,
       }}
     >
-      <View style={{ flex: 1, minWidth: 0, justifyContent: "center" }}>
+      {/* Both figures stand on the floor of the row: either name may take a second line. */}
+      <View style={{ flex: 1, minWidth: 0, justifyContent: "flex-end" }}>
         <Body muted style={{ ...type.caption, marginBottom: spacing.xs }}>{tr.settings.computedBalance}</Body>
         <Amount minor={computedMinor} colorized={false} style={{ ...type.label, textAlign: "left" }} />
       </View>
@@ -71,7 +71,7 @@ function BalanceBridge({
           style={{ ...type.caption, fontWeight: weight.semibold, marginTop: 2 }}
         />
       </View>
-      <View style={{ flex: 1, minWidth: 0, justifyContent: "center", alignItems: "flex-end" }}>
+      <View style={{ flex: 1, minWidth: 0, justifyContent: "flex-end", alignItems: "flex-end" }}>
         <Body muted style={{ ...type.caption, marginBottom: spacing.xs, textAlign: "right" }}>{tr.settings.realBalance}</Body>
         <Amount minor={targetMinor} colorized={false} style={type.label} />
       </View>
@@ -270,20 +270,17 @@ function CurrentBalanceCard({ form, bundle, settings }: { form: ReturnType<typeo
 function DeclarationCard({ form, bundle }: { form: ReturnType<typeof useDeclarationForm>; bundle: Bundle }) {
   // The start month's opening IS the anchor; the historical section edits it.
   const firstDeclarable = addMonthsToKey(bundle.startMonth, 1);
+  const available = firstDeclarable <= form.currentMonth;
   return (
     <>
-      <SectionHeader description={tr.settings.declarationHint}>{tr.settings.declarationTitle}</SectionHeader>
-      <Card>
-        {firstDeclarable <= form.currentMonth ? (
-          <>
-            <MonthStepper value={form.month} onChange={form.choose} min={firstDeclarable} max={form.currentMonth} />
-            <MoneyField label={tr.settings.declarationAmount(monthLabel(form.month))} value={form.amount.value} onChangeMinor={form.amount.onChange} />
-            <Button variant="secondary" label={tr.settings.declarationSave} onPress={() => void form.save()} disabled={!form.amount.changed} loading={form.saving} />
-          </>
-        ) : (
-          <Body muted>{tr.settings.declarationUnavailable}</Body>
-        )}
-      </Card>
+      <SectionHeader description={available ? tr.settings.declarationHint : tr.settings.declarationUnavailable}>{tr.settings.declarationTitle}</SectionHeader>
+      {available ? (
+        <Card>
+          <MonthStepper value={form.month} onChange={form.choose} min={firstDeclarable} max={form.currentMonth} />
+          <MoneyField label={tr.settings.declarationAmount(monthLabel(form.month))} value={form.amount.value} onChangeMinor={form.amount.onChange} />
+          <Button variant="secondary" label={tr.settings.declarationSave} onPress={() => void form.save()} disabled={!form.amount.changed} loading={form.saving} />
+        </Card>
+      ) : null}
     </>
   );
 }
@@ -304,7 +301,7 @@ function AdjustmentList({ adjustments, bundle }: { adjustments: Adjustment[]; bu
   };
   return (
     <>
-      <SectionHeader description={tr.settings.balanceAdjustmentsHint}>{tr.settings.balanceAdjustmentsTitle}</SectionHeader>
+      <SectionHeader description={rows.length > 0 ? tr.settings.balanceAdjustmentsHint : `${tr.settings.noBalanceAdjustments}. ${tr.settings.noBalanceAdjustmentsHint}`}>{tr.settings.balanceAdjustmentsTitle}</SectionHeader>
       <CardList
         items={rows}
         keyExtractor={(adjustment) => adjustment.id}
@@ -324,7 +321,6 @@ function AdjustmentList({ adjustments, bundle }: { adjustments: Adjustment[]; bu
           );
         }}
       />
-      {rows.length === 0 ? <EmptyState icon={History} title={tr.settings.noBalanceAdjustments} hint={tr.settings.noBalanceAdjustmentsHint} /> : null}
     </>
   );
 }

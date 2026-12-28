@@ -19,10 +19,11 @@ import { useAllTransactionsState, usePersonsState, usePriceHistoryState, useSubs
 import { combineLiveStates } from "../../data/live-state";
 import { deleteSubscriptionWithExpected, restoreDeletedRule } from "../../data/repo";
 import { scheduleSync } from "../../sync/engine";
-import { Card, CardList, CardListSkeleton, DataGateScreen, DataStateNotice, DisclosureChevron, Divider, EmptyState, IconButton, Row, Screen, SectionHeader } from "../../ui/components";
+import { Button, Card, CardList, CardListSkeleton, DataGateScreen, DataStateNotice, DisclosureChevron, Divider, EmptyState, Row, Screen, SectionHeader } from "../../ui/components";
 import { Figure } from "../../kit/ui/figure";
 import { interactionBleed, interactionSurface } from "../../kit/ui/interaction";
 import { Press } from "../../kit/ui/press";
+import { usePullSync } from "../../kit/ui/pull-sync";
 import { RuleRow, type RuleBadge } from "../../ui/rule-row";
 import { Logo } from "../../ui/logo";
 import { Collapse } from "../../ui/motion-primitives";
@@ -176,6 +177,7 @@ export default function SubscriptionsScreen() {
   const subscriptions = subscriptionsState.data;
   const persons = personsState.data;
   const router = useRouter();
+  const pull = usePullSync();
   const today = todayISO();
   const { status: dataStatus, ready: dataReady, retry: retryData } = combineLiveStates([subscriptionsState, personsState, transactionsState, priceHistoryState]);
 
@@ -252,7 +254,8 @@ export default function SubscriptionsScreen() {
       title={tr.subs.title}
       // One shared measure across primary tabs; groups pair into columns on desktop.
       width="workspace"
-      actions={<IconButton icon={Plus} text={tr.common.add} label={tr.subs.add} tone="primary" onPress={() => router.push("/subscription-form")} />}
+      actions={<Button icon={Plus} size="sm" label={tr.common.add} accessibilityLabel={tr.subs.add} onPress={() => router.push("/subscription-form")} />}
+      onRefresh={pull}
     >
       <DataStateNotice status={dataStatus} retry={retryData} />
       {active.length > 0 ? (

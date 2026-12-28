@@ -27,7 +27,6 @@ import { initialsBadgeColor } from "./badge-color";
 import { Button } from "../kit/ui/controls";
 import { useReducedMotion } from "../kit/ui/motion";
 import { useCountUp } from "./motion-primitives";
-import { upperTR } from "../i18n/tr";
 import { appMotion, appType, controlSize, generatedBadgeForeground, iconSize, motion, radius, spacing, staggerDelay, type, useTheme, weight } from "./theme";
 
 /**
@@ -166,51 +165,6 @@ export function Title({ children }: { children: ReactNode }) {
 export function Heading({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) {
   const { palette } = useTheme();
   return <Text accessibilityRole="header" style={[type.heading, { color: palette.text, marginVertical: spacing.sm }, style]}>{children}</Text>;
-}
-
-/**
- * The small capital line that names the block under it.
- *
- * One component, so the ten hand-written eyebrows cannot go on disagreeing
- * about size, weight and letter-spacing — five recipes for one job.
- *
- * The CASING is done differently on each platform, and deliberately:
- *
- * Web keeps `textTransform`. The document is `lang="tr"`, and browsers case
- * per the document language, so it is already correct there — and it leaves
- * the real string in the DOM, which is what a screen reader reads. Uppercasing
- * the text itself would hand assistive technology "GÜNCEL BAKİYE", which some
- * screen readers spell out letter by letter.
- *
- * Native has neither of those. React Native's transform has no locale and maps
- * "i" to "I" rather than "İ" — GÜNCEL BAKIYE, NISAN, HAZIRAN, EKIM on the
- * shipped iOS and Android builds. So the string is cased here, correctly, and
- * the untouched original is handed to accessibility alongside it.
- */
-export function Eyebrow({
-  children,
-  color,
-  style,
-}: {
-  children: string;
-  color?: string;
-  style?: StyleProp<TextStyle>;
-}) {
-  const { palette } = useTheme();
-  const web = Platform.OS === "web";
-  return (
-    <Text
-      accessibilityLabel={web ? undefined : children}
-      style={[
-        appType.eyebrow,
-        { color: color ?? palette.textSecondary },
-        web && { textTransform: "uppercase" as const },
-        style,
-      ]}
-    >
-      {web ? children : upperTR(children)}
-    </Text>
-  );
 }
 
 export function Label({

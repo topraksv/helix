@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import * as DocumentPicker from "expo-document-picker";
@@ -28,7 +28,8 @@ import { Chips } from "../../kit/ui/tiles";
 import { Body, Button, Card, DataGateScreen, DataStateNotice, Divider, FieldLabel, IconButton, InlineEditRow, ListRow, MoneyField, MonthStepper, Notice, PanelHeader, QuickAddRow, Row, Screen, SectionHeader, SelectionGrid, TextField } from "../../ui/components";
 import { scheduleSync } from "../../sync/engine";
 import { BrandMark } from "../../ui/brand";
-import { circle, density, iconSize, iconStroke, spacing, type, useTheme, weight } from "../../ui/theme";
+import { density, spacing, type, useTheme } from "../../ui/theme";
+import { StepPicture } from "../../ui/import-journey";
 import { useOperationGuard } from "../../ui/operation-guard";
 import { readPickedText } from "../../kit/services/picked-file";
 import { monthDayLabel } from "../../ui/month-day-field";
@@ -69,33 +70,11 @@ function Welcome() {
   );
 }
 
-function OnboardingJourney() {
-  const { palette } = useTheme();
-  const steps = [
-    { icon: WalletCards, label: tr.onboarding.journeySetup },
-    { icon: FileSpreadsheet, label: tr.onboarding.journeyImport },
-    { icon: ChartNoAxesCombined, label: tr.onboarding.journeyFollow },
-  ];
-  return (
-    <Card>
-      <View accessible accessibilityRole="image" accessibilityLabel={steps.map((step) => step.label).join(", ")} style={{ flexDirection: "row", alignItems: "flex-start" }}>
-        {steps.map(({ icon: Icon, label }, index) => (
-          <React.Fragment key={label}>
-            <View style={{ flex: 1, minWidth: 0, alignItems: "center", gap: spacing.xs }}>
-              <View style={{ width: JOURNEY_MARK, height: JOURNEY_MARK, borderRadius: circle(JOURNEY_MARK), backgroundColor: palette.primarySoft, alignItems: "center", justifyContent: "center" }}>
-                <Icon accessible={false} size={iconSize.tile} color={palette.accentText} strokeWidth={iconStroke.quiet} />
-              </View>
-              <Text style={[type.small, { color: palette.text, fontWeight: weight.semibold, textAlign: "center" }]}>{label}</Text>
-            </View>
-            {index < steps.length - 1 ? <View style={{ width: spacing.lg, height: 1, marginTop: JOURNEY_MARK / 2, backgroundColor: palette.border }} /> : null}
-          </React.Fragment>
-        ))}
-      </View>
-    </Card>
-  );
-}
-
-const JOURNEY_MARK = 44;
+const JOURNEY = [
+  { icon: WalletCards, label: tr.onboarding.journeySetup },
+  { icon: FileSpreadsheet, label: tr.onboarding.journeyImport },
+  { icon: ChartNoAxesCombined, label: tr.onboarding.journeyFollow },
+];
 
 /** The people a new workspace starts with; the first is the account holder. */
 function usePersonDrafts(onRemoved: (index: number) => void) {
@@ -453,7 +432,7 @@ export default function SetupScreen() {
     <Screen width="focus">
       <Welcome />
       <DataStateNotice status={dataStatus} retry={retryData} />
-      <OnboardingJourney />
+      <StepPicture steps={JOURNEY} stage={0} />
       {hasImport ? <Notice tone="success" text={tr.onboarding.importedBanner(importedYears.join(", "))} /> : null}
       {!advancedSetup ? (
         <>

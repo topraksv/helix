@@ -422,7 +422,7 @@ export async function updateInvestmentOperation(
     "SELECT * FROM investment_operations WHERE id = ? AND user_id = ? AND deleted_at IS NULL",
     [id, userId],
   );
-  if (!previous) throw new InvestmentDomainError("unknown_product");
+  if (!previous) throw new InvestmentDomainError("unknown_operation");
   const next = {
     ...fromDbShape("investment_operations", previous),
     ...operationRow(input, id),

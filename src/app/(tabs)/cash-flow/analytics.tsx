@@ -163,19 +163,29 @@ function WindowCard({ range, minYear, categories, categoryFilter, onCategoryFilt
   return (
     <Card>
       <SectionHeader flush>{tr.analysis.viewWindow}</SectionHeader>
-      <Chips
-        label={tr.analysis.viewWindow}
-        options={[
-          { id: "1m", name: tr.analysis.period1m, ...locked },
-          { id: "3m", name: tr.analysis.period3m, ...locked },
-          { id: "6m", name: tr.analysis.period6m, ...locked },
-          { id: "12m", name: tr.analysis.period12m, ...locked },
-          { id: "year", name: tr.analysis.periodYear, ...locked },
-          { id: "custom", name: tr.analysis.periodCustom, ...locked },
-        ]}
-        chosen={period}
-        onChoose={range.setPeriod}
-      />
+      {/* Two groups that wrap whole: the lengths that end today, then the spans the owner places. */}
+      <Row gap={spacing.sm} style={{ flexWrap: "wrap", rowGap: 0 }}>
+        <Chips
+          label={tr.analysis.viewWindow}
+          options={[
+            { id: "1m", name: tr.analysis.period1m, ...locked },
+            { id: "3m", name: tr.analysis.period3m, ...locked },
+            { id: "6m", name: tr.analysis.period6m, ...locked },
+            { id: "12m", name: tr.analysis.period12m, ...locked },
+          ]}
+          chosen={period}
+          onChoose={range.setPeriod}
+        />
+        <Chips
+          label={tr.analysis.viewWindowPlaced}
+          options={[
+            { id: "year", name: tr.analysis.periodYear, ...locked },
+            { id: "custom", name: tr.analysis.periodCustom, ...locked },
+          ]}
+          chosen={period}
+          onChoose={range.setPeriod}
+        />
+      </Row>
       {period === "year" ? (
         <View style={{ marginBottom: spacing.md }}>
           <Stepper

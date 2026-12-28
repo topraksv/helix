@@ -2,16 +2,12 @@
 
 import { Suspense } from "react";
 import { View } from "react-native";
-import { shouldUseWideWorkspace } from "../../../ui/responsive";
-import { useContentWidth } from "../../../ui/viewport";
 import { CalculatorPad, Card, Screen, SectionHeader } from "../../../ui/components";
 import { CurrencyConverter } from "../../../ui/currency-converter";
 import { tr } from "../../../i18n/tr";
-import { spacing } from "../../../ui/theme";
 import { WorkspaceSplit } from "../../../ui/workspace-layout";
 
 export default function CalculatorScreen() {
-  const wide = shouldUseWideWorkspace(useContentWidth());
   return (
     <Screen title={tr.settings.toolsDestination} back="/(tabs)/settings" width="workspace">
       <WorkspaceSplit
@@ -29,7 +25,7 @@ export default function CalculatorScreen() {
           </View>
         )}
         secondary={(
-          <View testID="converter-tool" style={wide ? undefined : { marginTop: spacing.xl }}>
+          <View testID="converter-tool">
             <SectionHeader>{tr.calc.converterTitle}</SectionHeader>
             <Card>
               <CurrencyConverter />

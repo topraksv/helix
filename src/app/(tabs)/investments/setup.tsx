@@ -13,7 +13,7 @@ import { DateField } from "../../../kit/ui/date-field";
 import { Body, Button, Card, DataStateNotice, FieldNote, MoneyField, PanelHeader, Screen } from "../../../ui/components";
 import { navigateBack } from "../../../kit/ui/navigation";
 import { useDirtyExitGuard, useDraftDirty } from "../../../kit/ui/dirty-exit";
-import { spacing } from "../../../ui/theme";
+import { spacing, type } from "../../../ui/theme";
 import { appError } from "../../../kit/ui/dialog";
 
 export default function InvestmentSetupScreen() {
@@ -74,7 +74,7 @@ export default function InvestmentSetupScreen() {
         </FieldNote>
       </Card>
 
-      <Body muted style={{ marginBottom: spacing.lg }}>{tr.investments.setupWithExistingHint}</Body>
+      <Body muted style={{ ...type.small, marginBottom: spacing.lg }}>{tr.investments.setupWithExistingHint}</Body>
       <Button icon={Check} label={tr.investments.setupAction} loading={busy} onPress={() => void save()} />
     </Screen>
   );

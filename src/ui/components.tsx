@@ -31,7 +31,6 @@ export {
   Amount,
   Badge,
   DisclosureChevron,
-  Eyebrow,
   FadeIn,
   Heading,
   InitialsBadge,
@@ -386,7 +385,6 @@ export function FieldNote({ children, note }: { children: ReactNode; note: React
 /** A row of labelled figures that stays a row; every money value uses the shared compact formatter at the large-number threshold. */
 export function MetricStrip({
   items,
-  align = "start",
   style,
   testID,
 }: {
@@ -400,13 +398,10 @@ export function MetricStrip({
     /** Anything that is not money — a count, a badge. */
     node?: ReactNode;
   }[];
-  /** Start reads as a continuation of the block above; centre suits labels long enough to wrap unevenly. */
-  align?: "start" | "center";
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }) {
   const { palette } = useTheme();
-  const centered = align === "center";
   return (
     <View
       testID={testID}
@@ -414,7 +409,7 @@ export function MetricStrip({
         {
           flexDirection: "row",
           flexWrap: "nowrap",
-          gap: spacing.md,
+          gap: spacing.sm,
           borderTopWidth: StyleSheet.hairlineWidth,
           borderTopColor: palette.border,
           marginTop: spacing.lg,
@@ -422,24 +417,13 @@ export function MetricStrip({
         style,
       ]}
     >
-      {items.map((item) => (
-        <View key={item.label} style={{ flex: 1, flexBasis: 0, minWidth: 0, paddingTop: spacing.sm, alignItems: centered ? "center" : "stretch" }}>
-          <Text
-            style={[
-              type.small,
-              {
-                color: palette.textSecondary,
-                // A short label such as "Aktif ürünler" would leave its value
-                // one line higher than the two-line money labels beside it. Reserve the shared two-line label slot so every metric
-                // reaches the same value floor at phone widths.
-                minHeight: Math.round(type.small.fontSize * 2.2),
-                lineHeight: type.small.fontSize * 1.1,
-                textAlign: centered ? "center" : "left",
-              },
-            ]}
-          >
-            {item.label}
-          </Text>
+      {items.map((item, at) => (
+        <View
+          key={item.label}
+          style={{ flex: 1, flexBasis: 0, minWidth: 0, marginTop: spacing.sm, paddingLeft: at === 0 ? 0 : spacing.sm, borderLeftWidth: at === 0 ? 0 : StyleSheet.hairlineWidth, borderLeftColor: palette.border }}
+        >
+          {/* The columns are one height and the name takes what is spare, so a name of one line and one of two leave their figures level. */}
+          <Text style={[type.small, { color: palette.textSecondary, flexGrow: 1 }]}>{item.label}</Text>
           {/* One bottom edge for the figures: each fits its own column, and a smaller line box sits higher, so the row is as tall as the largest and they hang from its floor. */}
           <View style={{ marginTop: 2, minHeight: Math.round(appType.amountCell.fontSize * 1.4), justifyContent: "flex-end" }}>
             {item.minor != null ? (
@@ -447,7 +431,7 @@ export function MetricStrip({
                 minor={item.minor}
                 colorized={false}
                 color={item.color ?? palette.textStrong}
-                style={{ textAlign: centered ? "center" : "left" }}
+                style={{ textAlign: "left" }}
               />
             ) : item.node}
           </View>

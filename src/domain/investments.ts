@@ -40,6 +40,7 @@ export class InvestmentDomainError extends Error {
       | "quote_incomplete"
       | "quote_inconsistent"
       | "unknown_product"
+      | "unknown_operation"
       | "invalid_operation"
       | "insufficient_cash"
       | "unknown_quantity"
@@ -52,6 +53,7 @@ export class InvestmentDomainError extends Error {
       quote_incomplete: "two investment quote fields are required",
       quote_inconsistent: "investment quote fields are inconsistent",
       unknown_product: "investment product does not exist",
+      unknown_operation: "investment operation does not exist",
       invalid_operation: "investment operation does not match product type",
       insufficient_cash: "insufficient investment cash",
       unknown_quantity: "investment quantity is unknown",

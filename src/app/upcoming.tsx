@@ -44,11 +44,11 @@ function DayMark({ date }: { date: ISODate }) {
 }
 
 /** What the row comes to, with the word that qualifies it under it. */
-function RowAmount({ amount, state }: { amount: string; state: string | undefined }) {
+function RowAmount({ amount, color, state }: { amount: string; color: string; state: string | undefined }) {
   const { palette } = useTheme();
   return (
     <View style={{ alignItems: "flex-end" }}>
-      <Text style={[appType.amountCell, { color: palette.text }]}>{amount}</Text>
+      <Text style={[appType.amountCell, { color }]}>{amount}</Text>
       {state ? <Text style={[type.small, { color: palette.textSecondary }]}>{state}</Text> : null}
     </View>
   );
@@ -58,6 +58,7 @@ export default function UpcomingScreen() {
   const userId = useUserId();
   const router = useRouter();
   const sync = useSyncStatus();
+  const { palette } = useTheme();
   const transactionsState = useAllTransactionsState();
   const categoriesState = useCategoriesState();
   const personsState = usePersonsState();
@@ -167,7 +168,9 @@ export default function UpcomingScreen() {
           <Card rows>
             {items.map((item) => {
               const unknown = hasUnknownAmount(item);
-              const amount = unknown ? tr.subs.unknownAmount : formatMinorCompact(item.amountMinor, item.currency);
+              const comesIn = item.direction === "in";
+              const amount = unknown ? tr.subs.unknownAmount : `${comesIn ? "+" : ""}${formatMinorCompact(comesIn ? item.amountMinor : -item.amountMinor, item.currency)}`;
+              const color = unknown ? palette.textSecondary : comesIn ? palette.positiveText : palette.negativeText;
               const state = tr.common.joined(item.status === "late" ? tr.dashboard.late : undefined, item.amountIsEstimated && !unknown ? tr.subs.estimatedBadge : undefined) || undefined;
               return (
                 <ListRow
@@ -176,7 +179,7 @@ export default function UpcomingScreen() {
                   leading={<DayMark date={item.date as ISODate} />}
                   title={item.name ?? item.categoryName ?? tr.common.paymentFallback}
                   subtitle={tr.common.joined(sourceLabel(item), item.paidMinor ? tr.dashboard.cardStatementPaid(formatMinorCompact(item.paidMinor)) : undefined)}
-                  value={<RowAmount amount={amount} state={state} />}
+                  value={<RowAmount amount={amount} color={color} state={state} />}
                   says={tr.common.joined(dateLabel(item.date), amount, state)}
                 />
               );

@@ -1,7 +1,7 @@
-/** The three-step map both importers (workbook, card statement) share. */
+/** The picture of steps the setup and both importers (workbook, card statement) share, and the importers' own artwork. */
 
 import { Fragment, type ReactNode } from "react";
-import { Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import ArrowRight from "lucide-react-native/icons/arrow-right";
 import FileCheck2 from "lucide-react-native/icons/file-check-corner";
 import ScanLine from "lucide-react-native/icons/scan-line";
@@ -9,7 +9,7 @@ import TableProperties from "lucide-react-native/icons/table-properties";
 import type { LucideIcon } from "lucide-react-native";
 import { Body, Card, SuccessPop } from "./components";
 import { tr } from "../i18n/tr";
-import { circle, radius, spacing, type, useTheme, weight } from "./theme";
+import { circle, controlSize, iconSize, iconStroke, maxFontScale, radius, spacing, type, useTheme, weight } from "./theme";
 
 /**
  * The picture both importers draw: a document on the left, an arrow that
@@ -114,56 +114,44 @@ export function ImportHero({ wide, artwork, title, body, children }: {
 export type ImportStage = 0 | 1 | 2;
 
 export function ImportJourney({ stage, fileIcon }: { stage: ImportStage; fileIcon: LucideIcon }) {
+  return (
+    <StepPicture
+      stage={stage}
+      steps={[
+        { label: tr.importer.stepFile, icon: fileIcon },
+        { label: tr.importer.stepReview, icon: ScanLine },
+        { label: tr.importer.stepImport, icon: TableProperties },
+      ]}
+    />
+  );
+}
+
+/** Steps in a row, lit as far as `stage`, drawn as the sign-in screen draws its own (`(auth)/sign-in.tsx`). */
+export function StepPicture({ steps, stage }: { steps: readonly { label: string; icon: LucideIcon }[]; stage: number }) {
   const { palette } = useTheme();
-  const steps: { label: string; icon: LucideIcon }[] = [
-    { label: tr.importer.stepFile, icon: fileIcon },
-    { label: tr.importer.stepReview, icon: ScanLine },
-    { label: tr.importer.stepImport, icon: TableProperties },
-  ];
   return (
     <Card>
       <View
         accessible
         accessibilityRole="image"
         accessibilityLabel={steps.map((step, index) => (index === stage ? `${step.label} (${tr.importer.currentStep})` : step.label)).join(", ")}
-        style={{ flexDirection: "row", alignItems: "center" }}
+        style={{ flexDirection: "row", alignItems: "flex-start", gap: spacing.sm }}
       >
-        {steps.map((item, index) => {
-          const Icon = item.icon;
-          const active = index <= stage;
+        {steps.map(({ label, icon: Icon }, index) => {
+          const lit = index <= stage;
+          const tile = (
+            <View style={{ width: controlSize.compact, height: controlSize.compact, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: lit ? palette.primary : palette.surfaceAlt }}>
+              <Icon accessible={false} size={iconSize.control} strokeWidth={iconStroke.regular} color={lit ? palette.onPrimary : palette.textSecondary} />
+            </View>
+          );
           return (
-            <Fragment key={item.label}>
-              <View style={{ flex: 1, minWidth: 0, alignItems: "center", gap: 5 }}>
-                {/* Keyed on the stage that owns it, so the step the wizard has
-                    just reached lands rather than simply being a different
-                    colour from the one before. An import is the longest thing
-                    this app asks anyone to sit through and it needs to be seen
-                    to advance. */}
-                <SuccessPop key={index === stage ? `at-${stage}` : `step-${index}`}>
-                  <View
-                    style={{
-                      width: 38,
-                      height: 38,
-                      borderRadius: circle(38),
-                      alignItems: "center",
-                      justifyContent: "center",
-                      borderWidth: 1,
-                      borderColor: active ? palette.primary : palette.border,
-                      backgroundColor: active ? palette.primarySoft : palette.surface,
-                    }}
-                  >
-                    <Icon accessible={false} size={18} color={active ? palette.primaryText : palette.textSecondary} />
-                  </View>
-                </SuccessPop>
-                <Text style={[type.small, { color: active ? palette.text : palette.textSecondary, fontWeight: active ? weight.semibold : weight.regular, textAlign: "center" }]}>
-                  {item.label}
-                </Text>
+            <Fragment key={label}>
+              {index > 0 ? <View style={{ flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: palette.controlBorder, marginTop: controlSize.compact / 2 }} /> : null}
+              <View style={{ flexShrink: 1, alignItems: "center", gap: spacing.xs }}>
+                {/* Keyed on the stage, so a step just reached lands: an import is the longest wait here and has to be seen to advance. */}
+                {index === stage && stage > 0 ? <SuccessPop key={`at-${stage}`}>{tile}</SuccessPop> : tile}
+                <Text maxFontSizeMultiplier={maxFontScale.measuredBox} style={[type.small, { color: lit ? palette.text : palette.textSecondary, fontWeight: lit ? weight.semibold : weight.regular, textAlign: "center" }]}>{label}</Text>
               </View>
-              {index < steps.length - 1 ? (
-                <View style={{ width: 34, alignItems: "center", marginTop: -18 }}>
-                  <ArrowRight accessible={false} size={16} color={index < stage ? palette.primary : palette.border} />
-                </View>
-              ) : null}
             </Fragment>
           );
         })}

@@ -382,6 +382,97 @@ test("returning from an investment editor leaves the page still and visible", as
   await expect(page.getByRole("tab", { name: "Yatırımlar", selected: true })).toBeVisible();
 });
 
+/**
+ * The next back step reaches the browser 180 ms after the router asks for it. A browser under load lands one later than
+ * the 100 ms expo-router waits, and the router then takes the landing for the user's own Back and reads the address.
+ */
+async function landNextBackLate(page: Page) {
+  await page.evaluate(() => {
+    document.body.removeAttribute("data-landed");
+    const go = window.history.go.bind(window.history);
+    window.history.go = (delta?: number) => {
+      window.history.go = go;
+      setTimeout(() => {
+        window.addEventListener("popstate", () => document.body.setAttribute("data-landed", ""), { once: true });
+        go(delta);
+      }, 180);
+    };
+  });
+}
+
+test("a product defined on the way to an operation comes back to the same form, and an edit opens on its product @cross-browser", async ({ page }) => {
+  await onboard(page);
+  await openInvestmentWorkspace(page, "0");
+  await defineProduct(page, "Borsa", "Birinci Hisse");
+  const product = page.getByRole("button", { name: "Ürün", exact: true });
+  const quantity = page.getByRole("textbox", { name: "Miktar / adet · zorunlu", exact: true });
+  // The only product is filled in for the owner, which is no change of theirs to ask about on the way out.
+  await page.getByRole("button", { name: "Sahip Olduğumu Ekle" }).click();
+  await expect(product).toContainText("Birinci Hisse");
+  await page.getByRole("button", { name: "Geri", exact: true }).click();
+  // A row removed under its open form, here by the save's own Geri Al, says so and leaves; it used to stay, mute.
+  await page.getByRole("button", { name: "Sahip Olduğumu Ekle" }).click();
+  await enterValue(quantity, "1");
+  await page.getByRole("textbox", { name: "Birim fiyat", exact: true }).fill("10");
+  await page.getByRole("button", { name: "Mevcut yatırımı ekle", exact: true }).click();
+  await page.getByRole("button", { name: /^Düzenle · Birinci Hisse/ }).click();
+  // Under a screen it opened the form waits: its way out is a back step, which would close that screen instead.
+  await product.click();
+  await page.locator('[aria-modal="true"]').getByRole("button", { name: /Yeni Ürün Tanımla/ }).click();
+  await expect(page).toHaveURL(/investments\/product/);
+  await page.getByRole("button", { name: "Geri Al", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Geri Al", exact: true })).toHaveCount(0);
+  await expect(page).toHaveURL(/investments\/product/);
+  await landNextBackLate(page);
+  await page.getByRole("button", { name: "Geri", exact: true }).click();
+  await expect(page.getByText("Yatırım hareketi silindi", { exact: true })).toBeVisible();
+  // The browser's own step lands after the form has already left: the next press waits for it, as a hand does.
+  await expect(page.locator("body[data-landed]")).toHaveCount(1);
+  await expect(page).not.toHaveURL(/operation/);
+  await expect(page.getByRole("button", { name: /^Düzenle · / })).toHaveCount(0);
+  await page.getByRole("button", { name: "Sahip Olduğumu Ekle" }).click();
+  await enterValue(quantity, "3");
+  await product.click();
+  await page.locator('[aria-modal="true"]').getByRole("button", { name: /Yeni Ürün Tanımla/ }).click();
+  await page.getByRole("radio", { name: "Borsa", exact: true }).click();
+  await enterValue(page.getByRole("textbox", { name: "Ürün adı", exact: true }), "İkinci Hisse");
+  // Carrying the product in the address rebuilt the form when the step landed late, or asked a touched one about leaving.
+  await landNextBackLate(page);
+  await page.getByRole("button", { name: "Ürünü Kaydet", exact: true }).click();
+  await expect(page.locator("body[data-landed]")).toHaveCount(1);
+  await expect(page).toHaveURL(/investments\/operation/);
+  await expect(product).toContainText("İkinci Hisse");
+  await expect(quantity).toHaveValue("3");
+  await page.getByRole("textbox", { name: "Birim fiyat", exact: true }).fill("100");
+  await page.getByRole("button", { name: "Mevcut yatırımı ekle", exact: true }).click();
+  // No older form is left under the saved one to save again.
+  await expect(page).not.toHaveURL(/operation/);
+  await page.getByRole("button", { name: /^Düzenle · İkinci Hisse/ }).click();
+  await expect(product).toContainText("İkinci Hisse");
+  // Defined from an edit, the product comes back to that edit, which changes its row and adds none.
+  await product.click();
+  await page.locator('[aria-modal="true"]').getByRole("button", { name: /Yeni Ürün Tanımla/ }).click();
+  await page.getByRole("radio", { name: "Borsa", exact: true }).click();
+  await enterValue(page.getByRole("textbox", { name: "Ürün adı", exact: true }), "Üçüncü Hisse");
+  await page.getByRole("button", { name: "Ürünü Kaydet", exact: true }).click();
+  await expect(product).toContainText("Üçüncü Hisse");
+  await expect(quantity).toHaveValue("3");
+  await page.getByRole("button", { name: "Yatırım hareketini düzenle", exact: true }).click();
+  await expect(page.getByRole("button", { name: /^Düzenle · Üçüncü Hisse/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Düzenle · / })).toHaveCount(1);
+  // An address that names no row answers the same way, where it used to open a new operation's form.
+  await page.goto("/helix/investments/operation?id=01a06b2c-0000-7000-8000-000000000000&kind=buy");
+  await expect(page.getByText("Yatırım hareketi silindi", { exact: true })).toBeVisible();
+  await expect(page).not.toHaveURL(/operation/);
+  // Opened by its address the product screen has no form to go back to: it opens one, on the product it saved.
+  await page.goto("/helix/investments/product?next=buy");
+  await page.getByRole("radio", { name: "Borsa", exact: true }).click();
+  await enterValue(page.getByRole("textbox", { name: "Ürün adı", exact: true }), "Dördüncü Hisse");
+  await page.getByRole("button", { name: "Ürünü Kaydet", exact: true }).click();
+  await expect(page).toHaveURL(/investments\/operation/);
+  await expect(product).toContainText("Dördüncü Hisse");
+});
+
 test("a later expense stays before incomes in the financial table", async ({ page }) => {
   await onboard(page);
   await page.goto("/helix/columns-editor");
@@ -1531,11 +1622,13 @@ test("the investment wallet keeps large balances readable at the narrowest phone
   await expect(holding).toBeVisible();
   // Read the lit row: react-native-web emits no `aria-selected` on `role="button"`.
   const fill = async () => holding.evaluate((element) => getComputedStyle(element).backgroundColor);
-  const resting = await fill();
+  // Off the row at both readings: a hovered row previews the lock and fades out, neither of which is the row at rest.
+  await page.mouse.move(0, 0);
+  const resting = "rgba(0, 0, 0, 0)";
+  await expect.poll(fill, "an untouched legend row has no fill").toBe(resting);
   await holding.click();
   await expect.poll(fill, "a locked legend row has to change colour").not.toBe(resting);
   await holding.click();
-  // Move off the row: a hovered row is tinted, which must not be read as the lock.
   await page.mouse.move(0, 0);
   await expect.poll(fill, "pressing it again releases the lock").toBe(resting);
   const actionBand = page.locator('[data-testid="investment-actions"]:visible').first();

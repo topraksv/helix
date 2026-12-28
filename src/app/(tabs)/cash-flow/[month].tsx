@@ -3,7 +3,12 @@
 import React, { useEffect, useState } from "react";
 import { FlatList, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import ArrowLeftRight from "lucide-react-native/icons/arrow-left-right";
+import CreditCard from "lucide-react-native/icons/credit-card";
+import Flag from "lucide-react-native/icons/flag";
 import Inbox from "lucide-react-native/icons/inbox";
+import ReceiptText from "lucide-react-native/icons/receipt-text";
+import Scale from "lucide-react-native/icons/scale";
 import { deleteTransaction, restoreTransaction, saveCellNote } from "../../../data/repo";
 import { monthFlowTotals } from "../../../domain/balance";
 import { groupBy } from "../../../domain/card-statements";
@@ -30,7 +35,7 @@ import { signedBalanceEffectOf } from "../../../domain/transactions";
 import { transactionRowDetail } from "../../../ui/transaction-date";
 import { CategoryIcon } from "../../../ui/category-icon";
 import { monthLabel, tr } from "../../../i18n/tr";
-import { Amount, Body, Button, Card, DataGateScreen, DataStateNotice, DisclosureChevron, EmptyState, Heading, ListRow, Row, Screen, Spread, TextField, usePageRoom } from "../../../ui/components";
+import { Amount, Body, Button, Card, DataGateScreen, DataStateNotice, DisclosureChevron, EmptyState, Heading, ListRow, Row, Screen, SectionHeader, Spread, TextField, usePageRoom } from "../../../ui/components";
 import { ExpectationRow, TransactionRow, transactionBadge, useCardSlice } from "../../../ui/transaction-row";
 import { INPUT_LIMITS } from "../../../domain/input";
 import { HeroFigure } from "../../../kit/ui/figure";
@@ -47,9 +52,13 @@ import { showUndo } from "../../../kit/ui/undo";
 type Categories = ReturnType<typeof useCategoriesState>["data"];
 type MonthTransactions = ReturnType<typeof useSettledTransactionsBetweenState>["data"];
 
+/** The order the summary above states them in; a record whose item is gone comes last. */
+const SECTIONS = [tr.cashflow.incomes, tr.cashflow.expenses, tr.cashflow.transfer, tr.common.none] as const;
+
 type MonthListItem =
   | { kind: "summary" }
   | { kind: "empty" }
+  | { kind: "section"; title: string }
   | { kind: "group-header"; categoryId: string; category: Categories[number] | undefined; txs: MonthTransactions; planned: PlannedExpectation[]; open: boolean }
   | { kind: "tx"; categoryId: string; category: Categories[number] | undefined; tx: MonthTransactions[number]; last: boolean }
   | { kind: "expected"; categoryId: string; item: PlannedExpectation; last: boolean }
@@ -64,12 +73,12 @@ function MonthFlowSummary({ flows }: { flows: ReturnType<typeof monthFlowTotals>
   const balanceColumns = useBalanceColumns();
   const closing = formatMinorCompact(flows.closingMinor);
   const rest = [
-    { label: balanceColumns.openingLabel, minor: flows.openingMinor },
-    { label: tr.cashflow.transfer, minor: -flows.transferMinor },
-    { label: tr.cashflow.adjustment, minor: flows.adjustmentMinor },
+    { icon: Flag, label: balanceColumns.openingLabel, minor: flows.openingMinor },
+    { icon: ArrowLeftRight, label: tr.cashflow.transfer, minor: -flows.transferMinor },
+    { icon: Scale, label: tr.cashflow.adjustment, minor: flows.adjustmentMinor },
     // A hand-paid statement moves money on the day paid, and a partial payment leaves the rest owed to the card (spec §3.7).
-    { label: tr.cashflow.cardPayments, minor: flows.cardPaymentsMinor },
-    { label: tr.cashflow.cardOwed, minor: flows.cardOwedMinor },
+    { icon: CreditCard, label: tr.cashflow.cardPayments, minor: flows.cardPaymentsMinor },
+    { icon: ReceiptText, label: tr.cashflow.cardOwed, minor: flows.cardOwedMinor },
   ].filter(({ minor }, at) => at === 0 || minor !== 0);
   return (
     <View testID="month-summary" style={{ gap: spacing.md }}>
@@ -84,7 +93,10 @@ function MonthFlowSummary({ flows }: { flows: ReturnType<typeof monthFlowTotals>
         ]}
       />
       <Card rows>
-        {rest.map(({ label, minor }) => <ListRow key={label} title={label} value={<Amount minor={minor} />} />)}
+        {/* The mark is the size of an item's below, so every name on the page starts on one line. */}
+        {rest.map(({ icon: Icon, label, minor }) => (
+          <ListRow key={label} leading={<Icon accessible={false} size={iconSize.control} color={palette.textSecondary} />} title={label} value={<Amount minor={minor} />} />
+        ))}
       </Card>
     </View>
   );
@@ -162,15 +174,21 @@ export default function MonthDetailScreen() {
     }
   };
 
+  const sectionOf = (categoryId: string) => {
+    const category = categories.find((c) => c.id === categoryId);
+    return !category ? 3 : category.isTransfer ? 2 : category.kind === "income" ? 0 : 1;
+  };
   const items: MonthListItem[] = [
     { kind: "summary" },
     ...(transactions.length === 0 && plannedByCategory.size === 0 ? [{ kind: "empty" } as const] : []),
-    ...[...new Set([...byCategory.keys(), ...plannedByCategory.keys()])].flatMap<MonthListItem>((categoryId) => {
+    ...[...new Set([...byCategory.keys(), ...plannedByCategory.keys()])].sort((a, b) => sectionOf(a) - sectionOf(b)).flatMap<MonthListItem>((categoryId, at, ordered) => {
+      const section = sectionOf(categoryId);
       const txs = byCategory.get(categoryId) ?? [];
       const planned = plannedByCategory.get(categoryId) ?? [];
       const category = categories.find((c) => c.id === categoryId);
       const open = expanded === categoryId;
       return [
+        ...(at === 0 || sectionOf(ordered[at - 1]!) !== section ? [{ kind: "section", title: SECTIONS[section]! } as const] : []),
         { kind: "group-header", categoryId, category, txs, planned, open },
         ...(open ? txs.map((tx, index) => ({ kind: "tx" as const, categoryId, category, tx, last: index === txs.length - 1 && planned.length === 0 })) : []),
         ...(open ? planned.map((item, index) => ({ kind: "expected" as const, categoryId, item, last: index === planned.length - 1 })) : []),
@@ -189,6 +207,8 @@ export default function MonthDetailScreen() {
       }
       case "empty":
         return <EmptyState icon={Inbox} title={tr.cashflow.emptyMonth} hint={tr.cashflow.emptyMonthHint} />;
+      case "section":
+        return <SectionHeader>{item.title}</SectionHeader>;
       case "group-header": {
         const { categoryId, category, txs, planned, open } = item;
         const title = category?.name ?? tr.common.none;
@@ -215,7 +235,7 @@ export default function MonthDetailScreen() {
             >
               <Spread>
                 <View style={{ flex: 1, paddingRight: spacing.md }}>
-                  <Row gap={spacing.sm} style={{ alignItems: "center" }}>
+                  <Row style={{ alignItems: "center" }}>
                     {category ? <CategoryIcon category={category} size={iconSize.control} /> : null}
                     <Heading style={{ marginVertical: 0, flex: 1, minWidth: 0 }}>{title}</Heading>
                   </Row>
@@ -315,6 +335,8 @@ export default function MonthDetailScreen() {
         keyExtractor={(item) =>
           item.kind === "summary" || item.kind === "empty"
             ? item.kind
+            : item.kind === "section"
+              ? `section:${item.title}`
             : item.kind === "tx"
               ? `tx:${item.tx.id}`
               : item.kind === "expected"

@@ -346,8 +346,7 @@ export default function AttentionScreen() {
                     ) : null}
                   </Row>
                   {expectedActionsFor(item) ?? (
-                    <ActionRow>
-                      <Button size="sm" label={tr.attention.open} onPress={() => openItem(item)} />
+                    <ActionRow lead={<Button size="sm" label={tr.attention.open} onPress={() => openItem(item)} />}>
                       {item.snoozable ? <Button size="sm" variant="ghost" label={tr.attention.snooze} disabled={busyId === item.id} onPress={() => void snooze(item)} /> : null}
                       <Button size="sm" variant="ghost" label={tr.attention.done} disabled={busyId === item.id} onPress={() => void dismiss(item)} />
                     </ActionRow>
@@ -364,9 +363,14 @@ export default function AttentionScreen() {
 
 type ExpectedRow = ReturnType<typeof usePendingExpectedState>["data"][number];
 
-/** The filled answer leads; the quiet ones follow it and wrap under it on a phone. */
-function ActionRow({ children }: { children: ReactNode }) {
-  return <Row gap={spacing.xs} style={{ marginTop: spacing.md, flexWrap: "wrap" }}>{children}</Row>;
+/** The filled answer leads; the quiet ones follow it as one group, which wraps whole under it on a phone. */
+function ActionRow({ lead, children }: { lead: ReactNode; children: ReactNode }) {
+  return (
+    <Row gap={spacing.xs} style={{ marginTop: spacing.md, flexWrap: "wrap" }}>
+      {lead}
+      <Row gap={spacing.xs} style={{ flexWrap: "wrap", flexShrink: 1 }}>{children}</Row>
+    </Row>
+  );
 }
 
 /** Paid, paid at another amount, or skipped: the three answers an expected payment can get, on its own row. */
@@ -412,8 +416,7 @@ function ExpectedActions({
   const quiet = (label: string, onPress: () => void) => <Button size="sm" variant="ghost" label={label} accessibilityLabel={tr.common.withDetail(label, name)} disabled={busy} onPress={onPress} />;
   const settle = needsAmount ? tr.subs.enterAmount : e.direction === "in" ? tr.dashboard.received : tr.dashboard.markPaid;
   return (
-    <ActionRow>
-      <Button size="sm" label={settle} accessibilityLabel={tr.common.withDetail(settle, name)} loading={busy} onPress={() => (needsAmount ? onEdit(e) : onPaid(e))} />
+    <ActionRow lead={<Button size="sm" label={settle} accessibilityLabel={tr.common.withDetail(settle, name)} loading={busy} onPress={() => (needsAmount ? onEdit(e) : onPaid(e))} />}>
       {needsAmount ? null : quiet(tr.catchup.fixAmount, () => onEdit(e))}
       {snooze ? quiet(tr.attention.snooze, snooze) : null}
       {quiet(tr.common.skip, () => onSkip(e))}

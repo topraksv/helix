@@ -239,14 +239,10 @@ describe("content width is a shared scale, not a per-route number", () => {
    */
   it("measures layout rules against the content column, not the window", () => {
     // Two kinds of question, and only one of them may read the window. "What
-    // kind of window is this?" decides how far the page holds off its own edges,
-    // where an overlay anchors itself and how the navigation bar is painted —
-    // all properties of the window. "How wide is my column?" is everything else.
-    const windowScoped = new Set([
-      "shouldUseWideGutter",
-      "shouldPresentOptionsAsSheet",
-      "shouldUseCompactNavigationMaterial",
-    ]);
+    // kind of window is this?" decides how far the page holds off its own edges
+    // and where an overlay anchors itself, both properties of the window. "How
+    // wide is my column?" is everything else.
+    const windowScoped = new Set(["shouldUseWideGutter", "shouldPresentOptionsAsSheet"]);
     const offenders: string[] = [];
     for (const [path, source] of SRC) {
       // A local called `width` is only the window when the file takes it from
@@ -1035,7 +1031,8 @@ describe("only a hero figure counts", () => {
 describe("investment screen", () => {
   const investments = read("src/app/(tabs)/investments/index.tsx");
   const heroStart = investments.indexOf("onLayout={onHeroLayout}");
-  const heroCard = investments.slice(heroStart, investments.indexOf("</Card>", heroStart));
+  // Three cards on a phone and one beside the ring above it, up to the actions that follow the wallet.
+  const heroCard = investments.slice(heroStart, investments.indexOf('testID="investment-actions"', heroStart));
 
   it("animates the compact balance instead of replacing the counted figure with text", () => {
     const cashSummary = investments.slice(
@@ -1124,7 +1121,7 @@ describe("investment screen", () => {
   it("puts the metric strip inside the balance column at every breakpoint that shows the ring beside it", () => {
     // The ring is centred against the column it shares a row with; a strip
     // outside that row on one breakpoint moves the ring with window width alone.
-    const desktopStart = heroCard.indexOf(") : desktop ? (");
+    const desktopStart = heroCard.indexOf("{desktop ? (");
     const middleStart = heroCard.indexOf(") : (", desktopStart + 1);
     const desktopBranch = heroCard.slice(desktopStart, middleStart);
     const middleBranch = heroCard.slice(middleStart);

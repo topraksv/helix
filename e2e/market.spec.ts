@@ -57,7 +57,7 @@ test("draws the price, the chart and the range block when the feed answers", asy
 
   // The quote's caption and the chart's side switch both read "Satış".
   await expect(page.getByText("Satış").first()).toBeVisible();
-  await expect(page.getByRole("img", { name: "Satış, 48,35 ₺", exact: true })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Satış, ₺48,35", exact: true })).toBeVisible();
 
   await expect(page.getByText("1A değişimi")).toBeVisible();
   // The snapshot note is for a feed that is not live.
@@ -86,7 +86,7 @@ test("marks a cached price as cached when the feed is not live", async ({ page, 
     await route.fulfill({ status: 200, contentType: "application/json", body: TICKER });
   });
   await openUsdTry(page);
-  await expect(page.getByRole("img", { name: "Satış, 48,35 ₺", exact: true })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Satış, ₺48,35", exact: true })).toBeVisible();
   await expect(page.getByText("Son bilinen fiyat", { exact: false })).toBeVisible();
 });
 
@@ -114,7 +114,7 @@ test("goes through the proxy only when the direct request fails", async ({ page,
     await route.fulfill({ status: 200, contentType: "application/json", body: TICKER });
   });
   await openUsdTry(page);
-  await expect(page.getByRole("img", { name: "Satış, 48,35 ₺", exact: true })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Satış, ₺48,35", exact: true })).toBeVisible();
   expect(direct, "the direct request is the one that ran").toBeGreaterThan(0);
   expect(proxied, "and the hop was never needed").toBe(0);
 });

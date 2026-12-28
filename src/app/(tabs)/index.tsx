@@ -22,7 +22,7 @@ import { daysBetweenISO, firstDayOf, type ISODate, lastDayOf, monthKeyOf, todayI
 import { formatMinorCompact } from "../../domain/money";
 import { AMOUNT_LABELS, needsVariableAmountEntry, occurrenceAmountText } from "../../domain/subscriptions";
 import { buildUpcomingTimeline } from "../../domain/upcoming";
-import { clockOrDateTimeLabel, dateLabel, dateTimeLabel, marketRateLabel, monthName, tr } from "../../i18n/tr";
+import { clockOrDateTimeLabel, dateLabel, dateTimeLabel, marketPriceLabel, marketRateLabel, monthName, tr } from "../../i18n/tr";
 import { useSession } from "../../kit/auth/session";
 import { kv } from "../../kit/services/kv";
 import {
@@ -58,6 +58,7 @@ import { useContentWidth, useMeasuredWidth } from "../../ui/viewport";
 import { HeroFigure } from "../../kit/ui/figure";
 import { interactionBleed, interactionSurface } from "../../kit/ui/interaction";
 import { Press } from "../../kit/ui/press";
+import { usePullSync } from "../../kit/ui/pull-sync";
 import { LinkCard } from "../../kit/ui/record-row";
 import { Segmented } from "../../kit/ui/segmented";
 import { useWarmRoute } from "../../ui/route-warmup";
@@ -178,7 +179,7 @@ function QuoteTile({
     <Press
       light
       accessibilityRole="button"
-      accessibilityLabel={tr.markets.quote(label, marketRateLabel(price.buyTry), `${marketRateLabel(price.sellTry)}\u00A0₺`, direction)}
+      accessibilityLabel={tr.markets.quote(label, marketRateLabel(price.buyTry), marketPriceLabel(price.sellTry), direction)}
       accessibilityHint={tr.markets.openDetail(label)}
       onPress={() => router.push({ pathname: "/market-detail", params: { code } })}
       style={(state) => ({
@@ -228,7 +229,7 @@ function QuoteTile({
         <Spread>
           <Text style={[type.small, { color: palette.textSecondary }]}>{tr.markets.sell}</Text>
           <Text style={[appType.amountCell, { color: palette.text, textAlign: "right" }]}>
-            {`${marketRateLabel(price.sellTry)}\u00A0₺`}
+            {marketPriceLabel(price.sellTry)}
           </Text>
         </Spread>
       </View>
@@ -293,14 +294,14 @@ function MarketsCard({ fill = false, desktopColumns = 2 }: { fill?: boolean; des
                 key={label}
                 accessible
                 role="group"
-                accessibilityLabel={`${label}. ${tr.markets.referenceRate(dateLabel(rate.rate.rateDate))}. ${marketRateLabel(rate.rate.rateTry)} ₺`}
+                accessibilityLabel={`${label}. ${tr.markets.referenceRate(dateLabel(rate.rate.rateDate))}. ${marketPriceLabel(rate.rate.rateTry)}`}
                 style={{ paddingVertical: spacing.sm - 2 }}
               >
                 <View style={{ flexShrink: 1 }}>
                   <Body>{label}</Body>
                   <Text style={[type.small, { color: palette.textSecondary }]}>{tr.markets.referenceRate(dateLabel(rate.rate.rateDate))}</Text>
                 </View>
-                <Text style={[appType.amountCell, { color: palette.text }]}>{`${marketRateLabel(rate.rate.rateTry)} ₺`}</Text>
+                <Text style={[appType.amountCell, { color: palette.text }]}>{marketPriceLabel(rate.rate.rateTry)}</Text>
               </Spread>
             ))}
             <Body muted style={{ ...type.small, marginTop: spacing.sm }}>{tr.markets.offlineHint}</Body>
@@ -833,6 +834,7 @@ export default function DashboardScreen() {
   useHourTick();
   const previousLoginAt = useSession((state) => state.previousLoginAt);
   const router = useRouter();
+  const pull = usePullSync();
   const contentWidth = useContentWidth();
   const data = useDashboardData();
   const actions = useExpectedActions(data);
@@ -843,7 +845,7 @@ export default function DashboardScreen() {
   const shortWallets = [...wallets].filter(([, entry]) => entry.outlook.shortMinor > 0);
   const paired = shouldPairDashboardPanels(contentWidth);
   return (
-    <Screen width="workspace">
+    <Screen width="workspace" onRefresh={pull}>
       <DashboardGreeting today={data.today} previousLoginAt={previousLoginAt} />
       <FirstRunTour />
       <DataStateNotice status={data.live.status} retry={data.live.retry} />

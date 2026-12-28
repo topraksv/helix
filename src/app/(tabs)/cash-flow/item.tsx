@@ -25,6 +25,8 @@ import { appType, controlSize, radius, spacing, type, useTheme, weight } from ".
 
 /** Wide enough for the longest month, so twelve bars share an origin and can be compared. */
 const MONTH_COLUMN = 64;
+/** Holds the widest figure the compact format leaves whole, "-₺999.999,99". */
+const AMOUNT_COLUMN = 108;
 
 /**
  * `col`, `year` and `kind` are hostile input — the route is directly
@@ -151,13 +153,14 @@ function ItemBreakdown({
                     <View testID="month-value-bar" style={{ flex: 1, minWidth: 32 }}>
                       <ProgressBar value={Math.abs(r.value ?? 0) / maxMagnitude} color={palette.primary} />
                     </View>
-                    {r.value == null || r.value === 0 ? (
-                      <Text style={[appType.amountCell, { color: palette.textSecondary }]}>—</Text>
-                    ) : (
-                      <View style={{ minWidth: 0, maxWidth: 132, flexShrink: 1, alignItems: "flex-end" }}>
+                    {/* One width whatever it holds, so every track ends on the same line. */}
+                    <View style={{ width: AMOUNT_COLUMN, alignItems: "flex-end" }}>
+                      {r.value == null || r.value === 0 ? (
+                        <Text style={[appType.amountCell, { color: palette.textSecondary }]}>—</Text>
+                      ) : (
                         <Amount testID="month-value-amount" minor={r.value} style={{ maxWidth: "100%", fontSize: appType.amountCell.fontSize }} />
-                      </View>
-                    )}
+                      )}
+                    </View>
                   </Press>
                 </View>
               );

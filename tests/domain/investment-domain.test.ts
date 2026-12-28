@@ -47,6 +47,7 @@ describe("investment decimal and quote rules", () => {
       quote_incomplete: "two investment quote fields are required",
       quote_inconsistent: "investment quote fields are inconsistent",
       unknown_product: "investment product does not exist",
+      unknown_operation: "investment operation does not exist",
       invalid_operation: "investment operation does not match product type",
       insufficient_cash: "insufficient investment cash",
       unknown_quantity: "investment quantity is unknown",

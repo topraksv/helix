@@ -20,10 +20,11 @@ import { INVESTMENT_ASSET_TYPES, type InvestmentAssetType } from "../../../domai
 import { formatMinorCompact } from "../../../domain/money";
 import { todayISO } from "../../../domain/calendar";
 import { dateLabel, tr } from "../../../i18n/tr";
-import { Amount, Button, Card, CardList, DataStateNotice, Divider, EmptyState, Eyebrow, IconButton, ListRow, MetricStrip, PanelHeader, Row, Screen, SectionHeader } from "../../../ui/components";
+import { Amount, Button, Card, CardList, DataStateNotice, Divider, EmptyState, Heading, IconButton, ListRow, MetricStrip, PanelHeader, Row, Screen, SectionHeader } from "../../../ui/components";
 import { Donut, useSeriesColors, walletDonutSlices } from "../../../ui/charts";
 import { interactionSurface } from "../../../kit/ui/interaction";
 import { Press } from "../../../kit/ui/press";
+import { usePullSync } from "../../../kit/ui/pull-sync";
 import { Chips, TileGrid } from "../../../kit/ui/tiles";
 import { appType, borderWidth, density, iconSize, iconStroke, optionTile, spacing, type, useTheme, weight } from "../../../ui/theme";
 import { useContentWidth, useMeasuredWidth } from "../../../ui/viewport";
@@ -78,7 +79,7 @@ function InvestmentQuickAction({
         borderCurve: "continuous",
         borderWidth: borderWidth.outline,
         borderColor: disabled ? palette.border : palette.controlBorder,
-        ...interactionSurface(palette, state, { base: disabled ? palette.surfaceAlt : palette.surface, enabled: !disabled }),
+        ...interactionSurface(palette, state, { base: disabled ? undefined : palette.surfaceAlt, enabled: !disabled }),
       })}
     >
       <View testID="investment-action-icon" accessible={false}>
@@ -91,6 +92,21 @@ function InvestmentQuickAction({
         <Text style={[type.small, { color: palette.textSecondary, textAlign: "center" }]}>{caption}</Text>
       </View>
     </Press>
+  );
+}
+
+/**
+ * The marks are wallet-relative (into/out of this wallet). A transfer is neither income nor expense, so neither
+ * takes positive ink: money into the wallet leaves the spendable balance. On a phone they are the rows of a card
+ * of their own, which draws the line between them.
+ */
+function TransferSummary({ compact, inMinor, outMinor }: { compact: boolean; inMinor: number; outMinor: number }) {
+  return (
+    <View testID="investment-transfer-summary" style={compact ? undefined : { marginTop: INVESTMENT_SECTION_GAP }}>
+      <TransferRow icon={ArrowDownToLine} label={tr.investments.transferredIn} minor={inMinor} />
+      {compact ? null : <Divider flush />}
+      <TransferRow icon={ArrowUpFromLine} label={tr.investments.transferredOut} minor={outMinor} />
+    </View>
   );
 }
 
@@ -107,7 +123,7 @@ function TransferRow({ icon, label, minor }: { icon: LucideIcon; label: string; 
           colorized={false}
           color={minor === 0 ? palette.textSecondary : palette.text}
           accessibilityLabel={`${label}: ${formatMinorCompact(minor)}`}
-          style={appType.amountSm}
+          style={appType.amountCell}
         />
       )}
     />
@@ -116,6 +132,7 @@ function TransferRow({ icon, label, minor }: { icon: LucideIcon; label: string; 
 
 export default function InvestmentsScreen() {
   const router = useRouter();
+  const pull = usePullSync();
   const userId = useUserId();
   // Measured from the card, not the page column, so the layout is right at every zoom.
   const [heroWidth, onHeroLayout] = useMeasuredWidth(0);
@@ -270,19 +287,10 @@ export default function InvestmentsScreen() {
       size={Math.round(Math.min(232, Math.max(112, heroBox * (desktop ? 0.24 : 0.2))))}
     />
   );
-  // The marks are wallet-relative (into/out of this wallet). A transfer is neither income nor expense, so neither
-  // takes positive ink: money into the wallet leaves the spendable balance.
-  const transferSummary = (
-    <View testID="investment-transfer-summary" style={{ marginTop: INVESTMENT_SECTION_GAP }}>
-      <TransferRow icon={ArrowDownToLine} label={tr.investments.transferredIn} minor={transferredInMinor} />
-      <Divider flush />
-      <TransferRow icon={ArrowUpFromLine} label={tr.investments.transferredOut} minor={transferredOutMinor} />
-    </View>
-  );
+  const transferSummary = <TransferSummary compact={compact} inMinor={transferredInMinor} outMinor={transferredOutMinor} />;
   const portfolioMetrics = (
     <MetricStrip
       testID="investment-portfolio-metrics"
-      align="center"
       style={{ marginTop: INVESTMENT_SECTION_GAP }}
       items={[
         { label: tr.investments.investedCost, minor: state.investedCostMinor, color: palette.text },
@@ -297,48 +305,53 @@ export default function InvestmentsScreen() {
       title={tr.investments.title}
       width="workspace"
       actions={<Button icon={Plus} size="sm" label={tr.investments.addOperation} onPress={() => router.push({ pathname: "/investments/operation", params: { kind: "buy" } })} />}
+      onRefresh={pull}
     >
       <DataStateNotice status={wallet.error ? "stale" : status} retry={retry} />
       <View testID="investment-wallet-summary" onLayout={onHeroLayout}>
-        <Card>
-          {compact ? (
-            <>
+        {compact ? (
+          <>
+            <Card>
               {cashSummary}
+              {portfolioMetrics}
+            </Card>
+            <Card>
               {/* The same ring at every width, so the phone can select a holding too. */}
-              <View testID="investment-distribution-chart" style={{ marginTop: INVESTMENT_SECTION_GAP }}>
-                <Eyebrow>{tr.investments.distribution}</Eyebrow>
-                <View style={{ marginTop: spacing.md }}>
-                  <Donut slices={slices} totalMinor={totalCapital} size={168} />
+              <View testID="investment-distribution-chart">
+                <Heading style={{ marginTop: 0 }}>{tr.investments.distribution}</Heading>
+                <Donut slices={slices} totalMinor={totalCapital} size={168} />
+              </View>
+            </Card>
+            <Card rows>{transferSummary}</Card>
+          </>
+        ) : (
+          <Card>
+            {desktop ? (
+              <View style={{ flexDirection: "row", alignItems: "stretch", gap: spacing.xl }}>
+                <View style={{ flex: 0.82, minWidth: 0 }}>
+                  {cashSummary}
+                  {transferSummary}
+                  {portfolioMetrics}
+                </View>
+                <View testID="investment-distribution-chart" style={{ flex: 1.18, minWidth: 0, justifyContent: "center" }}>
+                  {distributionChart}
                 </View>
               </View>
-              {transferSummary}
-              {portfolioMetrics}
-            </>
-          ) : desktop ? (
-            <View style={{ flexDirection: "row", alignItems: "stretch", gap: spacing.xl }}>
-              <View style={{ flex: 0.82, minWidth: 0 }}>
-                {cashSummary}
-                {transferSummary}
-                {portfolioMetrics}
+            ) : (
+              // The desktop arrangement at a smaller scale, so the ring sits at the same height at every breakpoint.
+              <View style={{ flexDirection: "row", alignItems: "stretch", gap: spacing.lg }}>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  {cashSummary}
+                  {transferSummary}
+                  {portfolioMetrics}
+                </View>
+                <View testID="investment-distribution-chart" style={{ flex: 1, minWidth: 0, justifyContent: "center" }}>
+                  {distributionChart}
+                </View>
               </View>
-              <View testID="investment-distribution-chart" style={{ flex: 1.18, minWidth: 0, justifyContent: "center" }}>
-                {distributionChart}
-              </View>
-            </View>
-          ) : (
-            // The desktop arrangement at a smaller scale, so the ring sits at the same height at every breakpoint.
-            <View style={{ flexDirection: "row", alignItems: "stretch", gap: spacing.lg }}>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                {cashSummary}
-                {transferSummary}
-                {portfolioMetrics}
-              </View>
-              <View testID="investment-distribution-chart" style={{ flex: 1, minWidth: 0, justifyContent: "center" }}>
-                {distributionChart}
-              </View>
-            </View>
-          )}
-        </Card>
+            )}
+          </Card>
+        )}
       </View>
 
       <View testID="investment-actions">

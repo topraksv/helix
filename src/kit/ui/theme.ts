@@ -727,7 +727,6 @@ export const legalNotice = {
   acceptBox: 22,
   boxIcon: 14,
   boxStroke: 3,
-  closeIcon: 20,
   chevron: 16,
 } as const;
 
@@ -810,6 +809,13 @@ export const header = { bar: 44, collapse: 50, shrink: 0.2, smallFrom: 0.6 } as 
 export const pull = { factor: 0.6, max: 96, threshold: 64, busy: 56, fade: 40, pill: { width: 150, height: 36, top: 8, travel: 52, rest: 12 } } as const;
 
 /**
+ * A page pulled past its top stretches like a sheet of rubber held there: a card a whole window down goes `stretch`
+ * of the pull further than the page does, a card nearer the top in its proportion, so the gaps open as it is pulled
+ * and close as it is let go. An iPhone's page only; Android stretches its own.
+ */
+export const elastic = { stretch: 0.25 } as const;
+
+/**
  * The mark a finished action leaves, drawn in a box `box` across: a ring of radius `r` (`ring` is its length)
  * closes in `ringMs`, the tick (`tick` long) is drawn through it in `tickMs`, the mark swells to `pulse` and
  * `particles` specks, `dot` across, fly from `from` to `to` points off the centre in `particleMs`, down to
@@ -867,7 +873,11 @@ export const codeBox = { width: 44, height: 52, radius: 12, gap: 8, ring: 2, hal
 
 export const chip = { height: 44, padX: 14, radius: 22 } as const;
 
-/** A choice drawn as a tile: the chosen one carries a ring of the accent and a tick. */
+/**
+ * A choice drawn as a tile: the chosen one carries a ring of the accent and its tint. A tile laid out as a row adds
+ * the tick at its trailing end, whose room is always kept, and one with a picture above its label the disc of
+ * `appearanceTile` in its corner. One that stacks words alone has no tick: it would cover them.
+ */
 export const optionTile = { radius: 16, minHeight: 52, ring: 2, tick: 18 } as const;
 
 /** A sheet floats `inset` off the screen's edges; `padding` is its top, sides and bottom. Its grabber is the dialog's handle. */
@@ -899,12 +909,11 @@ export const menu = { minWidth: 172, padding: 6, radius: 16, item: { height: 44,
 export const morph = { closeMs: 380, contentDelay: 120, contentMs: 200, from: 0.5, sourceHide: 0.6 } as const;
 
 /**
- * A row's picture carried into the screen it opens, as one layer. Arriving, the new ground fades in over
- * `groundIn` and the text rises `textRise` over `textIn` after `textDelay`, behind the picture the eye follows.
- * Going back, the text is gone in `textOut`, the picture flies home in `back` and the ground fades over
- * `groundOut` after `groundOutDelay`, so the list is there when the picture lands.
+ * A row's mark carried into the screen its press opens, as one layer. `within` is how long after the press that
+ * screen's mark may still take off: long enough for a slow phone's first commit, and past it the page is already
+ * there and a mark would rise out of nowhere.
  */
-export const sharedLayer = { groundIn: 260, textIn: 300, textDelay: 160, textRise: 8, textOut: 120, groundOut: 300, groundOutDelay: 80, back: 420 } as const;
+export const sharedLayer = { within: 400 } as const;
 
 /**
  * The segmented control: a knob travelling inside a track. `knobAlpha` is the white of the knob in light and in
@@ -964,11 +973,11 @@ export const rowBirth = { from: 0.2, within: 1000 } as const;
 export const digit = { row: 1.15, leave: { ms: 320, shift: 0.45, scale: 0.5 }, enter: { ms: 600, shift: 0.5, scale: 0.4 } } as const;
 
 /**
- * A chart under a finger. The bubble follows it over `bubbleMs` on the entrance spring, so it trails rather
- * than jumps; a chosen slice moves `sliceOut` out of the pie over `sliceMs` on `sliceEase`, which runs a little
- * past and returns. Both answer a finger that stays on the chart.
+ * A chart under a finger. A chosen slice moves `sliceOut` out of the pie over `sliceMs` on `sliceEase`, which runs a
+ * little past and returns. A point's reading is a line above the chart and not a bubble at the finger: with several
+ * series it is longer than a bubble holds, and a finger covers what sits under it.
  */
-export const chartTouch = { bubbleMs: 450, sliceOut: 14, sliceMs: 620, sliceEase: "cubic-bezier(0.5, 0, 0.3, 1.25)" } as const;
+export const chartTouch = { sliceOut: 14, sliceMs: 620, sliceEase: "cubic-bezier(0.5, 0, 0.3, 1.25)" } as const;
 
 /**
  * The launch screen melting into the first screen: the one wait the app imposes itself, so all of it is `ms`, no

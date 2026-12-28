@@ -848,6 +848,6 @@ describe("repository model oracle", () => {
       quantity: "1",
       unitPriceMinor: 1_000,
       totalMinor: 1_000,
-    })).rejects.toMatchObject({ name: "InvestmentDomainError" });
+    })).rejects.toMatchObject({ name: "InvestmentDomainError", code: "unknown_operation" });
   });
 });

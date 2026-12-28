@@ -161,8 +161,6 @@ export const appType = {
   /** The figure a detail page leads with, a step under the hero's `amount`. */
   amountLead: { fontSize: 24, fontWeight: weight.semibold, lineHeight: 28, fontVariant: TABULAR },
   moneyInput: { fontSize: 17, fontWeight: weight.semibold, lineHeight: 23, fontVariant: TABULAR },
-  /** No textTransform: it is locale-blind and turns Turkish "i" into "I"; use upperTR. */
-  eyebrow: { fontSize: 11, fontWeight: weight.semibold, lineHeight: 15, letterSpacing: 1 },
   /** The smallest text the app is allowed to draw: markers, eyebrows, the
    *  caption under a dense tile. */
   micro: { fontSize: 11, fontWeight: weight.medium, lineHeight: 15 },

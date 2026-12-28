@@ -131,7 +131,6 @@ export default function InvestmentCorrectionScreen() {
     <Screen title={tr.investments.removeProductHistoryTitle} back="/(tabs)/investments">
       <Card>
         <PanelHeader icon={TriangleAlert} title={productName} description={tr.investments.removeProductHistoryLead(productName)} />
-        <Body>{tr.investments.removeProductHistorySummary(productOperations.length)}</Body>
       </Card>
 
       <SectionHeader description={tr.investments.correctionTransfersHint}>{tr.investments.correctionTransfers}</SectionHeader>
@@ -154,10 +153,12 @@ export default function InvestmentCorrectionScreen() {
       )}
 
       {/* What goes, said where the button is held: there is no undo to offer after it. */}
-      <Body style={{ marginTop: spacing.sm, marginBottom: spacing.md }}>
-        {tr.investments.removeProductHistoryBody(productName, productOperations.length, selectedTransferIds.size)}
-      </Body>
-      <HoldButton label={tr.investments.removeProductHistoryAction} disabled={busy} onDone={() => void remove()} />
+      <Card>
+        <Body style={{ marginBottom: spacing.md }}>
+          {tr.investments.removeProductHistoryBody(productName, productOperations.length, selectedTransferIds.size)}
+        </Body>
+        <HoldButton label={tr.investments.removeProductHistoryAction} disabled={busy} onDone={() => void remove()} />
+      </Card>
     </Screen>
   );
 }

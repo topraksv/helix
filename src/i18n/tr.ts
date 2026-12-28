@@ -836,6 +836,8 @@ export const tr = {
     opening: "Ay Başı", closing: "Güncel Bakiye",
     adjustedCell: (amount: string) => `Bu ay bakiye ${amount} düzeltildi`,
     income: "Gelir", expense: "Gider", net: "Net", transfer: "Yatırım", adjustment: "Bakiye Düzeltmesi",
+    /** What a list of items is grouped under; the singulars above name a figure. */
+    incomes: "Gelirler", expenses: "Giderler", monthResult: "Ay sonucu",
     cardPayments: "Ekstre ödemesi", cardOwed: "Karta kalan borç",
     statementPaidOn: (day: string) => `Ekstresi ${day} ödendi`,
     addTransaction: "İşlem Ekle",
@@ -1236,6 +1238,7 @@ export const tr = {
   },
   analysis: {
     viewWindow: "Analiz aralığı",
+    viewWindowPlaced: "Yıl ya da özel aralık",
     findTransaction: "İşlem Bul",
     showSearchFilters: "Arama filtreleri",
     hideSearchFilters: "Filtreleri gizle",
@@ -1354,7 +1357,8 @@ export const tr = {
     notificationDetailsEnable: "Ayrıntıları Göster",
     notificationPreview: "Telefonun kilit ekranında böyle görünür:",
     notificationSampleName: "Örnek abonelik",
-    reminderDays: "Hatırlatma: kaç gün önce",
+    reminderDays: "Hatırlatma",
+    reminderDaysHint: "Ödemeden kaç gün önce",
     reminderDaysLess: "Bir Gün Azalt",
     reminderDaysMore: "Bir Gün Artır",
     export: "Tam Yedek Oluştur",
@@ -1524,7 +1528,6 @@ export const tr = {
     removeProductHistory: "Yatırım Ürününü Kaldır",
     removeProductHistoryTitle: "Yatırım Ürününü Kaldır",
     removeProductHistoryLead: (name: string) => `${name} ürününü, tüm yatırım hareketlerini ve seçtiğin Mali Tablo aktarımlarını kaldır.`,
-    removeProductHistorySummary: (count: number) => `${count} yatırım hareketi kaldırılacak.`,
     removeProductHistoryHint: "Bu ürün yanlış eklendiyse, ürün ve ona bağlı tüm hareketleri kaldırabilirsin.",
     removeProductHistoryBody: (name: string, operations: number, transfers: number) =>
       `${name} için ${operations} yatırım hareketi${transfers > 0 ? ` ve seçtiğin ${transfers} Mali Tablo aktarımı` : ""} kaldırılacak. Seçmediğin Mali Tablo kayıtları yerinde kalır.`,
@@ -1978,12 +1981,12 @@ export const tr = {
     messageLabel: "Ne oldu?",
     imageTitle: "Ekran görüntüsü",
     imageHint: (max: number, perImage: string, total: string) =>
-      `İsteğe bağlı. En fazla ${max} görsel, her biri ${perImage}, toplamda ${total}.`,
-    imageAdd: "Görsel Ekle",
-    imageAddMore: "Başka Görsel Ekle",
+      `İsteğe bağlı. En fazla ${max} fotoğraf, her biri ${perImage}, toplamda ${total}.`,
+    imageAdd: "Fotoğraf Ekle",
+    imageAddMore: "Başka Fotoğraf Ekle",
     imageRemove: "Kaldır",
-    imageCount: (used: number, max: number, size: string) => `${used}/${max} görsel · ${size}`,
-    imageFull: "Sınıra ulaştın. Yenisini eklemek için bir görseli kaldır.",
+    imageCount: (used: number, max: number, size: string) => `${used}/${max} fotoğraf · ${size}`,
+    imageFull: "Sınıra ulaştın. Yenisini eklemek için bir fotoğrafı kaldır.",
     messageCount: (used: number, max: number) => `${used}/${max} karakter`,
     send: "Gönder",
     sending: "Gönderiliyor",
@@ -1995,22 +1998,22 @@ export const tr = {
       tooLong: (max: number, used: number) =>
         `Bu biraz uzun oldu: ${used} karakter yazdın, en fazla ${max} olabilir.`,
       type: (picked: string) =>
-        `Yalnızca görsel eklenebilir: JPEG, PNG, WebP ya da HEIC. Seçtiğin dosya ${picked}.`,
+        `Yalnızca fotoğraf eklenebilir: JPEG, PNG, WebP ya da HEIC. Seçtiğin dosya ${picked}.`,
       unknownType: "tanınmayan bir türde",
       size: (max: string, picked: string) =>
-        `Bir görsel ${max}'ı aşamaz. Seçtiğin görsel ${picked}.`,
+        `Bir fotoğraf ${max}'ı aşamaz. Seçtiğin fotoğraf ${picked}.`,
       count: (max: number) =>
-        `En fazla ${max} görsel ekleyebilirsin. Yenisini eklemek için birini kaldır.`,
+        `En fazla ${max} fotoğraf ekleyebilirsin. Yenisini eklemek için birini kaldır.`,
       total: (max: string, used: string, picked: string) =>
-        `Görsellerin toplamı ${max}'ı aşamaz. Şu an ${used} ekli, seçtiğin görsel ${picked}.`,
-      duplicate: "Bu görsel zaten ekli.",
-      unreadable: "Bu dosya okunamadı. Başka bir görsel dener misin?",
+        `Fotoğrafların toplamı ${max}'ı aşamaz. Şu an ${used} ekli, seçtiğin fotoğraf ${picked}.`,
+      duplicate: "Bu fotoğraf zaten ekli.",
+      unreadable: "Bu dosya okunamadı. Başka bir fotoğraf dener misin?",
     },
     failed: "Gönderilemedi. Bağlantını kontrol edip tekrar dener misin?",
     unauthenticated: "Geri bildirim göndermek için giriş yapman gerekiyor.",
     rateLimited: "Kısa sürede çok fazla bildirim gönderildi. Bir süre sonra tekrar dene; yazdıkların burada duruyor.",
     unconfigured: "Bu kurulum buluta bağlı değil, bu yüzden geri bildirim gönderilemiyor.",
-    privacy: "Yalnızca yazdığın metin, seçtiğin kategori, varsa eklediğin görsel ve hesabının e-posta adresi gönderilir. Finansal verilerinin hiçbiri gitmez.",
+    privacy: "Yalnızca yazdığın metin, seçtiğin kategori, varsa eklediğin fotoğraf ve hesabının e-posta adresi gönderilir. Finansal verilerinin hiçbiri gitmez.",
     privacySignedOut: "Yalnızca yazdığın metin, seçtiğin kategori ve sana dönebilmem için yazdığın e-posta adresi gönderilir.",
     replyToLabel: "Sana nereden döneyim?",
   },
@@ -2059,6 +2062,11 @@ const RATE_FORMAT = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, m
 
 export function marketRateLabel(value: number): string {
   return RATE_FORMAT.format(value);
+}
+
+/** A quoted price with its sign where the ledger writes it, and never shortened: a quote is read to its last digit. */
+export function marketPriceLabel(value: number): string {
+  return `${value < 0 ? "-" : ""}₺${RATE_FORMAT.format(Math.abs(value))}`;
 }
 
 /** Compact "1 Ağu 2026" form for badges and other tight layouts. */

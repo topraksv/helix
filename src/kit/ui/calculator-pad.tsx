@@ -25,7 +25,7 @@ interface Use<T> {
   toValue: (result: number) => T | null;
   /** That value as the app writes it, on the button. */
   show: (value: T) => string;
-  /** The button's words while there is nothing it can take. */
+  /** The button's words for a result it cannot take. */
   unusable: string;
   onResult: (value: T) => void;
 }
@@ -39,6 +39,8 @@ export default function CalculatorPad<T>(props: Use<T> | { [K in keyof Use<T>]?:
   useRevealed(root, opens);
   const result = resultOf(state);
   const value = props.onResult && !Number.isNaN(result) ? props.toValue(result) : null;
+  // A pad showing its bare 0 has nothing to refuse yet, and C and ⌫ bring it back to that.
+  const atRest = state.current === "0" && state.op == null && !state.done && !state.error;
   const tap = (key: CalcKey) => {
     haptic(feedbackOf(state, key));
     setState((current) => press(current, key));
@@ -59,7 +61,7 @@ export default function CalculatorPad<T>(props: Use<T> | { [K in keyof Use<T>]?:
     >
       <Display state={state} />
       <Keys onKey={tap} />
-      {props.onResult ? <Button label={value == null ? props.unusable : tr.calc.use(props.show(value))} disabled={value == null} onPress={use} /> : null}
+      {props.onResult ? <Button label={value != null ? tr.calc.use(props.show(value)) : atRest ? tr.calc.use() : props.unusable} disabled={value == null} onPress={use} /> : null}
     </Animated.View>
   );
 }
@@ -159,7 +161,7 @@ const ROWS: readonly (readonly CalcKey[])[] = [
   ["7", "8", "9", "-"],
   ["4", "5", "6", "+"],
 ];
-const OPERATORS: readonly CalcKey[] = ["÷", "×", "-", "+", "="];
+const OPERATORS: readonly CalcKey[] = ["÷", "×", "-", "+"];
 
 /** The room `columns` of the four take: a wide one starts from the gaps it covers, so every edge stays in line unmeasured. */
 const across = (columns: number) => ({ flexGrow: columns, flexShrink: 1, flexBasis: (columns - 1) * spacing.sm, minWidth: 0 });
@@ -192,7 +194,9 @@ function Key({ name, columns, onPress }: { name: CalcKey; columns: number; onPre
   const { palette, scheme } = useTheme();
   const { backgroundColor, ...glass } = pane(scheme, "card", useReduceTransparency());
   const operator = OPERATORS.includes(name);
-  const ink = operator ? palette.primaryText : name === "C" || name === "⌫" ? palette.textSecondary : palette.text;
+  // The one key that answers is filled, as the screen's one action is.
+  const equals = name === "=";
+  const ink = equals ? palette.onPrimary : operator ? palette.primaryText : name === "C" || name === "⌫" ? palette.textSecondary : palette.text;
   return (
     <Press
       accessibilityRole="button"
@@ -206,7 +210,7 @@ function Key({ name, columns, onPress }: { name: CalcKey; columns: number; onPre
         borderCurve: "continuous",
         alignItems: "center",
         justifyContent: "center",
-        ...interactionSurface(palette, state, { base: operator ? palette.primarySoft : (backgroundColor as string) }),
+        ...interactionSurface(palette, state, { base: equals ? palette.primary : operator ? palette.primarySoft : (backgroundColor as string) }),
       })}
     >
       {name === "⌫" ? (

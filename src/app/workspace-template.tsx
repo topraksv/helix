@@ -34,7 +34,8 @@ const norm = (s: string) => s.toLocaleLowerCase("tr-TR");
  */
 const tile = (c: (typeof TEMPLATE_CATEGORIES)[number]) => ({
   value: c.name,
-  label: `${c.name} · ${c.kind === "income" ? tr.settings.kindIncome : tr.settings.kindExpense}`,
+  label: c.name,
+  detail: c.kind === "income" ? tr.settings.kindIncome : tr.settings.kindExpense,
   icon: categoryIconComponent(c),
 });
 

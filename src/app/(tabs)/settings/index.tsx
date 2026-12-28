@@ -416,6 +416,7 @@ export default function SettingsScreen() {
         <ListRow
           icon={AlarmClock}
           title={tr.settings.reminderDays}
+          subtitle={tr.settings.reminderDaysHint}
           right={(
             <Row gap={spacing.xs}>
               <IconButton icon={Minus} label={tr.settings.reminderDaysLess} disabled={!settingsLoaded || shownDays <= 0} onPress={() => stepReminder(-1)} />

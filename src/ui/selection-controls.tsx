@@ -281,7 +281,7 @@ export function SelectionGrid({
   tone?: "plus" | "minus";
   /** Optional pill above the grid, e.g. "3 selected". */
   countLabel?: string;
-  /** Render the same tiles as a non-interactive summary. */
+  /** The same names as a summary that nothing answers. */
   readOnly?: boolean;
   searchable?: boolean;
   emptyMessage?: string;
@@ -350,9 +350,10 @@ export function SelectionGrid({
                   borderRadius: radius.md,
                   // Constant weight, like every other chosen surface: a ring
                   // that thickens moves the tiles that wrap after it.
-                  borderWidth: borderWidth.control,
-                  borderColor: selected ? selectedColor : palette.controlBorder,
-                  ...interactionSurface(palette, state, { base: selected ? selectedSoft : palette.surfaceAlt }),
+                  borderWidth: borderWidth.outline,
+                  // Read only, it is a mark and a name with no box: a box asks to be pressed.
+                  borderColor: readOnly ? "transparent" : selected ? selectedColor : palette.controlBorder,
+                  ...interactionSurface(palette, state, { base: readOnly ? undefined : selected ? selectedSoft : palette.surfaceAlt, enabled: !readOnly }),
                 })}
               >
                 <View
@@ -375,9 +376,10 @@ export function SelectionGrid({
                     <Minus accessible={false} size={14} color={palette.textSecondary} />
                   )}
                 </View>
-                <Text style={[type.small, { flex: 1, minWidth: 0, color: selected ? selectedInk : palette.text, fontWeight: weight.semibold }]}>
-                  {option.label}
-                </Text>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={[type.small, { color: selected ? selectedInk : palette.text, fontWeight: weight.semibold }]}>{option.label}</Text>
+                  {option.detail ? <Text style={[type.caption, { color: palette.textSecondary }]}>{option.detail}</Text> : null}
+                </View>
               </Pressable>
             );
           })}

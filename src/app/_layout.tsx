@@ -71,7 +71,7 @@ import {
   useNotificationTapRouting,
   useWorkspaceMaintenance,
 } from "../ui/root-lifecycle";
-import { OverlaySlot } from "../kit/ui/dialog";
+import { OverlaySlot, SetBack } from "../kit/ui/dialog";
 import { clearUndo, showNotice, UndoSnackbar } from "../kit/ui/undo";
 import { successNotice } from "../kit/ui/haptics";
 
@@ -523,43 +523,45 @@ function Routes({ onSettled }: { onSettled: () => void }) {
       {/* A boundary of its own: the root's would take the lock, the undo bar and sync away with a screen that throws. */}
       <ErrorBoundary onError={recordCrash}>
         <ThemeProvider value={NAVIGATION[scheme]}>
-          <Stack screenOptions={pageScreenOptions(palette)}>
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="(auth)/sign-in" options={{ headerShown: false }} />
-            <Stack.Screen name="(onboarding)/setup" options={{ headerShown: false }} />
-            <Stack.Screen name="transaction" options={{ headerShown: false, title: tr.tx.new }} />
-            <Stack.Screen name="installment-new" options={{ headerShown: false, title: tr.installments.newPlan }} />
-            <Stack.Screen name="installment-refund" options={{ headerShown: false, title: tr.installments.refundTitle }} />
-            <Stack.Screen name="subscription-form" options={{ headerShown: false, title: tr.subs.add }} />
-            <Stack.Screen name="bulk-entry" options={{ headerShown: false, title: tr.bulk.title }} />
-            <Stack.Screen name="cell-editor" options={{ headerShown: false, title: tr.cell.title }} />
-            <Stack.Screen name="import-wizard" options={{ headerShown: false, title: tr.importer.title }} />
-            <Stack.Screen name="workspace-template" options={{ headerShown: false, title: tr.template.title }} />
-            <Stack.Screen name="opening-balance" options={{ headerShown: false, title: tr.settings.opening }} />
-            <Stack.Screen name="account-security" options={{ headerShown: false, title: tr.account.security }} />
-            <Stack.Screen name="data-reset" options={{ headerShown: false, title: tr.dataReset.title }} />
-            {/* Keep the shared column editor in a normal stack card. An iOS sheet
-                owns the same vertical pan used by the reorder grip, even when
-                swipe-to-dismiss is disabled; the Settings entry point works
-                because it has no sheet recognizer. */}
-            <Stack.Screen name="columns-editor" options={{ headerShown: false, title: tr.settings.categories }} />
-            <Stack.Screen name="statement-import" options={{ headerShown: false, title: tr.statement.title }} />
-            <Stack.Screen name="feedback" options={{ headerShown: false, title: tr.feedback.title }} />
-            {/* Outside the protected group on purpose: the notice has to be
-                readable before an account exists, because the screen that asks
-                for an e-mail address links to it. */}
-            <Stack.Screen name="privacy" options={{ headerShown: false, title: tr.legal.title }} />
-            <Stack.Screen name="sync-issues" options={{ headerShown: false, title: tr.settings.syncQuarantineTitle }} />
-            <Stack.Screen name="attention" options={{ headerShown: false, title: tr.attention.title }} />
-            <Stack.Screen name="upcoming" options={{ headerShown: false, title: tr.upcoming.title }} />
-            <Stack.Screen name="analytics" options={{ headerShown: false, title: tr.analysis.title }} />
-            <Stack.Screen name="installments" options={{ headerShown: false, title: tr.installments.title }} />
-            <Stack.Screen name="card-statement" options={{ headerShown: false, title: tr.cardStatement.title }} />
-            <Stack.Screen name="market-detail" options={{ headerShown: false, title: tr.markets.title }} />
-            <Stack.Screen name="payment-sources" options={{ headerShown: false, title: tr.settings.sources }} />
-            <Stack.Screen name="incomes" options={{ headerShown: false, title: tr.settings.incomeRules }} />
-            <Stack.Screen name="budgets" options={{ headerShown: false, title: tr.budgets.title }} />
-          </Stack>
+          <SetBack>
+            <Stack screenOptions={pageScreenOptions(palette)}>
+              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+              <Stack.Screen name="(auth)/sign-in" options={{ headerShown: false }} />
+              <Stack.Screen name="(onboarding)/setup" options={{ headerShown: false }} />
+              <Stack.Screen name="transaction" options={{ headerShown: false, title: tr.tx.new }} />
+              <Stack.Screen name="installment-new" options={{ headerShown: false, title: tr.installments.newPlan }} />
+              <Stack.Screen name="installment-refund" options={{ headerShown: false, title: tr.installments.refundTitle }} />
+              <Stack.Screen name="subscription-form" options={{ headerShown: false, title: tr.subs.add }} />
+              <Stack.Screen name="bulk-entry" options={{ headerShown: false, title: tr.bulk.title }} />
+              <Stack.Screen name="cell-editor" options={{ headerShown: false, title: tr.cell.title }} />
+              <Stack.Screen name="import-wizard" options={{ headerShown: false, title: tr.importer.title }} />
+              <Stack.Screen name="workspace-template" options={{ headerShown: false, title: tr.template.title }} />
+              <Stack.Screen name="opening-balance" options={{ headerShown: false, title: tr.settings.opening }} />
+              <Stack.Screen name="account-security" options={{ headerShown: false, title: tr.account.security }} />
+              <Stack.Screen name="data-reset" options={{ headerShown: false, title: tr.dataReset.title }} />
+              {/* Keep the shared column editor in a normal stack card. An iOS sheet
+                  owns the same vertical pan used by the reorder grip, even when
+                  swipe-to-dismiss is disabled; the Settings entry point works
+                  because it has no sheet recognizer. */}
+              <Stack.Screen name="columns-editor" options={{ headerShown: false, title: tr.settings.categories }} />
+              <Stack.Screen name="statement-import" options={{ headerShown: false, title: tr.statement.title }} />
+              <Stack.Screen name="feedback" options={{ headerShown: false, title: tr.feedback.title }} />
+              {/* Outside the protected group on purpose: the notice has to be
+                  readable before an account exists, because the screen that asks
+                  for an e-mail address links to it. */}
+              <Stack.Screen name="privacy" options={{ headerShown: false, title: tr.legal.title }} />
+              <Stack.Screen name="sync-issues" options={{ headerShown: false, title: tr.settings.syncQuarantineTitle }} />
+              <Stack.Screen name="attention" options={{ headerShown: false, title: tr.attention.title }} />
+              <Stack.Screen name="upcoming" options={{ headerShown: false, title: tr.upcoming.title }} />
+              <Stack.Screen name="analytics" options={{ headerShown: false, title: tr.analysis.title }} />
+              <Stack.Screen name="installments" options={{ headerShown: false, title: tr.installments.title }} />
+              <Stack.Screen name="card-statement" options={{ headerShown: false, title: tr.cardStatement.title }} />
+              <Stack.Screen name="market-detail" options={{ headerShown: false, title: tr.markets.title }} />
+              <Stack.Screen name="payment-sources" options={{ headerShown: false, title: tr.settings.sources }} />
+              <Stack.Screen name="incomes" options={{ headerShown: false, title: tr.settings.incomeRules }} />
+              <Stack.Screen name="budgets" options={{ headerShown: false, title: tr.budgets.title }} />
+            </Stack>
+          </SetBack>
         </ThemeProvider>
       </ErrorBoundary>
       {userId && routeArea === "protected" ? <NegativeBalanceHint /> : null}

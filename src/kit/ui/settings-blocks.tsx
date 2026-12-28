@@ -7,7 +7,6 @@ import { type ReactNode, useState, useSyncExternalStore } from "react";
 import { Text, View, type ViewInstance } from "react-native";
 import { router } from "expo-router";
 import Blend from "lucide-react-native/icons/blend";
-import Check from "lucide-react-native/icons/check";
 import CloudOff from "lucide-react-native/icons/cloud-off";
 import CloudUpload from "lucide-react-native/icons/cloud-upload";
 import Waves from "lucide-react-native/icons/waves";
@@ -16,9 +15,9 @@ import { useSession } from "../auth/session";
 import { tr } from "../../i18n/tr";
 import { syncNow } from "../../sync/engine";
 import { useSyncStatus } from "../sync/status";
-import { appearanceTile, borderWidth, circle, composite, density, ground, groundStrength, PALETTES, radius, spacing, type, useTheme, weight, type PaletteId, type ThemePreference } from "../../ui/theme";
+import { appearanceTile, borderWidth, composite, density, ground, groundStrength, PALETTES, radius, spacing, type, useTheme, weight, type PaletteId, type ThemePreference } from "../../ui/theme";
 import { Card, Divider } from "./components";
-import { Button, radioChoice } from "./controls";
+import { Button, CornerDisc, radioChoice } from "./controls";
 import { pane } from "./glass";
 import { glassSwitch } from "./glass-state";
 import { groundSwitch } from "./ground-state";
@@ -29,6 +28,7 @@ import { Press } from "./press";
 import { ListRow, ToggleRow } from "./rows";
 import { Body } from "./states";
 import { setAppearance } from "./theme-transition";
+import { showPending } from "./undo";
 
 const THEMES: readonly [ThemePreference, string][] = [
   ["system", tr.settings.themeSystem],
@@ -114,6 +114,18 @@ export function SyncCard() {
   const never = state === "idle" && !lastSyncAt;
   const tone = never ? palette.textSecondary : state === "idle" ? palette.success : state === "error" ? palette.error : palette.warning;
   const said = never ? tr.sync.never : tr.sync[state];
+  // The bar follows the person off this page and says how the sync ended; a sync that only left records waiting
+  // has still ended, and says so in the status's own word.
+  const run = (id: string) =>
+    syncNow(id).then(() => {
+      if (useSyncStatus.getState().state === "error") throw new Error("sync");
+    });
+  const now = (id: string) =>
+    showPending(tr.sync.syncing, run(id), {
+      done: () => tr.sync[useSyncStatus.getState().state],
+      failed: () => useSyncStatus.getState().error ?? tr.sync.errGeneric,
+      retry: () => run(id),
+    });
   return (
     <Card rows>
       <ListRow
@@ -128,7 +140,7 @@ export function SyncCard() {
             size="sm"
             loading={state === "syncing"}
             disabled={!userId || state === "syncing"}
-            onPress={() => userId && void syncNow(userId)}
+            onPress={() => userId && now(userId)}
           />
         }
       />
@@ -191,23 +203,7 @@ function Choice({ label, selected, tick, dot = false, onPress, children }: {
         }}
       >
         {children}
-        {dot || selected ? (
-          <View
-            style={{
-              position: "absolute",
-              right: spacing.sm,
-              top: spacing.sm,
-              width: TILE.dot,
-              height: TILE.dot,
-              borderRadius: circle(TILE.dot),
-              alignItems: "center",
-              justifyContent: "center",
-              backgroundColor: tick.primary,
-            }}
-          >
-            {selected ? <Check size={TILE.checkIcon} color={tick.onPrimary} strokeWidth={TILE.checkStroke} /> : null}
-          </View>
-        ) : null}
+        {dot || selected ? <CornerDisc fill={tick.primary} ink={selected ? tick.onPrimary : undefined} /> : null}
       </View>
       <Text style={[type.small, { color: selected ? palette.textStrong : palette.text, fontWeight: weight.semibold, textAlign: "center" }]}>{label}</Text>
     </Press>
