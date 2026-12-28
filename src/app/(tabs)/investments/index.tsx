@@ -420,7 +420,7 @@ export default function InvestmentsScreen() {
             keyExtractor={(operation) => operation.id}
             renderItem={(operation) => {
               const productName = productById.get(operation.productId)?.name ?? tr.investments.product;
-              const detail = `${tr.investments.operationTitle[operation.kind]} · ${dateLabel(operation.operationDate)}`;
+              const detail = `${tr.investments.operationKind[operation.kind]} · ${dateLabel(operation.operationDate)}`;
               // Every row draws the same two icons, so the name is what tells a listener which record they act on —
               // everything the row shows, amount included, or two buys on one day read alike.
               const subject = `${productName} · ${detail} · ${formatMinorCompact(operation.totalMinor)}`;

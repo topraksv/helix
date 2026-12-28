@@ -1491,6 +1491,8 @@ export const tr = {
       sell: "Satış Yap",
       contribution: "BES Katkısı Ekle",
     },
+    /** What a history row calls its record: a noun, where `operationTitle` is the action. */
+    operationKind: { existing: "Mevcut yatırım", buy: "Alış", sell: "Satış", contribution: "BES katkısı" },
     editOperation: "Yatırım Hareketini Düzenle",
     operationHint: {
       existing: "Bugün zaten sahip olduğun ürünü kaydet; serbest bakiyeden para düşmez.",

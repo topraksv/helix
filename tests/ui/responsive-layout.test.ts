@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   shouldStackListActions,
+  shouldStackRowEnd,
   shouldUseCompactChart,
   shouldUseNarrowAnalytics,
   shouldUseWideImportGuide,
@@ -15,6 +16,9 @@ describe("phone action layouts", () => {
     expect(shouldStackListActions(390)).toBe(true);
     expect(shouldStackListActions(768)).toBe(false);
     expect(shouldStackListActions(1440)).toBe(false);
+    expect(shouldStackRowEnd(320)).toBe(true);
+    expect(shouldStackRowEnd(360)).toBe(false);
+    expect(shouldStackRowEnd(390)).toBe(false);
   });
 
   it("keeps feature capability boundaries explicit and stable", () => {

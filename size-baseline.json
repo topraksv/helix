@@ -1,8 +1,8 @@
 {
-  "src": 2445906,
-  "srcLines": 63685,
-  "tests": 2204809,
-  "testsLines": 50684,
+  "src": 2446749,
+  "srcLines": 63704,
+  "tests": 2204949,
+  "testsLines": 50688,
   "raised": [
     {
       "on": "2026-12-05",
@@ -387,6 +387,14 @@
       "tests": 2204810,
       "testsLines": 50684,
       "reason": "Redesign review: the subscription card shows its payment days again, Enter waits for an open calculator or month, a second statement file leaves other screens' bars alone, and the restored tests"
+    },
+    {
+      "on": "2026-12-28",
+      "src": 2446751,
+      "srcLines": 63704,
+      "tests": 2204949,
+      "testsLines": 50688,
+      "reason": "Redesign review: an upcoming row stacks its button on a narrow screen, and a history row names its record by a noun"
     }
   ]
 }

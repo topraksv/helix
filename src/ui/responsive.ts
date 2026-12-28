@@ -16,6 +16,13 @@ export function shouldStackListActions(viewportWidth: number): boolean {
   return viewportWidth < NARROW_ACTION_STACK_WIDTH;
 }
 
+/** Beside a 132pt pay button a name has 72pt at 320, which breaks a ten-letter word, and 112pt at 360, which holds it. */
+const ROW_END_STACK_WIDTH = 344;
+
+export function shouldStackRowEnd(contentWidth: number): boolean {
+  return contentWidth < ROW_END_STACK_WIDTH;
+}
+
 export function shouldUseCompactChart(viewportWidth: number): boolean {
   return viewportWidth < COMPACT_CHART_WIDTH;
 }

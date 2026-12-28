@@ -421,7 +421,7 @@ function SourceFormCard({ form, persons, busy }: { form: ReturnType<typeof useSo
         // The mark beside the name already draws the type.
         icon={form.editingId ? Pencil : Plus}
         title={form.editingId ? tr.sources.editTitle : tr.sources.formTitle}
-        description={form.editingId ? tr.sources.editHint(form.name || tr.sources.formTitle) : tr.sources.formHint}
+        description={form.editingId ? tr.sources.editHint(form.name || tr.sources[form.sourceType]) : tr.sources.formHint}
       />
       {/* The mark the name will get, held level with the field when an error stands under it. */}
       <Row style={{ alignItems: "flex-start", marginBottom: spacing.md }}>

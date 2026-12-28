@@ -1410,13 +1410,13 @@ test("a mistaken investment journal and its selected ledger refund are removed t
   await page.getByRole("textbox", { name: "Birim fiyat", exact: true }).fill("100.000");
   await page.getByRole("button", { name: "Mevcut Yatırımı Ekle", exact: true }).click();
   // The tiles answer from the projection, so each step waits for the journal row the last one wrote.
-  await expect(page.getByRole("button", { name: /^Düzenle · Yanlış ürün · Mevcut Yatırımı Ekle/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Düzenle · Yanlış ürün · Mevcut yatırım · / })).toBeVisible();
 
   await page.getByRole("button", { name: "Satış Yap" }).click();
   await enterValue(page.getByRole("textbox", { name: "Miktar / adet · zorunlu", exact: true }), "1");
   await page.getByRole("textbox", { name: "Birim fiyat", exact: true }).fill("100.000");
   await page.getByRole("button", { name: "Satış Yap", exact: true }).click();
-  await expect(page.getByRole("button", { name: /^Düzenle · Yanlış ürün · Satış Yap/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Düzenle · Yanlış ürün · Satış · / })).toBeVisible();
 
   await page.getByRole("button", { name: "Serbest Bakiyeyi Aktar" }).click();
   await page.getByRole("button", { name: "Mali Tabloya Aktar", exact: true }).click();

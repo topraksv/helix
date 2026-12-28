@@ -20,7 +20,7 @@ import { balanceDeclarationDrift, parseBalanceDeclaration } from "../../domain/b
 import { buildDashboardModel } from "../../domain/dashboard";
 import { daysBetweenISO, firstDayOf, type ISODate, lastDayOf, monthKeyOf, todayISO, yearOf } from "../../domain/calendar";
 import { formatMinorCompact } from "../../domain/money";
-import { AMOUNT_LABELS, needsVariableAmountEntry, occurrenceAmountText } from "../../domain/subscriptions";
+import { AMOUNT_LABELS, hasUnknownAmount, needsVariableAmountEntry, occurrenceAmountText } from "../../domain/subscriptions";
 import { buildUpcomingTimeline } from "../../domain/upcoming";
 import { clockOrDateTimeLabel, dateLabel, dateTimeLabel, marketPriceLabel, marketRateLabel, monthName, tr } from "../../i18n/tr";
 import { useSession } from "../../kit/auth/session";
@@ -53,7 +53,7 @@ import { Bars, ChartFrame, Donut, distributionDonutData, useSeriesColors } from 
 import { ExpectedAmountSheet } from "../../ui/expected-amount-sheet";
 import { BrandMark } from "../../ui/brand";
 import { FirstRunTour } from "../../kit/ui/tour";
-import { marketTileColumns, shouldPairDashboardPanels, shouldUseCompactChart, shouldUseLargeDonut } from "../../ui/responsive";
+import { marketTileColumns, shouldPairDashboardPanels, shouldStackRowEnd, shouldUseCompactChart, shouldUseLargeDonut } from "../../ui/responsive";
 import { useContentWidth, useMeasuredWidth } from "../../ui/viewport";
 import { HeroFigure } from "../../kit/ui/figure";
 import { interactionBleed, interactionSurface } from "../../kit/ui/interaction";
@@ -719,6 +719,7 @@ function UpcomingPanel({ data, actions, fill }: { data: DashboardData; actions: 
   const { palette } = useTheme();
   const { model, upcoming, today, expected } = data;
   const status = data.live.status;
+  const stackEnd = shouldStackRowEnd(useContentWidth());
   // One rule for how an estimated amount reads, shared with the catch-up and upcoming screens.
   const amountFragment = (item: { amountMinor: number; currency: string; amountIsEstimated?: boolean }) => occurrenceAmountText(item, formatMinorCompact, AMOUNT_LABELS);
   const late = model.lateItems.slice(0, 5);
@@ -735,13 +736,23 @@ function UpcomingPanel({ data, actions, fill }: { data: DashboardData; actions: 
       onPress={onPress}
     />
   );
-  /** The word that qualifies an amount takes its own line, or the pair would narrow the name. */
-  const rowEnd = (item: Parameters<typeof amountFragment>[0], button?: React.ReactNode) => (
-    <View style={{ alignItems: "flex-end", gap: spacing.xs }}>
-      <Text style={[appType.amountCell, { color: palette.text, textAlign: "right" }]}>{amountFragment(item).replace(" · ", "\n")}</Text>
-      {button}
-    </View>
-  );
+  /** The word that qualifies an amount takes its own line, or the pair would narrow the name; on the narrowest phones it and the button go under the name. */
+  const rowProps = (item: Parameters<typeof amountFragment>[0], subtitle: string, button?: React.ReactNode) => {
+    const text = amountFragment(item);
+    const [figure, note] = !stackEnd ? [text.replace(" · ", "\n")] : hasUnknownAmount(item) ? ["", text] : text.split(" · ");
+    const end = figure ? (
+      <View style={{ alignItems: "flex-end", gap: spacing.xs }}>
+        <Text style={[appType.amountCell, { color: palette.text, textAlign: "right" }]}>{figure}</Text>
+        {stackEnd ? null : button}
+      </View>
+    ) : undefined;
+    return {
+      subtitle: tr.common.joined(subtitle, note),
+      value: button ? undefined : end,
+      right: button ? end : undefined,
+      footer: stackEnd && button ? <View style={{ alignItems: "flex-end", marginTop: spacing.sm }}>{button}</View> : undefined,
+    };
+  };
   if (status === "error") return null;
   if (status === "loading") {
     return <CardListSkeleton />;
@@ -768,8 +779,7 @@ function UpcomingPanel({ data, actions, fill }: { data: DashboardData; actions: 
               key={e.id}
               icon={e.direction === "in" ? ArrowDownLeft : ArrowUpRight}
               title={name}
-              subtitle={`${tr.dashboard.late} · ${dateLabel(e.dueDate)}`}
-              right={rowEnd(e, payButton(e.id, name, e.direction, actions.needsAmountEntry(e), () => actions.open(e)))}
+              {...rowProps(e, `${tr.dashboard.late} · ${dateLabel(e.dueDate)}`, payButton(e.id, name, e.direction, actions.needsAmountEntry(e), () => actions.open(e)))}
             />
           );
         })}
@@ -781,19 +791,21 @@ function UpcomingPanel({ data, actions, fill }: { data: DashboardData; actions: 
               key={u.key}
               icon={u.direction === "in" ? ArrowDownLeft : CalendarClock}
               title={name}
-              subtitle={`${TIMELINE_TYPE_LABELS[u.sourceType]()} · ${tr.dashboard.inDays(daysBetweenISO(today, u.date))}${u.paidMinor ? ` · ${tr.dashboard.cardStatementPaid(formatMinorCompact(u.paidMinor))}` : ""}`}
+              {...rowProps(
+                u,
+                `${TIMELINE_TYPE_LABELS[u.sourceType]()} · ${tr.dashboard.inDays(daysBetweenISO(today, u.date))}${u.paidMinor ? ` · ${tr.dashboard.cardStatementPaid(formatMinorCompact(u.paidMinor))}` : ""}`,
+                u.expectedId
+                  ? payButton(u.expectedId, name, u.direction, Boolean(u.amountIsEstimated), () => {
+                      if (expectedItem) actions.open(expectedItem);
+                    })
+                  : undefined,
+              )}
               // Statements open at a root route; a push into the Mali Tablo stack stayed there until restart.
               onPress={u.kind === "card_statement"
                 ? () => router.push({ pathname: "/card-statement", params: { card: u.refId, ...(u.statementId ? { statement: u.statementId } : {}) } })
                 : undefined}
               chevron={u.kind === "card_statement"}
               says={amountFragment(u)}
-              value={u.expectedId ? undefined : rowEnd(u)}
-              right={u.expectedId
-                ? rowEnd(u, payButton(u.expectedId, name, u.direction, Boolean(u.amountIsEstimated), () => {
-                    if (expectedItem) actions.open(expectedItem);
-                  }))
-                : undefined}
             />
           );
         })}

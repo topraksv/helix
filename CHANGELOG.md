@@ -35,6 +35,7 @@ Notlar kısa tutulur: ne değişti, tek cümle. Sebebi ve ölçümü commit'te.
 - Formu açıkken silinen bir yatırım hareketi için "Yatırım hareketi silindi" yazıyor ve form kapanıyor. Önceden form sessiz kalıyor ya da yanlış yere "Henüz yatırım ürünü yok" diyordu.
 - Dokunulmamış bir yatırım formundan çıkarken "Kaydedilmemiş değişiklikler var" diye sorulmuyor.
 - Geniş ekranda sayfalar yüklenirken dar açılıp sonra yana kaymıyor.
+- Yatırım geçmişinde her satır hareketin adını yazıyor ("Alış", "Satış"). Önceden düğmenin adı yazıyordu ("Alış Ekle").
 
 ## 2.0.8
 

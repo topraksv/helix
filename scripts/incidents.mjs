@@ -244,7 +244,7 @@ ${ranked.length === 0 ? `<div class="panel"><p class="empty">Hiç arıza yok.</p
   </tr>`).join("")}
 </table>`}
 
-${feedback?.length ? `<h2>Geri bildirim</h2><div class="panel"><p class="empty">${feedback.length} rapor bu pencerede — metinleri Supabase panelinde.</p></div>` : ""}
+${feedback?.length ? `<h2>Geri Bildirim</h2><div class="panel"><p class="empty">${feedback.length} rapor bu pencerede — metinleri Supabase panelinde.</p></div>` : ""}
 </div>
 </html>`;
   const out = new URL("../state/incidents.html", import.meta.url).pathname;
