@@ -1,6 +1,6 @@
 {
-  "src": 2447102,
-  "srcLines": 63706,
+  "src": 2447242,
+  "srcLines": 63708,
   "tests": 2205385,
   "testsLines": 50695,
   "raised": [
@@ -403,6 +403,14 @@
       "tests": 2205385,
       "testsLines": 50695,
       "reason": "Redesign review: an upcoming row shows its figure alone with the qualifier under the name, a day's rows stand in name order, and feedback's notes share the heading's edge"
+    },
+    {
+      "on": "2026-12-29",
+      "src": 2447242,
+      "srcLines": 63708,
+      "tests": 2205385,
+      "testsLines": 50695,
+      "reason": "Redesign review: the launch mark's drawing is asked for with its module, so the first paint does not wait for a request"
     }
   ]
 }
