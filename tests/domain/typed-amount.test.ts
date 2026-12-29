@@ -61,6 +61,8 @@ describe("typeAmount", () => {
 
   it("reads fast keys as slow ones", () => {
     for (const keys of ["45.9", "45.90", "1.234.567,89", "1.234.567.89", "1234567,89", "100.000,00", "0.500"]) expect(typedFast(keys), keys).toBe(typed(keys));
+    // Drawn by the phone, not yet known to the screen.
+    expect(["45,9", "45,90", "45,900"].reduce((last, text) => typeAmount("45", text, last, format), dotted("45,")).text).toBe("45.900");
   });
 
   it("reads a pasted sum's last mark as the comma where one or two digits follow it", () => {
@@ -68,7 +70,8 @@ describe("typeAmount", () => {
     expect(["45.90", "1250.5", "1,250.50", "1.234.567,89", "12.345"].map((text) => pasted(text))).toEqual(["45,90", "1.250,5", "1.250,50", "1.234.567,89", "12.345"]);
     expect(pasted("12.34", "12.345")).toBe("1.234");
     expect(typeAmount("45", "45.90", typing("45"), format).text).toBe("45,90");
-    expect(typeAmount("1.234", "12.3", typeAmount("12.345", "12.34", null, format), format).text).toBe("123");
+    const redrawn = typeAmount("12.345", "12.34", null, format);
+    expect(["12.3", "912.34"].map((text) => typeAmount("1.234", text, redrawn, format).text)).toEqual(["123", "91.234"]);
     const price = typeAmount("", "45.90", null, format);
     expect(["48.90", "45.9"].map((text) => typeAmount("45,90", text, price, format).text)).toEqual(["48,90", "45,9"]);
     expect(typeAmount("1.250,75", "1.250,750", typeAmount("45,9", "1250,75", typing("45.9"), format), format).text).toBe("1.250,75");
@@ -76,6 +79,7 @@ describe("typeAmount", () => {
 
   it("leaves an amount the field was given, and a digit put in its middle, as kuruş", () => {
     expect(typeAmount("1.250,50", "1.250,501", dotted("1,25"), format)).toEqual({ typed: "1.250,501", text: "1.250,50", open: false });
+    expect(typeAmount("1,25", "1,250", dotted("1,2"), format).text).toBe("1,25");
     expect(typeAmount("1,25", "1,925", dotted("1,25"), format).text).toBe("1,92");
     expect(typeAmount("1.234", "1.34", dotted("1.234"), format).text).toBe("134");
     expect(typeAmount("1,25", "", dotted("1,25"), format)).toEqual({ typed: "", text: "", open: false });

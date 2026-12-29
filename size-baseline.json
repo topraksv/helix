@@ -1,8 +1,8 @@
 {
   "src": 2458204,
   "srcLines": 63886,
-  "tests": 2212554,
-  "testsLines": 50818,
+  "tests": 2212856,
+  "testsLines": 50822,
   "raised": [
     {
       "on": "2026-12-05",
@@ -459,6 +459,14 @@
       "tests": 2212554,
       "testsLines": 50818,
       "reason": "Redesign review: the feedback form in two columns under titles, and one gap for one role; a pasted sum's dot is the comma"
+    },
+    {
+      "on": "2026-12-29",
+      "src": 2458204,
+      "srcLines": 63886,
+      "tests": 2212856,
+      "testsLines": 50822,
+      "reason": "Redesign review: a pasted sum's dot is the comma, held for a phone that redraws late"
     }
   ]
 }
