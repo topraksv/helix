@@ -54,7 +54,7 @@ describe("what a piece of text is about", () => {
     expect(market).not.toBeNull();
     expect(conceptOf("Gıda")).toBe(market);
     expect(conceptOf("Mutfak Alışverişi")).toBe(market);
-    expect(conceptOf("Kira")).not.toBe(market);
+    expect(new Set([null, market, conceptOf("Kira"), conceptOf("Eczane")]).size).toBe(4);
   });
 
   /**
