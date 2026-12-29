@@ -699,7 +699,7 @@ function MonthInsightCard({ data }: { data: DashboardData }) {
               </View>
             </>
           ) : (
-            <Body muted style={{ marginTop: spacing.md }}>{tr.analysis.noResults}</Body>
+            <Body muted style={{ marginTop: spacing.md }}>{tr.cashflow.emptyMonth}</Body>
           )}
         </View>
       </Card>
@@ -736,18 +736,17 @@ function UpcomingPanel({ data, actions, fill }: { data: DashboardData; actions: 
       onPress={onPress}
     />
   );
-  /** The word that qualifies an amount takes its own line, or the pair would narrow the name; on the narrowest phones it and the button go under the name. */
+  /** The word that qualifies an amount is the subtitle's second line, so only money stands as the figure; on a narrow phone the button goes under the name. */
   const rowProps = (item: Parameters<typeof amountFragment>[0], subtitle: string, button?: React.ReactNode) => {
-    const text = amountFragment(item);
-    const [figure, note] = !stackEnd ? [text.replace(" · ", "\n")] : hasUnknownAmount(item) ? ["", text] : text.split(" · ");
-    const end = figure ? (
+    const [figure, note] = hasUnknownAmount(item) ? ["", amountFragment(item)] : amountFragment(item).split(" · ");
+    const end = figure || (button && !stackEnd) ? (
       <View style={{ alignItems: "flex-end", gap: spacing.xs }}>
-        <Text style={[appType.amountCell, { color: palette.text, textAlign: "right" }]}>{figure}</Text>
+        {figure ? <Text style={[appType.amountCell, { color: palette.text, textAlign: "right" }]}>{figure}</Text> : null}
         {stackEnd ? null : button}
       </View>
     ) : undefined;
     return {
-      subtitle: tr.common.joined(subtitle, note),
+      subtitle: note ? `${subtitle}\n${note}` : subtitle,
       value: button ? undefined : end,
       right: button ? end : undefined,
       footer: stackEnd && button ? <View style={{ alignItems: "flex-end", marginTop: spacing.sm }}>{button}</View> : undefined,

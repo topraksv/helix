@@ -72,9 +72,9 @@ export default function InvestmentSetupScreen() {
             <DateField label={tr.investments.startedOn} value={date} onChange={setDate} max={todayISO()} />
           </View>
         </FieldNote>
+        <Body muted style={type.small}>{tr.investments.setupWithExistingHint}</Body>
       </Card>
 
-      <Body muted style={{ ...type.small, marginBottom: spacing.lg }}>{tr.investments.setupWithExistingHint}</Body>
       <Button icon={Check} label={tr.investments.setupAction} loading={busy} onPress={() => void save()} />
     </Screen>
   );

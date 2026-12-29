@@ -16,8 +16,8 @@ export function shouldStackListActions(viewportWidth: number): boolean {
   return viewportWidth < NARROW_ACTION_STACK_WIDTH;
 }
 
-/** Beside a 132pt pay button a name has 72pt at 320, which breaks a ten-letter word, and 112pt at 360, which holds it. */
-const ROW_END_STACK_WIDTH = 344;
+/** Beside a 132pt pay button the text has 112pt at 360, which breaks "5 gün sonra" in every row, and 142pt at 390, which holds it. */
+const ROW_END_STACK_WIDTH = 390;
 
 export function shouldStackRowEnd(contentWidth: number): boolean {
   return contentWidth < ROW_END_STACK_WIDTH;

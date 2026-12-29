@@ -1,8 +1,8 @@
 {
-  "src": 2446749,
-  "srcLines": 63704,
-  "tests": 2204949,
-  "testsLines": 50688,
+  "src": 2447102,
+  "srcLines": 63706,
+  "tests": 2205385,
+  "testsLines": 50695,
   "raised": [
     {
       "on": "2026-12-05",
@@ -395,6 +395,14 @@
       "tests": 2204949,
       "testsLines": 50688,
       "reason": "Redesign review: an upcoming row stacks its button on a narrow screen, and a history row names its record by a noun"
+    },
+    {
+      "on": "2026-12-29",
+      "src": 2447102,
+      "srcLines": 63706,
+      "tests": 2205385,
+      "testsLines": 50695,
+      "reason": "Redesign review: an upcoming row shows its figure alone with the qualifier under the name, a day's rows stand in name order, and feedback's notes share the heading's edge"
     }
   ]
 }

@@ -221,5 +221,6 @@ export function buildUpcomingTimeline(input: {
   }));
 
   return [...expectedItems, ...transactionItems, ...cardItems]
-    .sort((left, right) => left.date.localeCompare(right.date) || left.key.localeCompare(right.key));
+    // A day's rows by name: a key holds an occurrence's own id, which put the same two bills in another order each month.
+    .sort((left, right) => left.date.localeCompare(right.date) || (left.name ?? "").localeCompare(right.name ?? "", "tr") || left.key.localeCompare(right.key));
 }

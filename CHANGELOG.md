@@ -25,9 +25,11 @@ Notlar kısa tutulur: ne değişti, tek cümle. Sebebi ve ölçümü commit'te.
 - Abonelik kartında sıradaki ödeme günleri yan yana bir şeritte duruyor.
 - Geri yükleme eksiksiz bittiğinde pencere açılmıyor, altta kısa bir bildirim çıkıyor. Alınamayan satır varsa pencere yine açılıyor.
 - Düğmelerin, başlıkların ve menü satırlarının yazısında kelimeler büyük harfle başlıyor ("Giriş Yap", "Geri Bildirim").
+- Durum'daki yaklaşan ödeme satırında tutar tek başına duruyor. "Tahmini tutar" ve "Tutar belirtilmedi" adın altına yazılıyor. 390 pt'den dar telefonda düğme adın altına iniyor.
 
 ### Patch Changes
 
+- Yaklaşan Takvimi'nde aynı güne düşen satırlar ada göre diziliyor. Önceden sıra aydan aya değişebiliyordu.
 - Yatırım eklerken "Yeni Ürün Tanımla" ile tanımlanan ürün forma seçili geliyor. Önceden form eski üründe kalabiliyor, alım yanlış ürüne yazılabiliyordu.
 - Yeni ürün tanımlandıktan sonra yazdıkların duran aynı forma dönülüyor. Önceden kaydedilmiş form altta açık kalıyor, aynı hareket ikinci kez kaydedilebiliyordu.
 - Bir yatırım hareketini düzenlerken yeni ürün tanımlayınca düzenleme kaldığı yerden sürüyor. Önceden yeni bir hareketin formu açılıyordu.

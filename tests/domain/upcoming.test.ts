@@ -174,15 +174,20 @@ describe("upcoming transaction boundaries", () => {
 });
 
 describe("upcoming timeline boundaries", () => {
-  it("fills safe fallbacks, includes a card, and sorts same-day items by stable key", () => {
+  it("fills safe fallbacks, includes a card, and sorts same-day items by name, then by stable key", () => {
     const result = buildUpcomingTimeline({
       today: TODAY,
       horizonDays: 31,
       expected: [
         { id: "z", direction: "in", kind: "recurring_income", refId: "unknown-income", dueDate: "2026-07-20", amountMinor: 300, currency: "TRY", status: "pending" },
         { id: "a", direction: "out", kind: "subscription", refId: "unknown-sub", dueDate: "2026-07-20", amountMinor: 100, currency: "TRY", status: "pending" },
+        { id: "b", direction: "in", kind: "recurring_income", refId: "pay", dueDate: "2026-07-20", amountMinor: 500, currency: "TRY", status: "pending" },
+        { id: "c", direction: "out", kind: "subscription", refId: "market", dueDate: "2026-07-20", amountMinor: 600, currency: "TRY", status: "pending" },
       ],
-      expectedSources: [],
+      expectedSources: [
+        { id: "pay", name: "Maaş", sourceType: "recurring_income", categoryName: null },
+        { id: "market", name: "Çarşı", sourceType: "subscription", categoryName: null },
+      ],
       categories: [{ id: "known", name: "Bilinen" }],
       cards: [{ id: "card-1", name: "Kart" }],
       statements: [{ id: "statement", paymentSourceId: "card-1", periodMonth: "2026-07", statementDate: "2026-07-15", dueDate: "2026-07-20" }],
@@ -194,10 +199,12 @@ describe("upcoming timeline boundaries", () => {
     });
 
     expect(result.map((item) => item.key)).toEqual([
-      "card:card-1",
       "expected:a",
       "expected:z",
       "transaction:unknown-category",
+      "expected:c",
+      "card:card-1",
+      "expected:b",
       "transaction:no-category",
     ]);
     expect(result.find((item) => item.key === "expected:a")).toMatchObject({ sourceType: "subscription", name: null, categoryName: null });

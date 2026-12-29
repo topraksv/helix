@@ -59,9 +59,12 @@ import {
 import { useDirtyExitGuard } from "../kit/ui/dirty-exit";
 import { radioGroupKeys } from "../kit/ui/keys";
 import { navigateBack } from "../kit/ui/navigation";
-import { controlSize, radius, screenshot, spacing, type, useTheme } from "../ui/theme";
+import { controlSize, density, pillButton, radius, screenshot, spacing, type, useTheme } from "../ui/theme";
 import { showNotice } from "../kit/ui/undo";
 import { successNotice } from "../kit/ui/haptics";
+
+/** A note under a heading starts on the heading's own edge. */
+const PROSE = { ...type.small, paddingHorizontal: density.list.cardPadding } as const;
 
 /** A picked screenshot, plus what the form needs to show it. */
 interface PickedImage extends FeedbackImage {
@@ -252,7 +255,7 @@ export default function FeedbackScreen() {
       {signedIn ? (
         <>
           <SectionHeader>{tr.feedback.imageTitle}</SectionHeader>
-          <Body muted style={{ marginBottom: spacing.md }}>{tr.feedback.imageHint(MAX_FEEDBACK_IMAGES, PER_IMAGE_LABEL, TOTAL_LABEL)}</Body>
+          <Body muted style={{ ...PROSE, marginBottom: spacing.md }}>{tr.feedback.imageHint(MAX_FEEDBACK_IMAGES, PER_IMAGE_LABEL, TOTAL_LABEL)}</Body>
           {images.length > 0 ? (
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: spacing.md }}>
               {images.map((image, index) => (
@@ -302,8 +305,8 @@ export default function FeedbackScreen() {
 
       {/* This form is a collection point: what is typed leaves the device through a third country. So the notice is
           said, and opened, where it is sent. */}
-      <Body muted style={{ marginTop: spacing.lg }}>{signedIn ? tr.feedback.privacy : tr.feedback.privacySignedOut}</Body>
-      <View style={{ alignItems: "flex-start", marginBottom: spacing.lg }}>
+      <Body muted style={{ ...PROSE, marginTop: spacing.lg }}>{signedIn ? tr.feedback.privacy : tr.feedback.privacySignedOut}</Body>
+      <View style={{ alignItems: "flex-start", marginLeft: density.list.cardPadding - pillButton.padX, marginBottom: spacing.lg }}>
         <Button label={tr.legal.readNotice} variant="ghost" size="sm" onPress={() => router.push("/privacy")} />
       </View>
       {/* Beside the button that was pressed, and heard as it appears. */}
