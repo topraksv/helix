@@ -185,8 +185,8 @@ describe("upcoming timeline boundaries", () => {
         { id: "c", direction: "out", kind: "subscription", refId: "market", dueDate: "2026-07-20", amountMinor: 600, currency: "TRY", status: "pending" },
       ],
       expectedSources: [
-        { id: "pay", name: "Maaş", sourceType: "recurring_income", categoryName: null },
-        { id: "market", name: "Çarşı", sourceType: "subscription", categoryName: null },
+        { id: "pay", name: "İkramiye", sourceType: "recurring_income", categoryName: null },
+        { id: "market", name: "Isınma", sourceType: "subscription", categoryName: null },
       ],
       categories: [{ id: "known", name: "Bilinen" }],
       cards: [{ id: "card-1", name: "Kart" }],
@@ -203,8 +203,8 @@ describe("upcoming timeline boundaries", () => {
       "expected:z",
       "transaction:unknown-category",
       "expected:c",
-      "card:card-1",
       "expected:b",
+      "card:card-1",
       "transaction:no-category",
     ]);
     expect(result.find((item) => item.key === "expected:a")).toMatchObject({ sourceType: "subscription", name: null, categoryName: null });

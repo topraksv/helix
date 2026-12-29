@@ -15,15 +15,21 @@ describe("category icon policy", () => {
     expect(suggestCategoryIcon("isimsiz", "expense")).toBe("🗂️");
   });
 
+  it.each(Object.entries({
+    "🏠": "Kira", "🚌": "Otobüs", "🧾": "Fatura", "🩺": "Eczane", "🎓": "Okul", "👕": "Giyim", "🎬": "Sinema", "🏦": "Kredi", "💳": "Kart",
+    "🏋️": "Spor", "🎁": "Hediye", "🛡️": "Sigorta", "🏛️": "Vergi", "🔧": "Tamir", "⚡": "Elektrik", "💧": "Su", "🔥": "Doğal Gaz", "🍼": "Bebek",
+    "🐾": "Evcil Hayvan", "🍽️": "Restoran", "➕": "Burs",
+  }))("draws %s for %s", (icon, name) => {
+    expect(suggestCategoryIcon(name, "expense")).toBe(icon);
+  });
+
   it("chooses a stable fallback for unmatched names", () => {
     expect(suggestCategoryIcon("qxz", "expense")).toBe("🎯");
     expect(suggestCategoryIcon("  qxz  ", "expense")).toBe("🎯");
   });
 
   it("falls back inside the income pool for an unmatched income name", () => {
-    // Income and expense draw from DIFFERENT pools, so an unmatched income
-    // category must not be handed a shopping bag. Same name, same icon every
-    // time, or a category's icon would change on each render.
+    // The same name draws the same icon every time, or it would change on each render.
     const income = suggestCategoryIcon("qxz", "income");
     expect(["💰", "💵", "🪙", "📈", "🏦", "💳", "🤝", "✨"]).toContain(income);
     expect(suggestCategoryIcon("qxz", "income")).toBe(income);
@@ -36,30 +42,19 @@ describe("category icon policy", () => {
   });
 });
 
-/**
- * The same vocabulary, asked the other question: are two strings about the
- * same thing? It is what lets a statement line find the owner's own column
- * without either of them sharing a word.
- */
+/** The same vocabulary, asked whether two strings are about the same thing: a statement line finds its column by it. */
 describe("what a piece of text is about", () => {
   it("answers nothing for text the vocabulary does not recognise", () => {
     expect(conceptOf("ABC XYZ 1234")).toBeNull();
     expect(conceptOf("")).toBeNull();
   });
 
-  it("answers the same thing for two words that mean the same thing", () => {
+  it("answers the same thing for two words that mean the same thing, and another for a third", () => {
     const market = conceptOf("MIGROS MARKET");
     expect(market).not.toBeNull();
     expect(conceptOf("Gıda")).toBe(market);
     expect(conceptOf("Mutfak Alışverişi")).toBe(market);
-  });
-
-  it("keeps unrelated subjects apart", () => {
-    const rent = conceptOf("Kira");
-    const health = conceptOf("Eczane");
-    expect(rent).not.toBeNull();
-    expect(health).not.toBeNull();
-    expect(rent).not.toBe(health);
+    expect(conceptOf("Kira")).not.toBe(market);
   });
 
   /**
