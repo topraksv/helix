@@ -59,12 +59,9 @@ import {
 import { useDirtyExitGuard } from "../kit/ui/dirty-exit";
 import { radioGroupKeys } from "../kit/ui/keys";
 import { navigateBack } from "../kit/ui/navigation";
-import { controlSize, density, pillButton, radius, screenshot, spacing, type, useTheme } from "../ui/theme";
+import { controlSize, radius, screenshot, spacing, type, useTheme } from "../ui/theme";
 import { showNotice } from "../kit/ui/undo";
 import { successNotice } from "../kit/ui/haptics";
-
-/** A note under a heading starts on the heading's own edge. */
-const PROSE = { ...type.small, paddingHorizontal: density.list.cardPadding } as const;
 
 /** A picked screenshot, plus what the form needs to show it. */
 interface PickedImage extends FeedbackImage {
@@ -87,7 +84,7 @@ export default function FeedbackScreen() {
   const router = useRouter();
   // Signed out, from sign-in after a failure: an address to answer, and no screenshots.
   const signedIn = useSession((s) => s.userId != null);
-  const [replyTo, setReplyTo] = useState(useLocalSearchParams<{ email?: string }>().email ?? "");
+  const [replyTo, setReplyTo] = useState(String(useLocalSearchParams().email ?? ""));
   const home = signedIn ? "/settings" : "/sign-in";
   const { palette } = useTheme();
   const columns = useTileColumns(2);
@@ -215,9 +212,9 @@ export default function FeedbackScreen() {
 
   return (
     <Screen title={tr.feedback.title} back={home} width="form">
-      <Body muted style={{ marginBottom: spacing.lg }}>{tr.feedback.intro}</Body>
+      <Body muted>{tr.feedback.intro}</Body>
 
-      <SectionHeader>{tr.feedback.categoryLabel}</SectionHeader>
+      <SectionHeader bare>{tr.feedback.categoryLabel}</SectionHeader>
       <View role="radiogroup" {...radioGroupKeys()} accessibilityLabel={tr.feedback.categoryLabel} style={{ gap: spacing.sm }}>
         {rowsOf(FEEDBACK_CATEGORIES, columns).map((row, at) => (
           <View key={at} style={{ flexDirection: "row", gap: spacing.sm }}>
@@ -235,7 +232,7 @@ export default function FeedbackScreen() {
         ))}
       </View>
 
-      <SectionHeader>{tr.feedback.messageLabel}</SectionHeader>
+      <SectionHeader bare>{tr.feedback.messageLabel}</SectionHeader>
       <TextField
         value={message}
         // By UTF-16 length, as the count and the check read it: the field caps by whole characters.
@@ -254,8 +251,8 @@ export default function FeedbackScreen() {
 
       {signedIn ? (
         <>
-          <SectionHeader>{tr.feedback.imageTitle}</SectionHeader>
-          <Body muted style={{ ...PROSE, marginBottom: spacing.md }}>{tr.feedback.imageHint(MAX_FEEDBACK_IMAGES, PER_IMAGE_LABEL, TOTAL_LABEL)}</Body>
+          <SectionHeader bare>{tr.feedback.imageTitle}</SectionHeader>
+          <Body muted style={{ ...type.small, marginBottom: spacing.md }}>{tr.feedback.imageHint(MAX_FEEDBACK_IMAGES, PER_IMAGE_LABEL, TOTAL_LABEL)}</Body>
           {images.length > 0 ? (
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: spacing.md }}>
               {images.map((image, index) => (
@@ -273,16 +270,14 @@ export default function FeedbackScreen() {
               ))}
             </View>
           ) : null}
-          <View style={{ alignItems: "flex-start" }}>
-            <Button
-              icon={ImagePlus}
-              variant="secondary"
-              label={images.length > 0 ? tr.feedback.imageAddMore : tr.feedback.imageAdd}
-              onPress={() => void pickImages()}
-              disabled={busy || full}
-              testID="feedback-add-image"
-            />
-          </View>
+          <Button
+            icon={ImagePlus}
+            variant="secondary"
+            label={images.length > 0 ? tr.feedback.imageAddMore : tr.feedback.imageAdd}
+            onPress={() => void pickImages()}
+            disabled={busy || full}
+            testID="feedback-add-image"
+          />
           {images.length > 0 ? (
             <Body muted style={{ ...type.small, marginTop: spacing.xs }}>
               {full ? tr.feedback.imageFull : tr.feedback.imageCount(images.length, MAX_FEEDBACK_IMAGES, byteSizeLabel(usedBytes))}
@@ -291,7 +286,7 @@ export default function FeedbackScreen() {
         </>
       ) : (
         <>
-          <SectionHeader>{tr.feedback.replyToLabel}</SectionHeader>
+          <SectionHeader bare>{tr.feedback.replyToLabel}</SectionHeader>
           <TextField
             value={replyTo}
             onChangeText={setReplyTo}
@@ -305,8 +300,8 @@ export default function FeedbackScreen() {
 
       {/* This form is a collection point: what is typed leaves the device through a third country. So the notice is
           said, and opened, where it is sent. */}
-      <Body muted style={{ ...PROSE, marginTop: spacing.lg }}>{signedIn ? tr.feedback.privacy : tr.feedback.privacySignedOut}</Body>
-      <View style={{ alignItems: "flex-start", marginLeft: density.list.cardPadding - pillButton.padX, marginBottom: spacing.lg }}>
+      <Body muted style={{ ...type.small, marginTop: spacing.lg }}>{signedIn ? tr.feedback.privacy : tr.feedback.privacySignedOut}</Body>
+      <View style={{ alignItems: "flex-start", marginLeft: -spacing.lg, marginBottom: spacing.lg }}>
         <Button label={tr.legal.readNotice} variant="ghost" size="sm" onPress={() => router.push("/privacy")} />
       </View>
       {/* Beside the button that was pressed, and heard as it appears. */}

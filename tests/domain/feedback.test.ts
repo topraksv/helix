@@ -123,21 +123,21 @@ describe("why a screenshot cannot join the ones already picked", () => {
 
 describe("a size said the way a person reads one", () => {
   it("rounds to whole kilobytes below a megabyte", () => {
-    expect(byteSizeLabel(0)).toBe("1 KB");
-    expect(byteSizeLabel(1)).toBe("1 KB");
-    expect(byteSizeLabel(2048)).toBe("2 KB");
-    expect(byteSizeLabel(1024 * 1024 - 1)).toBe("1024 KB");
+    expect(byteSizeLabel(0)).toBe("1\u00a0KB");
+    expect(byteSizeLabel(1)).toBe("1\u00a0KB");
+    expect(byteSizeLabel(2048)).toBe("2\u00a0KB");
+    expect(byteSizeLabel(1024 * 1024 - 1)).toBe("1024\u00a0KB");
   });
 
   it("switches to megabytes with the comma this locale writes", () => {
-    expect(byteSizeLabel(1024 * 1024)).toBe("1 MB");
-    expect(byteSizeLabel(Math.round(3.4 * 1024 * 1024))).toBe("3,4 MB");
-    expect(byteSizeLabel(MAX_FEEDBACK_IMAGE_BYTES)).toBe("5 MB");
-    expect(byteSizeLabel(MAX_FEEDBACK_TOTAL_IMAGE_BYTES)).toBe("7 MB");
+    expect(byteSizeLabel(1024 * 1024)).toBe("1\u00a0MB");
+    expect(byteSizeLabel(Math.round(3.4 * 1024 * 1024))).toBe("3,4\u00a0MB");
+    expect(byteSizeLabel(MAX_FEEDBACK_IMAGE_BYTES)).toBe("5\u00a0MB");
+    expect(byteSizeLabel(MAX_FEEDBACK_TOTAL_IMAGE_BYTES)).toBe("7\u00a0MB");
   });
 
   it("never reports a negative size", () => {
-    expect(byteSizeLabel(-500)).toBe("1 KB");
+    expect(byteSizeLabel(-500)).toBe("1\u00a0KB");
   });
 });
 

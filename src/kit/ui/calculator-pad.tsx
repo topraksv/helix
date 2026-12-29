@@ -20,6 +20,9 @@ import { isReducedMotion, useSpringTo } from "./motion";
 import { Press } from "./press";
 import { useRevealed } from "./reveal";
 
+/** A minus as wide as the plus over it; the arithmetic knows it as the keyboard's hyphen. */
+const drawn = (sign: string) => (sign === "-" ? "−" : sign);
+
 interface Use<T> {
   /** The number as what the app stores, or `null` for one it cannot take. */
   toValue: (result: number) => T | null;
@@ -126,7 +129,7 @@ function Display({ state }: { state: Calc }) {
       }}
     >
       <Line>
-        <Text style={[type.small, { color: palette.textSecondary }]}>{state.op ? `${formatNumber(state.accumulator ?? 0)} ${state.op}` : " "}</Text>
+        <Text style={[type.small, { color: palette.textSecondary }]}>{state.op ? `${formatNumber(state.accumulator ?? 0)} ${drawn(state.op)}` : " "}</Text>
       </Line>
       <Line>
         <Text style={[type.amount, { color: palette.text }]}>{shown}</Text>
@@ -216,7 +219,7 @@ function Key({ name, columns, onPress }: { name: CalcKey; columns: number; onPre
       {name === "⌫" ? (
         <Delete accessible={false} size={iconSize.tile} color={ink} strokeWidth={iconStroke.regular} />
       ) : (
-        <Text style={[type.keypad, { color: ink }]}>{name}</Text>
+        <Text style={[type.keypad, { color: ink }]}>{drawn(name)}</Text>
       )}
     </Press>
   );

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AppState, Modal, Platform, Text, View } from "react-native";
-import { allowScreenCaptureAsync, preventScreenCaptureAsync } from "expo-screen-capture";
+import { allowScreenCaptureAsync, disableAppSwitcherProtectionAsync, enableAppSwitcherProtectionAsync, preventScreenCaptureAsync } from "expo-screen-capture";
 import ShieldCheck from "lucide-react-native/icons/shield-check";
 import { tr } from "../i18n/tr";
 import { Button } from "./components";
@@ -39,8 +39,7 @@ const CAPTURE_LOCK = "helix-financial-ui";
  * `preventScreenCaptureAsync` sets `FLAG_SECURE`, and the platform then blanks
  * the recents preview itself — no render, no race. It is not free: the same
  * flag blocks screenshots and screen recording while it is held, and Android
- * offers no way to have one without the other (`enableAppSwitcherProtection`,
- * which does separate them, is iOS-only). So it is held only while an account
+ * offers no way to have one without the other. So it is held only while an account
  * is signed in, which is exactly when synced financial data is on screen;
  * account-less use keeps screenshots working.
  */
@@ -55,8 +54,21 @@ function useAndroidCaptureBlock(enabled: boolean): void {
   }, [enabled]);
 }
 
+/**
+ * On iOS the cover below cannot be presented while another dialog is open, and the switcher then keeps the page.
+ * The system's own blur is drawn over the whole window, dialogs included, and leaves screenshots working.
+ */
+function useIosSwitcherBlur(enabled: boolean): void {
+  useEffect(() => {
+    if (Platform.OS !== "ios") return;
+    if (enabled) void enableAppSwitcherProtectionAsync(1).catch(() => {});
+    else void disableAppSwitcherProtectionAsync().catch(() => {});
+  }, [enabled]);
+}
+
 export function PrivacyCover({ enabled }: { enabled: boolean }) {
   useAndroidCaptureBlock(enabled);
+  useIosSwitcherBlur(enabled);
   const { palette } = useTheme();
   const [covered, setCovered] = useState(() =>
     shouldCoverSensitiveUi(Platform.OS, AppState.currentState, framedOnWeb(), enabled),
@@ -78,7 +90,7 @@ export function PrivacyCover({ enabled }: { enabled: boolean }) {
   if (!covered) return null;
   const framed = Platform.OS === "web";
   return (
-    <Modal visible animationType="none" onRequestClose={() => {}}>
+    <Modal visible animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={() => {}}>
       <View
         accessibilityViewIsModal
         aria-label={tr.privacy.coverTitle}

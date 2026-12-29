@@ -119,7 +119,7 @@ export function RuleRow({
             </Body>
           ) : null}
         </View>
-        <Row gap={spacing.sm} style={stackActions ? { marginTop: 2 } : undefined}>
+        <Row gap={0} style={stackActions ? { marginTop: 2 } : undefined}>
           <IconButton icon={Pencil} label={`${tr.common.edit} · ${title}`} onPress={onEdit} />
           <IconButton icon={Trash} tone="danger" label={`${tr.common.delete} · ${title}`} onPress={onDelete} />
         </Row>

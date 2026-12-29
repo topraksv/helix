@@ -5,7 +5,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { Platform, Text, useColorScheme, View } from "react-native";
+import { Animated, Platform, Text, useColorScheme, View } from "react-native";
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, useRouter, useSegments } from "expo-router";
 import { screenKey } from "../domain/usage";
 import { recordScreenView } from "../services/usage";
@@ -51,7 +51,7 @@ import { subscribeAppearance, ThemeDissolve, type Appearance } from "../kit/ui/t
 import { tr } from "../i18n/tr";
 import { loadDevicePreferences } from "../services/device-preferences";
 import { DelayedLoadingIndicator, LoadingIndicator } from "../ui/loading-indicator";
-import { Launch, useLaunched, useMarkDrawn } from "../kit/ui/launch";
+import { firstScreen, Launch, useLaunched, useMarkDrawn } from "../kit/ui/launch";
 import { FOCUS_PROPERTY } from "../kit/ui/focus-ring";
 import { glassSwitch } from "../kit/ui/glass-state";
 import { Ground } from "../kit/ui/ground";
@@ -304,7 +304,7 @@ export default function RootLayout() {
         <View style={{ flex: 1, backgroundColor: background }}>
           <Ground />
           <KeyboardSafeRoot>
-            <View style={{ flex: 1 }}>
+            <Animated.View nativeID="first" style={firstScreen}>
               {failed || recovery ? (
                 <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
                   {recovery ? (
@@ -321,7 +321,7 @@ export default function RootLayout() {
               <StatusBar style={scheme === "dark" ? "light" : "dark"} />
               {/* Last, so the palette being left covers everything under it while it fades. */}
               <ThemeDissolve />
-            </View>
+            </Animated.View>
           </KeyboardSafeRoot>
         </View>
       ) : (

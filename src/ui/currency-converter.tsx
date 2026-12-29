@@ -17,7 +17,7 @@ import { CurrencySelect } from "./currency-picker";
 import { marketLastKnownRateTry, useMarkets } from "../services/markets";
 import { useUserId } from "../data/hooks";
 import { clockOrDateTimeLabel, dateLabel, tr } from "../i18n/tr";
-import { Amount, Badge, Body, FieldLabel, IconButton, MoneyField } from "./components";
+import { Amount, Badge, Body, FieldLabel, IconButton, MoneyField, Row } from "./components";
 import { radius, spacing, useTheme } from "./theme";
 
 export function CurrencyConverter() {
@@ -67,18 +67,18 @@ export function CurrencyConverter() {
           setMinor(m);
         }}
       />
-      <View style={{ alignItems: "flex-start", marginBottom: spacing.md }}>
+      <Row style={{ marginBottom: spacing.md }}>
         <CurrencySelect value={from} onChange={setFrom} resting={null} />
-      </View>
+      </Row>
 
       <View style={{ alignItems: "center", marginVertical: spacing.xs }}>
         <IconButton icon={ArrowDownUp} label={tr.calc.swap} onPress={swap} />
       </View>
 
       <FieldLabel>{tr.calc.convertTo}</FieldLabel>
-      <View style={{ alignItems: "flex-start" }}>
+      <Row>
         <CurrencySelect value={to} onChange={setTo} resting={null} />
-      </View>
+      </Row>
 
       <View
         style={{

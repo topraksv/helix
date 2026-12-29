@@ -194,7 +194,7 @@ function TemplateStep({ selected, onSelected, hasImport }: { selected: string[];
 /** What an added row of a step offers: its edit, and its delete unless it has to stay. */
 function DraftActions({ name, onEdit, onRemove }: { name: string; onEdit: () => void; onRemove?: () => void }) {
   return (
-    <Row gap={spacing.xs}>
+    <Row gap={0}>
       <IconButton icon={Pencil} label={`${tr.common.edit} · ${name}`} onPress={onEdit} />
       {onRemove ? <IconButton icon={Trash} tone="danger" label={`${tr.common.delete} · ${name}`} onPress={onRemove} /> : null}
     </Row>

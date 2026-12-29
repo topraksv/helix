@@ -1,8 +1,8 @@
 {
-  "src": 2447242,
-  "srcLines": 63708,
-  "tests": 2205385,
-  "testsLines": 50695,
+  "src": 2458204,
+  "srcLines": 63886,
+  "tests": 2212554,
+  "testsLines": 50818,
   "raised": [
     {
       "on": "2026-12-05",
@@ -411,6 +411,54 @@
       "tests": 2205385,
       "testsLines": 50695,
       "reason": "Redesign review: the launch mark's drawing is asked for with its module, so the first paint does not wait for a request"
+    },
+    {
+      "on": "2026-12-29",
+      "src": 2456407,
+      "srcLines": 63861,
+      "tests": 2211102,
+      "testsLines": 50797,
+      "reason": "Redesign review: typed amounts keep their dots, choices and pills fill a phone's line, the switcher card is blurred"
+    },
+    {
+      "on": "2026-12-29",
+      "src": 2457052,
+      "srcLines": 63870,
+      "tests": 2211757,
+      "testsLines": 50808,
+      "reason": "Redesign review: typed amounts keep their dots, choices and pills fill a phone's line, the switcher card is blurred"
+    },
+    {
+      "on": "2026-12-29",
+      "src": 2457218,
+      "srcLines": 63871,
+      "tests": 2211757,
+      "testsLines": 50808,
+      "reason": "Redesign review: the feedback form's sections are titles"
+    },
+    {
+      "on": "2026-12-29",
+      "src": 2457397,
+      "srcLines": 63872,
+      "tests": 2211757,
+      "testsLines": 50808,
+      "reason": "Redesign review: the feedback form in two columns under titles, and one gap for one role"
+    },
+    {
+      "on": "2026-12-29",
+      "src": 2458126,
+      "srcLines": 63885,
+      "tests": 2212401,
+      "testsLines": 50816,
+      "reason": "Redesign review: the feedback form in two columns under titles, and one gap for one role; a pasted sum's dot is the comma"
+    },
+    {
+      "on": "2026-12-29",
+      "src": 2458204,
+      "srcLines": 63886,
+      "tests": 2212554,
+      "testsLines": 50818,
+      "reason": "Redesign review: the feedback form in two columns under titles, and one gap for one role; a pasted sum's dot is the comma"
     }
   ]
 }

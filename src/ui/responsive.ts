@@ -23,6 +23,13 @@ export function shouldStackRowEnd(contentWidth: number): boolean {
   return contentWidth < ROW_END_STACK_WIDTH;
 }
 
+/** Five captions side by side: under this, "Bakiyemi Düzelt" has no line of its own to stand on. */
+const FULL_TOOL_CAPTION_WIDTH = 360;
+
+export function shouldShortenToolCaption(contentWidth: number): boolean {
+  return contentWidth < FULL_TOOL_CAPTION_WIDTH;
+}
+
 export function shouldUseCompactChart(viewportWidth: number): boolean {
   return viewportWidth < COMPACT_CHART_WIDTH;
 }
@@ -90,19 +97,20 @@ export function ledgerCellWidth(input: {
   headerChars: number;
   /** How many columns exist at all — never fit more cells than there are. */
   columnCount: number;
-  /** Phone and tablet density, where headers may wrap and cells may not. */
+  /** Phone and tablet density, where headers may wrap between words and cells may not. */
   compact: boolean;
 }): number {
   const { gridWidth, valueChars, headerChars, columnCount, compact } = input;
   // A financial figure never wraps and never clips, so the amount sets the
   // floor whatever else wants the space.
   const valueSafe = compact
-    ? Math.ceil(valueChars * 6.2 + 8)
+    ? Math.ceil(valueChars * 6.2 + 10)
     : Math.ceil(valueChars * 7.2 + 16);
   // Header markers reserve 48px between them; ordinary names get one or two
   // balanced lines and longer ones wrap and grow the shared header height.
   const headerSafe = Math.min(168, Math.max(112, Math.ceil(headerChars * 5.8 + 48)));
-  const natural = compact ? Math.max(70, valueSafe) : Math.max(112, valueSafe, headerSafe);
+  // A phone's column keeps an item's name whole beside its pin ("Faturalar"); a month's three letters ask for less.
+  const natural = compact ? Math.max(70, valueSafe, Math.min(84, headerChars * 6 + 30)) : Math.max(112, valueSafe, headerSafe);
   const body = Math.max(1, gridWidth);
   // Complete columns only: a clipped half-header at the right edge signalled
   // scrolling and looked broken.

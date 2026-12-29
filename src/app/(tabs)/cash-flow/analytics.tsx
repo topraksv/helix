@@ -158,34 +158,24 @@ function WindowCard({ range, minYear, categories, categoryFilter, onCategoryFilt
 }) {
   const { period, year } = range;
   const locked = { disabled: allTime, hint: tr.analysis.allTimeHint };
-  // Newest first: a custom range is nearly always anchored near today.
-  const monthOptions = monthRange(makeMonthKey(minYear, 1), range.currentMonth).reverse().map((month) => ({ value: month, label: monthLabel(month) }));
+  // Newest first: a custom range is nearly always anchored near today. Short, since half a phone breaks "Temmuz 2026" in two.
+  const monthOptions = monthRange(makeMonthKey(minYear, 1), range.currentMonth).reverse().map((month) => ({ value: month, label: `${shortMonthLabel(month)} ${month.slice(0, 4)}` }));
   return (
     <Card>
       <SectionHeader flush>{tr.analysis.viewWindow}</SectionHeader>
-      {/* Two groups that wrap whole, so a phone breaks the six into three and three. */}
-      <Row gap={spacing.sm} style={{ flexWrap: "wrap", rowGap: 0 }}>
-        <Chips
-          label={tr.markets.period}
-          options={[
-            { id: "1m", name: tr.analysis.period1m, ...locked },
-            { id: "3m", name: tr.analysis.period3m, ...locked },
-            { id: "6m", name: tr.analysis.period6m, ...locked },
-          ]}
-          chosen={period}
-          onChoose={range.setPeriod}
-        />
-        <Chips
-          label={tr.analysis.viewWindowPlaced}
-          options={[
-            { id: "12m", name: tr.analysis.period12m, ...locked },
-            { id: "year", name: tr.analysis.periodYear, ...locked },
-            { id: "custom", name: tr.analysis.periodCustom, ...locked },
-          ]}
-          chosen={period}
-          onChoose={range.setPeriod}
-        />
-      </Row>
+      <Chips
+        label={tr.markets.period}
+        options={[
+          { id: "1m", name: tr.analysis.period1m, ...locked },
+          { id: "3m", name: tr.analysis.period3m, ...locked },
+          { id: "6m", name: tr.analysis.period6m, ...locked },
+          { id: "12m", name: tr.analysis.period12m, ...locked },
+          { id: "year", name: tr.analysis.periodYear, ...locked },
+          { id: "custom", name: tr.analysis.periodCustom, ...locked },
+        ]}
+        chosen={period}
+        onChoose={range.setPeriod}
+      />
       {period === "year" ? (
         <View style={{ marginBottom: spacing.md }}>
           <Stepper
@@ -243,7 +233,7 @@ function SearchCard({ search, sources, compact, periodLabel, onClear }: {
         />
       </View>
       {compact ? (
-        <View style={{ alignItems: "flex-start", marginBottom: showSearchDetails ? spacing.md : 0 }}>
+        <View style={{ marginBottom: showSearchDetails ? spacing.md : 0 }}>
           <Button
             icon={SlidersHorizontal}
             size="sm"
@@ -449,7 +439,7 @@ function BudgetsCard({ budgets, endMonth, categoryById }: { budgets: ReturnType<
       header={
         <Spread style={{ paddingTop: spacing.xs }}>
           <Heading style={{ marginTop: 0, marginBottom: 0, flexShrink: 1 }}>{tr.budgets.analysisTitle(monthName(endMonth))}</Heading>
-          <Button label={tr.common.edit} size="sm" variant="ghost" onPress={openBudgets} />
+          <Button label={tr.common.edit} size="sm" variant="secondary" onPress={openBudgets} />
         </Spread>
       }
       renderItem={(budget) => (

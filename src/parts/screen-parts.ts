@@ -12,11 +12,11 @@ import { tr } from "../i18n/tr";
 import type { TabMotion } from "../kit/ui/tab-bar";
 
 /** The tabs before Settings, which every app ends on. One that `startsOver` is left at its first page, not at the one last read. */
-export const TABS: readonly { name: string; title: string; Icon: LucideIcon; moves?: TabMotion; startsOver?: boolean }[] = [
-  { name: "index", title: tr.tabs.dashboard, Icon: ChartPie, moves: "pie" },
-  { name: "cash-flow", title: tr.tabs.cashflow, Icon: WalletCards, startsOver: true },
-  { name: "subscriptions", title: tr.tabs.subscriptions, Icon: RefreshCw },
-  { name: "investments", title: tr.tabs.investments, Icon: Landmark },
+export const TABS: readonly { name: string; title: string; Icon: LucideIcon; moves: TabMotion; startsOver?: boolean }[] = [
+  { name: "index", title: tr.tabs.dashboard, Icon: ChartPie, moves: "turn" },
+  { name: "cash-flow", title: tr.tabs.cashflow, Icon: WalletCards, moves: "deal", startsOver: true },
+  { name: "subscriptions", title: tr.tabs.subscriptions, Icon: RefreshCw, moves: "turn" },
+  { name: "investments", title: tr.tabs.investments, Icon: Landmark, moves: "rise" },
 ];
 
 /** The picture under the sign-in greeting, the first one lit: an entry, the ledger it lands in, and what the app then watches. */

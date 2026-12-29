@@ -31,13 +31,13 @@ import { userMessage } from "../../../kit/domain/user-error";
 import { dateLabel, tr } from "../../../i18n/tr";
 import { scheduleSync } from "../../../sync/engine";
 import { DateField } from "../../../kit/ui/date-field";
-import { Amount, Body, Button, Card, CardListSkeleton, DataGateScreen, Divider, FadeIn, FieldNote, IconButton, MoneyField, Notice, Screen, Select, TextField, ToggleRow } from "../../../ui/components";
+import { Amount, Body, Button, Card, CardListSkeleton, DataGateScreen, Divider, FadeIn, FieldNote, IconButton, MoneyField, Notice, PanelHeader, Screen, Select, TextField, ToggleRow } from "../../../ui/components";
 import { Segmented } from "../../../kit/ui/segmented";
 import { INPUT_LIMITS } from "../../../domain/input";
 import { navigateBack } from "../../../kit/ui/navigation";
 import { useDirtyExitGuard, useDraftDirty } from "../../../kit/ui/dirty-exit";
 import { useRotatingPlaceholder } from "../../../kit/ui/placeholders";
-import { appType, controlSize, iconSize, iconStroke, radius, spacing, type, useTheme, weight } from "../../../ui/theme";
+import { appType, controlSize, radius, spacing, type, useTheme, weight } from "../../../ui/theme";
 import { balanceLine, showSaveResult } from "../../../ui/save-result";
 import { useOperationGuard } from "../../../ui/operation-guard";
 import { awaitProduct } from "../../../ui/product-handoff";
@@ -341,7 +341,6 @@ function SummaryTile({ label, minWidth, children }: { label: string; minWidth: n
 function OperationSummary({ draft }: { draft: OperationDraft }) {
   const { palette } = useTheme();
   const { kind, selected, date, title, calculationTotal: totalMinor, unit } = draft;
-  const Icon = IMPACT_ICONS[kind];
   const impact = tr.investments.operationImpact[kind];
   return (
     <FadeIn>
@@ -352,18 +351,12 @@ function OperationSummary({ draft }: { draft: OperationDraft }) {
         accessibilityLabel={`${title}. ${selected?.name ?? tr.investments.product}. ${dateLabel(date)}. ${totalMinor == null ? "—" : formatMinorCompact(totalMinor)}. ${impact}`}
       >
         <Card>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
-            <View style={{ width: controlSize.regular, height: controlSize.regular, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: palette.primarySoft }}>
-              <Icon accessible={false} size={iconSize.tile} color={palette.accentText} strokeWidth={iconStroke.regular} />
-            </View>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={[type.small, { color: palette.textSecondary }]}>{tr.investments.calculationSummary}</Text>
-              <Text style={[type.heading, { color: palette.textStrong, marginTop: 2 }]}>
-                {selected ? `${selected.name} · ${tr.investments.types[selected.assetType]}` : tr.investments.product}
-              </Text>
-            </View>
-          </View>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginTop: spacing.lg }}>
+          <PanelHeader
+            icon={IMPACT_ICONS[kind]}
+            title={selected ? `${selected.name} · ${tr.investments.types[selected.assetType]}` : tr.investments.product}
+            description={tr.investments.calculationSummary}
+          />
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
             <SummaryTile label={tr.investments.operationDate} minWidth={110}>
               <Text style={[type.label, { color: palette.textStrong, marginTop: 2 }]}>{dateLabel(date)}</Text>
             </SummaryTile>
@@ -374,12 +367,12 @@ function OperationSummary({ draft }: { draft: OperationDraft }) {
           {!draft.amountOnly ? (
             <View style={{ flexDirection: "row", gap: spacing.sm, marginTop: spacing.sm }}>
               <SummaryTile label={tr.investments.quantity} minWidth={0}>
-                <Text style={[appType.amountSm, { color: palette.textStrong, marginTop: 2 }]}>{draft.quantity || "—"}</Text>
+                <Text style={[type.label, { color: palette.textStrong, marginTop: 2 }]}>{draft.quantity || "—"}</Text>
               </SummaryTile>
               <SummaryTile label={tr.investments.unitPrice} minWidth={0}>
                 {unit.minor == null
-                  ? <Text style={[appType.amountSm, { color: palette.textStrong, marginTop: 2 }]}>—</Text>
-                  : <Amount minor={unit.minor} colorized={false} accessibilityLabel={formatMinorCompact(unit.minor)} style={[appType.amountSm, { color: palette.textStrong, marginTop: 2, textAlign: "left" }]} />}
+                  ? <Text style={[type.label, { color: palette.textStrong, marginTop: 2 }]}>—</Text>
+                  : <Amount minor={unit.minor} colorized={false} accessibilityLabel={formatMinorCompact(unit.minor)} style={[type.label, { color: palette.textStrong, marginTop: 2, textAlign: "left" }]} />}
               </SummaryTile>
             </View>
           ) : null}

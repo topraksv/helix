@@ -138,7 +138,8 @@ test("a card's trailing action leaves the same gap as its first row", async ({ p
   await page.getByRole("button", { name: "Kaydet", exact: true }).click();
   await page.getByRole("tab", { name: "Durum" }).click();
 
-  await expect(page.getByRole("button", { name: /Tüm Takvimi Gör/ })).toBeVisible();
+  // The empty card has a button of the same name: the row says the entry has arrived.
+  await expect(page.getByText(/^İleri tarihli işlem · /)).toBeVisible();
   const insets = await verticalInsets(page, /Tüm Takvimi Gör/);
   expect(Math.abs(insets.top - insets.bottom)).toBeLessThanOrEqual(1);
 });
@@ -1160,8 +1161,11 @@ test("subscriptions explain recurrence and summarize the next payment path", asy
   await expect(page.getByText("Sonraki ödeme", { exact: true })).toBeVisible();
   await expect(page.getByText(/^Ondan sonra: /u)).toBeVisible();
   await page.getByRole("textbox", { name: "Ad", exact: true }).fill("Müzik");
-  await page.getByRole("textbox", { name: "Tutar · TRY", exact: true }).fill("199,90");
   await pickOption(page, "Ne tür bir harcama?", "Market");
+  // Refused at the foot of the page, the save brings back the field it waits for.
+  await page.getByRole("button", { name: "Kaydet", exact: true }).click();
+  await expect(page.getByText("Tutarı yaz.", { exact: true })).toBeInViewport();
+  await page.getByRole("textbox", { name: "Tutar · TRY", exact: true }).fill("199,90");
   await page.getByRole("button", { name: "Kaydet", exact: true }).click();
 
   await expect(page.getByRole("heading", { name: "Abonelikler", exact: true })).toBeVisible();
@@ -1753,7 +1757,7 @@ test("the financial-table tools are one control, one row, at every width", async
   await expect(onFocusedScreen(page.getByRole("button", { name: "İşlem Ekle", exact: true }))).toBeVisible();
 
   // ONE toolbar at every width: it was six labelled buttons above a tablet and five 9px icon tiles below.
-  const toolRow = page.locator("text=/^(Kalemler|Taksitler|Analiz|Geçmiş Ay|Bakiyemi Düzelt)$/");
+  const toolRow = page.locator("text=/^(Kalemler|Taksitler|Analiz|Geçmiş Ay|Bakiye|Bakiyemi Düzelt)$/");
   const measure = async () => {
     const tools = page.getByRole("button").filter({ has: toolRow });
     await expect(tools).toHaveCount(5);
@@ -1770,14 +1774,23 @@ test("the financial-table tools are one control, one row, at every width", async
     );
   };
 
-  for (const width of [320, 390, 768, 1280]) {
+  for (const width of [320, 360, 390, 768, 1280]) {
     await page.setViewportSize({ width, height: 844 });
-    await page.waitForTimeout(150);
-    const boxes = await measure();
-    expect(new Set(boxes.map(({ top }) => top)).size, `${width}px: one row`).toBe(1);
-    expect(new Set(boxes.map(({ height }) => height)).size, `${width}px: one height`).toBe(1);
-    expect(boxes[0]!.height, `${width}px: platform minimum`).toBeGreaterThanOrEqual(44);
-    expect(boxes.every((box) => box.captionSize >= 11), `${width}px: legible caption`).toBe(true);
+    const strips: number[] = [];
+    for (const layout of ["Aylar satırda", "Aylar sütunda", "Tek ay"]) {
+      await page.getByRole("radio", { name: layout, exact: true }).click();
+      await page.waitForTimeout(150);
+      const boxes = await measure();
+      expect(new Set(boxes.map(({ top }) => top)).size, `${width}px: one row`).toBe(1);
+      expect(new Set(boxes.map(({ height }) => height)).size, `${width}px: one height`).toBe(1);
+      expect(boxes[0]!.height, `${width}px: platform minimum`).toBeGreaterThanOrEqual(44);
+      // Icon, one 15 px line and the padding: a caption on two lines reads 65.
+      expect(boxes[0]!.height, `${width}px, ${layout}: captions on one line`).toBeLessThanOrEqual(52);
+      expect(boxes.every((box) => box.captionSize >= 11), `${width}px: legible caption`).toBe(true);
+      strips.push(Math.round((await page.getByRole("radiogroup", { name: "Tablo düzeni", exact: true }).boundingBox())!.height));
+    }
+    expect(new Set(strips).size, `${width}px: the layouts' strip is as tall in each of them`).toBe(1);
+    if (width >= 360) expect(strips[0], `${width}px: the layouts on one line`).toBe(44);
   }
 });
 
@@ -1838,12 +1851,12 @@ test("supplementary financial-table details collapse without losing recovery", a
   await expect(details).toBeVisible();
   // Collapsed is unreachable, not absent: the panel stays mounted so it animates, hidden from AT and pointer.
   await expect(guide).toBeHidden();
-  // Beside the choice of layout and on its middle, never inside the group it is no answer of.
+  // Over the choice of layout, never inside the group it is no answer of nor beside it, where it took its width.
   const pivot = page.getByRole("radiogroup", { name: "Tablo düzeni", exact: true });
   await expect(pivot.getByRole("button", { name: "Mali Tabloyu Okuma Rehberi", exact: true })).toHaveCount(0);
   const [button, strip] = [(await details.boundingBox())!, (await pivot.boundingBox())!];
-  expect(Math.abs(button.y + button.height / 2 - (strip.y + strip.height / 2))).toBeLessThanOrEqual(1);
-  expect(button.x).toBeGreaterThanOrEqual(strip.x + strip.width);
+  expect(button.y + button.height).toBeLessThanOrEqual(strip.y);
+  expect(Math.abs(button.x + button.width - (strip.x + strip.width))).toBeLessThanOrEqual(1);
   const table = page.getByTestId("cash-flow-matrix-table");
   const collapsedHeight = (await table.boundingBox())!.height;
   await details.click();
@@ -2066,20 +2079,27 @@ test("compact financial-table pins stay beside headers and month labels keep bre
   await assertPinBesideLabel(`${monthName(monthKey(0))} kolonunu sabitle`, monthName(monthKey(0)).slice(0, 3));
 });
 
-test("bulk entry gives long item names more room than bounded amounts", async ({ page }) => {
+test("bulk entry holds a nine-digit amount whole and breaks no name inside a word", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await onboard(page);
   await page.goto("/helix/bulk-entry");
 
   const field = page.getByRole("textbox", { name: /Faturalar/ }).first();
-  const widths = await field.evaluate((input) => {
-    const box = input.parentElement!.parentElement!;
-    const inputBox = box.getBoundingClientRect();
-    const labelBox = box.parentElement!.firstElementChild!.getBoundingClientRect();
-    return { input: inputBox.width, label: labelBox.width };
+  await field.fill("123.456.789,99");
+  await expect(field).toHaveValue("123.456.789,99");
+  const fits = await field.evaluate((input: HTMLInputElement) => {
+    const label = input.parentElement!.parentElement!.parentElement!.firstElementChild as HTMLElement;
+    const word = document.createElement("span");
+    word.style.cssText = "position:absolute;white-space:nowrap";
+    label.append(word);
+    const words = label.textContent!.split(" ").map((text) => {
+      word.textContent = text;
+      return word.getBoundingClientRect().width;
+    });
+    word.remove();
+    return { amount: input.scrollWidth <= input.clientWidth, name: Math.max(...words) <= label.getBoundingClientRect().width };
   });
-  expect(widths.label).toBeGreaterThan(widths.input);
-  expect(widths.input).toBeLessThanOrEqual(156);
+  expect(fits).toEqual({ amount: true, name: true });
 });
 
 test("shared selection tiles search, toggle and reflow long labels consistently", async ({ page }) => {

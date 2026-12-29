@@ -161,7 +161,7 @@ describe("a ledger cell is sized by the widest figure it must hold", () => {
       for (const compact of [true, false]) {
         const width = ledgerCellWidth({ ...base, valueChars, compact });
         const glyph = compact ? 6.2 : 7.2;
-        const inset = compact ? 8 : 16;
+        const inset = compact ? 10 : 16;
         expect(width, `${valueChars} chars, compact=${compact}`).toBeGreaterThanOrEqual(
           Math.ceil(valueChars * glyph + inset),
         );
@@ -173,6 +173,12 @@ describe("a ledger cell is sized by the widest figure it must hold", () => {
     const narrow = ledgerCellWidth({ ...base, valueChars: 6, gridWidth: 320, compact: true });
     const wide = ledgerCellWidth({ ...base, valueChars: 18, gridWidth: 320, compact: true });
     expect(wide).toBeGreaterThan(narrow);
+  });
+
+  it("gives a phone's item names three whole columns where month names get four", () => {
+    const phone = { ...base, gridWidth: 283, compact: true };
+    expect(ledgerCellWidth({ ...phone, headerChars: 9 })).toBe(94);
+    expect(ledgerCellWidth({ ...phone, headerChars: 3 })).toBe(70);
   });
 
   it("fits whole columns and stops at a readable ceiling", () => {

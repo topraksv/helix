@@ -179,8 +179,8 @@ export function Label({
 interface AmountProps {
   minor: number;
   currency?: string;
+  /** A sum that heads its card: a step under the screen's one figure. */
   large?: boolean;
-  hero?: boolean;
   colorized?: boolean;
   color?: string;
   /** Spoken settled figure when the visible text intentionally uses compact notation. */
@@ -194,7 +194,6 @@ export function Amount({
   minor,
   currency = "TRY",
   large,
-  hero,
   colorized = true,
   color,
   accessibilityLabel,
@@ -203,10 +202,10 @@ export function Amount({
 }: AmountProps) {
   const { palette } = useTheme();
   const { width, fontScale } = useWindowDimensions();
-  const role = large || hero ? type.amount : appType.amountCell;
+  const role = large ? type.figure : appType.amountCell;
   const resolved = color ?? (colorized && minor < 0 ? palette.negativeText : palette.text);
   const formatted = formatMinorCompact(minor, currency);
-  const scale: AmountScale = hero ? "hero" : large ? "large" : "regular";
+  const scale: AmountScale = large ? "large" : "regular";
   const requestedFontSize = StyleSheet.flatten(style)?.fontSize;
   const initialSize = typeof requestedFontSize === "number"
     ? Math.min(initialAmountFontSize(scale), requestedFontSize)
@@ -269,7 +268,7 @@ export function Amount({
       } : undefined}
       style={[
         role,
-        { color: resolved, ...(large || hero ? { alignSelf: "stretch" as const } : null), flexShrink: 1, textAlign: "right" },
+        { color: resolved, ...(large ? { alignSelf: "stretch" as const } : null), flexShrink: 1, textAlign: "right" },
         style,
         // A caller may request a smaller starting role, but never gets to
         // override a measured fit on the final style layer. That override was

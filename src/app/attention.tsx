@@ -13,8 +13,8 @@
  * the row without recording the payment.
  */
 
-import { type ReactNode, useMemo, useState } from "react";
-import { Text, View } from "react-native";
+import { Children, type ComponentProps, type ReactNode, useMemo, useState } from "react";
+import { Text, useWindowDimensions, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import BellOff from "lucide-react-native/icons/bell-off";
 import {
@@ -51,6 +51,7 @@ import { dateLabel, tr } from "../i18n/tr";
 import { scheduleSync } from "../sync/engine";
 import { devError } from "../services/logger";
 import { Badge, Body, Button, Card, DataStateNotice, EmptyState, MoneyField, Row, Screen, SectionHeader } from "../ui/components";
+import { shouldUseWideGutter } from "../kit/ui/responsive";
 import { confirmDiscard, useDirtyExitGuard } from "../kit/ui/dirty-exit";
 import { useOperationGuard } from "../ui/operation-guard";
 import { offset, spacing, type, useTheme, weight } from "../ui/theme";
@@ -262,6 +263,8 @@ export default function AttentionScreen() {
     }
   };
 
+  const kindOf = (item: AttentionItem) => (expectedById.get(item.target.kind === "expected" ? item.target.id : "")?.direction === "in" ? tr.attention.income : tr.attention.kinds[item.kind]);
+
   /** An expected payment's own answers, or null for a row that only opens somewhere. */
   const expectedActionsFor = (item: AttentionItem) => {
     const e = item.target.kind === "expected" ? expectedById.get(item.target.id) : undefined;
@@ -322,13 +325,13 @@ export default function AttentionScreen() {
                 <Card key={item.id} testID={`attention-item-${item.id}`}>
                   <Row style={{ alignItems: "flex-start" }}>
                     <View style={{ flex: 1, minWidth: 0 }}>
-                      <Body style={{ fontWeight: weight.semibold }}>{item.name ?? tr.attention.kinds[item.kind]}</Body>
+                      <Body style={{ fontWeight: weight.semibold }}>{item.name ?? kindOf(item)}</Body>
                       <Row gap={spacing.sm} style={{ flexWrap: "wrap", rowGap: 0, marginTop: offset.tight }}>
-                        {item.name ? <Text style={[type.small, { color: palette.textSecondary }]}>{tr.attention.kinds[item.kind]}</Text> : null}
+                        {item.name ? <Text style={[type.small, { color: palette.textSecondary }]}>{kindOf(item)}</Text> : null}
                         <Text
                           accessible
                           accessibilityLabel={tr.attention.itemA11y(
-                            tr.attention.kinds[item.kind],
+                            kindOf(item),
                             item.name ?? "",
                             dateLabel(item.date),
                             item.unread ? tr.attention.unread : "",
@@ -346,7 +349,7 @@ export default function AttentionScreen() {
                     ) : null}
                   </Row>
                   {expectedActionsFor(item) ?? (
-                    <ActionRow lead={<Button size="sm" label={tr.attention.open} onPress={() => openItem(item)} />}>
+                    <ActionRow lead={{ label: tr.attention.open, onPress: () => openItem(item) }}>
                       {item.snoozable ? <Button size="sm" variant="ghost" label={tr.attention.snooze} disabled={busyId === item.id} onPress={() => void snooze(item)} /> : null}
                       <Button size="sm" variant="ghost" label={tr.attention.done} disabled={busyId === item.id} onPress={() => void dismiss(item)} />
                     </ActionRow>
@@ -363,13 +366,14 @@ export default function AttentionScreen() {
 
 type ExpectedRow = ReturnType<typeof usePendingExpectedState>["data"][number];
 
-/** The filled answer leads; the quiet ones follow it as one group, which wraps whole under it on a phone. */
-function ActionRow({ lead, children }: { lead: ReactNode; children: ReactNode }) {
+/** The filled answer leads; the quiet ones follow it, and on a phone share the line under it. */
+function ActionRow({ lead, children }: { lead: ComponentProps<typeof Button>; children: ReactNode }) {
+  const wide = shouldUseWideGutter(useWindowDimensions().width);
   return (
-    <Row gap={spacing.xs} style={{ marginTop: spacing.md, flexWrap: "wrap" }}>
-      {lead}
-      <Row gap={spacing.xs} style={{ flexWrap: "wrap", flexShrink: 1 }}>{children}</Row>
-    </Row>
+    <View style={{ marginTop: spacing.md, gap: spacing.xs, flexDirection: wide ? "row" : "column" }}>
+      <Button {...lead} size={wide ? "sm" : "md"} />
+      <Row gap={spacing.xs} style={{ flexWrap: "wrap" }}>{Children.map(children, (child) => child && <View style={{ flexGrow: wide ? 0 : 1 }}>{child}</View>)}</Row>
+    </View>
   );
 }
 
@@ -416,7 +420,7 @@ function ExpectedActions({
   const quiet = (label: string, onPress: () => void) => <Button size="sm" variant="ghost" label={label} accessibilityLabel={tr.common.withDetail(label, name)} disabled={busy} onPress={onPress} />;
   const settle = needsAmount ? tr.subs.enterAmount : e.direction === "in" ? tr.dashboard.received : tr.dashboard.markPaid;
   return (
-    <ActionRow lead={<Button size="sm" label={settle} accessibilityLabel={tr.common.withDetail(settle, name)} loading={busy} onPress={() => (needsAmount ? onEdit(e) : onPaid(e))} />}>
+    <ActionRow lead={{ label: settle, accessibilityLabel: tr.common.withDetail(settle, name), loading: busy, onPress: () => (needsAmount ? onEdit(e) : onPaid(e)) }}>
       {needsAmount ? null : quiet(tr.catchup.fixAmount, () => onEdit(e))}
       {snooze ? quiet(tr.attention.snooze, snooze) : null}
       {quiet(tr.common.skip, () => onSkip(e))}

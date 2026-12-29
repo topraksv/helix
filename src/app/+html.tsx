@@ -50,7 +50,6 @@ export default function Root({ children }: PropsWithChildren) {
     <html lang="tr" {...htmlAttributes}>
       <head>
         <meta charSet="utf-8" />
-        <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         {/* Recovery codes must not be repeated in same-origin asset request
             referrers before supabase-js exchanges and removes them. */}
         <meta name="referrer" content="no-referrer" />
@@ -64,7 +63,8 @@ export default function Root({ children }: PropsWithChildren) {
           httpEquiv="Content-Security-Policy"
           content={[
             "default-src 'self'",
-            "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
+            // Metro's dev server evals every lazily loaded chunk; an export carries no such word.
+            `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
             "style-src 'self' 'unsafe-inline'",
             // google.com/s2 redirects to *.gstatic.com, so both are allowed or every logo falls back to the local chip.
             "img-src 'self' data: blob: https://www.google.com https://*.gstatic.com https://icons.duckduckgo.com https://icon.horse",
@@ -145,6 +145,8 @@ export default function Root({ children }: PropsWithChildren) {
               "#root,#root *{-webkit-user-select:none;user-select:none;}" +
               "#root input,#root textarea{-webkit-user-select:text;user-select:text;}" +
               focusRingCss(lightPalette.focus) +
+              // Edge draws its own eye in a password field, beside the kit's.
+              "::-ms-reveal{display:none}" +
               // Both layers drawn: the default `-old` on top darkens the midpoint of a light-to-dark change.
               "::view-transition-old(root),::view-transition-new(root){animation-duration:520ms;animation-timing-function:cubic-bezier(0.4,0,0.2,1);mix-blend-mode:normal;}" +
               "@media (prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation-duration:1ms;}}",

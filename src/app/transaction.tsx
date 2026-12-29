@@ -44,7 +44,7 @@ import { categoryIconComponent } from "../ui/category-icon";
 import { PaymentSourceLogo } from "../ui/logo";
 import { scheduleSync } from "../sync/engine";
 import { dateLabel, monthLabel, tr } from "../i18n/tr";
-import { Body, Button, Card, CardList, ChoiceTile, DataGateScreen, DataStateNotice, FieldError, FieldLabel, FieldNote, ListRow, MetricStrip, MoneyField, MonthStepper, Notice, PanelHeader, Screen, SectionHeader, Select, TextField } from "../ui/components";
+import { Body, Button, Card, CardList, ChoiceTile, DataGateScreen, DataStateNotice, FieldError, FieldLabel, FieldNote, ListRow, MetricStrip, MoneyField, MonthStepper, Notice, PanelHeader, Screen, SectionHeader, Select, TextField, useScrollToForm } from "../ui/components";
 import { INPUT_LIMITS } from "../domain/input";
 import { useSubmitOnEnter } from "../ui/keyboard";
 import { DateField } from "../kit/ui/date-field";
@@ -487,7 +487,7 @@ function cardContext(entry: Entry, sources: ExistingSource[], persons: { id: str
   };
 }
 
-function useTransactionForm({ existing, refundOf, investmentRefund }: { existing?: ExistingTx; refundOf?: ExistingTx; investmentRefund: boolean }) {
+function useTransactionForm({ existing, refundOf, investmentRefund, toTop }: { existing?: ExistingTx; refundOf?: ExistingTx; investmentRefund: boolean; toTop: () => void }) {
   const userId = useUserId();
   const walletStarts = useWalletDrawStarts();
   const categoriesState = useCategoriesState();
@@ -651,6 +651,7 @@ function useTransactionForm({ existing, refundOf, investmentRefund }: { existing
   };
   const refuse = () => {
     setAttempted(true);
+    if (missing.amount) toTop();
     // A reason no field shows (a missing rate, an invalid date) still gets said.
     const shown = missing.amount || missing.category || missing.count || refundProblem != null || (isCreditCardExpense && !cardCycleValid);
     if (!shown) void appError(effectiveRateTry == null ? tr.errors.fxUnavailable : tr.required.general);
@@ -882,7 +883,6 @@ function AmountCard({ form }: { form: TransactionFormModel }) {
         label={`${tr.tx.amount} · ${entry.currency}`}
         value={entry.amountRaw}
         expression={!transfer}
-        large
         error={form.attempted && form.missing.amount ? tr.required.amount : null}
         onChangeMinor={(raw, minor) => patch({
           amountRaw: transfer ? raw.replace(/^-/, "") : raw,
@@ -941,6 +941,7 @@ function InstallmentFields({ form }: { form: TransactionFormModel }) {
   if (form.isEdit || form.refundOf || entry.entryType !== "expense") return null;
   return (
     <View style={{ marginTop: spacing.sm }}>
+      <FieldLabel>{tr.tx.chargeQuestion}</FieldLabel>
       <Chips
         label={tr.tx.chargeQuestion}
         options={[{ id: "single", name: tr.tx.singleCharge }, { id: "installment", name: tr.tx.installmentToggle }]}
@@ -1033,14 +1034,15 @@ function CompletionFields({ form }: { form: TransactionFormModel }) {
 }
 
 function TransactionForm({ existing, refundOf, investmentRefund = false }: { existing?: ExistingTx; refundOf?: ExistingTx; investmentRefund?: boolean }) {
-  const form = useTransactionForm({ existing, refundOf, investmentRefund });
+  const { scrollRef, scrollToForm } = useScrollToForm();
+  const form = useTransactionForm({ existing, refundOf, investmentRefund, toTop: scrollToForm });
   const title = form.isEdit ? tr.tx.edit : tr.tx.new;
   // Desktop: Enter saves (unless the note textarea or a popup has focus).
   useSubmitOnEnter(() => void form.save(false), form.canSave && !form.busy);
   const back = investmentRefund ? "/(tabs)/investments" : "/(tabs)/cash-flow";
   if (!form.data.ready) return <DataGateScreen width="workspace" title={title} back={back} status={form.data.status} retry={form.data.retry} />;
   return (
-    <Screen title={title} back={back} width="workspace">
+    <Screen title={title} back={back} width="workspace" scrollRef={scrollRef}>
       <DataStateNotice status={form.data.status} retry={form.data.retry} />
       <WorkspaceSplit
         testID="transaction-workspace"

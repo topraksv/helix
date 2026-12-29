@@ -182,8 +182,8 @@ function RefundForm({
     <Card>
       <PanelHeader icon={Undo2} title={summary.title} description={planLine(summary, sourceName)} />
       {onChangePlan ? (
-        <View style={{ alignItems: "flex-start", marginBottom: spacing.sm }}>
-          <Button label={tr.installments.refundChangePlan} variant="secondary" size="sm" onPress={onChangePlan} disabled={busy} />
+        <View style={{ marginBottom: spacing.md }}>
+          <Button label={tr.installments.refundChangePlan} variant="secondary" onPress={onChangePlan} disabled={busy} />
         </View>
       ) : null}
       <MoneyField

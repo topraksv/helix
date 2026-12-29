@@ -11,6 +11,7 @@ import { INPUT_LIMITS } from "../domain/input";
 import { formatMinorCompact, formatMinorInput, formatMoneyInputLive, majorToMinor, parseAmountExpression, readAmountExpression } from "../domain/money";
 import { monthLabel, tr } from "../i18n/tr";
 import type { LiveQueryStatus } from "../kit/data/live-query";
+import { typeAmount, type TypedAmount } from "../kit/domain/typed-amount";
 import { useEscape } from "../kit/ui/date-field";
 import { Body, Button, Card, Divider, FieldError, fieldAccessoryStyle, FieldLabel, IconButton, Notice, ReadFailed, Screen, TextField, Toggle, useShake } from "../kit/ui/components";
 import { selectionTap } from "../kit/ui/haptics";
@@ -173,19 +174,17 @@ function useRefusedShake(error: string | null | undefined, value: string) {
 /** Its own chunk: most sessions never open one. `lazy` forgets the type parameter, which the cast gives back. */
 export const CalculatorPad = lazy(() => import("../kit/ui/calculator-pad")) as unknown as typeof Pad;
 
-/** Room for "100.000,00" and the calculator beside it, and more left for the name on a phone. */
-const INLINE_AMOUNT = 156;
+/** Room for "100.000,00" and the calculator beside it at 320, for a sum in millions from 360 up and in hundreds of them from 390; the name keeps the rest. */
+const INLINE_AMOUNT = { width: "60%", minWidth: 156, maxWidth: 200 } as const;
 
 /** Lira as it is typed ("1.234,56"), a sum included ("400+500"), or worked out on the calculator that opens under it; answers in kuruş. */
-export function MoneyField({ label, value, onChangeMinor, placeholder, expression = false, large = false, inline = false, disabled = false, accessibilityLabel, testID, error }: {
+export function MoneyField({ label, value, onChangeMinor, placeholder, expression = false, inline = false, disabled = false, accessibilityLabel, testID, error }: {
   label?: string;
   value: string;
   onChangeMinor: (raw: string, minor: number | null) => void;
   placeholder?: string;
   /** Opens a keyboard that has + and −. */
   expression?: boolean;
-  /** The one figure a form is about. */
-  large?: boolean;
   /** The name beside the box rather than over it, for amounts entered one under another. */
   inline?: boolean;
   disabled?: boolean;
@@ -198,7 +197,9 @@ export function MoneyField({ label, value, onChangeMinor, placeholder, expressio
   const example = useRotatingPlaceholder(tr.placeholders.amount, placeholder == null && value.trim() === "");
   const [calculating, setCalculating] = useState(false);
   const calculator = useRef<ViewInstance>(null);
+  const last = useRef<TypedAmount | null>(null);
   const take = (minor: number) => {
+    last.current = null;
     onChangeMinor(formatMinorInput(minor), minor);
     setCalculating(false);
     // The pressed button goes with the pad, and focus with it.
@@ -228,14 +229,15 @@ export function MoneyField({ label, value, onChangeMinor, placeholder, expressio
         maxLength={INPUT_LIMITS.money}
         editable={!disabled}
         onChangeText={(typed) => {
-          const raw = formatMoneyInputLive(typed);
+          last.current = typeAmount(shown, typed, last.current, formatMoneyInputLive);
+          const raw = last.current.text;
           onChangeMinor(raw, raw.trim() === "" ? null : parseAmountExpression(raw));
         }}
         keyboardType={expression ? "numbers-and-punctuation" : "decimal-pad"}
         inputMode={expression ? "text" : "decimal"}
         placeholder={placeholder ?? example}
         // An example or a worked-out figure is drawn lighter than what is typed: at one weight it reads as an amount already there.
-        style={{ ...(large ? type.amount : appType.moneyInput), ...(shown === "" ? { fontWeight: weight.regular } : null), paddingRight: controlSize.minimumTarget + spacing.sm, ...(refusal ? { borderColor: palette.error } : null) }}
+        style={{ ...appType.moneyInput, ...(shown === "" ? { fontWeight: weight.regular } : null), paddingRight: controlSize.minimumTarget, ...(refusal ? { borderColor: palette.error } : null) }}
       />
       {disabled ? null : (
         <Pressable
@@ -258,7 +260,7 @@ export function MoneyField({ label, value, onChangeMinor, placeholder, expressio
       {inline ? (
         <Row>
           <Body style={{ flex: 1, minWidth: 0 }}>{label}</Body>
-          <View style={{ width: INLINE_AMOUNT }}>{box}</View>
+          <View style={INLINE_AMOUNT}>{box}</View>
         </Row>
       ) : box}
       {refusal ? <FieldError text={refusal} /> : null}
@@ -446,7 +448,7 @@ export function MetricStrip({
   );
 }
 
-/** For a form above its own list: pressing a row's edit must visibly land on the form. */
+/** For a form above its own list, where a row's edit must visibly land on the form, and for a long one whose refused save marks a field at its top. */
 export function useScrollToForm() {
   const scrollRef = useRef<ScrollViewInstance>(null);
   return { scrollRef, scrollToForm: () => scrollRef.current?.scrollTo({ y: 0, animated: true }) };

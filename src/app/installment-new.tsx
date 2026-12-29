@@ -19,7 +19,7 @@ import Trash from "lucide-react-native/icons/trash";
 import Undo2 from "lucide-react-native/icons/undo-2";
 import { categoryIconComponent } from "../ui/category-icon";
 import { PaymentSourceLogo } from "../ui/logo";
-import { Badge, Body, Button, Card, CardList, ChoiceTile, DataGateScreen, DataStateNotice, FadeIn, FieldLabel, FieldNote, IconButton, ListRow, MetricStrip, MoneyField, MonthStepper, PanelHeader, Screen, SegmentBar, Select, TextField } from "../ui/components";
+import { Badge, Body, Button, Card, CardList, ChoiceTile, DataGateScreen, DataStateNotice, FadeIn, FieldLabel, FieldNote, IconButton, ListRow, MetricStrip, MoneyField, MonthStepper, PanelHeader, Screen, SegmentBar, Select, TextField, useScrollToForm } from "../ui/components";
 import { INPUT_LIMITS } from "../domain/input";
 import { DateField } from "../kit/ui/date-field";
 import { radioGroupKeys } from "../kit/ui/keys";
@@ -536,7 +536,7 @@ function usePlanRate(userId: string, plan: ExistingPlan | undefined) {
 }
 
 /** The plan form's fields, what they add up to, and saving it. */
-function usePlanForm(existing: ExistingPlan | undefined) {
+function usePlanForm(existing: ExistingPlan | undefined, toTop: () => void) {
   const userId = useUserId();
   const sourcesState = useSourcesState();
   const personsState = usePersonsState();
@@ -572,6 +572,7 @@ function usePlanForm(existing: ExistingPlan | undefined) {
   /** A refused press marks its fields; a reason no field shows is said once. */
   const refuse = () => {
     setAttempted(true);
+    if (missing.title || missing.amount) toTop();
     const shown = Object.values(missing).some(Boolean) || !draft.cardSourceValid || !draft.dueDayValid || closed;
     if (!shown) void appError(rateTry == null ? tr.errors.fxUnavailable : tr.required.general);
   };
@@ -779,12 +780,13 @@ function PlanScheduleCard({ form }: { form: PlanFormModel }) {
 }
 
 function PlanForm({ existing }: { existing?: ExistingPlan }) {
-  const form = usePlanForm(existing);
+  const { scrollRef, scrollToForm } = useScrollToForm();
+  const form = usePlanForm(existing, scrollToForm);
   const title = existing ? tr.installments.editTitle : tr.installments.newTitle;
   useSubmitOnEnter(() => void form.save(), form.valid && !form.busy);
   if (!form.data.ready) return <DataGateScreen width="workspace" title={title} back="/(tabs)/cash-flow/installments" status={form.data.status} retry={form.data.retry} />;
   return (
-    <Screen title={title} back="/(tabs)/cash-flow/installments" width="workspace">
+    <Screen title={title} back="/(tabs)/cash-flow/installments" width="workspace" scrollRef={scrollRef}>
       <DataStateNotice status={form.data.status} retry={form.data.retry} />
       {existing ? <PlanState planId={existing.id} /> : null}
       <WorkspaceSplit testID="installment-form-workspace" primary={<PlanDetailsCard form={form} />} secondary={<PlanScheduleCard form={form} />} />

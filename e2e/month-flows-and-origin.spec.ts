@@ -48,8 +48,9 @@ test("a future month focus states the planned flows behind its own total", async
     await onFocusedScreen(page.getByRole("button", { name: step > 0 ? "Sonraki" : "Önceki", exact: true })).click();
   }
   await expect(page.getByRole("heading", { name: monthLabel(planned), exact: true })).toBeVisible();
-  await expect(page.getByText("Gider", { exact: true })).toBeVisible();
-  await expect(page.getByText("₺5.000,00", { exact: true })).toHaveCount(2);
+  // The card signs its expense as Durum does; the entry's own row states the bare amount.
+  await expect(page.getByTestId("month-focus-card").getByText("Gider", { exact: true }).locator("xpath=../..")).toContainText(/-\u2060?₺5\.000,00/);
+  await expect(page.getByText("₺5.000,00", { exact: true })).toHaveCount(1);
   // The card and the grid's "Güncel Bakiye" column both state the total: scope to the card, then name the cell.
   await expect(page.getByTestId("month-focus-card").getByRole("img", { name: /^Güncel Bakiye, -.*₺5\.000,00$/ })).toBeVisible();
   await expect(

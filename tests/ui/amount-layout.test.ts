@@ -3,8 +3,8 @@ import { initialAmountFontSize, nextAmountFontSize, type AmountScale, shouldMeas
 
 describe("exact amount responsive font steps", () => {
   it("shrinks every scale monotonically and stops at a stable minimum", () => {
-    const minimum: Record<AmountScale, number> = { regular: 11, large: 15, hero: 15 };
-    for (const scale of ["regular", "large", "hero"] satisfies AmountScale[]) {
+    const minimum: Record<AmountScale, number> = { regular: 11, large: 15 };
+    for (const scale of ["regular", "large"] satisfies AmountScale[]) {
       const seen = [initialAmountFontSize(scale)];
       for (let i = 0; i < 20; i += 1) seen.push(nextAmountFontSize(scale, seen.at(-1)!));
       expect(seen.every((size, index) => index === 0 || size <= seen[index - 1]!)).toBe(true);
@@ -14,7 +14,7 @@ describe("exact amount responsive font steps", () => {
   });
 
   it("recovers to the scale's first step when given an unknown stale size", () => {
-    expect(nextAmountFontSize("hero", 999)).toBe(initialAmountFontSize("hero"));
+    expect(nextAmountFontSize("large", 999)).toBe(initialAmountFontSize("large"));
   });
 });
 
@@ -27,7 +27,6 @@ describe("exact amount responsive font steps", () => {
 describe("when an amount has to be measured", () => {
   it("measures every scale above regular, whatever the length", () => {
     expect(shouldMeasureAmountFit("large", "₺0,00")).toBe(true);
-    expect(shouldMeasureAmountFit("hero", "₺0,00")).toBe(true);
   });
 
   it("measures a ten-character regular amount, which is the one that overlapped", () => {

@@ -76,7 +76,7 @@ describe("design-system metric contracts", () => {
 
   it("removes modal transitions when the operating system requests reduced motion", () => {
     // RN Modal animations do not inherit the preference from Animated children.
-    const animations = SRC.flatMap(([path, source]) => [...source.matchAll(/<Modal\b[^>]*?animationType=("\w+"|\{[^}]*\})/g)].map((match) => `${path} ${match[1]}`));
+    const animations = SRC.flatMap(([path, source]) => [...source.matchAll(/<(?:App)?Modal\b[^>]*?animationType=("\w+"|\{[^}]*\})/g)].map((match) => `${path} ${match[1]}`));
     expect(animations).toContain('src/kit/ui/dialog.tsx {WEB || reducedMotion ? "none" : "fade"}');
     expect(animations.filter((animation) => !/ "none"$|reducedMotion \? "none" : "fade"\}$/.test(animation))).toEqual([]);
   });
@@ -1244,7 +1244,7 @@ describe("nothing changes state by cutting to it", () => {
   const selectionControls = read("src/ui/selection-controls.tsx");
 
   it("moves one selection across the tab bar instead of lighting five in turn", () => {
-    expect(tabBar).toContain("translateX: Animated.multiply(knob.place, slot)");
+    expect(tabBar).toContain("const by = (outputRange: number[], extrapolate?: \"clamp\") => knob.place.interpolate(");
     expect(tabBar.match(/<Knob\b/g), "one shape for the whole bar").toHaveLength(1);
   });
 

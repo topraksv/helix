@@ -127,8 +127,10 @@ export function TransactionRow({
         </View>
         <Row gap={spacing.xs}>
           <Amount minor={amountMinor} />
-          <IconButton icon={Pencil} label={actionLabel(tr.common.edit, title, dateText)} onPress={onEdit} />
-          {onDelete ? <IconButton icon={Trash} tone="danger" label={actionLabel(tr.common.delete, title, dateText)} onPress={onDelete} /> : null}
+          <Row gap={0}>
+            <IconButton icon={Pencil} label={actionLabel(tr.common.edit, title, dateText)} onPress={onEdit} />
+            {onDelete ? <IconButton icon={Trash} tone="danger" label={actionLabel(tr.common.delete, title, dateText)} onPress={onDelete} /> : null}
+          </Row>
         </Row>
       </Spread>
       {divider ? <Divider flush /> : null}

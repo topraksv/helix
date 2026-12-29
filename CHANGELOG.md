@@ -19,16 +19,24 @@ Notlar kısa tutulur: ne değişti, tek cümle. Sebebi ve ölçümü commit'te.
 - Durum'da "Ay sonu tahmini" bakiyenin hemen altında duruyor.
 - Ay Detayı önce ay sonundaki bakiyeyi, sonra gelir, gider ve neti gösteriyor. Kayıtlar türüne göre gruplanıyor.
 - Mali Tablo'nun "Tek ay" görünümünde kalemler Giderler, Gelirler ve "Ay sonucu" başlıkları altında toplanıyor.
+- Mali Tablo'nun üstündeki araçlar ve görünüm seçici telefonda tek satırda duruyor. Okuma rehberinin düğmesi "İşlem Ekle"nin karşısına geçti.
 - Bir kalemin sayfasında kayıtlı ayların ortalaması ve her ay için bir çubuk var. Çubuğa basınca o ay açılıyor.
 - Abonelikler'de aylık maliyet, yıllık toplam, sıradaki ödeme ve son fiyat değişikliği tek kartta. Daha önceki fiyat değişiklikleri de bu karttan açılıyor.
 - Yaklaşan Takvimi günü başa yazıyor. Gelirler artı işaretiyle yeşil, ödemeler kırmızı görünüyor.
 - Abonelik kartında sıradaki ödeme günleri yan yana bir şeritte duruyor.
 - Geri yükleme eksiksiz bittiğinde pencere açılmıyor, altta kısa bir bildirim çıkıyor. Alınamayan satır varsa pencere yine açılıyor.
+- Alttaki çubukta seçilen her simge kendi hareketini yapıyor. Seçili sekmenin arkasındaki yuvarlak sekmenin adına göre genişliyor.
+- E-posta alanı "@" yazınca gmail.com, hotmail.com, outlook.com ve icloud.com'u öneriyor.
 - Düğmelerin, başlıkların ve menü satırlarının yazısında kelimeler büyük harfle başlıyor ("Giriş Yap", "Geri Bildirim").
 - Durum'daki yaklaşan ödeme satırında tutar tek başına duruyor. "Tahmini tutar" ve "Tutar belirtilmedi" adın altına yazılıyor. 390 pt'den dar telefonda düğme adın altına iniyor.
+- Geri Bildirim'de bölüm adları başlık gibi büyük yazılıyor.
 
 ### Patch Changes
 
+- Tutar alanına noktasıyla yazılan "1.234.567,89" olduğu gibi kalıyor. Önceden noktadan sonrası kuruş sayılıyor, alanda 1,23 kalıyordu.
+- Tutar alanına yapıştırılan "45.90" 45,90 olarak okunuyor. Önceden 4.590 oluyordu.
+- iPhone'da bir pencere açıkken uygulama değiştiriciye geçince ekran bulanık görünüyor. Önceden açık pencerenin arkasındaki tutarlar okunabiliyordu.
+- Edge'de şifre alanında tek göz düğmesi var. Önceden tarayıcının kendi düğmesi de görünüyordu.
 - Yaklaşan Takvimi'nde aynı güne düşen satırlar ada göre diziliyor. Önceden sıra aydan aya değişebiliyordu.
 - Yatırım eklerken "Yeni Ürün Tanımla" ile tanımlanan ürün forma seçili geliyor. Önceden form eski üründe kalabiliyor, alım yanlış ürüne yazılabiliyordu.
 - Yeni ürün tanımlandıktan sonra yazdıkların duran aynı forma dönülüyor. Önceden kaydedilmiş form altta açık kalıyor, aynı hareket ikinci kez kaydedilebiliyordu.

@@ -107,16 +107,16 @@ export function feedbackAttachmentRejection(
 /**
  * A byte count as a person reads a file size, in Turkish, so a size refusal can
  * name the real number: whole kilobytes below a megabyte, else one decimal with
- * the locale's comma.
+ * the locale's comma. Its space never breaks: a line that ended in "7" read as seven of something.
  */
 export function byteSizeLabel(bytes: number): string {
   const safe = Math.max(0, Math.round(bytes));
-  if (safe < 1024 * 1024) return `${Math.max(1, Math.round(safe / 1024))} KB`;
+  if (safe < 1024 * 1024) return `${Math.max(1, Math.round(safe / 1024))}\u00a0KB`;
   const megabytes = safe / (1024 * 1024);
   // One decimal, and a whole number when the decimal would be a zero: "5 MB"
   // reads as the limit it is, "5,0 MB" reads as a measurement.
   const rounded = Math.round(megabytes * 10) / 10;
-  return `${Number.isInteger(rounded) ? rounded : rounded.toFixed(1).replace(".", ",")} MB`;
+  return `${Number.isInteger(rounded) ? rounded : rounded.toFixed(1).replace(".", ",")}\u00a0MB`;
 }
 
 /** What the attachments on a report weigh so far. */

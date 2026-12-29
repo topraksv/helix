@@ -22,7 +22,6 @@ import { todayISO } from "../../../domain/calendar";
 import { dateLabel, tr } from "../../../i18n/tr";
 import { Amount, Button, Card, CardList, DataStateNotice, Divider, EmptyState, Heading, IconButton, ListRow, MetricStrip, PanelHeader, Row, Screen, SectionHeader } from "../../../ui/components";
 import { Donut, useSeriesColors, walletDonutSlices } from "../../../ui/charts";
-import { initialAmountFontSize } from "../../../ui/amount-layout";
 import { Figure } from "../../../kit/ui/figure";
 import { interactionSurface } from "../../../kit/ui/interaction";
 import { Press } from "../../../kit/ui/press";
@@ -256,11 +255,11 @@ export default function InvestmentsScreen() {
         <Figure
           value={formatMinorCompact(state.cashMinor)}
           label={`${tr.investments.cash}: ${formatMinorCompact(state.cashMinor)}`}
-          style={{ fontSize: initialAmountFontSize("large"), color: compact ? palette.textStrong : palette.text }}
+          style={{ color: compact ? palette.textStrong : palette.text }}
         />
       </View>
       {/* The shared compact formatter is the money display policy; a "₺1 Mn" total beside exact parts is that policy, not this line. */}
-      <Text style={[type.body, { color: palette.textSecondary, marginTop: spacing.xs }]}>
+      <Text style={[type.small, { color: palette.textSecondary, marginTop: spacing.xs }]}>
         {tr.investments.portfolioTotal}: {formatMinorCompact(totalCapital)}
       </Text>
     </View>
@@ -282,7 +281,7 @@ export default function InvestmentsScreen() {
       items={[
         { label: tr.investments.investedCost, minor: state.investedCostMinor, color: palette.text },
         { label: tr.investments.activeProducts, node: <Text style={[appType.amountCell, { color: palette.text }]}>{active.length}</Text> },
-        { label: tr.investments.realizedResult, minor: state.realizedProfitLossMinor, color: state.realizedProfitLossMinor >= 0 ? palette.positiveText : palette.negativeText },
+        { label: tr.investments.realizedResult, minor: state.realizedProfitLossMinor, color: state.realizedProfitLossMinor === 0 ? palette.textSecondary : state.realizedProfitLossMinor > 0 ? palette.positiveText : palette.negativeText },
       ]}
     />
   );
@@ -431,7 +430,7 @@ export default function InvestmentsScreen() {
                   right={(
                     <View style={compact ? { alignItems: "flex-end", gap: spacing.xs } : { flexDirection: "row", alignItems: "center", gap: spacing.md }}>
                       <Amount minor={operation.totalMinor} colorized={false} accessibilityLabel={formatMinorCompact(operation.totalMinor)} />
-                      <Row gap={spacing.xs}>
+                      <Row gap={0}>
                         <IconButton label={`${tr.common.edit} · ${subject}`} icon={Pencil} onPress={() => router.push({ pathname: "/investments/operation", params: { id: operation.id, kind: operation.kind } })} />
                         <IconButton label={`${tr.investments.deleteOperation} · ${subject}`} icon={Trash} tone="danger" onPress={() => void deleteOperation(operation.id)} />
                       </Row>

@@ -21,7 +21,7 @@ import { scheduleSync } from "../sync/engine";
 import { categoryIconComponent } from "../ui/category-icon";
 import { Logo, PaymentSourceLogo } from "../ui/logo";
 import { CurrencySelect } from "../ui/currency-picker";
-import { Amount, Body, Button, Card, DataGateScreen, DataStateNotice, FieldError, FieldLabel, FieldNote, MoneyField, PanelHeader, Row, Screen, Select, TextField, ToggleRow } from "../ui/components";
+import { Amount, Body, Button, Card, DataGateScreen, DataStateNotice, FieldError, FieldLabel, FieldNote, MoneyField, PanelHeader, Row, Screen, Select, TextField, ToggleRow, useScrollToForm } from "../ui/components";
 import { INPUT_LIMITS } from "../domain/input";
 import { useSubmitOnEnter } from "../ui/keyboard";
 import { DateField } from "../kit/ui/date-field";
@@ -229,7 +229,7 @@ function firstDueDate(today: ISODate, billingDay: number, intervalMonths: number
   return thisMonth >= today ? thisMonth : nextDueAfter(today, today, intervalMonths, billingDay);
 }
 
-function useSubscriptionForm(existing: ExistingSubscription | undefined) {
+function useSubscriptionForm(existing: ExistingSubscription | undefined, toTop: () => void) {
   const userId = useUserId();
   const categoriesState = useCategoriesState();
   const sourcesState = useSourcesState();
@@ -334,6 +334,7 @@ function useSubscriptionForm(existing: ExistingSubscription | undefined) {
     if (busy) return;
     if (!valid) {
       setAttempted(true);
+      if (missing.name || missing.amount) toTop();
       if (!Object.values(missing).some(Boolean) && sourceValid) void appError(tr.required.general);
       return;
     }
@@ -424,9 +425,9 @@ function SubscriptionIdentityCard({ form }: { form: SubscriptionFormModel }) {
         onChangeMinor={(amountRaw, amountMinor) => patch({ amountRaw, amountMinor })}
         error={form.attempted && form.missing.amount ? tr.required.amount : null}
       />
-      <View style={{ alignItems: "flex-start" }}>
+      <Row>
         <CurrencySelect testID="subscription-currency" value={fields.currency} onChange={(currency) => patch({ currency })} />
-      </View>
+      </Row>
     </Card>
   );
 }
@@ -569,12 +570,13 @@ function SubscriptionBehaviorCard({ form }: { form: SubscriptionFormModel }) {
 }
 
 function SubscriptionForm({ existing }: { existing?: ExistingSubscription }) {
-  const form = useSubscriptionForm(existing);
+  const { scrollRef, scrollToForm } = useScrollToForm();
+  const form = useSubscriptionForm(existing, scrollToForm);
   useSubmitOnEnter(() => void form.save(), form.valid && !form.busy);
   const title = existing ? tr.subs.edit : tr.subs.add;
   if (!form.data.ready) return <DataGateScreen width="workspace" title={title} back="/(tabs)/subscriptions" status={form.data.status} retry={form.data.retry} />;
   return (
-    <Screen title={title} back="/(tabs)/subscriptions" width="workspace">
+    <Screen title={title} back="/(tabs)/subscriptions" width="workspace" scrollRef={scrollRef}>
       <DataStateNotice status={form.data.status} retry={form.data.retry} />
       <WorkspaceSplit
         testID="subscription-form-workspace"

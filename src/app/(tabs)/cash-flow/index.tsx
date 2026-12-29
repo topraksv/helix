@@ -11,7 +11,7 @@ import {
   type ScrollViewInstance,
 } from "react-native";
 import { useRouter, useScrollToTop } from "expo-router";
-import ArrowDownRight from "lucide-react-native/icons/arrow-down-right";
+import ArrowDownLeft from "lucide-react-native/icons/arrow-down-left";
 import ArrowLeftRight from "lucide-react-native/icons/arrow-left-right";
 import ArrowUpRight from "lucide-react-native/icons/arrow-up-right";
 import CalendarPlus from "lucide-react-native/icons/calendar-plus";
@@ -65,7 +65,7 @@ import { Press } from "../../../kit/ui/press";
 import { LinkCard } from "../../../kit/ui/record-row";
 import { Segmented } from "../../../kit/ui/segmented";
 import { alpha, appType, circle, controlSize, iconSize, iconStroke, matrixColorStyle, offset, radius, spacing, type, useTheme } from "../../../ui/theme";
-import { ledgerCellWidth, shouldStartTableDetailsOpen, shouldUseWideWorkspace } from "../../../ui/responsive";
+import { ledgerCellWidth, shouldShortenToolCaption, shouldStartTableDetailsOpen, shouldUseWideWorkspace } from "../../../ui/responsive";
 import { useContentWidth } from "../../../ui/viewport";
 import { CategoryIcon } from "../../../ui/category-icon";
 import { appError } from "../../../kit/ui/dialog";
@@ -89,9 +89,10 @@ function MatrixTool({ icon: Icon, caption, label, onPress }: { icon: LucideIcon;
       onPress={onPress}
       light
       style={(state) => ({
-        flex: 1,
-        flexBasis: 0,
-        minWidth: 0,
+        // As wide as its own caption plus an even share of what is left: equal fifths wrapped the longest one.
+        flexGrow: 1,
+        flexShrink: 1,
+        minWidth: controlSize.minimumTarget,
         minHeight: controlSize.regular,
         alignItems: "center",
         gap: offset.tight,
@@ -301,9 +302,23 @@ export default function CashflowScreen() {
   return (
     // `wide`: the one dense grid, which the workspace cap would force into sideways scrolling.
     <Screen title={tr.cashflow.title} actions={yearSwitcher} width="wide" scroll="list">
-      <View style={{ alignSelf: "flex-start", marginBottom: spacing.md }}>
-        <Button icon={Plus} label={tr.cashflow.addTransaction} onPress={() => router.push("/transaction")} />
-      </View>
+      <Spread style={{ marginBottom: spacing.md }}>
+        <View style={{ flexGrow: wide ? 0 : 1 }}>
+          <Button icon={Plus} label={tr.cashflow.addTransaction} onPress={() => router.push("/transaction")} />
+        </View>
+        {/* Not beside the layouts: there it took the width "Aylar sütunda" needs for one line. */}
+        {showTable ? (
+          <IconButton
+            icon={Info}
+            label={tr.cashflow.tableGuide}
+            expanded={showTableDetails}
+            onPress={() => setShowTableDetails((visible) => {
+              void kv.set(GUIDE_KEY, String(!visible));
+              return !visible;
+            })}
+          />
+        ) : null}
+      </Spread>
       {/* One strip at every width, so the screen is not relearned when the window changes. */}
       <Card testID="cash-flow-action-toolbar" bleed>
         <View style={{ flexDirection: "row", padding: spacing.xs }}>
@@ -311,7 +326,7 @@ export default function CashflowScreen() {
           <MatrixTool icon={CreditCard} caption={tr.cashflow.toolInstallments} label={tr.cashflow.installments} onPress={() => router.push("/cash-flow/installments")} />
           <MatrixTool icon={ChartNoAxesColumn} caption={tr.cashflow.toolAnalysis} label={tr.cashflow.analysis} onPress={() => router.push("/cash-flow/analytics")} />
           <MatrixTool icon={CalendarPlus} caption={tr.cashflow.toolBulk} label={tr.cashflow.bulkEntry} onPress={() => router.push("/bulk-entry")} />
-          <MatrixTool icon={Flag} caption={tr.cashflow.toolOpening} label={tr.cashflow.openingLink} onPress={() => router.push("/opening-balance")} />
+          <MatrixTool icon={Flag} caption={shouldShortenToolCaption(contentWidth) ? tr.cashflow.toolOpeningShort : tr.cashflow.toolOpening} label={tr.cashflow.openingLink} onPress={() => router.push("/opening-balance")} />
         </View>
       </Card>
 
@@ -338,22 +353,9 @@ export default function CashflowScreen() {
       {/* No empty state: an unanchored ledger draws at zero, and DataStateNotice owns loading and failure. */}
       {bundle == null ? null : (
         <View style={{ flex: 1 }}>
-          <Row gap={spacing.sm} style={{ marginBottom: spacing.md }}>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Segmented label={tr.cashflow.tableLayout} options={PIVOT_MODES} chosen={mode} onChoose={changeMode} />
-            </View>
-            {showTable ? (
-              <IconButton
-                icon={Info}
-                label={tr.cashflow.tableGuide}
-                expanded={showTableDetails}
-                onPress={() => setShowTableDetails((visible) => {
-                  void kv.set(GUIDE_KEY, String(!visible));
-                  return !visible;
-                })}
-              />
-            ) : null}
-          </Row>
+          <View style={{ marginBottom: spacing.md }}>
+            <Segmented label={tr.cashflow.tableLayout} options={PIVOT_MODES} chosen={mode} onChoose={changeMode} />
+          </View>
           {/* Fade only, height in one step: animating height re-lays out the grid every frame. */}
           {showTable && tableMatrix && showTableDetails ? (
             <FadeIn>
@@ -388,6 +390,7 @@ export default function CashflowScreen() {
           ) : (
             <ScrollView ref={monthFocusScrollRef} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: room }}>
               <MonthFocusTable
+                wide={wide}
                 year={year}
                 month={focusMonth}
                 years={[minYear, maxYear]}
@@ -410,6 +413,7 @@ export default function CashflowScreen() {
 
 /** Card view of the same memoized matrix model the table renders. */
 function MonthFocusTable({
+  wide,
   year,
   month,
   years,
@@ -419,6 +423,7 @@ function MonthFocusTable({
   columnCategories,
   cellNotes,
 }: {
+  wide: boolean;
   year: number;
   month: MonthKey;
   years: readonly [number, number];
@@ -475,13 +480,13 @@ function MonthFocusTable({
             value={formatMinorCompact(flows.closingMinor)}
             label={tr.common.withDetail(balanceColumns.closingLabel, formatMinorCompact(flows.closingMinor))}
             trio={[
-              { icon: ArrowUpRight, label: tr.cashflow.income, value: formatMinorCompact(flows.incomeMinor), color: palette.positiveText },
-              { icon: ArrowDownRight, label: tr.cashflow.expense, value: formatMinorCompact(flows.expenseMinor), color: palette.negativeText },
-              { icon: ArrowLeftRight, label: tr.cashflow.transfer, value: formatMinorCompact(flows.transferMinor) },
+              { icon: ArrowDownLeft, label: tr.cashflow.income, value: formatMinorCompact(flows.incomeMinor), color: palette.positiveText },
+              { icon: ArrowUpRight, label: tr.cashflow.expense, value: formatMinorCompact(-flows.expenseMinor), color: palette.negativeText },
+              { icon: ArrowLeftRight, label: tr.cashflow.transfer, value: formatMinorCompact(-flows.transferMinor) },
             ]}
             action={(
-              <View style={{ alignSelf: "flex-start" }}>
-                <Button size="sm" variant="secondary" label={tr.cashflow.openMonth} onPress={() => router.push(`/cash-flow/${month}`)} />
+              <View style={{ alignItems: wide ? "flex-start" : "stretch" }}>
+                <Button variant="secondary" label={tr.cashflow.openMonth} onPress={() => router.push(`/cash-flow/${month}`)} />
               </View>
             )}
           />
@@ -1096,7 +1101,8 @@ const MatrixCell = React.memo(function MatrixCell({
           flex: 1,
           minWidth: 0,
           justifyContent: "center",
-          paddingHorizontal: fontSize <= type.caption.fontSize ? 2 : spacing.sm,
+          paddingLeft: fontSize <= type.caption.fontSize ? 2 : spacing.sm,
+          paddingRight: spacing.sm,
         },
         mark && { backgroundColor: mark.fill, borderLeftWidth: 3, borderLeftColor: mark.edge },
         interactionSurface(palette, state, { enabled: Boolean(onPress) }),

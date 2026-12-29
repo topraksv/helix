@@ -1226,7 +1226,7 @@ export function Bars({
                           minor={value}
                           colorized={false}
                           color={palette.text}
-                          style={{ textAlign: groups.length === 1 ? "left" : "center" }}
+                          style={{ textAlign: "left" }}
                         />
                         </View>
                       </View>
