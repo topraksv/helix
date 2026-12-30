@@ -131,10 +131,12 @@ test("a card's trailing action leaves the same gap as its first row", async ({ p
   await page.getByRole("textbox", { name: "Tutar · TRY" }).fill("750,00");
   await pickOption(page, "Ne tür bir harcama?", /Market/);
   await page.getByRole("button", { name: /^Ödeme günü/ }).click();
+  // The next month's first day: this month's last is today once a month.
+  await page.getByRole("button", { name: "Sonraki ay", exact: true }).click();
   const days = await page.getByRole("button").evaluateAll((els) =>
     els.map((e) => e.getAttribute("aria-label")).filter((l): l is string => !!l && /^\d{1,2} .+ \d{4}$/u.test(l)));
   expect(days.length).toBeGreaterThan(0);
-  await page.getByRole("button", { name: days[days.length - 1]!, exact: true }).click();
+  await page.getByRole("button", { name: days[0]!, exact: true }).click();
   await page.getByRole("button", { name: "Kaydet", exact: true }).click();
   await page.getByRole("tab", { name: "Durum" }).click();
 

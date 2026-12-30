@@ -27,6 +27,7 @@ Notlar kısa tutulur: ne değişti, tek cümle. Sebebi ve ölçümü commit'te.
 
 ### Patch Changes
 
+- Telefonda tema ya da renk paleti değişince ekran takılmıyor: bastığın anda daire açılıyor, sayfa altında değişip yumuşakça geliyor.
 - Ekleme ve düzenleme sayfalarının hepsi aynı bitiyor: boydan boya Kaydet, altında Vazgeç. Vazgeç yazdığını sormadan silmiyor.
 - Açılıştaki çizim telefonda takılmadan akıyor.
 

@@ -1,8 +1,8 @@
 {
-  "src": 2501655,
-  "srcLines": 64514,
-  "tests": 2213253,
-  "testsLines": 50819,
+  "src": 2502903,
+  "srcLines": 64545,
+  "tests": 2213367,
+  "testsLines": 50821,
   "raised": [
     {
       "on": "2026-12-05",
@@ -539,6 +539,30 @@
       "tests": 2213253,
       "testsLines": 50819,
       "reason": "Each payment by its kind, what a cell waits for, the rate a conversion used, pictures opened in the app, one end for forms, marks that wait and answer"
+    },
+    {
+      "on": "2026-12-30",
+      "src": 2502778,
+      "srcLines": 64543,
+      "tests": 2213253,
+      "testsLines": 50819,
+      "reason": "A theme change that answers the press at once: a disc on the UI thread, and tabs behind that take the look afterwards"
+    },
+    {
+      "on": "2026-12-30",
+      "src": 2502838,
+      "srcLines": 64544,
+      "tests": 2213367,
+      "testsLines": 50821,
+      "reason": "A theme change that answers the press at once: a disc on the UI thread, and tabs behind that take the look afterwards"
+    },
+    {
+      "on": "2026-12-30",
+      "src": 2502903,
+      "srcLines": 64545,
+      "tests": 2213367,
+      "testsLines": 50821,
+      "reason": "A theme change that answers the press at once: a disc on the UI thread, and tabs behind that take the look afterwards"
     }
   ]
 }
