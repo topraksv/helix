@@ -43,7 +43,7 @@ export function ExpectedAmountSheet({
   };
 
   return (
-    <FormSheet title={tr.subs.amountEntryTitle} visible dirty={amountRaw.trim() !== ""} onClose={onClose} onSave={() => void save()} saving={saving}>
+    <FormSheet title={tr.subs.amountEntryTitle} dirty={amountRaw.trim() !== ""} onClose={onClose} onSave={() => void save()} saving={saving}>
       <Body muted style={{ marginBottom: spacing.lg }}>{tr.subs.amountEntryHint}</Body>
       {/* 0 is the "no estimate entered" sentinel for a still-estimated
           row — a real ₺0,00 never reaches this sheet, so there is

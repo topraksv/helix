@@ -1,7 +1,7 @@
 {
   "name": "helix",
   "main": "expo-router/entry",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "author": "Ömer Toprak Şavlı",
   "license": "UNLICENSED",
   "engines": {
@@ -114,7 +114,7 @@
     "@expo/cli": {
       "zod": "^4.6.6"
     },
-    "minimatch@^10": "11.0.10",
+    "minimatch@^10": "11.0.25",
     "domutils": "4.1.0"
   }
 }

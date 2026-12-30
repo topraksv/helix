@@ -13,19 +13,19 @@
 *An offline-first personal finance workspace for cash flow, installments,
 subscriptions and investments — with a spreadsheet's mind and a phone's manners.*
 
-<a href="https://topraksv.github.io/helix/"><img alt="Helix'i aç" src="https://img.shields.io/badge/Helix'i_aç-BA5B38?style=for-the-badge&logo=expo&logoColor=white"></a>
+<a href="https://topraksv.github.io/helix/"><img alt="Helix'i aç" src="https://img.shields.io/badge/Helix'i_aç-A55335?style=for-the-badge&logo=expo&logoColor=white"></a>
 
 [![ci](https://github.com/topraksv/helix/actions/workflows/ci.yml/badge.svg)](https://github.com/topraksv/helix/actions/workflows/ci.yml)
-[![sürüm](https://img.shields.io/github/v/release/topraksv/helix?label=s%C3%BCr%C3%BCm&color=BA5B38)](https://github.com/topraksv/helix/releases)
+[![sürüm](https://img.shields.io/github/v/release/topraksv/helix?label=s%C3%BCr%C3%BCm&color=A55335)](https://github.com/topraksv/helix/releases)
 [![Expo SDK 58](https://img.shields.io/badge/Expo-SDK%2058-0F0F0D?logo=expo&logoColor=white)](https://docs.expo.dev/versions/v58.0.0/)
 [![Node 22](https://img.shields.io/badge/Node-22-0F0F0D?logo=nodedotjs&logoColor=5FA04E)](#geliştirici-kurulumu)
-[![Proprietary](https://img.shields.io/badge/license-proprietary-BA5B38)](LICENSE)
+[![Proprietary](https://img.shields.io/badge/license-proprietary-A55335)](LICENSE)
 
 <br>
 
 <p>
   <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/m-dashboard-dark.png"><img src="assets/screenshots/m-dashboard-light.png" alt="Durum ekranı: güncel bakiye, ay sonu tahmini ve ayın kategori dağılımı" width="228"></picture>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/m-cashflow-dark.png"><img src="assets/screenshots/m-cashflow-light.png" alt="Mali Tablo: ay × kalem matrisi, ay başı ve ay sonu bakiyeleriyle" width="228"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/m-cashflow-dark.png"><img src="assets/screenshots/m-cashflow-light.png" alt="Mali Tablo: ay × kalem matrisi, altında ay başı ve güncel bakiye" width="228"></picture>
   <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/m-subscriptions-dark.png"><img src="assets/screenshots/m-subscriptions-light.png" alt="Abonelikler: ödeme döngüsü, sıradaki duraklar ve aylık maliyet" width="228"></picture>
 </p>
 
@@ -60,8 +60,8 @@ içindir, çalışmanın şartı değil.
 
 <table>
 <tr>
-<td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/m-month-dark.png"><img src="assets/screenshots/m-month-light.png" alt="Ay detayı: ay başı, ay sonu, gelir, gider ve bakiye düzeltmesi; altında kalem kalem döküm" width="215"></picture></td>
-<td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/m-analytics-dark.png"><img src="assets/screenshots/m-analytics-light.png" alt="Analiz: dönem ve kategori filtreleriyle harcama dağılımı halkası ve limit durumu" width="215"></picture></td>
+<td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/m-month-dark.png"><img src="assets/screenshots/m-month-light.png" alt="Ay detayı: güncel bakiye, gelir, gider, ay başı ve bakiye düzeltmesi; altında kalem kalem döküm" width="215"></picture></td>
+<td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/m-analytics-dark.png"><img src="assets/screenshots/m-analytics-light.png" alt="Analiz: dönem ve kalem seçimi, gelir ile gider toplamı ve harcama dağılımı halkası" width="215"></picture></td>
 <td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/m-investments-dark.png"><img src="assets/screenshots/m-investments-light.png" alt="Yatırımlar: serbest bakiye, maliyet dağılımı ve aktif ürünler" width="215"></picture></td>
 </tr>
 <tr>
@@ -70,7 +70,7 @@ içindir, çalışmanın şartı değil.
 <td align="center"><b>Yatırım cüzdanı</b><br><sub>Serbest nakit, yatırılmış maliyet, gerçekleşen sonuç. Mali Tablo hareketleri burada tekrar sayılmaz.</sub></td>
 </tr>
 <tr>
-<td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/m-transaction-dark.png"><img src="assets/screenshots/m-transaction-light.png" alt="Yeni İşlem formu: tutar, kategori, ödeme yöntemi, zamanlama ve not" width="215"></picture></td>
+<td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/m-transaction-dark.png"><img src="assets/screenshots/m-transaction-light.png" alt="Yeni İşlem formu: işlem türü, tutar, harcama türü ve ödeme yöntemi" width="215"></picture></td>
 <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/m-installments-dark.png"><img src="assets/screenshots/m-installments-light.png" alt="Taksitler ve krediler: bu ayki yükümlülük ve plan başına kaçıncı taksit" width="215"></picture></td>
 <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/m-calendar-dark.png"><img src="assets/screenshots/m-calendar-light.png" alt="Yaklaşan takvim: aylara göre gruplanmış ödeme ve gelir günleri" width="215"></picture></td>
 </tr>
@@ -86,12 +86,12 @@ içindir, çalışmanın şartı değil.
 <br>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/d-dashboard-dark.png">
-  <img src="assets/screenshots/d-dashboard-light.png" alt="Masaüstü Durum ekranı: bakiye bloğu ve kategori dağılımı yan yana" width="820">
+  <img src="assets/screenshots/d-dashboard-light.png" alt="Masaüstü Durum ekranı: bakiye, ayın toplamları ve altında kategori dağılımı" width="820">
 </picture>
 <br><br>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/d-cashflow-dark.png">
-  <img src="assets/screenshots/d-cashflow-light.png" alt="Masaüstü Mali Tablo: satır odaklı yıllık matris" width="820">
+  <img src="assets/screenshots/d-cashflow-light.png" alt="Masaüstü Mali Tablo: ayların satırda durduğu yıllık matris" width="820">
 </picture>
 </details>
 
@@ -157,7 +157,10 @@ Nötr bir gövde üzerinde tek bir vurgu rengi; üç palet, iki tema, hepsi öl�
 
 - **Palet:** Amber (kil), Petrol (mineral mavi), Adaçayı (gri yeşil).
   Ayarlar'dan anında değişir, seçim cihazda kalır.
-- **Renk anlam taşır, süs değil.** Gelir yeşil, gider kırmızı, uyarı amber —
+- **Zemin yaşar.** Ekranların arkasında yavaşça hareket eden bir renk zemini var,
+  kartlar üstünde cam gibi durur. Ayarlar'dan hareketi durdurulur, saydamlığı
+  kapatılır.
+- **Renk anlam taşır.** Gelir yeşil, gider kırmızı, uyarı amber —
   tema ve palet değişse de aynı. Grafik kategorileri de açık ve koyu temada
   aynı ton ailesinde kalır, akşam olunca renk değiştirmez.
 - **Tipografi:** cihazın kendi yazı tipi, rakamlar eşit genişlikte. Türkçe büyük

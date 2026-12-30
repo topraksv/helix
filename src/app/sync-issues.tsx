@@ -127,7 +127,7 @@ export default function SyncIssuesScreen() {
 
   if (deadLettersState.updatedAt == null) {
     return (
-      <Screen title={tr.settings.syncQuarantineTitle} back="/settings">
+      <Screen title={tr.sync.issues} back="/settings">
         <DataStateNotice status={deadLettersState.status} retry={deadLettersState.retry} />
       </Screen>
     );
@@ -135,7 +135,7 @@ export default function SyncIssuesScreen() {
 
   if (deadLetters.length === 0) {
     return (
-      <Screen title={tr.settings.syncQuarantineTitle} back="/settings">
+      <Screen title={tr.sync.issues} back="/settings">
         <EmptyState
           icon={CloudCheck}
           title={tr.settings.syncQuarantineEmpty}
@@ -150,7 +150,7 @@ export default function SyncIssuesScreen() {
   }
 
   return (
-    <Screen title={tr.settings.syncQuarantineTitle} back="/settings">
+    <Screen title={tr.sync.issues} back="/settings">
       <DataStateNotice status={deadLettersState.status} retry={deadLettersState.retry} />
       <Body muted>{tr.settings.syncQuarantineIntro}</Body>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginVertical: spacing.lg }}>
@@ -188,10 +188,10 @@ export default function SyncIssuesScreen() {
               <View style={{ gap: spacing.sm, marginTop: spacing.md }}>
                 <Body muted style={type.small}>{tr.settings.syncQuarantineDismissConfirm}</Body>
                 <HoldButton
-                  label={tr.settings.syncQuarantineDismiss}
-                  name={`${tr.settings.syncQuarantineDismiss} · ${title}`}
-                  hint={tr.settings.syncQuarantineDismissHint}
-                  asks={{ body: tr.settings.syncQuarantineDismissConfirm, confirmLabel: tr.settings.syncQuarantineDismiss }}
+                  label={tr.sync.dismiss}
+                  name={`${tr.sync.dismiss} · ${title}`}
+                  hint={tr.sync.dismissHint}
+                  asks={{ body: tr.settings.syncQuarantineDismissConfirm, confirmLabel: tr.sync.dismiss }}
                   disabled={busy}
                   onDone={() => void dismiss(deadLetter.id)}
                 />

@@ -301,7 +301,7 @@ export default function RootLayout() {
       {appearance != null && database !== "opening" ? (
         // The ground lies outside `KeyboardSafeRoot`, which on a phone is an animated view: Skia's canvas must have no
         // animated ancestor (`ground.native.tsx`). Its colour is what shows should the ground not draw.
-        <View style={{ flex: 1, backgroundColor: background }}>
+        <View collapsable={false} style={{ flex: 1, backgroundColor: background }}>
           <Ground />
           <KeyboardSafeRoot>
             <Animated.View nativeID="first" style={firstScreen}>
@@ -319,10 +319,10 @@ export default function RootLayout() {
                 </ErrorBoundary>
               )}
               <StatusBar style={scheme === "dark" ? "light" : "dark"} />
-              {/* Last, so the palette being left covers everything under it while it fades. */}
-              <ThemeDissolve />
             </Animated.View>
           </KeyboardSafeRoot>
+          {/* Last, so what is being left covers everything under it; outside the animated views, as the ground is. */}
+          <ThemeDissolve />
         </View>
       ) : (
         // The web document already wears the stored ground (`+html.tsx`); a colour here would differ between the
@@ -550,7 +550,7 @@ function Routes({ onSettled }: { onSettled: () => void }) {
                   readable before an account exists, because the screen that asks
                   for an e-mail address links to it. */}
               <Stack.Screen name="privacy" options={{ headerShown: false, title: tr.legal.title }} />
-              <Stack.Screen name="sync-issues" options={{ headerShown: false, title: tr.settings.syncQuarantineTitle }} />
+              <Stack.Screen name="sync-issues" options={{ headerShown: false, title: tr.sync.issues }} />
               <Stack.Screen name="attention" options={{ headerShown: false, title: tr.attention.title }} />
               <Stack.Screen name="upcoming" options={{ headerShown: false, title: tr.upcoming.title }} />
               <Stack.Screen name="analytics" options={{ headerShown: false, title: tr.analysis.title }} />

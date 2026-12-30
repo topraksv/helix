@@ -28,7 +28,7 @@ import { useSyncStatus } from "../kit/sync/status";
 import { ExpectedAmountSheet } from "../ui/expected-amount-sheet";
 import { Card, DataStateNotice, EmptyState, ListRow, Notice, Screen, SectionHeader } from "../ui/components";
 import { appType, controlSize, type, useTheme } from "../ui/theme";
-import { appError } from "../kit/ui/dialog";
+import { Leave, appError } from "../kit/ui/dialog";
 import { showNotice } from "../kit/ui/undo";
 import { successNotice } from "../kit/ui/haptics";
 
@@ -147,19 +147,21 @@ export default function UpcomingScreen() {
     <Screen title={tr.upcoming.title} back="/(tabs)" width="form">
       <DataStateNotice status={status} retry={retry} />
       {sync.state === "error" ? <Notice tone="warning" text={tr.upcoming.offline} /> : null}
-      {editingAmount ? (
-        <ExpectedAmountSheet
-          currency={editingAmount.currency}
-          currentMinor={editingAmount.amountMinor}
-          isEstimated={editingAmount.amountIsEstimated === true}
-          onSave={saveAmount}
-          onClose={() => setEditingAmount(null)}
-          onError={(error) => {
-            devError("upcoming.amount", error);
-            void appError(tr.errors.saveFailed);
-          }}
-        />
-      ) : null}
+      <Leave>
+        {editingAmount ? (
+          <ExpectedAmountSheet
+            currency={editingAmount.currency}
+            currentMinor={editingAmount.amountMinor}
+            isEstimated={editingAmount.amountIsEstimated === true}
+            onSave={saveAmount}
+            onClose={() => setEditingAmount(null)}
+            onError={(error) => {
+              devError("upcoming.amount", error);
+              void appError(tr.errors.saveFailed);
+            }}
+          />
+        ) : null}
+      </Leave>
       {!ready ? null : grouped.length === 0 ? (
         <EmptyState icon={PartyPopper} title={tr.dashboard.noUpcoming} hint={tr.dashboard.upcomingHint} />
       ) : grouped.map(([month, items]) => (

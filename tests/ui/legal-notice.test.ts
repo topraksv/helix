@@ -51,7 +51,7 @@ describe("KVKK notice", () => {
     for (const [screen, file] of [
       ["sign-up", "src/app/(auth)/sign-in.tsx"],
       ["feedback", "src/app/feedback.tsx"],
-      ["settings", "src/app/(tabs)/settings/index.tsx"],
+      ["settings", "src/kit/ui/settings-page.tsx"],
     ] as const) {
       const source = read(file);
       const reachable = source.includes('"/privacy"') || source.includes("LegalNoticeSheet");

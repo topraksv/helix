@@ -68,7 +68,7 @@ import { alpha, appType, circle, controlSize, iconSize, iconStroke, matrixColorS
 import { ledgerCellWidth, shouldShortenToolCaption, shouldStartTableDetailsOpen, shouldUseWideWorkspace } from "../../../ui/responsive";
 import { useContentWidth } from "../../../ui/viewport";
 import { CategoryIcon } from "../../../ui/category-icon";
-import { appError } from "../../../kit/ui/dialog";
+import { Leave, appError } from "../../../kit/ui/dialog";
 
 type MatrixModel = ReturnType<typeof buildCashFlowMatrixModel>;
 
@@ -1018,23 +1018,25 @@ const MatrixTable = React.memo(function MatrixTable({
         height={tableHeight}
         room={ends ? 0 : room}
       />
-      {colorTarget ? (
-        <MatrixColorSheet
-          scope={colorTarget.scope}
-          targetLabel={colorTarget.label}
-          current={
-            colorTarget.scope === "row"
-              ? colorIndex.row.get(colorTarget.itemKey ?? "") ?? null
-              : colorTarget.scope === "column"
-                ? colorIndex.column.get(colorTarget.month ?? "") ?? null
-                : colorIndex.cell.get(`${colorTarget.itemKey}\u0000${colorTarget.month}`) ?? null
-          }
-          labels={colorLabels}
-          onCancel={() => setColorTarget(null)}
-          onSelect={applyColor}
-          onRename={applyColorLabels}
-        />
-      ) : null}
+      <Leave>
+        {colorTarget ? (
+          <MatrixColorSheet
+            scope={colorTarget.scope}
+            targetLabel={colorTarget.label}
+            current={
+              colorTarget.scope === "row"
+                ? colorIndex.row.get(colorTarget.itemKey ?? "") ?? null
+                : colorTarget.scope === "column"
+                  ? colorIndex.column.get(colorTarget.month ?? "") ?? null
+                  : colorIndex.cell.get(`${colorTarget.itemKey}\u0000${colorTarget.month}`) ?? null
+            }
+            labels={colorLabels}
+            onCancel={() => setColorTarget(null)}
+            onSelect={applyColor}
+            onRename={applyColorLabels}
+          />
+        ) : null}
+      </Leave>
     </Card>
   );
 });

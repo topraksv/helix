@@ -96,10 +96,11 @@ describe("operation progress language", () => {
   it("keeps lifecycle entry points quiet and asks before sign-out only when records would be lost", () => {
     const settings = readFileSync(join(process.cwd(), "src/app/(tabs)/settings/index.tsx"), "utf8");
     const accountSecurity = readFileSync(join(process.cwd(), "src/app/account-security.tsx"), "utf8");
-    expect(settings).toContain('testID="account-sign-out-action"');
+    const page = readFileSync(join(process.cwd(), "src/kit/ui/settings-page.tsx"), "utf8");
+    expect(page).toContain('testID="account-sign-out-action"');
     // A synced account signs out without a question; the device-loss dialog
     // answers only the session layer's refusal over unsent records.
-    const pendingBranch = settings.slice(settings.indexOf("if (error === SIGN_OUT_PENDING_CHANGES)"));
+    const pendingBranch = settings.slice(settings.indexOf('(await leave("sign-out")) !== '));
     expect(pendingBranch).toContain("appConfirm(tr.auth.signOutPendingTitle, ");
     expect(settings.match(/appConfirm\(tr\.auth\.signOut/g), "the local-only wipe and the refusal, nothing else").toHaveLength(2);
     // Deleting a CLOUD account lives beside freezing it — the two ways an
@@ -109,8 +110,9 @@ describe("operation progress language", () => {
     // exactly that.
     // Held down, then the password: an ending no undo bar could take back is never one tap.
     expect(accountSecurity).toContain("<HoldButton label={tr.account.delete} disabled={freezing} onDone={() => void operationGuard.run(handleDeleteAccount)} />");
-    expect(settings).toContain("{!isSupabaseConfigured ? (");
-    const localOnlyDelete = settings.slice(settings.indexOf("{!isSupabaseConfigured ? ("));
+    expect(settings).toContain("localAccount={");
+    expect(page).toContain("{isSupabaseConfigured ? null : localAccount}");
+    const localOnlyDelete = settings.slice(settings.indexOf("localAccount={"));
     expect(localOnlyDelete).toContain("<HoldButton label={tr.account.delete} disabled={signingOut} onDone={() => void operationGuard.run(handleDeleteAccount)} />");
     expect(accountSecurity).toContain("chevron={!freezing && !deleting}");
     expect(accountSecurity).toContain("onPress={freezing || deleting ? undefined :");

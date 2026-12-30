@@ -77,7 +77,9 @@ describe("design-system metric contracts", () => {
   it("removes modal transitions when the operating system requests reduced motion", () => {
     // RN Modal animations do not inherit the preference from Animated children.
     const animations = SRC.flatMap(([path, source]) => [...source.matchAll(/<(?:App)?Modal\b[^>]*?animationType=("\w+"|\{[^}]*\})/g)].map((match) => `${path} ${match[1]}`));
-    expect(animations).toContain('src/kit/ui/dialog.tsx {WEB || reducedMotion ? "none" : "fade"}');
+    // The kit's own bring themselves in and out, and stand at once where motion is reduced.
+    expect(animations.filter((animation) => animation === 'src/kit/ui/dialog.tsx "none"')).toHaveLength(3);
+    expect(read("src/kit/ui/dialog.tsx")).toContain("if (reducedMotion) {\n      rise.setValue(1);\n      return shade.setValue(1);");
     expect(animations.filter((animation) => !/ "none"$|reducedMotion \? "none" : "fade"\}$/.test(animation))).toEqual([]);
   });
 

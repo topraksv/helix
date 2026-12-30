@@ -309,7 +309,6 @@ export const tr = {
     email: "E-posta", password: "Şifre",
     takeOverBody: "Bu cihazda başka bir hesabın buluta gönderilmemiş kayıtları var. Devam edersen o kayıtlar ve belgeler kalıcı olarak silinir. O hesabın bulutta duran kayıtlarına bir şey olmaz.",
     signOut: "Çıkış Yap",
-    signOutSignatureDescription: "Bu cihazdaki oturum kapanır; hesabın ve buluttaki verilerin korunur.",
     localSignOutSignatureDescription: "Bu cihazdaki çalışma alanı kapanır ve yerel veriler temizlenir.",
     /** Signed IN, where the account is not in question and the address is
      *  known. The hedge above protects a signed-out form from confirming which
@@ -342,13 +341,15 @@ export const tr = {
   account: {
     deleteWipeFailed: "Hesabın silindi, ama bu cihazdaki veriler temizlenemedi. Bu cihazda bir sonraki girişte temizlenecekler.",
     section: "Hesap ve Güvenlik",
+    signOut: "Çıkış Yap",
+    signOutDescription: "Bu cihazdaki oturum kapanır; hesabın ve buluttaki verilerin korunur.",
     freeze: "Hesabı Dondur",
     freezeSignatureDescription: "Hesabın geçici olarak askıya alınır; verilerin korunur ve tekrar girişte yeniden açılır.",
     freezeConfirmTitle: "Hesabı Dondur",
     freezeConfirmBody:
       "Çıkış yapılıp giriş ekranına döneceksin. Verilerin silinmez, bulutta korunur; tekrar giriş yapınca kaldığın yerden devam edersin (istersen başka bir hesapla da girebilirsin).",
     freezeConfirm: "Dondur ve Çık",
-    freezeSyncFailed: "Gönderilmemiş kayıtlar güvenle buluta aktarılamadı. Hesap dondurulmadı; internet bağlantını kontrol edip tekrar dene; sorun sürerse Ayarlar'da \"Bu Cihazda Kalan Kayıtlar\"a bak.",
+    freezeSyncFailed: "Gönderilmemiş kayıtlar güvenle buluta aktarılamadı. Hesap dondurulmadı; internet bağlantını kontrol edip tekrar dene; sorun sürerse Ayarlar'da \"Bekleyen Kayıtlar\"a bak.",
     freezeRollbackFailed:
       "Hesap dondurulamadı ve bu cihazdaki dondurma işareti geri alınamadı. Uygulamayı yeniden başlat; sorun sürerse çıkış yapıp tekrar giriş yap.",
     frozenTitle: "Hesabın donduruldu",
@@ -584,9 +585,8 @@ export const tr = {
   sync: {
     ...shared.sync,
     errRls: "Eşitlemede geçici bir uyum sorunu oluştu; birazdan otomatik olarak yeniden denenecek.",
-    errReauth: "Eşitleme için tekrar giriş yapman gerekiyor. Verilerin cihazında korunuyor.",
-    errNetwork: "İnternet bağlantısı yok. Bağlanınca verilerin otomatik eşitlenecek.",
-    errGeneric: "Şu an eşitleme yapılamadı; birazdan otomatik olarak tekrar denenecek.",
+    errReauth: "Eşitlemek için yeniden giriş yapman gerekiyor. Verilerin bu cihazda duruyor.",
+    errNetwork: "İnternete bağlanılamadı. Bağlanınca verilerin kendiliğinden eşitlenecek.",
     errQuarantined: "Bazı eski kayıtlar yalnız bu cihazda kaldı. Verilerin korunuyor; yeniden denemeden önce JSON yedek al.",
     // Non-blocking: it reports something that already happened correctly, so it
     // names no record, no device, no version and no conflict.
@@ -1292,6 +1292,8 @@ export const tr = {
   settings: {
     ...shared.settings,
     title: "Ayarlar",
+    welcome: "Helix'e hoş geldin.",
+    nameMessage: "Helix seni bu adla karşılar. Kişiler listendeki adın da değişir.",
     workspaceSection: "Çalışma Alanı",
     toolsDestination: "Hızlı Hesaplamalar",
     toolsDesc: "Hesap makinesi ve döviz çevirici.",
@@ -1368,15 +1370,12 @@ export const tr = {
     importDesc: "Daha önce oluşturduğun yedek dosyasını yükle, verilerini olduğu gibi geri getir.",
     importConfirm: "Yedekteki her kayıt, bu cihazdaki eşinin üzerine yazılır; yalnızca bu cihazda daha yeni olanlar korunur. Bu işlem geri alınamaz. Devam edilsin mi?",
     importSuccess: (n: number) => `${n} kayıt içe aktarıldı`,
-    syncExplain: "Değişikliklerin önce bu cihazda saklanır. İnternet geldiğinde diğer cihazlarınla otomatik olarak güncellenir.",
-    syncQuarantineTitle: "Bu Cihazda Kalan Kayıtlar",
+    syncExplain: "Değişikliklerin önce bu cihazda saklanır. İnternet geldiğinde diğer cihazlarınla kendiliğinden eşitlenir.",
     syncQuarantineIntro: "Bu kayıtlar cihazında duruyor ve silinmedi. Bulut bunları kabul etmediği için burada bekliyorlar; uygulamanın geri kalanı normal çalışmaya devam eder.",
     syncQuarantineRetry: "Tekrar Dene",
     syncQuarantineBackup: "Yedek Al",
-    syncQuarantineDismiss: "Listeden Kaldır",
     syncQuarantineDismissed: "Satır listeden kaldırıldı.",
     syncQuarantineDismissConfirm: "Yalnızca bu satır listeden kalkar; cihazındaki kayıtlara dokunulmaz.",
-    syncQuarantineDismissHint: "Kaldırmak için basılı tut",
     syncQuarantineRetryDone: (count: number) => `${count} kayıt yeniden sıraya alındı.`,
     syncQuarantineRetryNone: "Bu kayıtların hiçbiri şu an gönderilemiyor. Aşağıdaki açıklamalar ne yapılabileceğini söylüyor.",
     syncQuarantineType: (table: string) => `${table} kaydı`,

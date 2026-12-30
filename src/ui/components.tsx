@@ -12,6 +12,7 @@ import { formatMinorCompact, formatMinorInput, formatMoneyInputLive, majorToMino
 import { monthLabel, tr } from "../i18n/tr";
 import type { LiveQueryStatus } from "../kit/data/live-query";
 import { typeAmount, type TypedAmount } from "../kit/domain/typed-amount";
+import { Leave } from "../kit/ui/dialog";
 import { useEscape } from "../kit/ui/date-field";
 import { Body, Button, Card, Divider, FieldError, fieldAccessoryStyle, FieldLabel, IconButton, Notice, ReadFailed, Screen, TextField, Toggle, useShake } from "../kit/ui/components";
 import { selectionTap } from "../kit/ui/haptics";
@@ -323,7 +324,7 @@ export function Select<T extends string>({ label, options, value, onChange, plac
         <DisclosureChevron open={open} />
       </Pressable>
       {error ? <FieldError text={error} /> : null}
-      {open ? <SelectOptions label={label} options={options} value={value} onChange={onChange} onCreate={onCreate} onClose={() => setOpen(false)} returnFocusRef={face} /> : null}
+      <Leave>{open ? <SelectOptions label={label} options={options} value={value} onChange={onChange} onCreate={onCreate} onClose={() => setOpen(false)} returnFocusRef={face} /> : null}</Leave>
     </View>
   );
 }

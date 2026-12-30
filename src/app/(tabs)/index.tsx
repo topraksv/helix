@@ -65,7 +65,7 @@ import { useWarmRoute } from "../../ui/route-warmup";
 import { appType, circle, controlSize, density, digit, iconSize, iconStroke, offset, radius, spacing, type, useTheme, weight } from "../../ui/theme";
 import { devError } from "../../services/logger";
 import { useOperationGuard } from "../../ui/operation-guard";
-import { appError } from "../../kit/ui/dialog";
+import { Leave, appError } from "../../kit/ui/dialog";
 import { showNotice } from "../../kit/ui/undo";
 import { successNotice } from "../../kit/ui/haptics";
 
@@ -474,24 +474,26 @@ function useExpectedActions(data: DashboardData) {
   });
   const sheets = (
     <>
-      {amountEditing ? (
-        <ExpectedAmountSheet
-          currency={amountEditing.currency}
-          currentMinor={amountEditing.amountMinor}
-          isEstimated={amountEditing.amountIsEstimated === true}
-          onSave={async (amountMinor) => {
-            await setExpectedAmount(userId, amountEditing.id, amountMinor);
-            scheduleSync(userId);
-            successNotice();
-            showNotice(tr.subs.amountEntrySaved);
-          }}
-          onClose={() => setAmountEditing(null)}
-          onError={(error) => {
-            devError("dashboard.amount", error);
-            void appError(tr.errors.saveFailed);
-          }}
-        />
-      ) : null}
+      <Leave>
+        {amountEditing ? (
+          <ExpectedAmountSheet
+            currency={amountEditing.currency}
+            currentMinor={amountEditing.amountMinor}
+            isEstimated={amountEditing.amountIsEstimated === true}
+            onSave={async (amountMinor) => {
+              await setExpectedAmount(userId, amountEditing.id, amountMinor);
+              scheduleSync(userId);
+              successNotice();
+              showNotice(tr.subs.amountEntrySaved);
+            }}
+            onClose={() => setAmountEditing(null)}
+            onError={(error) => {
+              devError("dashboard.amount", error);
+              void appError(tr.errors.saveFailed);
+            }}
+          />
+        ) : null}
+      </Leave>
     </>
   );
   return { open, confirmingId, sheets, needsAmountEntry: (e: Expected) => needsVariableAmountEntry(e, subscriptionById) };

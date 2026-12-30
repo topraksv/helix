@@ -12,6 +12,7 @@ import { Text, useWindowDimensions, View, type ViewInstance } from "react-native
 import ChevronDown from "lucide-react-native/icons/chevron-down";
 import type { LucideIcon } from "lucide-react-native";
 import { chipPill } from "./components";
+import { Leave } from "../kit/ui/dialog";
 import { shouldUseWideGutter } from "../kit/ui/responsive";
 import { SelectOptions } from "./selection-controls";
 import { SUPPORTED_CURRENCIES, type Currency } from "../services/fx-fetch";
@@ -81,16 +82,18 @@ export function CurrencySelect({ value, onChange, resting = "TRY", testID }: {
           onPress={() => setOpen(true)}
         />
       </View>
-      {open ? (
-        <SelectOptions<Currency>
-          label={tr.tx.currency}
-          options={SUPPORTED_CURRENCIES.map((code) => ({ value: code, label: `${CURRENCY_INFO[code].name} · ${code}`, icon: CURRENCY_INFO[code].flag }))}
-          value={value as Currency}
-          onChange={onChange}
-          onClose={() => setOpen(false)}
-          returnFocusRef={pill}
-        />
-      ) : null}
+      <Leave>
+        {open ? (
+          <SelectOptions<Currency>
+            label={tr.tx.currency}
+            options={SUPPORTED_CURRENCIES.map((code) => ({ value: code, label: `${CURRENCY_INFO[code].name} · ${code}`, icon: CURRENCY_INFO[code].flag }))}
+            value={value as Currency}
+            onChange={onChange}
+            onClose={() => setOpen(false)}
+            returnFocusRef={pill}
+          />
+        ) : null}
+      </Leave>
     </>
   );
 }

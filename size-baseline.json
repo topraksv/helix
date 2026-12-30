@@ -1,8 +1,8 @@
 {
-  "src": 2458199,
-  "srcLines": 63886,
-  "tests": 2212810,
-  "testsLines": 50810,
+  "src": 2474745,
+  "srcLines": 64130,
+  "tests": 2211773,
+  "testsLines": 50781,
   "raised": [
     {
       "on": "2026-12-05",
@@ -467,6 +467,46 @@
       "tests": 2212856,
       "testsLines": 50822,
       "reason": "Redesign review: a pasted sum's dot is the comma, held for a phone that redraws late"
+    },
+    {
+      "on": "2026-12-30",
+      "src": 2470578,
+      "srcLines": 64065,
+      "tests": 2211662,
+      "testsLines": 50779,
+      "reason": "the marks drawn again, a theme's circle on a phone, sheets that leave, swipes that are seen"
+    },
+    {
+      "on": "2026-12-30",
+      "src": 2470666,
+      "srcLines": 64066,
+      "tests": 2211662,
+      "testsLines": 50779,
+      "reason": "the marks drawn again, a theme's circle on a phone, sheets that leave, swipes that are seen"
+    },
+    {
+      "on": "2026-12-30",
+      "src": 2473994,
+      "srcLines": 64136,
+      "tests": 2211782,
+      "testsLines": 50781,
+      "reason": "The settings page is the kit's: greeting by name, a name row, one order in every app"
+    },
+    {
+      "on": "2026-12-30",
+      "src": 2474762,
+      "srcLines": 64134,
+      "tests": 2211773,
+      "testsLines": 50781,
+      "reason": "The mark is drawn in sheets, so a phone draws only what moves"
+    },
+    {
+      "on": "2026-12-30",
+      "src": 2475014,
+      "srcLines": 64133,
+      "tests": 2211773,
+      "testsLines": 50781,
+      "reason": "A sheet leaves whole even under a finger, and the launch hears the drawing end"
     }
   ]
 }

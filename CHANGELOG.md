@@ -6,6 +6,22 @@ defterinde yazılıdır ve bu depoya dahil değildir.
 
 Notlar kısa tutulur: ne değişti, tek cümle. Sebebi ve ölçümü commit'te.
 
+## 2.2.0
+
+### Minor Changes
+
+- Uygulamanın işareti yeniden çizildi: simgesi, açılışı, girişteki ve ayarlardaki hâli yeni. Rengi her palette Amber. Açılışta sarmal çiziliyor, yaprakları açılıyor.
+- Telefonda tema ya da renk paleti değişince yeni görünüm, bastığın kutudan daire gibi açılıyor.
+- Açılan bir pencere kapanırken sönerek iniyor, arkadaki sayfa yerine yumuşakça geliyor. Önceden ikisi de bir anda değişiyordu.
+- Tanıtım turunda adımlar yana kayarak geçiyor, pencere boy değiştirmiyor.
+- Ayarlar seni adınla karşılıyor, adını "Hesap ve Güvenlik" altından değiştirebiliyorsun.
+- Eşitleme kartı Ayarlar'da "Hesap ve Güvenlik" altında duruyor.
+
+### Patch Changes
+
+- Ayarlar'daki "Bekleyen Kayıtlar" satırı aynı adlı sayfayı açıyor. Önceden sayfanın adı başkaydı.
+- Expo Go'da başka bir uygulamadan geçince ya da aynı uygulamaya yeniden girince arkadaki canlı zemin görünüyor. Önceden Expo Go tamamen kapatılana kadar düz renk kalıyordu.
+
 ## 2.1.0
 
 ### Minor Changes

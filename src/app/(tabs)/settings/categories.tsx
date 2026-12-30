@@ -31,7 +31,7 @@ import { useOperationGuard } from "../../../ui/operation-guard";
 import { confirmDiscard, useDirtyExitGuard } from "../../../kit/ui/dirty-exit";
 import { WorkspaceSplit } from "../../../ui/workspace-layout";
 import { MAX_BALANCE_COLUMN_LABEL } from "../../../domain/matrix-preferences";
-import { appError } from "../../../kit/ui/dialog";
+import { Leave, appError } from "../../../kit/ui/dialog";
 import { showNotice, showUndo } from "../../../kit/ui/undo";
 import { warningNotice } from "../../../kit/ui/haptics";
 
@@ -288,22 +288,24 @@ export default function CategoriesScreen({ header, back = "/(tabs)/settings" }: 
     <Screen title={tr.settings.categories} back={back} scrollEnabled={!dragging} width="workspace">
       {header}
       <DataStateNotice status={dataStatus} retry={retryData} />
-      {deleteResolution ? (
-        <CategoryDeleteSheet
-          categoryName={deleteResolution.category.name}
-          usage={deleteResolution.usage}
-          candidates={replacementCandidates.map((candidate) => ({ id: candidate.id, name: candidate.name }))}
-          onCancel={() => setDeleteResolution(null)}
-          onConfirm={async (choice) => {
-            try {
-              await deleteCategory(deleteResolution.category, choice);
-            } catch {
-              setDeleteResolution(null);
-              void appError(tr.errors.saveFailed);
-            }
-          }}
-        />
-      ) : null}
+      <Leave>
+        {deleteResolution ? (
+          <CategoryDeleteSheet
+            categoryName={deleteResolution.category.name}
+            usage={deleteResolution.usage}
+            candidates={replacementCandidates.map((candidate) => ({ id: candidate.id, name: candidate.name }))}
+            onCancel={() => setDeleteResolution(null)}
+            onConfirm={async (choice) => {
+              try {
+                await deleteCategory(deleteResolution.category, choice);
+              } catch {
+                setDeleteResolution(null);
+                void appError(tr.errors.saveFailed);
+              }
+            }}
+          />
+        ) : null}
+      </Leave>
       <WorkspaceSplit
         testID="categories-workspace"
         wideLayout={categories.length === 0 ? "stack" : "split"}

@@ -9,11 +9,8 @@ import * as DocumentPicker from "expo-document-picker";
 import * as Sharing from "expo-sharing";
 import * as LocalAuthentication from "expo-local-authentication";
 import AlarmClock from "lucide-react-native/icons/alarm-clock";
-import MessageSquare from "lucide-react-native/icons/message-square";
 import Banknote from "lucide-react-native/icons/banknote";
 import Bell from "lucide-react-native/icons/bell";
-import BookOpen from "lucide-react-native/icons/book-open";
-import ShieldCheck from "lucide-react-native/icons/shield-check";
 import Calculator from "lucide-react-native/icons/calculator";
 import CalendarClock from "lucide-react-native/icons/calendar-clock";
 import Columns3 from "lucide-react-native/icons/columns-3";
@@ -23,8 +20,6 @@ import FileSpreadsheet from "lucide-react-native/icons/file-spreadsheet";
 import FileText from "lucide-react-native/icons/file-text";
 import FileUp from "lucide-react-native/icons/file-up";
 import Flag from "lucide-react-native/icons/flag";
-import KeyRound from "lucide-react-native/icons/key-round";
-import LogOut from "lucide-react-native/icons/log-out";
 import Minus from "lucide-react-native/icons/minus";
 import Plus from "lucide-react-native/icons/plus";
 import ScanFace from "lucide-react-native/icons/scan-face";
@@ -35,9 +30,9 @@ import Wallet from "lucide-react-native/icons/wallet";
 import Wrench from "lucide-react-native/icons/wrench";
 import type { LucideIcon } from "lucide-react-native";
 import { SIGN_OUT_PENDING_CHANGES, useSession } from "../../../kit/auth/session";
-import { useSettingsMapState, settingValue, useSyncDeadLettersState, useUserId } from "../../../data/hooks";
+import { usePersonsState, useSettingsMapState, settingValue, useSyncDeadLettersState, useUserId } from "../../../data/hooks";
 import { combineLiveStates } from "../../../data/live-state";
-import { pendingSyncChangeCount, setPendingTableVisibility, setReminderDays } from "../../../data/repo";
+import { pendingSyncChangeCount, renamePerson, setPendingTableVisibility, setReminderDays } from "../../../data/repo";
 import { buildExportText, buildWorkbookBytes, importBundle, saveFile } from "../../../services/export-import";
 import { MAX_BACKUP_BYTES, parseExportBundleText } from "../../../services/backup-validation";
 import { WORKBOOK_MIME } from "../../../services/workbook-export";
@@ -48,17 +43,16 @@ import { scheduleSync, syncNow, unsentAttachments } from "../../../sync/engine";
 import { isSupabaseConfigured } from "../../../kit/sync/supabase";
 import { userMessage } from "../../../kit/domain/user-error";
 import { devError } from "../../../services/logger";
-import { TourModal } from "../../../kit/ui/tour";
 import { lockName } from "../../../kit/services/app-lock";
 import { LOCK_KEY } from "../../../parts/identity";
 import { kv } from "../../../kit/services/kv";
 import { useDevicePreferences } from "../../../services/device-preferences";
 import { dateLabel, tr } from "../../../i18n/tr";
-import { Body, Card, DataStateNotice, Divider, IconButton, ListRow, OperationStatusNotice, PanelHeader, Row, Screen, SectionHeader, ToggleRow } from "../../../ui/components";
+import { Body, Card, DataStateNotice, Divider, IconButton, ListRow, OperationStatusNotice, PanelHeader, Row, SectionHeader, ToggleRow } from "../../../ui/components";
 import { OperationCancelledError, useOperationGuard, useTrackedOperation, type TrackedOperationContext } from "../../../ui/operation-guard";
 import { density, radius, spacing, type, useTheme, weight } from "../../../ui/theme";
-import { Appearance, SyncCard } from "../../../kit/ui/settings-blocks";
 import { selectionTap } from "../../../kit/ui/haptics";
+import { SettingsPage } from "../../../kit/ui/settings-page";
 import { todayISO } from "../../../domain/calendar";
 import { formatMinorCompact } from "../../../domain/money";
 import { readPickedText } from "../../../kit/services/picked-file";
@@ -165,7 +159,6 @@ export default function SettingsScreen() {
   const [biometric, setBiometric] = useState(false);
   const biometricLabel = useBiometricLabel();
   const [localPreferencesLoaded, setLocalPreferencesLoaded] = useState(false);
-  const [tourOpen, setTourOpen] = useState(false);
   const [notifications, setNotifications] = useState(false);
   const notificationDetails = useDevicePreferences((state) => state.notificationDetails);
   const devicePreferencesLoaded = useDevicePreferences((state) => state.loaded);
@@ -205,6 +198,16 @@ export default function SettingsScreen() {
   // accept the loss instead of discovering it later.
   const [signingOut, setSigningOut] = useState(false);
   const signOutLocked = useRef(false);
+  const leave = async (intent: "sign-out" | "local-sign-out", force = false) => {
+    setLifecycleIntent(intent);
+    setSigningOut(true);
+    const error = await signOut({ force });
+    if (error) {
+      clearLifecycleIntent();
+      if (error !== SIGN_OUT_PENDING_CHANGES) void appError(error);
+    }
+    return error;
+  };
   const handleSignOut = async () => {
     if (signOutLocked.current) return;
     signOutLocked.current = true;
@@ -212,15 +215,7 @@ export default function SettingsScreen() {
       // Local-only mode (no Supabase): sign-out wipes the device with NO cloud
       // to restore from. Make the permanent loss explicit before proceeding.
       if (!isSupabaseConfigured) {
-        const proceed = await appConfirm(tr.auth.signOutLocalTitle, tr.auth.signOutLocalWarn, tr.auth.signOutAnyway);
-        if (!proceed) return;
-        setLifecycleIntent("local-sign-out");
-        setSigningOut(true);
-        const error = await signOut({ force: true });
-        if (error) {
-          clearLifecycleIntent();
-          void appError(error);
-        }
+        if (await appConfirm(tr.auth.signOutLocalTitle, tr.auth.signOutLocalWarn, tr.auth.signOutAnyway)) await leave("local-sign-out", true);
         return;
       }
       // No question when nothing is at stake: signing out of a synced account
@@ -228,35 +223,16 @@ export default function SettingsScreen() {
       // The session layer owns the flush and refuses to wipe rows the cloud
       // never received; this screen owns the only thing it cannot decide —
       // whether the user accepts losing them.
-      setLifecycleIntent("sign-out");
-      setSigningOut(true);
-      const error = await signOut();
-      if (error === SIGN_OUT_PENDING_CHANGES) {
-        const pending = await pendingSyncChangeCount();
-        const documents = await unsentAttachments(userId);
-        setSigningOut(false);
-        clearLifecycleIntent();
-        const proceed = await appConfirm(tr.auth.signOutPendingTitle, tr.auth.signOutPendingWarn(pending, documents.count, documents.verified), tr.auth.signOutAnyway);
-        if (!proceed) return;
-        setLifecycleIntent("sign-out");
-        setSigningOut(true);
-        const forced = await signOut({ force: true });
-        if (forced) {
-          clearLifecycleIntent();
-          void appError(forced);
-        }
-        return;
-      }
-      if (error) {
-        clearLifecycleIntent();
-        void appError(error);
-      }
+      if ((await leave("sign-out")) !== SIGN_OUT_PENDING_CHANGES) return;
+      const pending = await pendingSyncChangeCount();
+      const documents = await unsentAttachments(userId);
+      setSigningOut(false);
+      if (await appConfirm(tr.auth.signOutPendingTitle, tr.auth.signOutPendingWarn(pending, documents.count, documents.verified), tr.auth.signOutAnyway)) await leave("sign-out", true);
     } catch {
       clearLifecycleIntent();
       void appError(tr.errors.requestFailed);
     } finally {
       // The intent survives success because the waiting screen reads it during teardown; failure paths clear it.
-      // it too.
       setSigningOut(false);
       signOutLocked.current = false;
     }
@@ -351,224 +327,205 @@ export default function SettingsScreen() {
     { icon: Target, title: tr.budgets.title, subtitle: tr.budgets.settingsDesc, onPress: () => router.push("/settings/budgets") },
   ];
 
+  const self = usePersonsState().data.find((each) => each.isSelf);
+  const rename = async (name: string) => {
+    if (!self) throw new Error("No person stands for the account");
+    if (name.trim() === self.name) return;
+    await renamePerson(userId, self, name);
+    scheduleSync(userId);
+  };
+
   return (
-    <Screen title={tr.settings.title} width="workspace">
-      <DataStateNotice status={settingsData.status} retry={settingsData.retry} />
-      <SectionHeader>{tr.settings.workspaceSection}</SectionHeader>
-      {/* Tiles carry the padding so a row's fill covers its tile exactly. */}
-      <Card bleed>
-        <View style={{ paddingHorizontal: density.list.cardPadding }}>
-          <ListRow icon={Flag} title={tr.settings.opening} subtitle={tr.settings.openingDesc} chevron onPress={() => router.push("/settings/opening-balance")} />
-          <Divider flush />
-        </View>
-        <SettingsDestinationGrid
-          items={workspaceDestinations}
-          twoColumns={pairFilterCards}
-          testID="settings-workspace-link"
-        />
-        <View style={{ paddingHorizontal: density.list.cardPadding }}>
-          <Divider flush />
-          <ListRow icon={Wrench} title={tr.settings.toolsDestination} subtitle={tr.settings.toolsDesc} chevron onPress={() => router.push("/settings/tools")} />
-        </View>
-      </Card>
-
-      <SectionHeader>{tr.settings.transferSection}</SectionHeader>
-      <Card rows>
-        <ListRow
-          icon={FileDown}
-          title={tr.settings.export}
-          subtitle={tr.settings.exportDesc}
-          chevron={dataBusy !== "export"}
-          right={dataBusy === "export" ? <DelayedLoadingIndicator size={7} label={tr.settings.export} /> : undefined}
-          onPress={() => void exportJson()}
-        />
-        <ListRow
-          icon={FileSpreadsheet}
-          title={tr.settings.exportWorkbook}
-          subtitle={tr.settings.exportWorkbookDesc}
-          chevron={dataBusy !== "workbook"}
-          right={dataBusy === "workbook" ? <DelayedLoadingIndicator size={7} label={tr.settings.exportWorkbook} /> : undefined}
-          onPress={() => void exportWorkbook()}
-        />
-        <ListRow
-          icon={FileUp}
-          title={tr.settings.import}
-          subtitle={tr.settings.importDesc}
-          chevron={dataBusy !== "import"}
-          right={dataBusy === "import" ? <DelayedLoadingIndicator size={7} label={tr.settings.import} /> : undefined}
-          onPress={() => void importJson()}
-        />
-        <ListRow icon={FileSpreadsheet} title={tr.importer.title} subtitle={tr.importer.settingsDesc} chevron onPress={() => router.push("/import-wizard")} />
-        <ListRow icon={FileText} title={tr.statement.title} subtitle={tr.statement.settingsDesc} chevron onPress={() => router.push("/statement-import")} />
-      </Card>
-      <OperationStatusNotice
-        state={dataOps.state}
-        label={
-          dataBusy === "export"
-            ? tr.settings.export
-            : dataBusy === "workbook"
-              ? tr.settings.exportWorkbook
-              : tr.settings.import
-        }
-        onCancel={dataOps.cancel}
-      />
-
-      <SectionHeader>{tr.settings.appSection}</SectionHeader>
-      <Appearance />
-      <Card rows>
-        <ListRow
-          icon={AlarmClock}
-          title={tr.settings.reminderDays}
-          subtitle={tr.settings.reminderDaysHint}
-          right={(
-            <Row gap={spacing.xs}>
-              <IconButton icon={Minus} label={tr.settings.reminderDaysLess} disabled={!settingsLoaded || shownDays <= 0} onPress={() => stepReminder(-1)} />
-              <Text accessibilityLiveRegion="polite" style={[type.body, { color: palette.textStrong, fontWeight: weight.semibold, minWidth: REMINDER_FIGURE, textAlign: "center" }]}>{shownDays}</Text>
-              <IconButton icon={Plus} label={tr.settings.reminderDaysMore} disabled={!settingsLoaded || shownDays >= MAX_REMINDER_DAYS} onPress={() => stepReminder(1)} />
-            </Row>
-          )}
-        />
-        {Platform.OS !== "web" ? (
-          <>
-            <ToggleRow
-              icon={ScanFace}
-              title={biometricLabel}
-              value={biometric}
-              disabled={!localPreferencesLoaded}
-              onValueChange={(v) => {
-                setBiometric(v);
-                void kv.set(LOCK_KEY, String(v));
-              }}
-            />
-            <ToggleRow
-              icon={Bell}
-              title={tr.settings.notifications}
-              subtitle={tr.settings.notificationsDeviceHint}
-              value={notifications}
-              disabled={notificationBusy || !localPreferencesLoaded}
-              onValueChange={(enabled) => {
-                if (notificationBusy) return;
-                setNotificationBusy(true);
-                void (enabled ? enableNotifications(userId) : disableNotifications())
-                  .then((granted) => {
-                    setNotifications(enabled && granted === true);
-                    if (enabled && granted === false) void appError(tr.settings.notificationsDenied);
-                  })
-                  .catch(() => {
-                    // Put back to what the phone ended with: a failure can land after the switch was stored.
-                    void readRemindersOn().then(setNotifications, () => {});
-                    void appError(tr.errors.saveFailed);
-                  })
-                  .finally(() => setNotificationBusy(false));
-              }}
-            />
-            {notifications ? (
-              <>
-                <ToggleRow
-                  icon={Eye}
-                  title={tr.settings.notificationDetails}
-                  subtitle={tr.settings.notificationDetailsHint}
-                  value={notificationDetails}
-                  disabled={notificationBusy || !devicePreferencesLoaded}
-                  onValueChange={(enabled) => {
-                    if (notificationBusy) return;
-                    setNotificationBusy(true);
-                    void (async () => {
-                      if (enabled) {
-                        const accepted = await appConfirm(tr.settings.notificationDetails, tr.settings.notificationDetailsConfirm, tr.settings.notificationDetailsEnable);
-                        if (!accepted) return;
-                      }
-                      await updateNotificationDetails(userId, enabled);
-                    })()
-                      .catch(() => void appError(tr.errors.saveFailed))
-                      .finally(() => setNotificationBusy(false));
-                  }}
-                />
-                {/* Showing both versions is what makes this switch a visible choice. */}
-                <View style={{ paddingBottom: spacing.md, gap: spacing.xs }}>
-                  <Body muted style={type.small}>{tr.settings.notificationPreview}</Body>
-                  <View style={{ backgroundColor: palette.surfaceAlt, borderRadius: radius.md, padding: spacing.md, gap: 2 }}>
-                    <Body style={{ fontWeight: weight.medium }}>
-                      {notificationDetails ? tr.notif.upcomingTitle : tr.notif.privateTitle}
-                    </Body>
-                    <Body muted style={type.small}>
-                      {notificationDetails
-                        ? tr.notif.upcoming(tr.settings.notificationSampleName, dateLabel(todayISO()), formatMinorCompact(29_90))
-                        : tr.notif.privateBody}
-                    </Body>
-                  </View>
-                </View>
-              </>
-            ) : null}
-          </>
-        ) : null}
-        <ToggleRow
-          icon={CalendarClock}
-          title={tr.settings.showPending}
-          subtitle={tr.settings.showPendingHint}
-          value={showPending}
-          disabled={!settingsLoaded}
-          onValueChange={(value) => {
-            void setPendingTableVisibility(userId, value)
-              .then(() => scheduleSync(userId))
-              .catch(() => void appError(tr.errors.saveFailed));
-          }}
-        />
-      </Card>
-
-      {isSupabaseConfigured ? (
+    <SettingsPage
+      // The one the ledger calls "Ben" until they say who they are.
+      person={{ name: self && self.name !== tr.onboarding.me ? self.name : null, onRename: rename }}
+      own={
         <>
-          <SectionHeader>{tr.settings.syncSection}</SectionHeader>
-          <SyncCard waiting={refused.data.length > 0} />
-        </>
-      ) : null}
+          <DataStateNotice status={settingsData.status} retry={settingsData.retry} />
+          <SectionHeader>{tr.settings.workspaceSection}</SectionHeader>
+          {/* Tiles carry the padding so a row's fill covers its tile exactly. */}
+          <Card bleed>
+            <View style={{ paddingHorizontal: density.list.cardPadding }}>
+              <ListRow icon={Flag} title={tr.settings.opening} subtitle={tr.settings.openingDesc} chevron onPress={() => router.push("/settings/opening-balance")} />
+              <Divider flush />
+            </View>
+            <SettingsDestinationGrid
+              items={workspaceDestinations}
+              twoColumns={pairFilterCards}
+              testID="settings-workspace-link"
+            />
+            <View style={{ paddingHorizontal: density.list.cardPadding }}>
+              <Divider flush />
+              <ListRow icon={Wrench} title={tr.settings.toolsDestination} subtitle={tr.settings.toolsDesc} chevron onPress={() => router.push("/settings/tools")} />
+            </View>
+          </Card>
 
-      <SectionHeader>{tr.account.section}</SectionHeader>
-      {isSupabaseConfigured ? (
-        <Card rows>
-          <ListRow icon={KeyRound} title={tr.account.security} subtitle={tr.account.securityDesc} chevron onPress={() => router.push("/account-security")} />
-        </Card>
-      ) : null}
-      <Card rows testID="account-sign-out-card">
-        <View testID="account-sign-out-action">
-          <ListRow
-            icon={LogOut}
-            title={tr.auth.signOut}
-            subtitle={isSupabaseConfigured ? tr.auth.signOutSignatureDescription : tr.auth.localSignOutSignatureDescription}
-            chevron={!signingOut}
-            right={signingOut ? <DelayedLoadingIndicator size={7} label={tr.auth.signOut} /> : undefined}
-            onPress={signingOut ? undefined : () => void handleSignOut()}
+          <SectionHeader>{tr.settings.transferSection}</SectionHeader>
+          <Card rows>
+            <ListRow
+              icon={FileDown}
+              title={tr.settings.export}
+              subtitle={tr.settings.exportDesc}
+              chevron={dataBusy !== "export"}
+              right={dataBusy === "export" ? <DelayedLoadingIndicator size={7} label={tr.settings.export} /> : undefined}
+              onPress={() => void exportJson()}
+            />
+            <ListRow
+              icon={FileSpreadsheet}
+              title={tr.settings.exportWorkbook}
+              subtitle={tr.settings.exportWorkbookDesc}
+              chevron={dataBusy !== "workbook"}
+              right={dataBusy === "workbook" ? <DelayedLoadingIndicator size={7} label={tr.settings.exportWorkbook} /> : undefined}
+              onPress={() => void exportWorkbook()}
+            />
+            <ListRow
+              icon={FileUp}
+              title={tr.settings.import}
+              subtitle={tr.settings.importDesc}
+              chevron={dataBusy !== "import"}
+              right={dataBusy === "import" ? <DelayedLoadingIndicator size={7} label={tr.settings.import} /> : undefined}
+              onPress={() => void importJson()}
+            />
+            <ListRow icon={FileSpreadsheet} title={tr.importer.title} subtitle={tr.importer.settingsDesc} chevron onPress={() => router.push("/import-wizard")} />
+            <ListRow icon={FileText} title={tr.statement.title} subtitle={tr.statement.settingsDesc} chevron onPress={() => router.push("/statement-import")} />
+          </Card>
+          <OperationStatusNotice
+            state={dataOps.state}
+            label={
+              dataBusy === "export"
+                ? tr.settings.export
+                : dataBusy === "workbook"
+                  ? tr.settings.exportWorkbook
+                  : tr.settings.import
+            }
+            onCancel={dataOps.cancel}
           />
-        </View>
-        {signingOut ? (
+        </>
+      }
+      device={
+        <>
+          <ListRow
+            icon={AlarmClock}
+            title={tr.settings.reminderDays}
+            subtitle={tr.settings.reminderDaysHint}
+            right={(
+              <Row gap={spacing.xs}>
+                <IconButton icon={Minus} label={tr.settings.reminderDaysLess} disabled={!settingsLoaded || shownDays <= 0} onPress={() => stepReminder(-1)} />
+                <Text accessibilityLiveRegion="polite" style={[type.body, { color: palette.textStrong, fontWeight: weight.semibold, minWidth: REMINDER_FIGURE, textAlign: "center" }]}>{shownDays}</Text>
+                <IconButton icon={Plus} label={tr.settings.reminderDaysMore} disabled={!settingsLoaded || shownDays >= MAX_REMINDER_DAYS} onPress={() => stepReminder(1)} />
+              </Row>
+            )}
+          />
+          {Platform.OS !== "web" ? (
+            <>
+              <ToggleRow
+                icon={ScanFace}
+                title={biometricLabel}
+                value={biometric}
+                disabled={!localPreferencesLoaded}
+                onValueChange={(v) => {
+                  setBiometric(v);
+                  void kv.set(LOCK_KEY, String(v));
+                }}
+              />
+              <ToggleRow
+                icon={Bell}
+                title={tr.settings.notifications}
+                subtitle={tr.settings.notificationsDeviceHint}
+                value={notifications}
+                disabled={notificationBusy || !localPreferencesLoaded}
+                onValueChange={(enabled) => {
+                  if (notificationBusy) return;
+                  setNotificationBusy(true);
+                  void (enabled ? enableNotifications(userId) : disableNotifications())
+                    .then((granted) => {
+                      setNotifications(enabled && granted === true);
+                      if (enabled && granted === false) void appError(tr.settings.notificationsDenied);
+                    })
+                    .catch(() => {
+                      // Put back to what the phone ended with: a failure can land after the switch was stored.
+                      void readRemindersOn().then(setNotifications, () => {});
+                      void appError(tr.errors.saveFailed);
+                    })
+                    .finally(() => setNotificationBusy(false));
+                }}
+              />
+              {notifications ? (
+                <>
+                  <ToggleRow
+                    icon={Eye}
+                    title={tr.settings.notificationDetails}
+                    subtitle={tr.settings.notificationDetailsHint}
+                    value={notificationDetails}
+                    disabled={notificationBusy || !devicePreferencesLoaded}
+                    onValueChange={(enabled) => {
+                      if (notificationBusy) return;
+                      setNotificationBusy(true);
+                      void (async () => {
+                        if (enabled) {
+                          const accepted = await appConfirm(tr.settings.notificationDetails, tr.settings.notificationDetailsConfirm, tr.settings.notificationDetailsEnable);
+                          if (!accepted) return;
+                        }
+                        await updateNotificationDetails(userId, enabled);
+                      })()
+                        .catch(() => void appError(tr.errors.saveFailed))
+                        .finally(() => setNotificationBusy(false));
+                    }}
+                  />
+                  {/* Showing both versions is what makes this switch a visible choice. */}
+                  <View style={{ paddingBottom: spacing.md, gap: spacing.xs }}>
+                    <Body muted style={type.small}>{tr.settings.notificationPreview}</Body>
+                    <View style={{ backgroundColor: palette.surfaceAlt, borderRadius: radius.md, padding: spacing.md, gap: 2 }}>
+                      <Body style={{ fontWeight: weight.medium }}>
+                        {notificationDetails ? tr.notif.upcomingTitle : tr.notif.privateTitle}
+                      </Body>
+                      <Body muted style={type.small}>
+                        {notificationDetails
+                          ? tr.notif.upcoming(tr.settings.notificationSampleName, dateLabel(todayISO()), formatMinorCompact(29_90))
+                          : tr.notif.privateBody}
+                      </Body>
+                    </View>
+                  </View>
+                </>
+              ) : null}
+            </>
+          ) : null}
+          <ToggleRow
+            icon={CalendarClock}
+            title={tr.settings.showPending}
+            subtitle={tr.settings.showPendingHint}
+            value={showPending}
+            disabled={!settingsLoaded}
+            onValueChange={(value) => {
+              void setPendingTableVisibility(userId, value)
+                .then(() => scheduleSync(userId))
+                .catch(() => void appError(tr.errors.saveFailed));
+            }}
+          />
+        </>
+      }
+      waiting={refused.data.length > 0}
+      signOut={{
+        onPress: () => void handleSignOut(),
+        description: isSupabaseConfigured ? tr.account.signOutDescription : tr.auth.localSignOutSignatureDescription,
+        busy: signingOut ? <DelayedLoadingIndicator size={7} label={tr.account.signOut} /> : undefined,
+        running: signingOut ? (
           <View style={{ marginBottom: spacing.md }}>
             <OperationFlow
               kind={isSupabaseConfigured ? "sign-out" : "local-sign-out"}
               label={isSupabaseConfigured ? tr.operation.signingOut : tr.operation.localSigningOut}
             />
           </View>
-        ) : null}
-      </Card>
-      {/* Cloud accounts end on Account Security; a local workspace has no such screen, so its ending stays here. */}
-      {!isSupabaseConfigured ? (
+        ) : null,
+      }}
+      // Cloud accounts end on Account Security; a local workspace has no such screen, so its ending stays here.
+      localAccount={
         <Card testID="account-delete-card">
           <PanelHeader icon={Trash} title={tr.account.delete} description={tr.account.deleteSignatureDescription} />
           {deleting ? <OperationFlow kind="delete" label={tr.operation.deletingAccount} /> : <HoldButton label={tr.account.delete} disabled={signingOut} onDone={() => void operationGuard.run(handleDeleteAccount)} />}
         </Card>
-      ) : null}
-
-      <SectionHeader>{tr.settings.helpSection}</SectionHeader>
-      <Card rows testID="settings-feedback">
-        <ListRow icon={BookOpen} title={tr.tour.replay} subtitle={tr.tour.replayDesc} chevron onPress={() => setTourOpen(true)} />
-        {/* Privacy is reachable from Settings, not only from sign-up. */}
-        <ListRow icon={ShieldCheck} title={tr.legal.title} subtitle={tr.legal.subtitle} chevron onPress={() => router.push("/privacy")} />
-        <ListRow icon={MessageSquare} title={tr.feedback.title} subtitle={tr.feedback.settingsDesc} chevron onPress={() => router.push("/feedback")} />
-      </Card>
-      {tourOpen ? <TourModal onClose={() => setTourOpen(false)} /> : null}
-
-      <Body muted style={{ ...type.small, textAlign: "center", marginTop: spacing.md }}>
-        {tr.app.name} · {tr.app.tagline}
-      </Body>
-    </Screen>
+      }
+      footer={tr.common.joined(tr.app.name, tr.app.tagline)}
+    />
   );
 }

@@ -74,7 +74,7 @@ export function resolveThemePreference(value: string | null): ThemePreference {
 /** The first-open tour's drawings: a skeleton of the screen each slide names, and its step dots. */
 export const tour = { art: 122, text: 66, line: 5, block: 20, mark: 30, dot: { width: 6, active: 18 } } as const;
 
-/** The launch mark's drawing, which the first screen waits for (`src/kit/ui/launch.tsx`). */
+/** How long a cold start's mark takes to draw itself; what follows is the kit's `launchMelt`. */
 export const brandMark = { launch: { draw: 2000 } } as const;
 
 export const appMotion = {
