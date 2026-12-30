@@ -1,13 +1,16 @@
 /**
  * The documents kept beside one transaction (spec §2.6). Metadata syncs; bytes
  * stay on the device that added them, so a tile without bytes says so instead
- * of offering an open that cannot work. Same grid as the feedback screen.
+ * of offering an open that cannot work. A picture opens over the page; any
+ * other file goes to the phone's or the browser's own viewer, because drawing
+ * a PDF here would cost every visit its reader.
  */
 
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Image } from "expo-image";
 import * as DocumentPicker from "expo-document-picker";
+import ExternalLink from "lucide-react-native/icons/external-link";
 import FileText from "lucide-react-native/icons/file-text";
 import ImageIcon from "lucide-react-native/icons/image";
 import Paperclip from "lucide-react-native/icons/paperclip";
@@ -20,10 +23,11 @@ import { fetchAttachment } from "../sync/attachment-mirror";
 import { isSupabaseConfigured } from "../kit/sync/supabase";
 import { tr } from "../i18n/tr";
 import { scheduleSync } from "../sync/engine";
-import { Badge, Body, Button, IconButton, PanelHeader, Row } from "./components";
+import { Body, Button, IconButton, PanelHeader, Row, StatusPill } from "./components";
 import { interactionSurface } from "../kit/ui/interaction";
-import { radius, spacing, type, useTheme } from "./theme";
-import { appError } from "../kit/ui/dialog";
+import { PictureViewer, viewerReady } from "../kit/ui/picture-viewer";
+import { controlSize, radius, spacing, type, useTheme } from "./theme";
+import { appError, Leave } from "../kit/ui/dialog";
 import { showUndo } from "../kit/ui/undo";
 import { successNotice } from "../kit/ui/haptics";
 
@@ -39,8 +43,8 @@ function attachmentIcon(mimeType: string) {
   return mimeType.startsWith("image/") ? ImageIcon : FileText;
 }
 
-/** The tile's edge, in points — the same 84 the feedback screen uses. */
-const THUMBNAIL = 84;
+/** The tile's edge: the two buttons under a picture side by side. */
+const THUMBNAIL = controlSize.minimumTarget * 2;
 
 /**
  * Object URLs for the images in this list, released when the list changes.
@@ -102,6 +106,7 @@ export function AttachmentPanel({
    */
   const [present, setPresent] = useState<ReadonlySet<string>>(new Set());
   const thumbnails = useThumbnails(attachments, present);
+  const [viewed, setViewed] = useState<{ uri: string; label: string } | null>(null);
   const missingLabel = isSupabaseConfigured ? tr.attachments.otherDevice : tr.attachments.otherDeviceLocal;
   const totalBytes = attachments.reduce((sum, attachment) => sum + attachment.byteSize, 0);
   const storedNames = attachments.map((attachment) => attachment.storedName).join("|");
@@ -159,6 +164,10 @@ export function AttachmentPanel({
     }
   };
 
+  /** Over the page; offline before the viewer was ever fetched, outside, as any other file. */
+  const view = (attachment: AttachmentRow, uri: string) =>
+    viewerReady().then(() => setViewed({ uri, label: attachment.fileName }), () => open(attachment));
+
   const open = async (attachment: AttachmentRow) => {
     try {
       await openAttachment(attachment.storedName, attachment.mimeType);
@@ -214,7 +223,7 @@ export function AttachmentPanel({
                     held ? null : missingLabel,
                   ].filter(Boolean).join(" · ")}
                   disabled={!held}
-                  onPress={() => void open(attachment)}
+                  onPress={() => void (uri ? view(attachment, uri) : open(attachment))}
                   style={(state) => ({
                     ...interactionSurface(palette, state, { base: palette.surfaceAlt, enabled: held }),
                     width: THUMBNAIL,
@@ -232,13 +241,11 @@ export function AttachmentPanel({
                     <TypeIcon accessible={false} size={24} color={palette.textSecondary} strokeWidth={1.8} />
                   )}
                   {held ? null : (
-                    <Badge testID={`attachment-missing-${attachment.id}`} text={missingLabel} tone="warning" />
+                    <StatusPill testID={`attachment-missing-${attachment.id}`} label={missingLabel} tone="warning" />
                   )}
                 </Pressable>
-                <Row style={{ alignItems: "center", justifyContent: "space-between", marginTop: 2 }}>
-                  <Body muted style={{ ...type.small, flex: 1, minWidth: 0 }}>
-                    {tr.attachments.sizeLabel(kib(attachment.byteSize))}
-                  </Body>
+                <Row gap={0} style={{ justifyContent: "flex-end" }}>
+                  {uri ? <IconButton icon={ExternalLink} label={`${tr.attachments.openOutside} · ${attachment.fileName}`} onPress={() => void open(attachment)} /> : null}
                   <IconButton
                     icon={X}
                     tone="danger"
@@ -247,10 +254,9 @@ export function AttachmentPanel({
                     onPress={() => void remove(attachment)}
                   />
                 </Row>
-                {/* Own line: a PDF has no thumbnail to identify it, and beside the remove button the column is ~40px. */}
-                <Body muted style={type.small}>
-                  {attachment.fileName}
-                </Body>
+                {/* A PDF has no thumbnail to tell it by. */}
+                <Body muted style={type.small}>{attachment.fileName}</Body>
+                <Body muted style={type.small}>{tr.attachments.sizeLabel(kib(attachment.byteSize))}</Body>
               </View>
             );
           })}
@@ -274,6 +280,7 @@ export function AttachmentPanel({
           {tr.attachments.count(attachments.length, kib(totalBytes))}
         </Body>
       ) : null}
+      <Leave>{viewed ? <PictureViewer {...viewed} onClose={() => setViewed(null)} /> : null}</Leave>
     </View>
   );
 }

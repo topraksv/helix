@@ -504,7 +504,7 @@ export default function SettingsScreen() {
           />
         </>
       }
-      waiting={refused.data.length > 0}
+      waiting={refused.data.length}
       signOut={{
         onPress: () => void handleSignOut(),
         description: isSupabaseConfigured ? tr.account.signOutDescription : tr.auth.localSignOutSignatureDescription,

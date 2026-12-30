@@ -10,15 +10,28 @@ import { useCallback, useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useFocusEffect } from "expo-router";
 import ArrowDownUp from "lucide-react-native/icons/arrow-down-up";
+import TriangleAlert from "lucide-react-native/icons/triangle-alert";
+import { todayISO } from "../domain/calendar";
 import { formatMinorCompact } from "../domain/money";
 import { converterRate, crossConvertMinor } from "../domain/fx";
 import { ensureFreshRates, loadRateCache, lookupRate, useFxRates, type Currency } from "../services/fx-fetch";
 import { CurrencySelect } from "./currency-picker";
 import { marketLastKnownRateTry, useMarkets } from "../services/markets";
 import { useUserId } from "../data/hooks";
-import { clockOrDateTimeLabel, dateLabel, tr } from "../i18n/tr";
-import { Amount, Badge, Body, FieldLabel, IconButton, MoneyField, Row } from "./components";
-import { radius, spacing, useTheme } from "./theme";
+import { dayLabel, marketPriceLabel, momentLabel, tr } from "../i18n/tr";
+import { Amount, Body, FieldLabel, IconButton, MoneyField, Row, StatusPill } from "./components";
+import { radius, spacing, type, useTheme } from "./theme";
+
+type Rate = NonNullable<ReturnType<typeof converterRate>>;
+
+/** A won is a few kuruş: rounded to two decimals, the rate said would not give the result shown. */
+const rateLabel = (rate: number) => (rate < 1 ? `₺${rate.toLocaleString("tr-TR", { maximumSignificantDigits: 4 })}` : marketPriceLabel(rate));
+
+/** "1 USD = ₺42,15 · 30 Aralık 14:20"; the lira has no rate to state. */
+function rateLine(currency: Currency, { rateTry, from }: Rate): string | null {
+  if (currency === "TRY") return null;
+  return tr.calc.rateUsed(currency, rateLabel(rateTry), from.kind === "fx" ? dayLabel(from.rateDate) : momentLabel(from.receivedAt));
+}
 
 export function CurrencyConverter() {
   const { palette } = useTheme();
@@ -37,12 +50,12 @@ export function CurrencyConverter() {
   const rateFrom = converterRate(marketLastKnownRateTry(from), lookupRate(userId, from));
   const rateTo = converterRate(marketLastKnownRateTry(to), lookupRate(userId, to));
   const ready = rateFrom != null && rateTo != null;
-  const fxBadge = [rateFrom?.badge, rateTo?.badge].find((b) => b?.kind === "fx") ?? null;
-  const marketBadge = [rateFrom?.badge, rateTo?.badge].find((b) => b?.kind === "market") ?? null;
+  // Of another day, whoever said it; a quote of a moment ago only states its moment.
+  const stale = [rateFrom, rateTo].some((rate) => rate && !rate.fresh && (rate.from.kind === "fx" || todayISO(new Date(rate.from.receivedAt)) !== todayISO()));
 
   // A dated or missing rate refreshes while the screen is open — never require
   // an app restart. Throttled + session-scoped inside `ensureFreshRates`.
-  const needsRefresh = !ready || fxBadge != null || marketBadge != null;
+  const needsRefresh = !ready || !rateFrom.fresh || !rateTo.fresh;
   useFocusEffect(
     useCallback(() => {
       if (needsRefresh) ensureFreshRates(userId);
@@ -110,13 +123,14 @@ export function CurrencyConverter() {
           <Body muted>{resultOutOfRange ? tr.calc.resultUnavailable : ready ? tr.calc.enterAmount : tr.calc.rateMissing}</Body>
         )}
       </View>
-      {ready && (fxBadge || marketBadge) ? (
+      {ready ? (
+        <Body muted style={{ ...type.small, marginTop: spacing.sm }}>
+          {[...new Set([rateLine(from, rateFrom), rateLine(to, rateTo)])].filter(Boolean).join("\n")}
+        </Body>
+      ) : null}
+      {ready && stale ? (
         <View style={{ marginTop: spacing.sm, alignItems: "flex-start" }}>
-          {fxBadge?.kind === "fx" ? (
-            <Badge text={`⚠ ${tr.calc.staleRateDated(dateLabel(fxBadge.rateDate))}`} tone="warning" />
-          ) : marketBadge?.kind === "market" ? (
-            <Badge text={tr.calc.lastLiveRate(clockOrDateTimeLabel(marketBadge.receivedAt))} tone="muted" />
-          ) : null}
+          <StatusPill icon={TriangleAlert} label={tr.calc.staleRate} tone="warning" />
         </View>
       ) : null}
     </View>

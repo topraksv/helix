@@ -37,7 +37,7 @@ import Plus from "lucide-react-native/icons/plus";
 import ReceiptText from "lucide-react-native/icons/receipt-text";
 import Trash from "lucide-react-native/icons/trash";
 import WalletCards from "lucide-react-native/icons/wallet-cards";
-import { Amount, Badge, Body, Button, Card, CardList, CardListSkeleton, DataGateScreen, DataStateNotice, EmptyState, FieldLabel, IconButton, ListRow, MoneyField, PanelHeader, Row, Screen, SectionHeader, Spread, TextField, useScrollToForm } from "../../../ui/components";
+import { Amount, Body, Card, CardActions, CardList, CardListSkeleton, DataGateScreen, DataStateNotice, EmptyState, FieldLabel, IconButton, ListRow, MoneyField, Notice, PanelHeader, Row, Screen, SectionHeader, Spread, StatusPill, TextField, useScrollToForm } from "../../../ui/components";
 import { ReferenceInUseCard } from "../../../ui/category-delete-sheet";
 import { controlSize, field, radius, spacing, type, useTheme } from "../../../ui/theme";
 import { Chips } from "../../../kit/ui/tiles";
@@ -71,13 +71,13 @@ function PaymentSourceRow({ source, ownerName, walletLeftMinor, onEdit, onDelete
         <>
           {/* The ring shows whether a purchase now lands on this statement or the next. */}
           <CardCycleRing statementDay={source.statementDay} dueDay={source.dueDay} />
-          <Badge text={`${tr.sources.statementDayShort}: ${monthDayLabel(source.statementDay)}`} />
-          <Badge text={`${tr.sources.dueDayShort}: ${monthDayLabel(source.dueDay)}`} tone="primary" />
+          <StatusPill tone="muted" label={`${tr.sources.statementDayShort}: ${monthDayLabel(source.statementDay)}`} />
+          <StatusPill label={`${tr.sources.dueDayShort}: ${monthDayLabel(source.dueDay)}`} tone="primary" />
         </>
       )
-      : <Badge text={tr.sources.cycleMissing} tone="warning" />
+      : <StatusPill label={tr.sources.cycleMissing} tone="warning" />
     : walletLeftMinor != null
-      ? <Badge text={tr.sources.walletBadge(formatMinorCompact(walletLeftMinor))} tone={walletLeftMinor < 0 ? "warning" : "primary"} />
+      ? <StatusPill label={tr.sources.walletBadge(formatMinorCompact(walletLeftMinor))} tone={walletLeftMinor < 0 ? "warning" : "primary"} />
       : null;
   return (
     <ListRow
@@ -159,7 +159,7 @@ function useSourceForm(sources: Source[], persons: { id: string; isSelf: boolean
 
   return {
     editingId, name, setName, sourceType, setSourceType, personId, setPersonChoice, dueDayStr, setDueDayStr, statementDayStr, setStatementDayStr,
-    valid, attempted, saved, save, reset: () => fill(null), startEdit: (source: Source) => confirmDiscard(dirty && !busy, () => fill(source)),
+    valid, attempted, saved, dirty, save, reset: () => fill(null), startEdit: (source: Source) => confirmDiscard(dirty && !busy, () => fill(source)),
   };
 }
 
@@ -371,7 +371,7 @@ function WalletBalanceCard({ sourceId }: { sourceId: string }) {
             {tr.sources.walletDeclared(formatMinorCompact(entry.balance.minor), dateLabel(entry.balance.at))}
           </Body>
           {entry.outlook.shortMinor > 0 ? (
-            <Badge text={tr.sources.walletShort(formatMinorCompact(entry.outlook.shortMinor))} tone="warning" />
+            <Notice text={tr.sources.walletShort(formatMinorCompact(entry.outlook.shortMinor))} tone="warning" />
           ) : (
             <Body muted style={type.small}>{tr.sources.walletEnough}</Body>
           )}
@@ -388,7 +388,7 @@ function WalletBalanceCard({ sourceId }: { sourceId: string }) {
         error={attempted && minor == null ? tr.required.amount : null}
         testID="wallet-balance-field"
       />
-      <Button variant="secondary" label={tr.sources.walletSave} onPress={() => void save()} loading={busy} done={saved} />
+      <CardActions variant="secondary" label={tr.sources.walletSave} onSave={() => void save()} loading={busy} done={saved} />
       {entry ? (
         <View style={{ marginTop: spacing.lg }}>
           <SectionHeader flush>{tr.sources.walletPaidList}</SectionHeader>
@@ -414,7 +414,6 @@ function WalletBalanceCard({ sourceId }: { sourceId: string }) {
 }
 
 function SourceFormCard({ form, persons, busy }: { form: ReturnType<typeof useSourceForm>; persons: { id: string; name: string; isSelf: boolean }[]; busy: boolean }) {
-  const saveButton = <Button label={form.editingId ? tr.common.save : tr.common.add} onPress={() => void form.save()} loading={busy} done={form.saved} />;
   return (
     <Card>
       <PanelHeader
@@ -450,12 +449,7 @@ function SourceFormCard({ form, persons, busy }: { form: ReturnType<typeof useSo
           attempted={form.attempted}
         />
       ) : null}
-      {form.editingId ? (
-        <Row>
-          <View style={{ flex: 1 }}>{saveButton}</View>
-          <Button label={tr.common.cancel} variant="ghost" onPress={form.reset} />
-        </Row>
-      ) : saveButton}
+      <CardActions label={form.editingId ? undefined : tr.common.add} onSave={() => void form.save()} loading={busy} done={form.saved} onCancel={form.editingId ? form.reset : undefined} dirty={form.dirty} />
     </Card>
   );
 }

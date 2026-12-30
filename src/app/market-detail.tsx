@@ -103,7 +103,10 @@ export default function MarketDetailScreen() {
   const title = INVESTMENT_MARKET_TITLES.find((item) => item.code === code);
   const price = useMarkets((state) => state.prices[code]);
   // A chart failure is usually the feed's failure; without this it reads as a chart bug.
-  const feedLive = useMarkets((state) => state.status === "live");
+  const status = useMarkets((state) => state.status);
+  const feedLive = status === "live";
+  // Said once an attempt has failed: a feed still being reached is neither.
+  const offline = status === "stale" || status === "error";
   const { palette } = useTheme();
   const colors = useSeriesColors();
 
@@ -161,7 +164,7 @@ export default function MarketDetailScreen() {
   const extent = points ? historyExtent(points) : null;
 
   return (
-    <Screen title={title.label} back="/(tabs)" width="workspace" actions={price && feedLive ? <StatusPill tone="ok" label={tr.markets.live} /> : undefined}>
+    <Screen title={title.label} back="/(tabs)" width="workspace" actions={offline ? <StatusPill tone="muted" label={tr.markets.offline} /> : price && feedLive ? <StatusPill tone="ok" label={tr.markets.live} /> : undefined}>
       <Card>
         {price ? (
           <>

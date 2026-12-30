@@ -21,7 +21,7 @@ import LayoutTemplate from "lucide-react-native/icons/layout-template";
 import Pencil from "lucide-react-native/icons/pencil";
 import Plus from "lucide-react-native/icons/plus";
 import Trash from "lucide-react-native/icons/trash";
-import { Badge, Button, Card, CardList, CardListSkeleton, DataGateScreen, DataStateNotice, Divider, EmptyState, IconButton, InlineDisclosure, InlineEditRow, ListRow, NamedToggle, PanelHeader, Row, Screen, Stepper, TextField, Toggle, ToggleRow } from "../../../ui/components";
+import { Button, Card, CardActions, CardList, CardListSkeleton, DataGateScreen, DataStateNotice, Divider, EmptyState, IconButton, InlineDisclosure, InlineEditRow, ListRow, NamedToggle, PanelHeader, Row, Screen, StatusPill, Stepper, TextField, Toggle, ToggleRow } from "../../../ui/components";
 import { CategoryDeleteSheet, UNCATEGORIZED_CHOICE } from "../../../ui/category-delete-sheet";
 import { INPUT_LIMITS } from "../../../domain/input";
 import { DraggableList, ReorderGrip } from "../../../kit/ui/drag-list";
@@ -81,6 +81,7 @@ function BalanceColumnsCard() {
           />
         )}
         onCancel={() => setEditing(null)}
+        dirty={draft !== name}
         onSave={() => write(saved(which))}
       />
     ) : (
@@ -333,10 +334,9 @@ export default function CategoriesScreen({ header, back = "/(tabs)/settings" }: 
             {kind === "expense" ? (
               <ToggleRow title={tr.settings.investmentCategory} subtitle={tr.settings.investmentCategoryDesc} value={isInvestment} onValueChange={setIsInvestment} />
             ) : null}
-            <View style={{ gap: spacing.sm, marginTop: spacing.sm }}>
-              <Button label={tr.common.add} onPress={() => void add()} loading={adding} />
-              <Button icon={LayoutTemplate} variant="ghost" label={tr.settings.addSuggested} onPress={() => router.push("/workspace-template")} />
-            </View>
+            <CardActions label={tr.common.add} onSave={() => void add()} loading={adding}>
+              <Button icon={LayoutTemplate} size="sm" variant="ghost" label={tr.settings.addSuggested} onPress={() => router.push("/workspace-template")} />
+            </CardActions>
           </Card>
         )}
         secondary={(
@@ -378,30 +378,33 @@ export default function CategoriesScreen({ header, back = "/(tabs)/settings" }: 
                     renderRow={(c, handle, index) => (
                       <View>
                         {editingId === c.id ? (
-                          <>
-                            <InlineEditRow
-                              field={<TextField accessibilityLabel={`${tr.common.edit} · ${c.name}`} value={editName} onChangeText={setEditName} maxLength={INPUT_LIMITS.text} />}
-                              onCancel={() => setEditingId(null)}
-                              saveDisabled={!editName.trim()}
-                              onSave={() => {
-                                void update(
-                                  c,
-                                  c.kind === "expense"
-                                    ? { name: editName.trim(), isTransfer: editInvestment }
-                                    : { name: editName.trim() },
-                                ).then((saved) => {
-                                  if (saved) setEditingId(null);
-                                });
-                              }}
-                            />
-                            {c.kind === "expense" ? (
-                              <ListRow
-                                title={tr.settings.investmentCategory}
-                                subtitle={tr.settings.investmentCategoryDesc}
-                                right={<Toggle label={`${c.name} · ${tr.settings.investmentCategory}`} value={editInvestment} onValueChange={setEditInvestment} />}
-                              />
-                            ) : null}
-                          </>
+                          <InlineEditRow
+                            field={(
+                              <>
+                                <TextField accessibilityLabel={`${tr.common.edit} · ${c.name}`} value={editName} onChangeText={setEditName} maxLength={INPUT_LIMITS.text} />
+                                {c.kind === "expense" ? (
+                                  <ListRow
+                                    title={tr.settings.investmentCategory}
+                                    subtitle={tr.settings.investmentCategoryDesc}
+                                    right={<Toggle label={`${c.name} · ${tr.settings.investmentCategory}`} value={editInvestment} onValueChange={setEditInvestment} />}
+                                  />
+                                ) : null}
+                              </>
+                            )}
+                            onCancel={() => setEditingId(null)}
+                            dirty={editDraftDirty}
+                            saveDisabled={!editName.trim()}
+                            onSave={() => {
+                              void update(
+                                c,
+                                c.kind === "expense"
+                                  ? { name: editName.trim(), isTransfer: editInvestment }
+                                  : { name: editName.trim() },
+                              ).then((saved) => {
+                                if (saved) setEditingId(null);
+                              });
+                            }}
+                          />
                         ) : (
                           <ListRow
                             leading={(
@@ -411,7 +414,7 @@ export default function CategoriesScreen({ header, back = "/(tabs)/settings" }: 
                               </Row>
                             )}
                             title={c.name}
-                            value={c.isTransfer ? <Badge testID="category-transfer-marker" text={tr.cashflow.transfer} /> : null}
+                            value={c.isTransfer ? <StatusPill tone="muted" testID="category-transfer-marker" label={tr.cashflow.transfer} /> : null}
                             right={(
                               <Row gap={0}>
                                 <IconButton icon={Pencil} label={`${tr.common.edit} · ${c.name}`} onPress={() => startEditing(c)} />

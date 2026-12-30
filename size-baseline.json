@@ -1,8 +1,8 @@
 {
-  "src": 2474745,
-  "srcLines": 64130,
-  "tests": 2211884,
-  "testsLines": 50783,
+  "src": 2501655,
+  "srcLines": 64514,
+  "tests": 2213253,
+  "testsLines": 50819,
   "raised": [
     {
       "on": "2026-12-05",
@@ -515,6 +515,30 @@
       "tests": 2211884,
       "testsLines": 50783,
       "reason": "The sign-in's test holds a tie and a date that is no date"
+    },
+    {
+      "on": "2026-12-30",
+      "src": 2505030,
+      "srcLines": 64606,
+      "tests": 2213255,
+      "testsLines": 50819,
+      "reason": "Each payment by its kind, what a cell waits for, the rate a conversion used, pictures opened in the app, one end for forms, marks that wait and answer"
+    },
+    {
+      "on": "2026-12-30",
+      "src": 2501260,
+      "srcLines": 64509,
+      "tests": 2213253,
+      "testsLines": 50819,
+      "reason": "Each payment by its kind, what a cell waits for, the rate a conversion used, pictures opened in the app, one end for forms, marks that wait and answer"
+    },
+    {
+      "on": "2026-12-30",
+      "src": 2501655,
+      "srcLines": 64514,
+      "tests": 2213253,
+      "testsLines": 50819,
+      "reason": "Each payment by its kind, what a cell waits for, the rate a conversion used, pictures opened in the app, one end for forms, marks that wait and answer"
     }
   ]
 }

@@ -7,14 +7,16 @@ import ArrowRight from "lucide-react-native/icons/arrow-right";
 import Scale from "lucide-react-native/icons/scale";
 import Trash from "lucide-react-native/icons/trash";
 import { declareMonthOpeningBalance, deleteBalanceAdjustment, restoreBalanceAdjustment, setBalanceDeclaration, setCurrentBalance, setOpeningBalance } from "../data/repo";
-import { settingValue, useAdjustmentsState, useBalanceColumns, useLedgerState, useSettingsMapState, useTxLike, useUserId } from "../data/hooks";
+import { settingValue, useAdjustmentsState, useAllTransactionsState, useBalanceColumns, useCategoriesState, useLedgerState, usePlansState, useSettingsMapState, useSourcesState, useTxLike, useUserId } from "../data/hooks";
 import { combineLiveStates } from "../data/live-state";
 import { scheduleSync } from "../sync/engine";
 import { addMonthsToKey, type MonthKey, monthKeyOf, todayISO, yearOf } from "../domain/calendar";
 import { balanceDeclarationDrift, declarationAdjustmentMinor, declaredMonthOf, driftCandidates, parseBalanceDeclaration } from "../domain/balance-declaration";
+import { installmentDisplayTitle } from "../domain/installments";
 import { formatMinorCompact, formatMinorInput } from "../domain/money";
 import { dateLabel, monthLabel, tr } from "../i18n/tr";
-import { Amount, Body, Button, Card, CardList, CardListSkeleton, DataGateScreen, DataStateNotice, FadeIn, IconButton, Label, ListRow, MoneyField, MonthStepper, Notice, PanelHeader, Row, Screen, SectionHeader, StatusPill } from "./components";
+import { Amount, Body, Button, Card, CardActions, CardList, CardListSkeleton, DataGateScreen, DataStateNotice, FadeIn, IconButton, Label, ListRow, MoneyField, MonthStepper, Notice, PanelHeader, Screen, SectionHeader, StatusPill } from "./components";
+import { useOperationGuard } from "./operation-guard";
 import { userMessage } from "../kit/domain/user-error";
 import { devError } from "../services/logger";
 import { radius, spacing, type, useTheme, weight } from "./theme";
@@ -107,7 +109,9 @@ function useCurrentBalanceForm(computed: number | null) {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   if (saved && target.touched) setSaved(false);
-  const save = async () => {
+  // A second press lands before the button is drawn held, and would write the correction twice.
+  const guard = useOperationGuard();
+  const save = () => guard.run(async () => {
     if (computed == null || target.minor == null || !target.changed) return;
     setSaving(true);
     try {
@@ -131,7 +135,7 @@ function useCurrentBalanceForm(computed: number | null) {
     } finally {
       setSaving(false);
     }
-  };
+  });
   return { target, saving, saved, save };
 }
 
@@ -208,11 +212,14 @@ function useOpeningForm(settings: ReturnType<typeof useSettingsMapState>["data"]
       setSaving(false);
     }
   };
-  return { startMonth, setStartChoice, opening, saving, save, dirty: opening.minor !== currentOpening || startMonth !== currentStart };
+  const reset = () => {
+    setStartChoice(null);
+    opening.reset();
+  };
+  return { startMonth, setStartChoice, opening, saving, save, reset, dirty: opening.minor !== currentOpening || startMonth !== currentStart };
 }
 
 function CurrentBalanceCard({ form, bundle, settings }: { form: ReturnType<typeof useCurrentBalanceForm>; bundle: Bundle; settings: ReturnType<typeof useSettingsMapState>["data"] }) {
-  const router = useRouter();
   const balanceColumns = useBalanceColumns();
   const computed = bundle.actualBalanceMinor;
   const { target } = form;
@@ -249,27 +256,45 @@ function CurrentBalanceCard({ form, bundle, settings }: { form: ReturnType<typeo
         <Body muted style={{ ...type.small, marginBottom: spacing.md }}>
           {`${tr.settings.balanceScopeHint} ${tr.settings.balanceWillMark(balanceColumns.closingLabel)}`}
         </Body>
-        <Button label={tr.common.save} onPress={() => void form.save()} disabled={!target.changed} loading={form.saving} done={form.saved} />
+        <CardActions onSave={() => void form.save()} disabled={!target.changed} loading={form.saving} done={form.saved} />
       </Card>
       {driftRows.length > 0 ? (
         <>
           <SectionHeader description={tr.settings.balanceDriftCandidatesHint}>{tr.settings.balanceDriftCandidates}</SectionHeader>
-          <CardList
-            items={driftRows}
-            keyExtractor={(candidate) => candidate.id}
-            renderItem={(candidate) => (
-              <ListRow
-                title={dateLabel(candidate.date)}
-                value={<Amount minor={candidate.effectMinor} />}
-                says={formatMinorCompact(candidate.effectMinor)}
-                chevron
-                onPress={() => router.push({ pathname: "/transaction", params: { id: candidate.id } })}
-              />
-            )}
-          />
+          <DriftRows rows={driftRows} />
         </>
       ) : null}
     </>
+  );
+}
+
+const byId = <T extends { id: string }>(list: readonly T[], id: string | null | undefined) => list.find((row) => row.id === id);
+
+/** At most five, each by what it was and what paid it: a day and an amount alone do not say which record to look at. */
+function DriftRows({ rows }: { rows: ReturnType<typeof driftCandidates> }) {
+  const router = useRouter();
+  const transactions = useAllTransactionsState().data;
+  const plans = usePlansState().data;
+  const categories = useCategoriesState().data;
+  const sources = useSourcesState().data;
+  return (
+    <CardList
+      items={rows}
+      keyExtractor={(candidate) => candidate.id}
+      renderItem={({ id, date, effectMinor }) => {
+        const record = byId(transactions, id);
+        return (
+          <ListRow
+            title={installmentDisplayTitle(byId(plans, record?.installmentPlanId)?.title, record?.note, byId(categories, record?.categoryId)?.name ?? tr.common.paymentFallback)}
+            subtitle={tr.common.joined(dateLabel(date), byId(sources, record?.paymentSourceId)?.name)}
+            value={<Amount minor={effectMinor} />}
+            says={formatMinorCompact(effectMinor)}
+            chevron
+            onPress={() => router.push({ pathname: "/transaction", params: { id } })}
+          />
+        );
+      }}
+    />
   );
 }
 
@@ -284,7 +309,7 @@ function DeclarationCard({ form, bundle }: { form: ReturnType<typeof useDeclarat
         <Card>
           <MonthStepper value={form.month} onChange={form.choose} min={firstDeclarable} max={form.currentMonth} />
           <MoneyField label={tr.settings.declarationAmount(monthLabel(form.month))} value={form.amount.value} onChangeMinor={form.amount.onChange} />
-          <Button variant="secondary" label={tr.settings.declarationSave} onPress={() => void form.save()} disabled={!form.amount.changed} loading={form.saving} done={form.saved} />
+          <CardActions variant="secondary" label={tr.settings.declarationSave} onSave={() => void form.save()} disabled={!form.amount.changed} loading={form.saving} done={form.saved} />
         </Card>
       ) : null}
     </>
@@ -342,12 +367,17 @@ function HistoricalOpeningCard({ form, onSaved }: { form: ReturnType<typeof useO
             <Label>{tr.onboarding.startMonth}</Label>
             <MonthStepper value={form.startMonth} onChange={form.setStartChoice} max={monthKeyOf(todayISO())} />
             <MoneyField label={tr.onboarding.openingBalance} value={form.opening.value} onChangeMinor={form.opening.onChange} />
-            <Row>
-              <View style={{ flex: 1 }}>
-                <Button variant="secondary" label={tr.common.save} onPress={() => void form.save().then((saved) => saved && onSaved())} disabled={!form.dirty || form.opening.minor == null} loading={form.saving} />
-              </View>
-              <Button label={tr.common.close} variant="ghost" onPress={() => setOpen(false)} />
-            </Row>
+            <CardActions
+              variant="secondary"
+              onSave={() => void form.save().then((saved) => saved && onSaved())}
+              disabled={!form.dirty || form.opening.minor == null}
+              loading={form.saving}
+              onCancel={() => {
+                form.reset();
+                setOpen(false);
+              }}
+              dirty={form.dirty}
+            />
           </FadeIn>
         ) : (
           <Button variant="secondary" label={tr.settings.historyOpeningAction} onPress={() => setOpen(true)} />

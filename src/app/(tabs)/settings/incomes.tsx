@@ -14,7 +14,7 @@ import { deleteRecurringIncomeWithExpected, restoreDeletedRule, upsertRecurringI
 import { scheduleSync } from "../../../sync/engine";
 import { shortDateLabel, tr } from "../../../i18n/tr";
 import { categoryIconComponent } from "../../../ui/category-icon";
-import { Body, Button, Card, CardList, CardListSkeleton, DataGateScreen, DataStateNotice, EmptyState, FadeIn, Label, MoneyField, PanelHeader, Row, Screen, SectionHeader, Select, TextField, useScrollToForm } from "../../../ui/components";
+import { Body, Card, CardActions, CardList, CardListSkeleton, DataGateScreen, DataStateNotice, EmptyState, FadeIn, Label, MoneyField, PanelHeader, Screen, SectionHeader, Select, TextField, useScrollToForm } from "../../../ui/components";
 import { INPUT_LIMITS } from "../../../domain/input";
 import { Chips } from "../../../kit/ui/tiles";
 import { RuleRow } from "../../../ui/rule-row";
@@ -99,7 +99,7 @@ function IncomeCadence({
               }}
             >
               <Text style={[type.caption, { color: index === 0 ? palette.positiveText : palette.text, fontWeight: weight.bold }]}>
-                {shortDateLabel(date).replace(/ \d{4}$/, "")}
+                {shortDateLabel(date).replace(/\s\d{4}$/, "")}
               </Text>
             </FadeIn>
           </React.Fragment>
@@ -238,7 +238,7 @@ function useIncomeForm(incomes: Income[], onEditStart: () => void) {
 
   const errors = incomeFieldErrors(draft, attempted, dayValid, categoryId);
   return {
-    editingId, draft, patch, busy, valid, saved, save, reset, errors, persons, personId, incomeCategories, categoryId, dayValid, userId,
+    editingId, draft, patch, busy, dirty, valid, saved, save, reset, errors, persons, personId, incomeCategories, categoryId, dayValid, userId,
     startEdit: (income: Income) => confirmDiscard(dirty, () => {
       setSaved(false);
       setEditingId(income.id);
@@ -250,7 +250,6 @@ function useIncomeForm(incomes: Income[], onEditStart: () => void) {
 
 function IncomeFormCard({ form }: { form: ReturnType<typeof useIncomeForm> }) {
   const { draft, patch } = form;
-  const submit = <Button label={form.editingId ? tr.common.save : tr.settings.addIncomeRule} onPress={() => void form.save()} loading={form.busy} done={form.saved} />;
   return (
     <Card>
       <PanelHeader icon={Banknote} title={form.editingId ? tr.incomes.editTitle : tr.incomes.formTitle} description={tr.incomes.formHint} />
@@ -303,12 +302,7 @@ function IncomeFormCard({ form }: { form: ReturnType<typeof useIncomeForm> }) {
           onCreated: (categoryChoice) => patch({ categoryChoice }),
         })}
       />
-      {form.editingId ? (
-        <Row>
-          <View style={{ flex: 1 }}>{submit}</View>
-          <Button label={tr.common.cancel} variant="ghost" onPress={form.reset} />
-        </Row>
-      ) : submit}
+      <CardActions label={form.editingId ? undefined : tr.settings.addIncomeRule} onSave={() => void form.save()} loading={form.busy} done={form.saved} onCancel={form.editingId ? form.reset : undefined} dirty={form.dirty} />
     </Card>
   );
 }

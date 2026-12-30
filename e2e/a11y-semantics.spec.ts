@@ -200,7 +200,7 @@ test("a dirty-exit dialog isolates the form's Enter shortcut", async ({ page }) 
   // Shift+Tab from the heading wraps to the final dialog action.
   await page.keyboard.press("Shift+Tab");
   await expect(page.getByRole("button", { name: "Değişiklikleri Sil", exact: true })).toBeFocused();
-  await page.getByRole("button", { name: "Vazgeç", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Vazgeç", exact: true }).click();
   await expect(dialogTitle).toHaveCount(0);
   await expect(page.getByRole("textbox", { name: "Tutar · TRY" })).toHaveValue("125,00");
 
@@ -242,14 +242,14 @@ test("dirty drafts guard browser unload and same-screen context changes", async 
   await expect(amount).toHaveValue("");
   await expect(monthHeading).not.toHaveText(monthBefore ?? "");
 
-  // Bulk entry has one way out, the back control (a duplicate "Tamam" was removed).
+  // The back control asks before a typed amount is lost, as the form's own Vazgeç does.
   await page.goto("/helix/bulk-entry");
   const bulkAmount = page.getByRole("textbox").first();
   await bulkAmount.fill("750");
   const back = page.getByRole("button", { name: "Geri", exact: true });
   await back.click();
   await expect(dialogTitle).toBeVisible();
-  await page.getByRole("button", { name: "Vazgeç", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Vazgeç", exact: true }).click();
   await expect(page).toHaveURL(/\/helix\/bulk-entry$/);
   await expect(bulkAmount).toHaveValue("750");
   // A cleared field is no longer a discard: the guard must not ask, and must never trap.

@@ -45,6 +45,8 @@ import { PaymentSourceLogo } from "../ui/logo";
 import { scheduleSync } from "../sync/engine";
 import { dateLabel, monthLabel, tr } from "../i18n/tr";
 import { Body, Button, Card, CardList, ChoiceTile, DataGateScreen, DataStateNotice, FieldError, FieldLabel, FieldNote, ListRow, MetricStrip, MoneyField, MonthStepper, Notice, PanelHeader, Screen, SectionHeader, Select, TextField, useScrollToForm } from "../ui/components";
+import { documentsPanel } from "../ui/route-warmup";
+import { FormActions } from "../kit/ui/form-actions";
 import { INPUT_LIMITS } from "../domain/input";
 import { useSubmitOnEnter } from "../ui/keyboard";
 import { DateField } from "../kit/ui/date-field";
@@ -59,7 +61,6 @@ import { navigateBack } from "../kit/ui/navigation";
 import { buildSaveSummary, type SavedTransaction, type SaveSummary } from "../domain/save-summary";
 import { provenanceOf } from "../domain/provenance";
 import { refundLeftMinor } from "../domain/transactions";
-import { AttachmentPanel } from "../ui/attachment-panel";
 import { devError } from "../services/logger";
 import { useOperationGuard } from "../ui/operation-guard";
 import { balanceLine, showSaveResult } from "../ui/save-result";
@@ -304,7 +305,7 @@ function InvestmentRefundForm({ transactionsState }: { transactionsState: Return
         {dateless ? <MonthStepper value={monthKey} onChange={setMonthKey} /> : <DateField label={tr.tx.effectiveDate} value={dateStr} onChange={setDateStr} error={dateError} />}
         {dateless && dateError ? <FieldError text={dateError} /> : null}
       </Card>
-      <Button label={tr.investments.refundAction} icon={ArrowUpRight} loading={busy} onPress={() => void save()} />
+      <FormActions label={tr.investments.refundAction} onSave={() => void save()} loading={busy} back="/(tabs)/investments" />
     </Screen>
   );
 }
@@ -991,7 +992,9 @@ function InstallmentDetails({ form }: { form: TransactionFormModel }) {
 
 function CompletionFields({ form }: { form: TransactionFormModel }) {
   const { entry, existing } = form;
+  const panel = documentsPanel.useArt();
   const attachmentsState = useAttachmentsState();
+  const held = existing ? attachmentsState.data.filter((attachment) => attachment.transactionId === existing.id).length : 0;
   return (
     <>
       <SectionHeader>{tr.tx.completion}</SectionHeader>
@@ -1007,14 +1010,17 @@ function CompletionFields({ form }: { form: TransactionFormModel }) {
       />
       {/* Documents belong to a row that exists: there is nothing to attach
           them to until the transaction has been saved once. */}
-      {existing ? (
-        <AttachmentPanel
+      {existing && panel ? (
+        <panel.AttachmentPanel
           userId={form.userId}
           transactionId={existing.id}
           attachments={attachmentsState.data
             .filter((attachment) => attachment.transactionId === existing.id)
             .map(({ id, transactionId, fileName, storedName, mimeType, byteSize, kind }) => ({ id, transactionId, fileName, storedName, mimeType, byteSize, kind }))}
         />
+      ) : held > 0 ? (
+        // Said while the panel is on its way, and where a browser could not fetch it: a receipt must not seem gone.
+        <Body muted style={{ ...type.small, marginBottom: spacing.md }}>{tr.attachments.waiting(held)}</Body>
       ) : null}
       {/* Only when it says something: nearly every row IS hand-entered, and
           labelling those buries a row that arrived from a spreadsheet or a statement. */}
@@ -1023,12 +1029,6 @@ function CompletionFields({ form }: { form: TransactionFormModel }) {
           {tr.provenance.label(tr.provenance[provenanceOf(existing)])}
         </Body>
       ) : null}
-      {/* The form's own width: a pair bounded to what two buttons need rendered
-          as a small block that moved with the window. */}
-      <View style={{ gap: spacing.sm, width: "100%" }}>
-        <Button label={tr.common.save} onPress={() => void form.save(false)} loading={form.busy} />
-        {!form.isEdit ? <Button label={tr.tx.saveAndNew} variant="secondary" onPress={() => void form.save(true)} disabled={form.busy} /> : null}
-      </View>
     </>
   );
 }
@@ -1055,6 +1055,9 @@ function TransactionForm({ existing, refundOf, investmentRefund = false }: { exi
           </Card>
         )}
       />
+      <FormActions onSave={() => void form.save(false)} loading={form.busy} back={back}>
+        {form.isEdit ? null : <Button label={tr.tx.saveAndNew} variant="secondary" onPress={() => void form.save(true)} disabled={form.busy} />}
+      </FormActions>
       {existing && existing.type === "expense" && existing.amountMinor > 0 && !existing.refundOfTransactionId
         ? <ExpenseRefunds expense={existing} />
         : null}

@@ -20,7 +20,6 @@ import {
   type TextInstance,
 } from "react-native";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
-import type { LucideIcon } from "lucide-react-native";
 import { formatMinorCompact } from "../domain/money";
 import { initialAmountFontSize, nextAmountFontSize, type AmountScale, shouldMeasureAmountFit } from "./amount-layout";
 import { initialsBadgeColor } from "./badge-color";
@@ -334,52 +333,6 @@ export function SkeletonBox({ children, style }: { children: ReactNode; style?: 
 }
 
 /** Circular icon-only button (navigation arrows, close, inline actions). */
-
-export function Badge({
-  text,
-  tone = "muted",
-  icon: IconCmp,
-  testID,
-}: {
-  text: string;
-  tone?: "muted" | "positive" | "negative" | "success" | "error" | "warning" | "primary";
-  icon?: LucideIcon;
-  testID?: string;
-}) {
-  const { palette } = useTheme();
-  const colors = {
-    muted: { bg: palette.surfaceAlt, fg: palette.textSecondary },
-    positive: { bg: palette.positive + "1F", fg: palette.positiveText },
-    negative: { bg: palette.negative + "1F", fg: palette.negativeText },
-    success: { bg: palette.success + "1F", fg: palette.successText },
-    error: { bg: palette.error + "1F", fg: palette.errorText },
-    warning: { bg: palette.warning + "1F", fg: palette.warningText },
-    primary: { bg: palette.primarySoft, fg: palette.primaryText },
-  }[tone];
-  return (
-    <View
-      testID={testID}
-      style={{
-        backgroundColor: colors.bg,
-        borderRadius: radius.full,
-        paddingHorizontal: spacing.sm + 2,
-        paddingVertical: 3,
-        // No `alignSelf`. It cannot be right for both axes: `flex-start` hung
-        // the badge from the top of a row whose label wrapped, and `center`
-        // then overrode `alignItems: flex-end` on the stacked budget rows and
-        // left their badges floating mid-row. The container knows which axis it
-        // is — rows already centre, and a COLUMN caller states its own
-        // alignment so the badge shrinks to its text instead of stretching.
-        flexDirection: "row",
-        alignItems: "center",
-        gap: spacing.xs,
-      }}
-    >
-      {IconCmp ? <IconCmp accessible={false} size={12} color={colors.fg} strokeWidth={2} /> : null}
-      <Text style={[type.small, { color: colors.fg, fontWeight: weight.medium, flexShrink: 1 }]}>{text}</Text>
-    </View>
-  );
-}
 
 /** A ghost button whose 44pt target gives its transparent half back to the layout, so neighbours space from the words, not the box. */
 const DISCLOSURE_SLACK = Math.round((controlSize.minimumTarget - 16) / 2);

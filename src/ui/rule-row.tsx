@@ -11,15 +11,16 @@ import Pencil from "lucide-react-native/icons/pencil";
 import Trash from "lucide-react-native/icons/trash";
 import type { LucideIcon } from "lucide-react-native";
 import { tr } from "../i18n/tr";
-import { Amount, Badge, Body, IconButton, Row } from "./components";
+import { Amount, Body, IconButton, Row, StatusPill } from "./components";
 import { interactionBleed, interactionSurface } from "../kit/ui/interaction";
+import type { Status } from "../kit/ui/rows";
 import { controlSize, radius, spacing, type, useTheme, weight } from "./theme";
 import { shouldStackListActions } from "./responsive";
 import { useContentWidth } from "./viewport";
 
 export interface RuleBadge {
   text: string;
-  tone?: "muted" | "positive" | "negative" | "success" | "error" | "warning" | "primary";
+  tone?: Status["tone"];
   icon?: LucideIcon;
 }
 
@@ -64,7 +65,7 @@ export function RuleRow({
       {badges.length > 0 ? (
         <Row gap={spacing.xs} style={{ flexWrap: "wrap", rowGap: spacing.xs, marginTop: spacing.xs + 2 }}>
           {badges.map((badge) => (
-            <Badge key={badge.text} text={badge.text} tone={badge.tone ?? "muted"} icon={badge.icon} />
+            <StatusPill key={badge.text} label={badge.text} tone={badge.tone ?? "muted"} icon={badge.icon} />
           ))}
         </Row>
       ) : null}

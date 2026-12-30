@@ -12,7 +12,7 @@ import { formatMinorCompact, formatMinorInput } from "../../../domain/money";
 import { tr } from "../../../i18n/tr";
 import { scheduleSync } from "../../../sync/engine";
 import { categoryIconComponent } from "../../../ui/category-icon";
-import { Body, Button, Card, CardList, CardListSkeleton, DataGateScreen, DataStateNotice, EmptyState, IconButton, ListRow, MoneyField, MonthStepper, PanelHeader, ProgressBar, Row, Screen, SectionHeader, SegmentBar, Select, useScrollToForm } from "../../../ui/components";
+import { Body, Card, CardActions, CardList, CardListSkeleton, DataGateScreen, DataStateNotice, EmptyState, IconButton, ListRow, MoneyField, MonthStepper, PanelHeader, ProgressBar, Row, Screen, SectionHeader, SegmentBar, Select, useScrollToForm } from "../../../ui/components";
 import { confirmDiscard, useDirtyExitGuard } from "../../../kit/ui/dirty-exit";
 import { useOperationGuard } from "../../../ui/operation-guard";
 import { WorkspaceSplit } from "../../../ui/workspace-layout";
@@ -213,12 +213,7 @@ export default function BudgetsScreen() {
                   setAmountMinor(minor);
                 }}
               />
-              <Row>
-                <View style={{ flex: 1 }}>
-                  <Button label={editing ? tr.common.save : tr.budgets.add} onPress={() => void save()} loading={busy} done={saved} />
-                </View>
-                {editing ? <Button label={tr.common.cancel} variant="ghost" onPress={reset} /> : null}
-              </Row>
+              <CardActions label={editing ? undefined : tr.budgets.add} onSave={() => void save()} loading={busy} done={saved} onCancel={editing ? reset : undefined} dirty={dirty} />
             </Card>
           </View>
         )}

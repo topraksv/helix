@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Text, View } from "react-native";
-import PackagePlus from "lucide-react-native/icons/package-plus";
 import Shapes from "lucide-react-native/icons/shapes";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { saveInvestmentProduct } from "../../../data/repo";
@@ -12,7 +11,8 @@ import { ASSET_TYPE_ICONS } from "../../../ui/category-icon";
 import { userMessage } from "../../../kit/domain/user-error";
 import { tr } from "../../../i18n/tr";
 import { scheduleSync } from "../../../sync/engine";
-import { Body, Button, Card, CardListSkeleton, ChoiceTile, DataGateScreen, PanelHeader, Row, Screen, Select, TextField } from "../../../ui/components";
+import { Body, Card, CardListSkeleton, ChoiceTile, DataGateScreen, PanelHeader, Row, Screen, Select, TextField } from "../../../ui/components";
+import { FormActions } from "../../../kit/ui/form-actions";
 import { navigateBack } from "../../../kit/ui/navigation";
 import { handProduct } from "../../../ui/product-handoff";
 import { useDirtyExitGuard, useDraftDirty } from "../../../kit/ui/dirty-exit";
@@ -194,7 +194,7 @@ export default function InvestmentProductScreen() {
           <Body style={{ flex: 1 }}>{effectiveName} · {tr.investments.types[assetType]}</Body>
         </Row>
       ) : null}
-      <Button icon={PackagePlus} label={tr.investments.saveProduct} loading={busy} onPress={() => void save()} />
+      <FormActions label={tr.investments.saveProduct} onSave={() => void save()} loading={busy} back="/(tabs)/investments" />
     </Screen>
   );
 }

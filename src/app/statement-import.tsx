@@ -51,25 +51,8 @@ import { userMessage } from "../kit/domain/user-error";
 import { dateLabel, monthLabel, tr } from "../i18n/tr";
 import { scheduleSync } from "../sync/engine";
 import { devError } from "../services/logger";
-import {
-  Badge,
-  Body,
-  Button,
-  Card,
-  CheckMark,
-  DataGateScreen,
-  DataStateNotice,
-  EmptyState,
-  MoneyField,
-  MonthStepper,
-  Notice,
-  PanelHeader,
-  Row,
-  Screen,
-  SectionHeader,
-  Select,
-  TextField,
-} from "../ui/components";
+import { Body, Button, Card, CheckMark, DataGateScreen, DataStateNotice, EmptyState, MoneyField, MonthStepper, Notice, PanelHeader, Row, Screen, SectionHeader, Select, StatusPill, TextField } from "../ui/components";
+import { FormActions } from "../kit/ui/form-actions";
 import { INPUT_LIMITS } from "../domain/input";
 import { useDirtyExitGuard } from "../kit/ui/dirty-exit";
 import { GuideBullets, ImportArtwork, ImportHero, ImportJourney } from "../ui/import-journey";
@@ -158,10 +141,10 @@ function CandidateMarks({ candidate, verdictText }: { candidate: StatementCandid
   return (
     <Row gap={spacing.sm} style={{ flexWrap: "wrap", marginBottom: spacing.xs }}>
       {candidate.installmentNo && candidate.installmentCount ? (
-        <Badge text={tr.statement.installmentOf(candidate.installmentNo, candidate.installmentCount)} tone="primary" />
+        <StatusPill label={tr.statement.installmentOf(candidate.installmentNo, candidate.installmentCount)} tone="primary" />
       ) : null}
-      {candidate.isRefund ? <Badge text={tr.statement.refund} tone="positive" /> : null}
-      {verdictText ? <Badge text={verdictText} tone="warning" /> : null}
+      {candidate.isRefund ? <StatusPill label={tr.statement.refund} tone="ok" /> : null}
+      {verdictText ? <StatusPill label={verdictText} tone="warning" /> : null}
     </Row>
   );
 }
@@ -665,13 +648,7 @@ export default function StatementImportScreen() {
           {/* Beside the figures it read and before Aktar, while the statement is still open. */}
           <StatementCheck lines={visibleCandidates.map((candidate) => ({ amountMinor: drafts[candidate.importKey]?.amountMinor ?? candidate.amountMinor, isRefund: candidate.isRefund }))} />
 
-          <Button
-            testID="statement-commit"
-            label={tr.statement.acceptCount(selected.size)}
-            onPress={() => void commit()}
-            disabled={!ledger.selfPerson}
-            loading={busy}
-          />
+          <FormActions testID="statement-commit" label={tr.statement.acceptCount(selected.size)} onSave={() => void commit()} disabled={!ledger.selfPerson} loading={busy} back="/(tabs)/settings" />
         </>
       ) : null}
     </Screen>

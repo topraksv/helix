@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { View } from "react-native";
 import Banknote from "lucide-react-native/icons/banknote";
-import Check from "lucide-react-native/icons/check";
 import { Redirect, useRouter } from "expo-router";
 import { setupInvestments } from "../../../data/repo";
 import { useInvestmentProfilesState, useUserId } from "../../../data/hooks";
@@ -10,7 +9,8 @@ import { userMessage } from "../../../kit/domain/user-error";
 import { tr } from "../../../i18n/tr";
 import { scheduleSync } from "../../../sync/engine";
 import { DateField } from "../../../kit/ui/date-field";
-import { Body, Button, Card, DataStateNotice, FieldNote, MoneyField, PanelHeader, Screen } from "../../../ui/components";
+import { Body, Card, DataStateNotice, FieldNote, MoneyField, PanelHeader, Screen } from "../../../ui/components";
+import { FormActions } from "../../../kit/ui/form-actions";
 import { navigateBack } from "../../../kit/ui/navigation";
 import { useDirtyExitGuard, useDraftDirty } from "../../../kit/ui/dirty-exit";
 import { spacing, type } from "../../../ui/theme";
@@ -75,7 +75,7 @@ export default function InvestmentSetupScreen() {
         <Body muted style={type.small}>{tr.investments.setupWithExistingHint}</Body>
       </Card>
 
-      <Button icon={Check} label={tr.investments.setupAction} loading={busy} onPress={() => void save()} />
+      <FormActions label={tr.investments.setupAction} onSave={() => void save()} loading={busy} back="/(tabs)/investments" />
     </Screen>
   );
 }

@@ -32,35 +32,14 @@ import { type ISODate, type MonthKey, todayISO } from "../domain/calendar";
 import { formatMinorCompact } from "../domain/money";
 import { financialFlow } from "../domain/transactions";
 import type { StatementPaymentKind, TxLike } from "../domain/types";
+import { installmentDisplayTitle } from "../domain/installments";
 import { dateLabel, monthLabel, tr } from "../i18n/tr";
 import { INPUT_LIMITS } from "../domain/input";
 import { DateField } from "../kit/ui/date-field";
 import { HeroFigure } from "../kit/ui/figure";
 import { radioGroupKeys } from "../kit/ui/keys";
 import { TileGrid } from "../kit/ui/tiles";
-import {
-  Amount,
-  Badge,
-  Body,
-  Button,
-  Card,
-  CardList,
-  ChoiceTile,
-  CardListSkeleton,
-  DataGateScreen,
-  DataStateNotice,
-  EmptyState,
-  IconButton,
-  ListRow,
-  MoneyField,
-  MonthStepper,
-  PanelHeader,
-  Row,
-  Screen,
-  SectionHeader,
-  Select,
-  TextField,
-} from "../ui/components";
+import { Amount, Body, Button, Card, CardActions, CardList, CardListSkeleton, ChoiceTile, DataGateScreen, DataStateNotice, EmptyState, IconButton, ListRow, MoneyField, MonthStepper, PanelHeader, Row, Screen, SectionHeader, Select, StatusPill, TextField } from "../ui/components";
 import { useDirtyExitGuard, useDraftDirty } from "../kit/ui/dirty-exit";
 import { useOperationGuard } from "../ui/operation-guard";
 import { appType, optionTile, spacing, type } from "../ui/theme";
@@ -80,10 +59,20 @@ const KINDS: StatementPaymentKind[] = ["full", "minimum", "partial"];
 
 /** The badge a statement wears: what was recorded, else what is assumed. */
 function statementBadge(settled: StatementSettlement | undefined, dueDate: string, today: string) {
-  if (settled) return { text: tr.cardStatement.state[settled.state], tone: settled.state === "full" ? "success" as const : "warning" as const };
+  if (settled) return { text: tr.cardStatement.state[settled.state], tone: settled.state === "full" ? "ok" as const : "warning" as const };
   return dueDate <= today
     ? { text: tr.cardStatement.stateAssumed, tone: "muted" as const }
     : { text: tr.cardStatement.stateOpen, tone: "primary" as const };
+}
+
+/** What is still to be paid leads, but on a statement past its day that counts as paid, with no payment recorded: it asks for nothing. */
+function statementFigures(card: string, month: string, { chargesMinor, paidMinor, remainingMinor }: ReturnType<typeof statementTotals>, settled: StatementSettlement | undefined, due: boolean) {
+  const [total, paid, left] = [chargesMinor, paidMinor, remainingMinor].map((minor) => formatMinorCompact(minor)) as [string, string, string];
+  const words = tr.cardStatement;
+  const paidPart = { label: words.paid, value: paid };
+  return settled || due
+    ? { eyebrow: words.leftTitle(card, month), value: left, label: left, trio: [{ label: words.total, value: total }, paidPart] }
+    : { eyebrow: words.periodTitle(card, month), value: total, label: total, trio: [paidPart, { label: words.remaining, value: left }] };
 }
 
 /** The sentence under the badge: what the recorded payments did to the balance. */
@@ -125,12 +114,14 @@ function StatementDetail({
   charges,
   payments,
   categoryName,
+  notes,
 }: {
   statement: Statement;
   cardName: string;
   charges: TxLike[];
   payments: Payment[];
   categoryName: (id: string | null) => string;
+  notes: ReadonlyMap<string, string | null | undefined>;
 }) {
   const userId = useUserId();
   const router = useRouter();
@@ -231,14 +222,8 @@ function StatementDetail({
     <>
       <View style={{ marginBottom: spacing.lg }}>
         <HeroFigure
-          eyebrow={tr.cardStatement.periodTitle(cardName, monthLabel(statement.periodMonth))}
-          value={formatMinorCompact(chargesMinor)}
-          label={formatMinorCompact(chargesMinor)}
-          pill={<Badge text={badge.text} tone={badge.tone} />}
-          trio={[
-            { label: tr.cardStatement.paid, value: formatMinorCompact(paidMinor) },
-            { label: tr.cardStatement.remaining, value: formatMinorCompact(remainingMinor) },
-          ]}
+          {...statementFigures(cardName, monthLabel(statement.periodMonth), { chargesMinor, paidMinor, remainingMinor }, settled, statement.dueDate > today)}
+          pill={<StatusPill label={badge.text} tone={badge.tone} />}
           action={(
             <View style={{ gap: spacing.sm }}>
               <Body style={type.label}>{tr.cardStatement.dates(dateLabel(statement.statementDate), dateLabel(statement.dueDate))}</Body>
@@ -284,7 +269,7 @@ function StatementDetail({
               <DateField label={tr.cardStatement.paidOn} value={paidOn} onChange={setPaidOn} max={today} />
             </View>
             <TextField label={tr.cardStatement.note} value={note} onChangeText={setNote} maxLength={INPUT_LIMITS.text} style={{ marginBottom: spacing.md }} />
-            <Button icon={Wallet} label={tr.cardStatement.save} onPress={() => void save()} loading={busy} done={saved} />
+            <CardActions label={tr.cardStatement.save} onSave={() => void save()} loading={busy} done={saved} />
           </>
         )}
       </Card>
@@ -317,8 +302,9 @@ function StatementDetail({
         items={charges}
         renderItem={(tx) => (
           <ListRow
-            title={categoryName(tx.categoryId)}
-            subtitle={dateLabel(tx.purchaseDate ?? tx.effectiveDate)}
+            // The shop, where the record says it; its item then moves under it.
+            title={installmentDisplayTitle(null, notes.get(tx.id), categoryName(tx.categoryId))}
+            subtitle={tr.common.joined(notes.get(tx.id) ? categoryName(tx.categoryId) : undefined, dateLabel(tx.purchaseDate ?? tx.effectiveDate))}
             right={<Amount minor={financialFlow(tx).amountTryMinor} colorized={false} style={[appType.amountCell, { textAlign: "right" }]} />}
           />
         )}
@@ -405,6 +391,7 @@ export default function CardStatementScreen() {
                 .filter((payment) => payment.statementId === statement.id)
                 .sort((a, b) => a.paidOn.localeCompare(b.paidOn))}
               categoryName={(id) => (id ? categoryNames.get(id) : undefined) ?? tr.common.none}
+              notes={new Map(transactionsState.data.map(({ id, note }) => [id, note]))}
             />
           ) : (
             <EmptyState icon={ReceiptText} title={tr.cardStatement.noStatements} hint={tr.cardStatement.noStatementsHint} />

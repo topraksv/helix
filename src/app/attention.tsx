@@ -17,6 +17,8 @@ import { Children, type ComponentProps, type ReactNode, useMemo, useState } from
 import { Text, useWindowDimensions, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import BellOff from "lucide-react-native/icons/bell-off";
+import CreditCard from "lucide-react-native/icons/credit-card";
+import Scale from "lucide-react-native/icons/scale";
 import {
   settingValue,
   useAllTransactionsState,
@@ -47,14 +49,15 @@ import {
   type AttentionState,
 } from "../domain/attention";
 import { needsVariableAmountEntry, isVariableSubscriptionOccurrence } from "../domain/subscriptions";
-import { dateLabel, tr } from "../i18n/tr";
+import { dayLabel, tr } from "../i18n/tr";
 import { scheduleSync } from "../sync/engine";
 import { devError } from "../services/logger";
-import { Badge, Body, Button, Card, DataStateNotice, EmptyState, MoneyField, Row, Screen, SectionHeader } from "../ui/components";
+import { Body, Button, Card, CardActions, DataStateNotice, EmptyState, MoneyField, Row, Screen, SectionHeader, StatusPill } from "../ui/components";
 import { shouldUseWideGutter } from "../kit/ui/responsive";
 import { confirmDiscard, useDirtyExitGuard } from "../kit/ui/dirty-exit";
 import { useOperationGuard } from "../ui/operation-guard";
-import { offset, spacing, type, useTheme, weight } from "../ui/theme";
+import { controlSize, iconSize, iconStroke, offset, radius, spacing, type, useTheme, weight } from "../ui/theme";
+import { paymentKind } from "../ui/category-icon";
 import { WorkspaceGrid } from "../ui/workspace-layout";
 import { appError } from "../kit/ui/dialog";
 import { showNotice, showUndo } from "../kit/ui/undo";
@@ -263,8 +266,6 @@ export default function AttentionScreen() {
     }
   };
 
-  const kindOf = (item: AttentionItem) => (expectedById.get(item.target.kind === "expected" ? item.target.id : "")?.direction === "in" ? tr.attention.income : tr.attention.kinds[item.kind]);
-
   /** An expected payment's own answers, or null for a row that only opens somewhere. */
   const expectedActionsFor = (item: AttentionItem) => {
     const e = item.target.kind === "expected" ? expectedById.get(item.target.id) : undefined;
@@ -310,7 +311,7 @@ export default function AttentionScreen() {
   const unread = unreadCount(items);
 
   return (
-    <Screen title={tr.attention.title} back="/(tabs)" width="workspace" actions={unread > 0 ? <Badge text={tr.attention.unreadCount(unread)} /> : undefined}>
+    <Screen title={tr.attention.title} back="/(tabs)" width="workspace" actions={unread > 0 ? <StatusPill tone="muted" label={tr.attention.unreadCount(unread)} /> : undefined}>
       <DataStateNotice status={status} retry={retry} />
       <Body muted style={{ marginBottom: spacing.sm }}>{tr.attention.subtitle}</Body>
 
@@ -321,41 +322,37 @@ export default function AttentionScreen() {
           {groups.map((group) => (
             <View key={group.group}>
               <SectionHeader>{tr.attention.groups[group.group]}</SectionHeader>
-              {group.items.map((item) => (
-                <Card key={item.id} testID={`attention-item-${item.id}`}>
-                  <Row style={{ alignItems: "flex-start" }}>
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <Body style={{ fontWeight: weight.semibold }}>{item.name ?? kindOf(item)}</Body>
-                      <Row gap={spacing.sm} style={{ flexWrap: "wrap", rowGap: 0, marginTop: offset.tight }}>
-                        {item.name ? <Text style={[type.small, { color: palette.textSecondary }]}>{kindOf(item)}</Text> : null}
-                        <Text
-                          accessible
-                          accessibilityLabel={tr.attention.itemA11y(
-                            kindOf(item),
-                            item.name ?? "",
-                            dateLabel(item.date),
-                            item.unread ? tr.attention.unread : "",
-                          )}
-                          style={[type.small, { color: palette.textSecondary }]}
-                        >
-                          {dateLabel(item.date)}
-                        </Text>
-                        {/* A word, not a dot: a coloured mark alone says nothing to a reader who cannot see it. */}
-                        {item.unread ? <Badge text={tr.attention.unread} /> : null}
-                      </Row>
-                    </View>
-                    {item.amountMinor != null ? (
-                      <Text style={[type.heading, { color: palette.textStrong, fontVariant: ["tabular-nums"] }]}>{formatMinorCompact(item.amountMinor, item.currency)}</Text>
-                    ) : null}
-                  </Row>
-                  {expectedActionsFor(item) ?? (
-                    <ActionRow lead={{ label: tr.attention.open, onPress: () => openItem(item) }}>
-                      {item.snoozable ? <Button size="sm" variant="ghost" label={tr.attention.snooze} disabled={busyId === item.id} onPress={() => void snooze(item)} /> : null}
-                      <Button size="sm" variant="ghost" label={tr.attention.done} disabled={busyId === item.id} onPress={() => void dismiss(item)} />
-                    </ActionRow>
-                  )}
-                </Card>
-              ))}
+              {group.items.map((item) => {
+                const { icon: Icon, words } = describe(item, item.target.kind === "expected" ? expectedById.get(item.target.id) : undefined, subscriptionById);
+                return (
+                  <Card key={item.id} testID={`attention-item-${item.id}`}>
+                    <Row style={{ alignItems: "flex-start" }}>
+                      <View accessible={false} style={{ width: controlSize.compact, height: controlSize.compact, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: palette.surfaceAlt }}>
+                        <Icon accessible={false} size={iconSize.control} color={palette.textSecondary} strokeWidth={iconStroke.regular} />
+                      </View>
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Body style={{ fontWeight: weight.semibold }}>{item.name ?? words[0]}</Body>
+                        <Row gap={spacing.sm} style={{ flexWrap: "wrap", rowGap: 0, marginTop: offset.tight }}>
+                          <Text style={[type.small, { color: palette.textSecondary }]}>
+                            {tr.common.joined(...(item.name ? words : []), dayLabel(item.date))}
+                          </Text>
+                          {/* A word, not a dot: a coloured mark alone says nothing to a reader who cannot see it. */}
+                          {item.unread ? <StatusPill tone="muted" label={tr.attention.unread} /> : null}
+                        </Row>
+                      </View>
+                      {item.amountMinor != null ? (
+                        <Text style={[type.heading, { color: palette.textStrong, fontVariant: ["tabular-nums"] }]}>{formatMinorCompact(item.amountMinor, item.currency)}</Text>
+                      ) : null}
+                    </Row>
+                    {expectedActionsFor(item) ?? (
+                      <ActionRow lead={{ label: tr.attention.open, onPress: () => openItem(item) }}>
+                        {item.snoozable ? <Button size="sm" variant="ghost" label={tr.attention.snooze} disabled={busyId === item.id} onPress={() => void snooze(item)} /> : null}
+                        <Button size="sm" variant="ghost" label={tr.attention.done} disabled={busyId === item.id} onPress={() => void dismiss(item)} />
+                      </ActionRow>
+                    )}
+                  </Card>
+                );
+              })}
             </View>
           ))}
         </WorkspaceGrid>
@@ -365,6 +362,19 @@ export default function AttentionScreen() {
 }
 
 type ExpectedRow = ReturnType<typeof usePendingExpectedState>["data"][number];
+
+/** What a row is about, by the mark it wears on every list, and what it waits for. `e` is the expected payment it stands for. */
+function describe(item: AttentionItem, e: ExpectedRow | undefined, subscriptionById: Parameters<typeof paymentKind>[1]) {
+  const waits = tr.attention.kinds[item.kind];
+  if (e) {
+    const { icon, label } = paymentKind({ ...e, sourceType: e.kind === "recurring_income" ? e.kind : "subscription" }, subscriptionById);
+    // Money coming in is owed to nobody, whichever day it falls on.
+    return { icon, words: e.direction === "in" ? [label] : [label, waits] };
+  }
+  const { target } = item;
+  if (target.kind === "subscription") return { ...paymentKind({ sourceType: "subscription", refId: target.id, direction: "out" }, subscriptionById), words: [waits] };
+  return { icon: target.kind === "balance" ? Scale : CreditCard, words: [waits] };
+}
 
 /** The filled answer leads; the quiet ones follow it, and on a phone share the line under it. */
 function ActionRow({ lead, children }: { lead: ComponentProps<typeof Button>; children: ReactNode }) {
@@ -408,12 +418,7 @@ function ExpectedActions({
           placeholder={formatMinorCompact(e.amountMinor, e.currency)}
           error={amountError}
         />
-        <Row>
-          <View style={{ flex: 1 }}>
-            <Button label={tr.common.confirm} onPress={() => onConfirmAmount(e)} loading={busy} />
-          </View>
-          <Button label={tr.common.cancel} variant="ghost" onPress={onCancelEdit} />
-        </Row>
+        <CardActions label={tr.common.confirm} onSave={() => onConfirmAmount(e)} loading={busy} onCancel={onCancelEdit} dirty={amountRaw.trim() !== ""} />
       </View>
     );
   }

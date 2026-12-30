@@ -27,12 +27,13 @@ import Sigma from "lucide-react-native/icons/sigma";
 import type { LucideIcon } from "lucide-react-native";
 import TriangleAlert from "lucide-react-native/icons/triangle-alert";
 import { monthFlowTotals, type LedgerBundle } from "../../../domain/balance";
+import { groupBy } from "../../../domain/card-statements";
 import { buildCashFlowMatrixModel, type CashFlowMatrixColumn } from "../../../domain/cash-flow-matrix";
 import { orderLedgerCategories, resolveYearColumns, type YearLayouts } from "../../../domain/year-columns";
 import { makeMonthKey, type MonthKey, monthKeyOf, monthOf, todayISO, yearOf } from "../../../domain/calendar";
 import { resolveMatrixMode, type MatrixMode } from "../../../domain/matrix-preferences";
 import { formatMinorCompact } from "../../../domain/money";
-import { dateLabel, monthLabel, monthName, shortMonthLabel, tr } from "../../../i18n/tr";
+import { dateLabel, dayLabel, monthLabel, monthName, shortMonthLabel, tr } from "../../../i18n/tr";
 import { balanceDeclarationDrift, parseBalanceDeclaration } from "../../../domain/balance-declaration";
 import {
   settingValue,
@@ -293,8 +294,12 @@ export default function CashflowScreen() {
   const showTable = mode !== "cards";
   // This tab hosts its own scroller and swaps between two, so tab-press-to-top follows the mounted one.
   useScrollToTop(showTable ? tableRef : monthFocusScrollRef);
-  // In column-focused view the categories are rows, so the editor label flips.
-  const editLabel = orientation === "monthsAsColumns" ? tr.cashflow.editRows : tr.cashflow.editColumns;
+  // Named after what the items are in the view being read: the table's rows, its columns, or, in one month, themselves.
+  const [editCaption, editLabel] = ({
+    columns: [tr.cashflow.toolRows, tr.cashflow.editRows],
+    rows: [tr.cashflow.toolColumns, tr.cashflow.editColumns],
+    cards: [tr.cashflow.toolItems, tr.bulk.editItems],
+  } as const)[mode];
   // Open the column/row editor as a modal so closing returns to Mali Tablo
   // (not into the Settings tab).
   const editColumns = () => router.push("/columns-editor");
@@ -322,7 +327,7 @@ export default function CashflowScreen() {
       {/* One strip at every width, so the screen is not relearned when the window changes. */}
       <Card testID="cash-flow-action-toolbar" bleed>
         <View style={{ flexDirection: "row", padding: spacing.xs }}>
-          <MatrixTool icon={Pencil} caption={tr.cashflow.toolEdit} label={editLabel} onPress={editColumns} />
+          <MatrixTool icon={Pencil} caption={editCaption} label={editLabel} onPress={editColumns} />
           <MatrixTool icon={CreditCard} caption={tr.cashflow.toolInstallments} label={tr.cashflow.installments} onPress={() => router.push("/cash-flow/installments")} />
           <MatrixTool icon={ChartNoAxesColumn} caption={tr.cashflow.toolAnalysis} label={tr.cashflow.analysis} onPress={() => router.push("/cash-flow/analytics")} />
           <MatrixTool icon={CalendarPlus} caption={tr.cashflow.toolBulk} label={tr.cashflow.bulkEntry} onPress={() => router.push("/bulk-entry")} />
@@ -402,6 +407,7 @@ export default function CashflowScreen() {
                 matrix={tableMatrix!}
                 columnCategories={columnCategories}
                 cellNotes={cellNotesState.data}
+                pendingShown={settingValue<boolean>(settings, "show_pending_in_table", true)}
               />
             </ScrollView>
           )}
@@ -409,6 +415,17 @@ export default function CashflowScreen() {
       )}
     </Screen>
   );
+}
+
+/** What each item of a month still waits for: its first day where nothing has happened yet, else how many its rules still expect. */
+function awaitedByItem({ txLike, plannedExpectations }: LedgerBundle, month: MonthKey): Map<string | null, string> {
+  const entries = txLike.filter((tx) => tx.personIsSelf && !tx.walletDraw && monthKeyOf(tx.effectiveDate) === month);
+  const settled = new Set(entries.filter((tx) => tx.status !== "pending").map((tx) => tx.categoryId));
+  const coming = [
+    ...plannedExpectations.filter((item) => monthKeyOf(item.dueDate) === month).map((item) => ({ id: item.categoryId, day: item.dueDate })),
+    ...entries.filter((tx) => !settled.has(tx.categoryId)).map((tx) => ({ id: tx.categoryId, day: tx.effectiveDate })),
+  ].sort((a, b) => a.day.localeCompare(b.day));
+  return new Map([...groupBy(coming, ({ id }) => id)].map(([id, days]) => [id, tr.cashflow.awaited(dayLabel(days[0]!.day), settled.has(id) ? days.length : null)]));
 }
 
 /** Card view of the same memoized matrix model the table renders. */
@@ -422,7 +439,9 @@ function MonthFocusTable({
   matrix,
   columnCategories,
   cellNotes,
+  pendingShown,
 }: {
+  pendingShown: boolean;
   wide: boolean;
   year: number;
   month: MonthKey;
@@ -441,6 +460,8 @@ function MonthFocusTable({
   const noteByCategory = new Map(
     cellNotes.filter((note) => note.month === month).map((note) => [note.categoryId, note.body]),
   );
+  // Hidden with the amounts themselves, where the owner keeps coming entries out of the table.
+  const awaited = useMemo(() => (pendingShown ? awaitedByItem(bundle, month) : null), [pendingShown, bundle, month]);
   const adjustmentNote = monthData?.adjustmentMinor
     ? tr.cashflow.adjustedCell(formatMinorCompact(monthData.adjustmentMinor))
     : undefined;
@@ -506,6 +527,9 @@ function MonthFocusTable({
               ? noteByCategory.get(column.categoryId)
               : undefined;
           const onPress = actionFor(column);
+          // Said without a figure as well: a bill whose amount is not known yet is no empty item.
+          const waits = awaited?.get(column.categoryId);
+          const under = [waits, note].filter(Boolean).join("\n");
           return [
             group ? <MonthGroupLabel key={group} first={index === 0} name={group} /> : null,
             <Pressable
@@ -513,8 +537,8 @@ function MonthFocusTable({
               disabled={!onPress}
               onPress={onPress}
               role={onPress ? "button" : "group"}
-              accessibilityLabel={tr.a11y.matrixCell(monthLabel(month), column.label, printed ? formatMinorCompact(value) : tr.a11y.emptyValue, Boolean(note))}
-              accessibilityHint={note}
+              accessibilityLabel={tr.a11y.matrixCell(monthLabel(month), column.label, printed ? formatMinorCompact(value) : waits ? tr.subs.unknownAmount : tr.a11y.emptyValue, Boolean(note))}
+              accessibilityHint={under || undefined}
               style={(state) => ({
                 minHeight: controlSize.regular,
                 flexDirection: "row",
@@ -547,9 +571,9 @@ function MonthFocusTable({
                 <Text testID="table-row-label" style={[type.label, { color: onPress ? palette.text : palette.textSecondary }]}>
                   {column.label}
                 </Text>
-                {note ? (
+                {under ? (
                   <Text style={[type.small, { color: palette.textSecondary, marginTop: offset.tight }]}>
-                    {note}
+                    {under}
                   </Text>
                 ) : null}
               </View>
@@ -561,7 +585,7 @@ function MonthFocusTable({
                   color={value < 0 ? palette.negativeText : palette.text}
                   style={[appType.amountSm, { width: 108, textAlign: "right", fontSize: type.small.fontSize }]}
                 />
-              ) : null}
+              ) : <Text aria-hidden style={[appType.amountSm, { color: palette.textSecondary }]}>–</Text>}
             </Pressable>,
           ];
         })}

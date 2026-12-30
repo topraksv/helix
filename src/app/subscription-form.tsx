@@ -22,6 +22,7 @@ import { categoryIconComponent } from "../ui/category-icon";
 import { Logo, PaymentSourceLogo } from "../ui/logo";
 import { CurrencySelect } from "../ui/currency-picker";
 import { Amount, Body, Button, Card, DataGateScreen, DataStateNotice, FieldError, FieldLabel, FieldNote, MoneyField, PanelHeader, Row, Screen, Select, TextField, ToggleRow, useScrollToForm } from "../ui/components";
+import { FormActions } from "../kit/ui/form-actions";
 import { INPUT_LIMITS } from "../domain/input";
 import { useSubmitOnEnter } from "../ui/keyboard";
 import { DateField } from "../kit/ui/date-field";
@@ -30,7 +31,7 @@ import { CardCycleMissing } from "../ui/card-cycle-fields";
 import { devError } from "../services/logger";
 import { navigateBack } from "../kit/ui/navigation";
 import { useOperationGuard } from "../ui/operation-guard";
-import { confirmDiscard, useDirtyExitGuard, useDraftDirty } from "../kit/ui/dirty-exit";
+import { useDirtyExitGuard, useDraftDirty } from "../kit/ui/dirty-exit";
 import { MonthDayField } from "../ui/month-day-field";
 import { appType, iconSize, radius, spacing, type, useTheme } from "../ui/theme";
 import { WorkspaceSplit } from "../ui/workspace-layout";
@@ -379,7 +380,7 @@ function useSubscriptionForm(existing: ExistingSubscription | undefined, toTop: 
     day: (fields.billingDayStr !== "" || attempted) && missing.day ? tr.incomes.dayError : null,
   };
   return {
-    existing, data, fields, patch, busy, valid, save, attempted, missing, scheduleErrors, acceptCategoryOffer, cancel: () => confirmDiscard(dirty, () => allowExit(close)), persons, sources, personId, sourceValid, userId,
+    existing, data, fields, patch, busy, valid, save, attempted, missing, scheduleErrors, acceptCategoryOffer, persons, sources, personId, sourceValid, userId,
     expenseCategories, yearCategories, selectedCategoryId, showCategoryOffer, setShowCategoryOffer, previewDueDate, followingDueDate,
   };
 }
@@ -589,12 +590,7 @@ function SubscriptionForm({ existing }: { existing?: ExistingSubscription }) {
         )}
       />
       <SubscriptionBehaviorCard form={form} />
-      <Row>
-        <Button label={tr.common.cancel} variant="ghost" disabled={form.busy} onPress={form.cancel} />
-        <View style={{ flex: 1 }}>
-          <Button label={tr.common.save} onPress={() => void form.save()} loading={form.busy} />
-        </View>
-      </Row>
+      <FormActions onSave={() => void form.save()} loading={form.busy} back="/(tabs)/subscriptions" />
     </Screen>
   );
 }

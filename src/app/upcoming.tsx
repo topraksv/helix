@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import PartyPopper from "lucide-react-native/icons/party-popper";
+import type { LucideIcon } from "lucide-react-native";
 import {
   useAllTransactionsState,
   useCardSettlement,
@@ -21,25 +22,37 @@ import { buildUpcomingTimeline, type UpcomingTimelineItem } from "../domain/upco
 import { formatMinorCompact } from "../domain/money";
 import { hasUnknownAmount, isVariableSubscriptionOccurrence } from "../domain/subscriptions";
 import { setExpectedAmount } from "../data/repo";
-import { dateLabel, monthLabel, shortMonthLabel, tr } from "../i18n/tr";
+import { dateLabel, monthLabel, tr, weekdayLabel } from "../i18n/tr";
 import { scheduleSync } from "../sync/engine";
 import { devError } from "../services/logger";
 import { useSyncStatus } from "../kit/sync/status";
+import { paymentKind } from "../ui/category-icon";
 import { ExpectedAmountSheet } from "../ui/expected-amount-sheet";
-import { Card, DataStateNotice, EmptyState, ListRow, Notice, Screen, SectionHeader } from "../ui/components";
-import { appType, controlSize, type, useTheme } from "../ui/theme";
+import { Body, Card, DataStateNotice, EmptyState, ListRow, Notice, Row, Screen, SectionHeader } from "../ui/components";
+import { appType, controlSize, iconSize, iconStroke, spacing, type, useTheme } from "../ui/theme";
 import { Leave, appError } from "../kit/ui/dialog";
 import { showNotice } from "../kit/ui/undo";
 import { successNotice } from "../kit/ui/haptics";
 
-/** The day, in a column of its own so a month reads down its leading edge. */
-function DayMark({ date }: { date: ISODate }) {
+/** The rows under a month's heading, added up; nothing where one of them has no lira amount, or the sum would leave it out unsaid. */
+function ToPay({ items }: { items: readonly UpcomingTimelineItem[] }) {
+  const { palette } = useTheme();
+  const owed = items.filter(({ direction }) => direction !== "in");
+  if (owed.length === 0 || owed.some((item) => hasUnknownAmount(item) || item.currency !== "TRY")) return null;
+  return <Text style={[type.small, { color: palette.textSecondary }]}>{tr.dashboard.upcomingToPay(formatMinorCompact(owed.reduce((sum, { amountMinor }) => sum + amountMinor, 0)))}</Text>;
+}
+
+/** The day, in a column of its own so a month reads down its leading edge, and what the row is. The heading says which month. */
+function RowMark({ date, icon: Icon }: { date: ISODate; icon: LucideIcon }) {
   const { palette } = useTheme();
   return (
-    <View accessible={false} style={{ width: controlSize.compact, alignItems: "center" }}>
-      <Text style={[type.button, { color: palette.textStrong }]}>{dayOf(date)}</Text>
-      <Text style={[type.caption, { color: palette.textSecondary }]}>{shortMonthLabel(monthKeyOf(date))}</Text>
-    </View>
+    <Row gap={spacing.sm} accessible={false}>
+      <View style={{ width: controlSize.compact, alignItems: "center" }}>
+        <Text style={[type.button, { color: palette.textStrong }]}>{dayOf(date)}</Text>
+        <Text style={[type.caption, { color: palette.textSecondary }]}>{weekdayLabel(date)}</Text>
+      </View>
+      <Icon accessible={false} size={iconSize.control} color={palette.textSecondary} strokeWidth={iconStroke.regular} />
+    </Row>
   );
 }
 
@@ -109,6 +122,11 @@ export default function UpcomingScreen() {
     return groups;
   }, new Map<string, UpcomingTimelineItem[]>()).entries()], [timeline]);
   const subscriptionById = useMemo(() => new Map(subscriptionsState.data.map((subscription) => [subscription.id, subscription])), [subscriptionsState.data]);
+  /** What pays a rule or an entry, by name. A statement's row is already named after its card. */
+  const paidWith = useMemo(() => {
+    const names = new Map(sourcesState.data.map((source) => [source.id, source.name]));
+    return new Map([...subscriptionsState.data, ...txLike.filter((tx) => tx.status === "pending")].map(({ id, paymentSourceId }) => [id, names.get(paymentSourceId ?? "")]));
+  }, [sourcesState.data, subscriptionsState.data, txLike]);
   const [editingAmount, setEditingAmount] = useState<UpcomingTimelineItem | null>(null);
 
   const isVariableSubscription = (item: UpcomingTimelineItem) =>
@@ -128,12 +146,6 @@ export default function UpcomingScreen() {
     }
     return router.push("/payment-sources");
   };
-  const sourceLabel = (item: UpcomingTimelineItem) => ({
-    subscription: tr.subs.title,
-    recurring_income: tr.dashboard.expectedIncome,
-    scheduled_transaction: tr.dashboard.scheduledTx,
-    card_statement: tr.dashboard.cardStatement,
-  })[item.sourceType];
 
   const saveAmount = async (amountMinor: number) => {
     if (!editingAmount?.expectedId) return;
@@ -164,31 +176,37 @@ export default function UpcomingScreen() {
       </Leave>
       {!ready ? null : grouped.length === 0 ? (
         <EmptyState icon={PartyPopper} title={tr.dashboard.noUpcoming} hint={tr.dashboard.upcomingHint} />
-      ) : grouped.map(([month, items]) => (
-        <View key={month}>
-          <SectionHeader>{monthLabel(month)}</SectionHeader>
-          <Card rows>
-            {items.map((item) => {
-              const unknown = hasUnknownAmount(item);
-              const comesIn = item.direction === "in";
-              const amount = unknown ? tr.subs.unknownAmount : `${comesIn ? "+" : ""}${formatMinorCompact(comesIn ? item.amountMinor : -item.amountMinor, item.currency)}`;
-              const color = unknown ? palette.textSecondary : comesIn ? palette.positiveText : palette.negativeText;
-              const state = tr.common.joined(item.status === "late" ? tr.dashboard.late : undefined, item.amountIsEstimated && !unknown ? tr.subs.estimatedBadge : undefined) || undefined;
-              return (
-                <ListRow
-                  key={item.key}
-                  onPress={() => openItem(item)}
-                  leading={<DayMark date={item.date as ISODate} />}
-                  title={item.name ?? item.categoryName ?? tr.common.paymentFallback}
-                  subtitle={tr.common.joined(sourceLabel(item), item.paidMinor ? tr.dashboard.cardStatementPaid(formatMinorCompact(item.paidMinor)) : undefined)}
-                  value={<RowAmount amount={amount} color={color} state={state} />}
-                  says={tr.common.joined(dateLabel(item.date), amount, state)}
-                />
-              );
-            })}
-          </Card>
-        </View>
-      ))}
+      ) : (
+        <>
+          <Body muted>{tr.dashboard.upcomingHint}</Body>
+          {grouped.map(([month, items]) => (
+            <View key={month}>
+              <SectionHeader trailing={<ToPay items={items} />}>{monthLabel(month)}</SectionHeader>
+              <Card rows>
+                {items.map((item) => {
+                  const unknown = hasUnknownAmount(item);
+                  const comesIn = item.direction === "in";
+                  const kind = paymentKind(item, subscriptionById);
+                  const amount = unknown ? tr.subs.unknownAmount : `${comesIn ? "+" : ""}${formatMinorCompact(comesIn ? item.amountMinor : -item.amountMinor, item.currency)}`;
+                  const color = unknown ? palette.textSecondary : comesIn ? palette.positiveText : palette.negativeText;
+                  const state = tr.common.joined(item.status === "late" ? tr.dashboard.late : undefined, item.amountIsEstimated && !unknown ? tr.subs.estimatedBadge : undefined) || undefined;
+                  return (
+                    <ListRow
+                      key={item.key}
+                      onPress={() => openItem(item)}
+                      leading={<RowMark date={item.date} icon={kind.icon} />}
+                      title={item.name ?? item.categoryName ?? tr.common.paymentFallback}
+                      subtitle={tr.common.joined(kind.label, paidWith.get(item.refId), item.paidMinor ? tr.dashboard.cardStatementPaid(formatMinorCompact(item.paidMinor)) : undefined)}
+                      value={<RowAmount amount={amount} color={color} state={state} />}
+                      says={tr.common.joined(dateLabel(item.date), weekdayLabel(item.date), amount, state)}
+                    />
+                  );
+                })}
+              </Card>
+            </View>
+          ))}
+        </>
+      )}
     </Screen>
   );
 }

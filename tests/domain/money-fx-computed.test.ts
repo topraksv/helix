@@ -474,22 +474,25 @@ describe("the converter's rate and cross-conversion", () => {
   const noonOf = (year: number, month: number, day: number) => new Date(year, month - 1, day, 12).getTime();
   const cached = (rateDate: string, isStale: boolean) => ({ rate: { currency: "USD", rateDate, rateTry: 40 }, isStale });
 
-  it("uses a live quote silently, even over a newer cache", () => {
-    expect(converterRate({ rateTry: 41, receivedAt: noonOf(2026, 4, 1), live: true }, cached("2026-04-10", true)))
-      .toEqual({ rateTry: 41, badge: null });
+  it("uses a live quote, even over a newer cache", () => {
+    const receivedAt = noonOf(2026, 4, 1);
+    expect(converterRate({ rateTry: 41, receivedAt, live: true }, cached("2026-04-10", true)))
+      .toEqual({ rateTry: 41, from: { kind: "market", receivedAt }, fresh: true });
   });
 
   it("uses the last-known quote with its receipt time unless the cache is strictly newer", () => {
     const market = { rateTry: 41, receivedAt: noonOf(2026, 4, 10), live: false };
-    expect(converterRate(market, null)).toEqual({ rateTry: 41, badge: { kind: "market", receivedAt: market.receivedAt } });
-    expect(converterRate(market, cached("2026-04-10", false))).toEqual({ rateTry: 41, badge: { kind: "market", receivedAt: market.receivedAt } });
-    expect(converterRate(market, cached("2026-04-09", true))).toEqual({ rateTry: 41, badge: { kind: "market", receivedAt: market.receivedAt } });
-    expect(converterRate(market, cached("2026-04-11", false))).toEqual({ rateTry: 40, badge: null });
+    const quoted = { rateTry: 41, from: { kind: "market", receivedAt: market.receivedAt }, fresh: false };
+    expect(converterRate(market, null)).toEqual(quoted);
+    expect(converterRate(market, cached("2026-04-10", false))).toEqual(quoted);
+    expect(converterRate(market, cached("2026-04-09", true))).toEqual(quoted);
+    expect(converterRate(market, cached("2026-04-11", false))).toEqual({ rateTry: 40, from: { kind: "fx", rateDate: "2026-04-11" }, fresh: true });
   });
 
-  it("dates a stale cached rate and has nothing without either source", () => {
-    expect(converterRate(null, cached("2026-04-09", true))).toEqual({ rateTry: 40, badge: { kind: "fx", rateDate: "2026-04-09" } });
-    expect(converterRate(null, cached("2026-04-09", false))).toEqual({ rateTry: 40, badge: null });
+  it("dates a cached rate, stale or not, and has nothing without either source", () => {
+    const from = { kind: "fx", rateDate: "2026-04-09" };
+    expect(converterRate(null, cached("2026-04-09", true))).toEqual({ rateTry: 40, from, fresh: false });
+    expect(converterRate(null, cached("2026-04-09", false))).toEqual({ rateTry: 40, from, fresh: true });
     expect(converterRate(null, null)).toBeNull();
   });
 

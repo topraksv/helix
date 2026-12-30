@@ -30,7 +30,7 @@ import {
   useWalletDrawStarts,
 } from "../../../data/hooks";
 import { combineLiveStates } from "../../../data/live-state";
-import { Amount, Badge, Body, Button, Card, CardList, DataGateScreen, DataStateNotice, Divider, EmptyState, FieldNote, Heading, ListRow, MetricStrip, PanelHeader, ProgressBar, Row, Screen, SearchField, SectionHeader, Select, Spread, Stepper, usePageRoom } from "../../../ui/components";
+import { Amount, Body, Button, Card, CardList, DataGateScreen, DataStateNotice, Divider, EmptyState, FieldNote, Heading, ListRow, MetricStrip, PanelHeader, ProgressBar, Row, Screen, SearchField, SectionHeader, Select, Spread, StatusPill, Stepper, usePageRoom } from "../../../ui/components";
 import { INPUT_LIMITS } from "../../../domain/input";
 import { Bars, ChartFrame, Donut, Lines, distributionDonutData, useSeriesColors } from "../../../ui/charts";
 import { Collapse } from "../../../ui/motion-primitives";
@@ -336,7 +336,7 @@ function ResultRow({ transaction: t, first, last, categoryById, sourceName, wall
             </Body>
             {badge ? (
               <View style={{ marginTop: spacing.xs, alignItems: "flex-start" }}>
-                <Badge text={badge.text} />
+                <StatusPill tone="muted" label={badge.text} />
               </View>
             ) : null}
           </View>

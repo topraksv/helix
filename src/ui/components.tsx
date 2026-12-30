@@ -12,7 +12,8 @@ import { formatMinorCompact, formatMinorInput, formatMoneyInputLive, majorToMino
 import { monthLabel, tr } from "../i18n/tr";
 import type { LiveQueryStatus } from "../kit/data/live-query";
 import { typeAmount, type TypedAmount } from "../kit/domain/typed-amount";
-import { Leave } from "../kit/ui/dialog";
+import { Actions, Leave } from "../kit/ui/dialog";
+import { confirmDiscard } from "../kit/ui/dirty-exit";
 import { useEscape } from "../kit/ui/date-field";
 import { Body, Button, Card, Divider, FieldError, fieldAccessoryStyle, FieldLabel, IconButton, Notice, ReadFailed, Screen, TextField, Toggle, useShake } from "../kit/ui/components";
 import { selectionTap } from "../kit/ui/haptics";
@@ -32,7 +33,6 @@ import { appType, borderWidth, controlSize, density, field as fieldBox, iconSize
 export * from "../kit/ui/components";
 export {
   Amount,
-  Badge,
   DisclosureChevron,
   FadeIn,
   Heading,
@@ -356,15 +356,31 @@ export function MonthStepper({ value, onChange, min, max }: { value: MonthKey; o
   );
 }
 
-/** A field with Cancel and Save under it, so what is edited keeps the row's full width. */
-export function InlineEditRow({ field, onCancel, onSave, saveDisabled }: { field: ReactNode; onCancel: () => void; onSave: () => void; saveDisabled?: boolean }) {
+/** How a form inside a card ends, on every page: the way out where it opened over something, then the save, `secondary` where the page has a filled button already. A page that is itself a form ends in `FormActions`. */
+export function CardActions({ label = tr.common.save, onSave, onCancel, dirty = false, loading = false, children, ...save }: Pick<ComponentProps<typeof Button>, "loading" | "done" | "disabled" | "variant"> & {
+  label?: string;
+  onSave: () => void;
+  onCancel?: () => void;
+  /** What is typed differs from what is saved: leaving asks first. */
+  dirty?: boolean;
+  /** Another thing the card does, at the line's other end. */
+  children?: ReactNode;
+}) {
   return (
-    <View style={{ gap: spacing.sm, paddingVertical: spacing.sm }}>
+    <Actions>
+      {children ? <View style={{ marginRight: "auto" }}>{children}</View> : null}
+      {onCancel ? <Button label={tr.common.cancel} variant="ghost" disabled={loading} onPress={() => confirmDiscard(dirty, onCancel)} /> : null}
+      <Button {...save} label={label} loading={loading} onPress={onSave} />
+    </Actions>
+  );
+}
+
+/** A row's name being edited where it stands, so what is typed keeps the row's full width. */
+export function InlineEditRow({ field, saveDisabled, ...actions }: Pick<ComponentProps<typeof CardActions>, "onSave" | "onCancel" | "dirty"> & { field: ReactNode; saveDisabled?: boolean }) {
+  return (
+    <View style={{ paddingVertical: spacing.sm }}>
       {field}
-      <Row gap={spacing.sm} style={{ justifyContent: "flex-end" }}>
-        <Button label={tr.common.cancel} size="sm" variant="ghost" onPress={onCancel} />
-        <Button label={tr.common.save} size="sm" variant="secondary" disabled={saveDisabled} onPress={onSave} />
-      </Row>
+      <CardActions {...actions} disabled={saveDisabled} />
     </View>
   );
 }

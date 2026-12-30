@@ -190,7 +190,7 @@ export const tr = {
     unpinColumn: (label: string) => `${label} kolonunun sabitlemesini kaldır`,
     matrixCell: (month: string, column: string, value: string, hasNote: boolean) =>
       `${month}, ${column}, ${value}${hasNote ? ", not var" : ""}`,
-    emptyValue: "değer yok",
+    emptyValue: "kayıt yok",
     tableLabel: (corner: string) => `${corner} mali tablo görünümü`,
     tableNavigation: "Kaydırarak gez. Web'de odaklandıktan sonra ok ve sayfa tuşlarını kullanabilirsin.",
     categorySummary: (title: string, value: string, hasNote: boolean) =>
@@ -520,7 +520,6 @@ export const tr = {
     sourcesTitle: productTerms.paymentMethods,
     sourcesHint: "Kartların, nakit ve hesapların. Birden fazla ekleyebilir, sonradan düzenleyebilirsin.",
     sourceName: "Yöntem adı",
-    updateSource: "Yöntemi Güncelle",
     historyPrompt: "Geçmiş Verilerini Gir",
     historyHint: "Geçmiş aylarını istersen şimdi girebilir, sonraya bırakabilirsin.",
     historyManual: "Elle Geçmiş Bilgi Gir",
@@ -554,7 +553,7 @@ export const tr = {
     forecastRising: "yükseliyor",
     forecastFalling: "düşüyor",
     upcoming: "Yaklaşan Ödemeler",
-    upcomingHint: "Otomatik ödeme olsun olmasın, önümüzdeki günlerde ödeyeceklerin: abonelikler, düzenli gelirler ve ileri tarihli işlemler.",
+    upcomingHint: "Önümüzdeki günlerin ödemeleri ve gelirleri: faturalar, abonelikler, kart ekstreleri, düzenli gelirler ve ileri tarihli işlemler.",
     allUpcoming: "Tüm Takvimi Gör",
     scheduledTx: "İleri tarihli işlem",
     cardStatement: "Kredi kartı ödemesi",
@@ -570,17 +569,20 @@ export const tr = {
     netChange: "Net değişim",
     outflow: "Çıkış",
     openAnalysis: "Ayrıntılı Analizi Aç",
+    monthNet: (net: string) => `Net değişim ${net}`,
+    monthFlow: (income: string, outflow: string) => `Gelir ${income} · Çıkış ${outflow}. Ayrıntılı analiz için aç.`,
     chartType: "Grafik türü",
     forecastHint: "Bekleyen gelir ve giderler günü geldikçe işlendiğinde bakiyenin ay sonunda nereye varacağını gösterir; güncel bakiyen bugün için değişmez.",
     forecastCurrent: "Güncel bakiye",
     forecastIncoming: "Bekleyen gelir",
     forecastOutgoing: "Kalan gider",
+    upcomingToPay: (amount: string) => `Ödenecek ${amount}`,
     forecastResult: "Ay sonu tahmini",
     forecastTypical: "Tipik harcamanla",
     forecastTypicalHint: (amount: string) =>
       `Market, yakıt, dışarıda yemek gibi planlanmamış harcamalar için ${amount} daha bekleniyor: son 6 ayın aylık ortalaması, bu ay harcadığın düşülerek.`,
     noUpcoming: "Önümüzdeki 31 günde ödeme yok.",
-    inDays: (n: number) => (n === 0 ? "bugün" : n === 1 ? "yarın" : `${n} gün sonra`),
+    inDays: (n: number) => (n === 0 ? "bugün" : n === 1 ? "yarın" : `${n}\u00a0gün\u00a0sonra`),
   },
   sync: {
     ...shared.sync,
@@ -608,6 +610,8 @@ export const tr = {
     noStatements: "Bu ay için ekstre yok",
     noStatementsHint: "Karta harcama girdiğinde o ayın ekstresi kendiliğinden oluşur.",
     periodTitle: (card: string, month: string) => `${card} · ${month} ekstresi`,
+    leftTitle: (card: string, month: string) => `${card} · ${month} kalanı`,
+    total: "Ekstre toplamı",
     dates: (closing: string, due: string) => `Kesim ${closing} · Son ödeme ${due}`,
     paid: "Ödenen",
     remaining: "Kalan",
@@ -657,6 +661,7 @@ export const tr = {
     add: "Belge Ekle",
     empty: "Bu işleme bağlı belge yok.",
     open: "Aç",
+    openOutside: "Uygulama dışında aç",
     remove: "Sil",
     removed: "Belge silindi.",
     unavailable: "Bu belge henüz bu cihaza inmedi. İnternete bağlandığında kendiliğinden iner.",
@@ -679,6 +684,7 @@ export const tr = {
        lists read as one pattern. No cap here: an unbounded count says how many
        there are rather than how many are left. */
     count: (files: number, kb: number) => `${files} belge · ${kb} KB`,
+    waiting: (files: number) => `${files} belge yükleniyor`,
 
   },
   statement: {
@@ -791,10 +797,6 @@ export const tr = {
       finalInstallment: "Son taksit",
       upcoming: "Yaklaşan ödeme",
     },
-    /** Money coming in is owed to nobody, whichever day it falls on. */
-    income: "Beklenen gelir",
-    itemA11y: (kind: string, name: string, date: string, unread: string) =>
-      `${kind}. ${name}. ${date}. ${unread}`,
   },
   provenance: {
     manual: "Elle girildi",
@@ -845,6 +847,11 @@ export const tr = {
     bulkEntry: "Geçmiş Ay Girişi",
     analysis: "Analiz",
     installments: "Taksitler",
+    /** Under an item's name: what is in it, and what its rules still expect. */
+    itemCounts: (records: number, expected: number) => `${records}\u00a0hareket${expected > 0 ? ` · ${expected}\u00a0beklenen` : ""}`,
+    openCell: "Hücreyi Aç",
+    /** An amount of which nothing has happened yet, from its first day; where part of it has, how many its rules still expect. */
+    awaited: (day: string, count: number | null) => `${count == null ? "Bekleniyor" : `${count}\u00a0beklenen`} · ${day}`,
     emptyMonth: "Bu ayda kayıt yok",
     emptyMonthHint: "Bu aya bir işlem eklediğinde kalemiyle birlikte burada görünür.",
     monthsAsRows: productTerms.rowFocused,
@@ -870,7 +877,9 @@ export const tr = {
     uncategorized: "Belirtilmedi",
     uncategorizedLegacy: "Belirtilmemiş Eski Kayıtlar",
     uncategorizedRepairHint: "Aylara göre açıp kayıtları düzenleyebilirsin.",
-    toolEdit: "Kalemler",
+    toolRows: "Satırlar",
+    toolColumns: productTerms.columns,
+    toolItems: productTerms.items,
     toolInstallments: "Taksitler",
     toolAnalysis: "Analiz",
     toolBulk: "Geçmiş Ay",
@@ -1106,6 +1115,7 @@ export const tr = {
   },
   subs: {
     title: "Abonelikler",
+    kindBill: "Fatura", kindSubscription: "Abonelik",
     formIdentity: "Aboneliğin Kimliği",
     formSchedule: "Ödeme Ritmi",
     formScheduleHint: "Ne zaman tekrar edeceğini seç.",
@@ -1210,9 +1220,7 @@ export const tr = {
     cardPart: "Kart harcaması türü",
     nameLabel: "Kolon adı",
     addAction: "Kolonu Ekle",
-    saveEdit: "Değişikliği Kaydet",
     editing: (name: string) => `Düzenleniyor: ${name}`,
-    cancelEdit: "Vazgeç",
     showInTable: "Tabloda göster",
     existingTitle: "Kolonların",
     emptyTitle: "Henüz hesaplanan kolon yok",
@@ -1324,9 +1332,9 @@ export const tr = {
     balanceDriftShort: "Uyuşmuyor",
     balanceDriftCandidates: "Onaylanmamış Kayıtlar",
     balanceDriftCandidatesHint: "Tarihi geçmiş ama hâlâ bekleyen kayıtlar tabloya işlenmez. Bu para gerçekten çıktıysa fark tam da bu kadardır. Kontrol etmek için dokun.",
-    balanceDriftTitle: "Söylediğin bakiye ile tablon uyuşmuyor",
+    balanceDriftTitle: "Söylediğin bakiye ile tablon\u00a0uyuşmuyor",
     balanceDriftBody: (declared: string, computed: string, at: string) =>
-      `${at} tarihinde hesabında ${declared} olduğunu söylemiştin. Tablon şu an ${computed} gösteriyor. Hesabına bakıp aşağıdaki tutarı güncelleyebilir ya da eksik kaydı girebilirsin.`,
+      `${at} tarihinde hesabında ${declared} olduğunu söylemiştin. Tablon şu an ${computed} gösteriyor. Hesabına bakıp bakiyeni güncelleyebilir ya da eksik kaydı girebilirsin.`,
     balanceScopeHint: "Helix bakiyeyi ödeme yöntemlerine göre ayrı tutmadığı için bu düzeltme toplam bakiyene uygulanır.",
     balanceAdjustmentNote: (from: string, to: string) => `Bakiye ${from} → ${to} olarak düzeltildi`,
     balanceAdjustmentSaved: "Bakiye güncellendi",
@@ -1469,7 +1477,7 @@ export const tr = {
     addExistingCaption: "Serbest bakiyeden düşmez",
     refundCaption: "Mali Tablo'ya çıkar",
     refundShort: "Serbest Bakiyeyi Aktar",
-    refundTitle: "Serbest Bakiyeyi Aktar",
+    refundTitle: "Serbest Bakiyeyi\u00a0Aktar",
     refundAmountTitle: "Aktarılacak Bakiye",
     refundAmountHint: "Bakiyenin tamamını veya yalnızca ihtiyacın olan kısmını seç.",
     refundAll: "Bakiyenin tamamı",
@@ -1511,10 +1519,10 @@ export const tr = {
     optionalTotal: "Toplam tutar",
     requiredTotal: "Toplam katkı · zorunlu",
     operationImpact: {
-      existing: "Yalnız portföye eklenir",
-      buy: "Serbest bakiyeden düşer",
-      sell: "Serbest bakiyeye eklenir",
-      contribution: "Serbest bakiyeden düşer",
+      existing: "Yalnız portföye\u00a0eklenir",
+      buy: "Serbest bakiyeden\u00a0düşer",
+      sell: "Serbest bakiyeye\u00a0eklenir",
+      contribution: "Serbest bakiyeden\u00a0düşer",
     },
     operationImpactLabel: "Bakiye etkisi",
     availableQuantityShort: (quantity: string) => `Eldeki: ${quantity}`,
@@ -1754,8 +1762,8 @@ export const tr = {
     swap: "Para Birimlerini Değiştir",
     enterAmount: "Çevirmek için bir tutar gir.",
     rateMissing: "Kur bilgisi henüz alınamadı. İnternete bağlanınca güncellenir.",
-    staleRateDated: (d: string) => `${d} tarihli kur kullanılıyor; bağlantı gelince güncellenecek.`,
-    lastLiveRate: (t: string) => `Son canlı kur · ${t}`,
+    staleRate: "Eski kur; bağlantı gelince güncellenecek",
+    rateUsed: (currency: string, price: string, when: string) => `1\u00a0${currency}\u00a0= ${price} · ${when}`,
     resultUnavailable: "Sonuç desteklenen tutar sınırını aşıyor",
   },
   tour: {
@@ -1965,7 +1973,7 @@ export const tr = {
       visual: "Görsel hata",
       functional: "Çalışmayan özellik",
       performance: "Yavaşlık",
-      data: "Yanlış veri veya hesap",
+      data: "Yanlış veri veya\u00a0hesap",
       suggestion: "Öneri",
       other: "Diğer",
     },
@@ -2038,6 +2046,19 @@ export function shortMonthLabel(monthKey: string): string {
   return monthName(monthKey).slice(0, 3);
 }
 
+const WEEKDAY = new Intl.DateTimeFormat("tr-TR", { weekday: "short" });
+
+/** "Çar", under a day's number. */
+export function weekdayLabel(iso: string): string {
+  return WEEKDAY.format(new Date(`${iso}T12:00:00`));
+}
+
+/** "29 Aralık", and its year only where it is not this one. */
+export function dayLabel(iso: string): string {
+  if (Number(iso.slice(0, 4)) !== new Date().getFullYear()) return dateLabel(iso);
+  return `${Number(iso.slice(8, 10))}\u00a0${monthName(iso)}`;
+}
+
 export function dateLabel(iso: string): string {
   const [y, m, d] = iso.split("-");
   const name = tr.months[Number(m) - 1];
@@ -2068,11 +2089,11 @@ export function marketPriceLabel(value: number): string {
   return `${value < 0 ? "-" : ""}₺${RATE_FORMAT.format(Math.abs(value))}`;
 }
 
-/** Compact "1 Ağu 2026" form for badges and other tight layouts. */
+/** Compact "1 Ağu 2026" form for badges and other tight layouts, which it never breaks inside. */
 export function shortDateLabel(iso: string): string {
   const [y, m, d] = iso.split("-");
   const name = tr.months[Number(m) - 1];
-  return name && y && d ? `${Number(d)} ${name.slice(0, 3)} ${y}` : iso;
+  return name && y && d ? `${Number(d)}\u00a0${name.slice(0, 3)}\u00a0${y}` : iso;
 }
 
 const DATE_TIME = new Intl.DateTimeFormat("tr-TR", { dateStyle: "long", timeStyle: "short" });
@@ -2082,6 +2103,12 @@ export function dateTimeLabel(iso: string): string {
   const value = new Date(iso);
   if (Number.isNaN(value.getTime())) return iso;
   return DATE_TIME.format(value);
+}
+
+/** ms epoch → "30 Aralık 14:20". */
+export function momentLabel(ms: number): string {
+  const at = new Date(ms);
+  return `${at.getDate()}\u00a0${tr.months[at.getMonth()]} ${CLOCK.format(at)}`;
 }
 
 /** ms epoch → compact "HH:MM" when today, full date-time otherwise. */

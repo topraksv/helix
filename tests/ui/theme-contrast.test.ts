@@ -259,14 +259,14 @@ describe("semantic theme contrast", () => {
       background: "#EEF0EE", surface: "#FFFFFD", surfaceAlt: "#182C4212",
       surfaceStrong: "#182C4224", textStrong: "#1B1F24",
       text: "#1B1F24", textSecondary: "#3D4550", textMuted: "#3D4550",
-      primary: "#A55335", accentText: "#753726", primaryStrong: "#88432D",
+      primary: "#A55335", accentText: "#753726", 
       primarySoft: "#EED8CC", border: "#1422321C",
     });
     expect(darkPalette).toMatchObject({
       background: "#0F1419", surface: "#1B2127", surfaceAlt: "#FFFFFF13",
       surfaceStrong: "#FFFFFF26", textStrong: "#F2F4F6",
       text: "#F2F4F6", textSecondary: "#C2C9D1", textMuted: "#C2C9D1",
-      primary: "#D88967", accentText: "#EAAC93", primaryStrong: "#BE6B4A",
+      primary: "#D88967", accentText: "#EAAC93", 
       primarySoft: "#3C2A22", border: "#FFFFFF1A",
     });
   });

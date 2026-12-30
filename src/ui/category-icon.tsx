@@ -5,10 +5,12 @@
  */
 
 import type { LucideIcon } from "lucide-react-native";
+import ArrowDownLeft from "lucide-react-native/icons/arrow-down-left";
 import Baby from "lucide-react-native/icons/baby";
 import Banknote from "lucide-react-native/icons/banknote";
 import Bitcoin from "lucide-react-native/icons/bitcoin";
 import Bus from "lucide-react-native/icons/bus";
+import CalendarClock from "lucide-react-native/icons/calendar-clock";
 import ChartNoAxesCombined from "lucide-react-native/icons/chart-no-axes-combined";
 import Clapperboard from "lucide-react-native/icons/clapperboard";
 import Coins from "lucide-react-native/icons/coins";
@@ -54,7 +56,10 @@ import Wrench from "lucide-react-native/icons/wrench";
 import Zap from "lucide-react-native/icons/zap";
 import { categoryIcon } from "../domain/category-icons";
 import type { InvestmentAssetType } from "../domain/investments";
+import { isVariableSubscriptionOccurrence } from "../domain/subscriptions";
 import type { PaymentSourceType } from "../domain/types";
+import type { UpcomingTimelineItem } from "../domain/upcoming";
+import { tr } from "../i18n/tr";
 import { iconSize, useTheme } from "./theme";
 
 /**
@@ -155,6 +160,27 @@ export const ASSET_TYPE_ICONS: Record<InvestmentAssetType, LucideIcon> = {
   crypto: Bitcoin,
   pension: Umbrella,
 };
+
+const PAYMENT_KINDS = {
+  bill: { icon: Receipt, label: tr.subs.kindBill },
+  subscription: { icon: RefreshCw, label: tr.subs.kindSubscription },
+  recurring_income: { icon: ArrowDownLeft, label: tr.dashboard.expectedIncome },
+  scheduled_transaction: { icon: CalendarClock, label: tr.dashboard.scheduledTx },
+  card_statement: { icon: CreditCard, label: tr.dashboard.cardStatement },
+};
+
+/**
+ * What a coming payment is, drawn and in a word, for every list that names one. A rule stores no such word, only
+ * whether its amount is each month's own, which its form offers "for bills such as electricity".
+ */
+export function paymentKind(
+  item: Pick<UpcomingTimelineItem, "sourceType" | "refId" | "direction">,
+  subscriptionById: Parameters<typeof isVariableSubscriptionOccurrence>[1],
+): { icon: LucideIcon; label: string } {
+  const kind = PAYMENT_KINDS[isVariableSubscriptionOccurrence({ kind: item.sourceType, refId: item.refId }, subscriptionById) ? "bill" : item.sourceType];
+  // Money coming in says so by its arrow whatever it is: the amount beside it may carry no sign.
+  return item.direction === "in" ? { ...kind, icon: ArrowDownLeft } : kind;
+}
 
 /**
  * The category mark, drawn.

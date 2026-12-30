@@ -32,6 +32,7 @@ import { dateLabel, tr } from "../../../i18n/tr";
 import { scheduleSync } from "../../../sync/engine";
 import { DateField } from "../../../kit/ui/date-field";
 import { Amount, Body, Button, Card, CardListSkeleton, DataGateScreen, Divider, FadeIn, FieldNote, IconButton, MoneyField, Notice, PanelHeader, Screen, Select, TextField, ToggleRow } from "../../../ui/components";
+import { FormActions } from "../../../kit/ui/form-actions";
 import { Segmented } from "../../../kit/ui/segmented";
 import { INPUT_LIMITS } from "../../../domain/input";
 import { navigateBack } from "../../../kit/ui/navigation";
@@ -575,14 +576,7 @@ export default function InvestmentOperationScreen() {
     <Screen title={draft.title} back="/(tabs)/investments">
       <OperationSummary draft={draft} />
       <OperationFields draft={draft} />
-      <Button
-        testID="investment-operation-save"
-        label={draft.title}
-        // With nothing to record on yet, defining the product is the one filled button.
-        variant={draft.products.length === 0 && draft.baseKind !== "sell" ? "secondary" : "primary"}
-        loading={draft.busy}
-        onPress={() => void draft.save()}
-      />
+      <FormActions testID="investment-operation-save" label={draft.title} onSave={() => void draft.save()} loading={draft.busy} back="/(tabs)/investments" />
       {editing ? (
         <View
           testID="investment-history-removal-row"

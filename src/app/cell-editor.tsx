@@ -35,7 +35,7 @@ import { categoryTableEntryType, signedBalanceEffectOf } from "../domain/transac
 import { transactionRowDetail } from "../ui/transaction-date";
 import { monthLabel, tr } from "../i18n/tr";
 import { scheduleSync } from "../sync/engine";
-import { Body, Button, Card, DataGateScreen, DataStateNotice, EmptyState, InlineEditRow, ListRow, MoneyField, PanelHeader, Screen, SectionHeader, TextField, usePageRoom } from "../ui/components";
+import { Body, Card, CardActions, DataGateScreen, DataStateNotice, EmptyState, InlineEditRow, ListRow, MoneyField, PanelHeader, Screen, SectionHeader, TextField, usePageRoom } from "../ui/components";
 import { ExpectationRow, TransactionRow, transactionBadge, useCardSlice } from "../ui/transaction-row";
 import { INPUT_LIMITS } from "../domain/input";
 import { Figure } from "../kit/ui/figure";
@@ -213,7 +213,7 @@ function CellEditor({ month, categoryId }: { month: string; categoryId: string }
           expression
         />
         {entryMinor != null && isExpression ? <Body muted style={{ marginBottom: spacing.sm }}>= {formatMinorCompact(entryMinor)}</Body> : null}
-        <Button label={tr.common.add} onPress={() => void addEntry()} loading={busy} />
+        <CardActions label={tr.common.add} onSave={() => void addEntry()} loading={busy} />
       </Card>
 
       {noteDraft === null ? (
@@ -241,6 +241,7 @@ function CellEditor({ month, categoryId }: { month: string; categoryId: string }
               />
             )}
             onCancel={() => setNoteDraft(null)}
+            dirty={noteDraft !== (note?.body ?? "")}
             onSave={() => void saveNote(noteDraft)}
             saveDisabled={busy}
           />

@@ -13,7 +13,8 @@ import { buildLedgerChain, ledgerChainEndYear, sliceLedgerYear, type LedgerBundl
 import type { classifyRecordId } from "../domain/route-params";
 import { projectInvestmentState } from "../domain/investment-projection";
 import type { InvestmentState } from "../domain/investments";
-import { type ISODate, lastDayOf, type MonthKey, monthKeyOf, todayISO, yearOf } from "../domain/calendar";
+import { buildDashboardModel } from "../domain/dashboard";
+import { firstDayOf, type ISODate, lastDayOf, type MonthKey, monthKeyOf, todayISO, yearOf } from "../domain/calendar";
 import { categoriesForYear, type YearLayouts } from "../domain/year-columns";
 import { autoConfirmedTransactionIds, plannedExpectations, type PlannedExpectation } from "../domain/expected";
 import { convertToTryMinor } from "../domain/fx";
@@ -654,6 +655,29 @@ export function useLedgerState(year: number): LiveValueResult<LedgerBundle | nul
     sliceCache.set(year, data);
   }
   return { data, status, error, updatedAt, retry };
+}
+
+/** The month under way as Durum and Yaklaşan Takvimi both state it: one reading, so what is left to pay is one figure. */
+export function useMonthModel(bundle: LedgerBundle | null, expected: ReturnType<typeof usePendingExpectedState>["data"]) {
+  const { byStatement } = useCardSettlement();
+  const today = todayISO();
+  return useMemo(() => {
+    const currentMonth = monthKeyOf(today);
+    return buildDashboardModel({
+      transactions: bundle?.txLike ?? [],
+      expected,
+      ledger: bundle?.ledger ?? [],
+      actualBalanceMinor: bundle?.actualBalanceMinor ?? null,
+      today,
+      monthStart: firstDayOf(currentMonth),
+      monthEnd: lastDayOf(currentMonth),
+      currentMonth,
+      year: yearOf(today),
+      plannedExpectations: bundle?.plannedExpectations ?? [],
+      // A partly paid statement's charges no longer come off the forecast (spec §3.7).
+      partlyPaidStatementIds: new Set([...byStatement.values()].filter((settled) => settled.paidInFullOn == null).map((settled) => settled.statementId)),
+    });
+  }, [bundle, expected, byStatement, today]);
 }
 
 /** What the two balance columns are called, and whether both are drawn; one hook so every screen agrees. */

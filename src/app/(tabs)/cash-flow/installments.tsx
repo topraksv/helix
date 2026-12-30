@@ -22,7 +22,7 @@ import {
   useAllTransactionsState,
 } from "../../../data/hooks";
 import { combineLiveStates } from "../../../data/live-state";
-import { Badge, Button, Card, CardList, CardListSkeleton, DataGateScreen, DataStateNotice, EmptyState, Heading, ListRow, MonthStepper, Row, Screen, SectionHeader, SegmentBar, Select } from "../../../ui/components";
+import { Button, Card, CardList, CardListSkeleton, DataGateScreen, DataStateNotice, EmptyState, Heading, ListRow, MonthStepper, Row, Screen, SectionHeader, SegmentBar, Select, StatusPill } from "../../../ui/components";
 import { Bars, ChartFrame, Donut, distributionDonutData, useSeriesColors } from "../../../ui/charts";
 import { HeroFigure } from "../../../kit/ui/figure";
 import { Segmented } from "../../../kit/ui/segmented";
@@ -109,10 +109,10 @@ function PlanBadges({
   const statementState = statementId ? byStatement.get(statementId)?.state : undefined;
   return (
     <>
-      {watchedBy ? <Badge text={`${tr.installments.watchOnly}: ${watchedBy}`} /> : null}
-      {closedOn ? <Badge text={tr.installments.closedBadge} /> : null}
-      {refundedMinor > 0 ? <Badge text={tr.installments.refundBadge(formatMinorCompact(refundedMinor))} /> : null}
-      {statementState ? <Badge text={tr.installments.statementState[statementState]} /> : null}
+      {watchedBy ? <StatusPill tone="muted" label={`${tr.installments.watchOnly}: ${watchedBy}`} /> : null}
+      {closedOn ? <StatusPill tone="muted" label={tr.installments.closedBadge} /> : null}
+      {refundedMinor > 0 ? <StatusPill tone="muted" label={tr.installments.refundBadge(formatMinorCompact(refundedMinor))} /> : null}
+      {statementState ? <StatusPill tone="muted" label={tr.installments.statementState[statementState]} /> : null}
     </>
   );
 }
@@ -238,7 +238,7 @@ export default function InstallmentsScreen() {
               <Text style={[type.small, { flexGrow: 1, color: palette.textSecondary }]}>{asOfToday(plan.id, progress.paid, total)}</Text>
               <PlanBadges watchedBy={watchedBy} closedOn={plan.closedOn} refundedMinor={refunded} statementId={statementInMonth.get(plan.id)} byStatement={byStatement} />
               {/* Moves with the bar under it: both say where the plan is in the month on screen. */}
-              <Badge text={`${reached}/${total}`} />
+              <StatusPill tone="muted" label={`${reached}/${total}`} />
             </Row>
             <SegmentBar ratio={reached / Math.max(total, 1)} segments={total} tone={palette.primary} height={8} />
           </View>

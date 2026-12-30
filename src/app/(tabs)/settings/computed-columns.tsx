@@ -31,7 +31,7 @@ import { formatMinorCompact } from "../../../domain/money";
 import { scheduleSync } from "../../../sync/engine";
 import { tr } from "../../../i18n/tr";
 import { categoryIconComponent } from "../../../ui/category-icon";
-import { Amount, Body, Button, Card, CardListSkeleton, ChoiceTile, DataGateScreen, DataStateNotice, Divider, EmptyState, FadeIn, FieldError, IconButton, Label, ListRow, NamedToggle, PanelHeader, Row, Screen, SelectionGrid, TextField, useScrollToForm } from "../../../ui/components";
+import { Amount, Body, Card, CardActions, CardListSkeleton, ChoiceTile, DataGateScreen, DataStateNotice, Divider, EmptyState, FadeIn, FieldError, IconButton, Label, ListRow, NamedToggle, PanelHeader, Row, Screen, SelectionGrid, TextField, useScrollToForm } from "../../../ui/components";
 import { INPUT_LIMITS } from "../../../domain/input";
 import { DraggableList, ReorderGrip } from "../../../kit/ui/drag-list";
 import { Chips } from "../../../kit/ui/tiles";
@@ -377,16 +377,7 @@ export default function ComputedColumnsScreen({ header, back = "/(tabs)/settings
               style={{ marginBottom: spacing.md }}
             />
 
-            {editingId ? (
-              <Row>
-                <View style={{ flex: 1 }}>
-                  <Button label={tr.computed.saveEdit} onPress={() => void save()} loading={busy} done={saved} />
-                </View>
-                <Button variant="ghost" label={tr.computed.cancelEdit} onPress={resetForm} />
-              </Row>
-            ) : (
-              <Button icon={Plus} label={tr.computed.addAction} onPress={() => void save()} loading={busy} done={saved} />
-            )}
+            <CardActions label={editingId ? undefined : tr.computed.addAction} onSave={() => void save()} loading={busy} done={saved} onCancel={editingId ? resetForm : undefined} dirty={computedDraftDirty} />
           </Card>
         )}
         secondary={(

@@ -11,6 +11,7 @@
 import { useEffect } from "react";
 import { useNavigation } from "expo-router";
 import type { NavigationProp } from "expo-router/react-navigation";
+import { lazyArt } from "../kit/ui/mark-parts";
 
 /**
  * The tabs this hook may warm.
@@ -21,6 +22,9 @@ import type { NavigationProp } from "expo-router/react-navigation";
  * cheaper than a cast and the thing that fails a build if a tab is renamed.
  */
 type WarmableRoute = "cash-flow";
+
+/** A chunk of its own: only a saved record shows its documents. */
+export const documentsPanel = lazyArt(() => import("./attachment-panel"));
 
 /** Once per app session, not once per mount. */
 let warmed = false;
@@ -36,6 +40,8 @@ export function useWarmRoute(route: WarmableRoute): void {
     let cancelled = false;
     const warm = () => {
       if (cancelled) return;
+      // A browser keeps a chunk for offline use only once it has been asked for.
+      documentsPanel.preload().catch(() => {});
       // A navigator that has already been asked for this route, or does not
       // know it, must not take the app down over a warm-up.
       try {

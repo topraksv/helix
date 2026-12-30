@@ -2,6 +2,7 @@
  *  Excel row — one total per category, saved as aggregate transactions. */
 
 import { useState } from "react";
+import { View } from "react-native";
 import { useRouter } from "expo-router";
 import { bulkMonthEntry } from "../data/repo";
 import { useCategoriesState, usePersonsState, useUserId } from "../data/hooks";
@@ -13,7 +14,8 @@ import CalendarRange from "lucide-react-native/icons/calendar-range";
 import ArrowDownLeft from "lucide-react-native/icons/arrow-down-left";
 import ArrowUpRight from "lucide-react-native/icons/arrow-up-right";
 import TrendingUp from "lucide-react-native/icons/trending-up";
-import { Badge, Body, Button, Card, DataGateScreen, DataStateNotice, EmptyState, MoneyField, MonthStepper, Notice, OperationStatusNotice, PanelHeader, Row, Screen } from "../ui/components";
+import { Body, Button, Card, DataGateScreen, DataStateNotice, EmptyState, MoneyField, MonthStepper, Notice, OperationStatusNotice, PanelHeader, Row, Screen, StatusPill } from "../ui/components";
+import { FormActions } from "../kit/ui/form-actions";
 import { scheduleSync } from "../sync/engine";
 import { userMessage } from "../kit/domain/user-error";
 import { devError } from "../services/logger";
@@ -121,7 +123,7 @@ export default function BulkEntryModal() {
         <>
           <Row style={{ marginBottom: spacing.md }}>
             <Body muted style={{ ...type.small, flex: 1 }}>{tr.bulk.amountsHint}</Body>
-            <Badge text={tr.bulk.filledCount(entries.length)} tone="muted" />
+            <StatusPill label={tr.bulk.filledCount(entries.length)} tone="muted" />
           </Row>
           {groups.map((group) => (
             <Card key={group.title}>
@@ -141,6 +143,9 @@ export default function BulkEntryModal() {
               ))}
             </Card>
           ))}
+          <View style={{ alignItems: "flex-start", marginLeft: -spacing.lg, marginBottom: spacing.sm }}>
+            <Button size="sm" variant="ghost" label={tr.bulk.editItems} onPress={() => router.push("/columns-editor")} />
+          </View>
           <Body muted style={{ ...type.small, marginBottom: spacing.md }}>{tr.bulk.hint}</Body>
           {savedMsg ? <Notice tone="success" text={savedMsg} /> : null}
           <OperationStatusNotice
@@ -148,8 +153,7 @@ export default function BulkEntryModal() {
             label={tr.operation.saving}
             onCancel={committing ? undefined : operation.cancel}
           />
-          <Button label={tr.common.save} onPress={() => void save()} loading={busy} />
-          <Button label={tr.bulk.editItems} variant="ghost" onPress={() => router.push("/columns-editor")} />
+          <FormActions onSave={() => void save()} loading={busy} back="/(tabs)/cash-flow" />
         </>
       )}
     </Screen>

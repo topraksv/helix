@@ -6,6 +6,30 @@ defterinde yazılıdır ve bu depoya dahil değildir.
 
 Notlar kısa tutulur: ne değişti, tek cümle. Sebebi ve ölçümü commit'te.
 
+## 2.3.0
+
+### Minor Changes
+
+- Uygulamanın işareti canlı: yaprakları hafifçe sallanıyor, dokununca ve eşitleme bitince karşılık veriyor. "Canlı zemin" kapalıyken duruyor.
+- Fatura, abonelik, ileri tarihli işlem, kart ekstresi ve gelir her listede kendi simgesi ve adıyla görünüyor.
+- Yaklaşan Takvimi'nde her ayın yanında ödenecek toplam, satırlarda günün adı ve ödeme yöntemi yazıyor.
+- Mali Tablo'da bir hücre neyin beklendiğini söylüyor: "Bekleniyor · 15 Ocak". Boş kalemde "–" var.
+- Mali Tablo'da bir kalemin sayfasından bir aya basınca o ayın yalnız o kaleme ait hareketleri açılıyor. Önceden ayın tamamı açılıyordu.
+- Mali Tablo'daki düzenleme düğmesinin adı görünüme uyuyor: kalemler sütunsa "Kolonlar", satırsa "Satırlar", tek ayda "Kalemler".
+- Kart Ekstresi'nde büyük rakam artık ödeyeceğin kalan tutar, ekstre toplamı altında. Harcamalarda yazdığın mağaza adı görünüyor.
+- Durum'da "Bu Ay" kartının ilk satırı net değişimi, geliri ve çıkışı söylüyor.
+- Bakiye farkına yol açmış olabilecek kayıtlar adı, hesabı ve tutarıyla listeleniyor.
+- Döviz çevirici hangi kuru kullandığını ve kurun ne zamana ait olduğunu yazıyor.
+- Belgelerdeki fotoğraf uygulamanın içinde tam ekran açılıyor. Dışarıda açmak için ayrı bir düğme var.
+- Canlı Piyasalar'ın sayfasında bağlantı yokken üstte "Çevrimdışı" yazıyor.
+- Ayarlar'daki "Bekleyen Kayıtlar" satırı kaç kayıt olduğunu söylüyor.
+- Kaydeden ve gönderen büyük düğmeler iş sürerken halkaya dönüşüyor, bitince yeniden açılıyor.
+
+### Patch Changes
+
+- Ekleme ve düzenleme sayfalarının hepsi aynı bitiyor: boydan boya Kaydet, altında Vazgeç. Vazgeç yazdığını sormadan silmiyor.
+- Açılıştaki çizim telefonda takılmadan akıyor.
+
 ## 2.2.0
 
 ### Minor Changes

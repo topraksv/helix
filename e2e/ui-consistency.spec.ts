@@ -1111,6 +1111,9 @@ test("clicking a table item opens its month-value bars on desktop and mobile", a
   }));
   expect(barGeometry.every(({ width, height }) => width >= 32 && height >= 6)).toBe(true);
   expect(await scrollsSideways(page)).toBe(false);
+  // The records behind the figure, not the whole month.
+  await page.getByRole("button", { name: /999\.999/ }).click();
+  await expect(page).toHaveURL(/\/cell-editor\?.*categoryId=/);
 });
 
 // A chart is drawn at an explicit pixel width, so it can exceed its box: the guess at chrome width
@@ -1757,7 +1760,7 @@ test("the financial-table tools are one control, one row, at every width", async
   await expect(onFocusedScreen(page.getByRole("button", { name: "İşlem Ekle", exact: true }))).toBeVisible();
 
   // ONE toolbar at every width: it was six labelled buttons above a tablet and five 9px icon tiles below.
-  const toolRow = page.locator("text=/^(Kalemler|Taksitler|Analiz|Geçmiş Ay|Bakiye|Bakiyemi Düzelt)$/");
+  const toolRow = page.locator("text=/^(Kalemler|Kolonlar|Satırlar|Taksitler|Analiz|Geçmiş Ay|Bakiye|Bakiyemi Düzelt)$/");
   const measure = async () => {
     const tools = page.getByRole("button").filter({ has: toolRow });
     await expect(tools).toHaveCount(5);

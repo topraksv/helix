@@ -25,7 +25,7 @@ import { PAYMENT_SOURCE_TYPES, type PaymentSourceType } from "../../domain/types
 import { tr } from "../../i18n/tr";
 import { INPUT_LIMITS } from "../../domain/input";
 import { Chips } from "../../kit/ui/tiles";
-import { Body, Button, Card, DataGateScreen, DataStateNotice, Divider, FieldLabel, IconButton, InlineEditRow, ListRow, MoneyField, MonthStepper, Notice, PanelHeader, QuickAddRow, Row, Screen, SectionHeader, SelectionGrid, TextField } from "../../ui/components";
+import { Body, Button, Card, CardActions, DataGateScreen, DataStateNotice, Divider, FieldLabel, IconButton, InlineEditRow, ListRow, MoneyField, MonthStepper, Notice, PanelHeader, QuickAddRow, Row, Screen, SectionHeader, SelectionGrid, TextField } from "../../ui/components";
 import { scheduleSync } from "../../sync/engine";
 import { BrandMark } from "../../ui/brand";
 import { density, spacing, type, useTheme } from "../../ui/theme";
@@ -121,6 +121,7 @@ function useSourceDrafts() {
   const [form, setForm] = useState(EMPTY_SOURCE_FORM);
   const [editing, setEditing] = useState<number | null>(null);
   const [attempted, setAttempted] = useState(false);
+  const [opened, setOpened] = useState(EMPTY_SOURCE_FORM);
   const onCard = form.type === "credit_card";
   // The same rule the settings editor applies: a card created here must be one that screen can reopen.
   const valid = form.name.trim() !== "" && (!onCard || ([form.statementDay, form.dueDay].every(isMonthDay) && cardCycleError(Number(form.statementDay), Number(form.dueDay)) === null));
@@ -131,6 +132,7 @@ function useSourceDrafts() {
   };
   return {
     sources, form, editing, reset, attempted,
+    changed: JSON.stringify(form) !== JSON.stringify(opened),
     patch: (next: Partial<typeof EMPTY_SOURCE_FORM>) => setForm((current) => ({ ...current, ...next })),
     dirty: sources.length > 0 || editing != null || JSON.stringify({ ...form, name: form.name.trim(), statementDay: form.statementDay.trim(), dueDay: form.dueDay.trim() }) !== JSON.stringify(EMPTY_SOURCE_FORM),
     submit: () => {
@@ -148,13 +150,15 @@ function useSourceDrafts() {
     edit: (index: number, personCount: number) => {
       const source = sources[index];
       if (!source) return;
-      setForm({
+      const stored = {
         name: source.name,
         type: source.type,
         personIndex: Math.min(source.personIndex, personCount - 1),
         statementDay: source.statementDay == null ? "" : String(source.statementDay),
         dueDay: source.dueDay == null ? "" : String(source.dueDay),
-      });
+      };
+      setForm(stored);
+      setOpened(stored);
       setEditing(index);
     },
     remove: (index: number) => {
@@ -220,6 +224,7 @@ function PersonsStep({ drafts }: { drafts: PersonDrafts }) {
               />
             )}
             onCancel={drafts.cancelEdit}
+            dirty={drafts.editName.trim() !== name}
             onSave={drafts.saveEdit}
           />
         ) : (
@@ -294,12 +299,7 @@ function SourcesStep({ drafts, persons }: { drafts: SourceDrafts; persons: strin
           <Chips label={tr.sources.owner} options={persons.map((name, id) => ({ id, name }))} chosen={form.personIndex} onChoose={(personIndex) => drafts.patch({ personIndex })} />
         </>
       ) : null}
-      <Row>
-        {drafts.editing != null ? <Button label={tr.common.cancel} variant="ghost" onPress={drafts.reset} /> : null}
-        <View style={{ flex: 1 }}>
-          <Button label={drafts.editing != null ? tr.onboarding.updateSource : tr.common.add} variant="secondary" onPress={drafts.submit} />
-        </View>
-      </Row>
+      <CardActions variant="secondary" label={drafts.editing != null ? undefined : tr.common.add} onSave={drafts.submit} onCancel={drafts.editing != null ? drafts.reset : undefined} dirty={drafts.changed} />
     </Card>
   );
 }

@@ -1,4 +1,4 @@
-/** Item breakdown: one column's value in every month of the year; a row opens that month's detail. */
+/** Item breakdown: one column's value in every month of the year; a row opens the records behind its figure, or the whole month where no one item holds them. */
 
 import { useMemo } from "react";
 import { Text, View } from "react-native";
@@ -136,7 +136,7 @@ function ItemBreakdown({
                   <Press
                     accessibilityRole="button"
                     accessibilityLabel={`${monthLabel(r.month)} · ${r.value == null ? tr.common.none : formatMinorCompact(r.value)}`}
-                    onPress={() => router.push(`/cash-flow/${r.month}`)}
+                    onPress={() => router.push(kind === "category" ? { pathname: "/cell-editor", params: { month: r.month, categoryId: col } } : `/cash-flow/${r.month}`)}
                     style={(state) => ({
                       flexDirection: "row",
                       alignItems: "center",

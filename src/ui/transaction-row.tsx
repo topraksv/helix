@@ -19,7 +19,7 @@ import type { TransactionType } from "../domain/types";
 import { dateLabel, tr } from "../i18n/tr";
 import { pane } from "../kit/ui/glass";
 import { useReduceTransparency } from "../kit/ui/glass-state";
-import { Amount, Badge, Body, cardEdge, Divider, IconButton, Row, Spread } from "./components";
+import { Amount, Body, cardEdge, Divider, IconButton, Row, Spread, StatusPill } from "./components";
 import { density, offset, radius, spacing, type, useTheme, weight } from "./theme";
 
 /**
@@ -118,10 +118,10 @@ export function TransactionRow({
           ) : null}
           {reversalBadge || pending || hasDocuments || automatic ? (
             <Row gap={spacing.sm} style={{ marginTop: offset.tight, flexWrap: "wrap" }}>
-              {reversalBadge ? <Badge text={reversalBadge.text} /> : null}
-              {pending ? <Badge text={tr.tx.futureNote} tone="warning" /> : null}
-              {automatic ? <Badge icon={Repeat} text={tr.tx.autoConfirmed} /> : null}
-              {hasDocuments ? <Badge icon={Paperclip} text={tr.attachments.onTransaction} /> : null}
+              {reversalBadge ? <StatusPill tone="muted" label={reversalBadge.text} /> : null}
+              {pending ? <StatusPill label={tr.tx.futureNote} tone="warning" /> : null}
+              {automatic ? <StatusPill tone="muted" icon={Repeat} label={tr.tx.autoConfirmed} /> : null}
+              {hasDocuments ? <StatusPill tone="muted" icon={Paperclip} label={tr.attachments.onTransaction} /> : null}
             </Row>
           ) : null}
         </View>

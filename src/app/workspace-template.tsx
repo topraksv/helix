@@ -17,7 +17,8 @@ import { combineLiveStates } from "../data/live-state";
 import { tr } from "../i18n/tr";
 import { scheduleSync } from "../sync/engine";
 import { categoryIconComponent } from "../ui/category-icon";
-import { Button, Card, DataGateScreen, DataStateNotice, EmptyState, Screen, SectionHeader, SelectionGrid } from "../ui/components";
+import { Card, DataGateScreen, DataStateNotice, EmptyState, Screen, SectionHeader, SelectionGrid } from "../ui/components";
+import { FormActions } from "../kit/ui/form-actions";
 import { navigateBack } from "../kit/ui/navigation";
 import { useOperationGuard } from "../ui/operation-guard";
 import { spacing } from "../ui/theme";
@@ -115,7 +116,7 @@ export default function WorkspaceTemplateModal() {
       </ScrollView>
       {missing.length > 0 ? (
         <View style={{ paddingTop: spacing.sm }}>
-          <Button label={tr.template.addSelected(selected.length)} onPress={() => void add()} loading={busy} />
+          <FormActions label={tr.template.addSelected(selected.length)} onSave={() => void add()} loading={busy} back="/(tabs)/settings/categories" />
         </View>
       ) : null}
     </Screen>

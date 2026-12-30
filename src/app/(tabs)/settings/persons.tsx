@@ -191,6 +191,7 @@ export default function PersonsScreen() {
                 <InlineEditRow
                   field={<TextField accessibilityLabel={`${tr.common.edit} · ${p.name}`} value={editName} onChangeText={setEditName} maxLength={INPUT_LIMITS.text} />}
                   onCancel={() => setEditingId(null)}
+                  dirty={editDraftDirty}
                   onSave={() => void rename(p, editName)}
                   saveDisabled={!editName.trim()}
                 />

@@ -214,12 +214,13 @@ export default function MonthDetailScreen() {
         const title = category?.name ?? tr.common.none;
         const selfSum = selfCellEffect(txs, selfIds, category?.kind ?? null, planned, walletStarts);
         const note = cellNotes.find((n) => n.categoryId === categoryId);
+        const counts = tr.cashflow.itemCounts(txs.length, planned.length);
         return (
           <View style={slice({ first: true, last: !open })}>
             <Press
               accessibilityRole="button"
               accessibilityState={{ expanded: open }}
-              accessibilityLabel={tr.a11y.categorySummary(title, formatMinorCompact(selfSum), Boolean(note))}
+              accessibilityLabel={tr.a11y.categorySummary(title, `${formatMinorCompact(selfSum)}. ${counts}`, Boolean(note))}
               onPress={() => {
                 selectionTapIfChanged(expanded, open ? "" : categoryId);
                 setExpanded(open ? null : categoryId);
@@ -235,9 +236,12 @@ export default function MonthDetailScreen() {
             >
               <Spread>
                 <View style={{ flex: 1, paddingRight: spacing.md }}>
-                  <Row style={{ alignItems: "center" }}>
+                  <Row>
                     {category ? <CategoryIcon category={category} size={iconSize.control} /> : null}
-                    <Heading style={{ marginVertical: 0, flex: 1, minWidth: 0 }}>{title}</Heading>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Heading style={{ marginVertical: 0 }}>{title}</Heading>
+                      <Body muted style={type.small}>{counts}</Body>
+                    </View>
                   </Row>
                   {/* The quoted note is its own indicator; no badge. */}
                   {note ? (
@@ -314,6 +318,7 @@ export default function MonthDetailScreen() {
                 onSaved={() =>
                   setNoteDrafts(({ [item.categoryId]: _saved, ...rest }) => rest)
                 }
+                onOpen={() => router.push({ pathname: "/cell-editor", params: { month: rangeMonth, categoryId: item.categoryId } })}
               />
             ) : null}
           </View>
@@ -363,6 +368,7 @@ function CellNoteEditor({
   draft,
   onDraftChange,
   onSaved,
+  onOpen,
 }: {
   userId: string;
   month: string;
@@ -371,6 +377,8 @@ function CellNoteEditor({
   draft: string | undefined;
   onDraftChange: (text: string) => void;
   onSaved: () => void;
+  /** The cell's own page: its quick entry and everything in it. */
+  onOpen: () => void;
 }) {
   const text = draft ?? existing?.body ?? "";
   const [saving, setSaving] = useState(false);
@@ -392,9 +400,10 @@ function CellNoteEditor({
   return (
     <View style={{ marginTop: spacing.sm, gap: spacing.sm }}>
       <TextField label={tr.cashflow.cellNote} value={text} onChangeText={(next) => { setSaved(false); onDraftChange(next); }} multiline maxLength={INPUT_LIMITS.note} placeholder={tr.cell.notePlaceholder} />
-      <View style={{ alignSelf: "flex-start" }}>
+      <Row gap={spacing.sm} style={{ justifyContent: "space-between" }}>
         <Button label={tr.common.save} variant="secondary" size="sm" onPress={() => void save()} disabled={text === (existing?.body ?? "")} loading={saving} done={saved} />
-      </View>
+        <Button label={tr.cashflow.openCell} variant="ghost" size="sm" onPress={onOpen} />
+      </Row>
     </View>
   );
 }

@@ -34,7 +34,8 @@ import { monthLabel, tr } from "../i18n/tr";
 import { collectInstallmentPlans, MAX_WORKBOOK_BYTES, parseWorkbookBytes, type CellData, type ParsedSheet, type ParsedWorkbook } from "../services/spreadsheet-import";
 import { scheduleSync } from "../sync/engine";
 import { userMessage } from "../kit/domain/user-error";
-import { Amount, Body, Button, Card, DataGateScreen, DataStateNotice, Notice, OperationStatusNotice, PanelHeader, Row, Screen, SectionHeader, Select, SelectionGrid, Spread, ToggleRow } from "../ui/components";
+import { Amount, Body, Button, Card, CardActions, DataGateScreen, DataStateNotice, Notice, OperationStatusNotice, PanelHeader, Row, Screen, SectionHeader, Select, SelectionGrid, Spread, ToggleRow } from "../ui/components";
+import { FormActions } from "../kit/ui/form-actions";
 import { appType, circle, type Palette, radius, spacing, type, useTheme, weight } from "../ui/theme";
 import { navigateBack } from "../kit/ui/navigation";
 import { OperationCancelledError, useTrackedOperation, type TrackedOperationContext } from "../ui/operation-guard";
@@ -676,7 +677,8 @@ export default function ImportWizardModal() {
   const doImport = (mode: "replace" | "add") => attempt("import.run", (context) => performImport(mode, context), (e) =>
     e instanceof ImportBatchUnreadableError ? tr.importer.batchUnreadable(e.years.join(", ")) : userMessage(e, tr.errors.requestFailed));
 
-  const page = { title: tr.importer.title, back: "/(tabs)/settings", scrollRef, width: "workspace" } as const;
+  const back = "/(tabs)/settings";
+  const page = { title: tr.importer.title, back, scrollRef, width: "workspace" } as const;
   if (!dataReady) return <DataGateScreen {...page} status={dataStatus} retry={retryData} />;
   if (done != null) {
     return (
@@ -740,7 +742,7 @@ export default function ImportWizardModal() {
           ) : null}
           {recordPlan ? <RecordsCard plan={recordPlan} /> : null}
           {!preview && hasRecords(workbook) ? (
-            <Button icon={FileSpreadsheet} label={tr.importer.recordsImport} onPress={() => void importRecordsOnly()} loading={busy} disabled={busy} />
+            <FormActions label={tr.importer.recordsImport} onSave={() => void importRecordsOnly()} loading={busy} back={back} />
           ) : null}
           {preview ? (
             <>
@@ -751,18 +753,12 @@ export default function ImportWizardModal() {
               {reimportYears ? (
                 <Card>
                   <Body style={{ marginBottom: spacing.sm }}>{tr.importer.reimportPrompt(reimportYears.join(", "))}</Body>
-                  <Row gap={spacing.sm}>
-                    <View style={{ flex: 1 }}>
-                      <Button label={tr.importer.reimportReplace} onPress={() => void doImport("replace")} loading={busy} disabled={importDisabled} />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Button label={tr.importer.reimportAdd} variant="secondary" onPress={() => void doImport("add")} loading={busy} disabled={importDisabled} />
-                    </View>
-                  </Row>
-                  <Button label={tr.common.cancel} variant="ghost" size="sm" onPress={() => setReimportYears(null)} disabled={busy} />
+                  <CardActions label={tr.importer.reimportReplace} onSave={() => void doImport("replace")} loading={busy} disabled={importDisabled} onCancel={() => setReimportYears(null)}>
+                    <Button label={tr.importer.reimportAdd} variant="secondary" onPress={() => void doImport("add")} loading={busy} disabled={importDisabled} />
+                  </CardActions>
                 </Card>
               ) : (
-                <Button icon={FileSpreadsheet} label={tr.importer.confirm} onPress={() => void startImport()} loading={busy} disabled={importDisabled || selectedYears.length === 0} />
+                <FormActions label={tr.importer.confirm} onSave={() => void startImport()} loading={busy} disabled={importDisabled || selectedYears.length === 0} back={back} />
               )}
             </>
           ) : null}

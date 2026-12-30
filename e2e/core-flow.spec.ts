@@ -310,7 +310,7 @@ test("the attention inbox groups what is waiting and lets it be deferred or fini
   await page.goto("/helix/attention");
   // Grouped by decision, and "new" is a word rather than a coloured dot.
   await expect(page.getByText("Bugün", { exact: true })).toBeVisible();
-  await expect(page.getByText("Bugün ödenecek", { exact: true })).toBeVisible();
+  await expect(page.getByText(/^Abonelik · Bugün ödenecek · /)).toBeVisible();
   await expect(page.getByText("1 yeni", { exact: true })).toBeVisible();
   const item = page.locator('[data-testid^="attention-item-expected:"]').first();
   await expect(item).toBeVisible();
@@ -616,7 +616,7 @@ test("a card statement opens from Durum, takes a partial payment, and Back retur
   await page.goto("/helix/");
   await expect(page.getByRole("tab", { name: "Durum", selected: true })).toBeVisible();
   await page.getByRole("button", { name: /Deneme Kart/ }).locator("visible=true").first().click();
-  await expect(page.getByText(/Deneme Kart · .* ekstresi/u)).toBeVisible();
+  await expect(page.getByText(/Deneme Kart · .* kalanı/u)).toBeVisible();
 
   await page.getByRole("radio", { name: /Kısmi Ödeme/u }).click();
   await page.getByRole("textbox", { name: "Ödenen tutar", exact: true }).fill("400,00");

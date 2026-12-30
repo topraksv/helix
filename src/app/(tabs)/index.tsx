@@ -17,12 +17,11 @@ import TrendingUp from "lucide-react-native/icons/trending-up";
 import TriangleAlert from "lucide-react-native/icons/triangle-alert";
 import type { LucideIcon } from "lucide-react-native";
 import { balanceDeclarationDrift, parseBalanceDeclaration } from "../../domain/balance-declaration";
-import { buildDashboardModel } from "../../domain/dashboard";
-import { daysBetweenISO, firstDayOf, type ISODate, lastDayOf, monthKeyOf, todayISO, yearOf } from "../../domain/calendar";
+import { daysBetweenISO, type ISODate, monthKeyOf, todayISO, yearOf } from "../../domain/calendar";
 import { formatMinorCompact } from "../../domain/money";
 import { AMOUNT_LABELS, hasUnknownAmount, needsVariableAmountEntry, occurrenceAmountText } from "../../domain/subscriptions";
 import { buildUpcomingTimeline } from "../../domain/upcoming";
-import { clockOrDateTimeLabel, dateLabel, dateTimeLabel, marketPriceLabel, marketRateLabel, monthName, tr } from "../../i18n/tr";
+import { clockOrDateTimeLabel, dateLabel, dateTimeLabel, dayLabel, marketPriceLabel, marketRateLabel, monthName, tr } from "../../i18n/tr";
 import { useSession } from "../../kit/auth/session";
 import { kv } from "../../kit/services/kv";
 import {
@@ -31,6 +30,7 @@ import {
   useCardSettlement,
   useCreditCardStatementsState,
   useLedgerState,
+  useMonthModel,
   useSettingsMapState,
   usePendingExpectedState,
   usePersonsState,
@@ -50,6 +50,7 @@ import { scheduleSync } from "../../sync/engine";
 import { Amount, Body, Button, Card, CardListSkeleton, DataStateNotice, DisclosureChevron, Divider, EmptyState, IconButton, ListRow, Row, Screen, SectionHeader, Skeleton, Spread } from "../../ui/components";
 import { Collapse, useScreenFocus, useValueFlash } from "../../ui/motion-primitives";
 import { Bars, ChartFrame, Donut, distributionDonutData, useSeriesColors } from "../../ui/charts";
+import { paymentKind } from "../../ui/category-icon";
 import { ExpectedAmountSheet } from "../../ui/expected-amount-sheet";
 import { BrandMark } from "../../ui/brand";
 import { FirstRunTour } from "../../kit/ui/tour";
@@ -384,15 +385,10 @@ function useDashboardData() {
   const expected = expectedState.data;
   const subscriptions = subscriptionsState.data;
   const incomes = incomesState.data;
-  // Payments recorded by hand. A partly paid statement still owes the rest on
-  // the list, and its charges no longer come off the forecast (spec §3.7).
+  // Payments recorded by hand: a partly paid statement still owes the rest on the list.
   const { byStatement } = useCardSettlement();
   const statementPaidMinor = useMemo(
     () => new Map([...byStatement.values()].map((settled) => [settled.statementId, settled.paidMinor])),
-    [byStatement],
-  );
-  const partlyPaidStatementIds = useMemo(
-    () => new Set([...byStatement.values()].filter((settled) => settled.paidInFullOn == null).map((settled) => settled.statementId)),
     [byStatement],
   );
   const live = combineLiveStates([ledgerState, categoriesState, personsState, expectedState, subscriptionsState, incomesState, sourcesState, cardStatementsState]);
@@ -404,19 +400,7 @@ function useDashboardData() {
   const subscriptionById = useMemo(() => new Map(subscriptions.map((s) => [s.id, s])), [subscriptions]);
   const incomeById = useMemo(() => new Map(incomes.map((income) => [income.id, income])), [incomes]);
   const catName = React.useCallback((id: string | null) => (id ? categoryById.get(id)?.name : undefined), [categoryById]);
-  const model = buildDashboardModel({
-    transactions: txLike,
-    expected,
-    ledger: bundle?.ledger ?? [],
-    actualBalanceMinor: bundle?.actualBalanceMinor ?? null,
-    today,
-    monthStart: firstDayOf(month),
-    monthEnd: lastDayOf(month),
-    currentMonth: month,
-    year,
-    plannedExpectations: bundle?.plannedExpectations ?? [],
-    partlyPaidStatementIds,
-  });
+  const model = useMonthModel(bundle, expected);
   // Derived from every transaction the account has, so from the data and not the render.
   const upcoming = useMemo(() => buildUpcomingTimeline({
     expected,
@@ -647,7 +631,8 @@ function MonthInsightCard({ data }: { data: DashboardData }) {
     });
   }, []);
   const { distribution } = data.model;
-  const { incomeMinor } = data;
+  const { incomeMinor, outflowMinor } = data;
+  const net = incomeMinor - outflowMinor;
   const donut = distributionDonutData(distribution, chartColors, (id) => data.categoryById.get(id)?.name ?? tr.common.none);
   const hasFlow = incomeMinor !== 0 || donut.slices.length > 0 || donut.supplementalSlices.length > 0;
   return (
@@ -657,7 +642,13 @@ function MonthInsightCard({ data }: { data: DashboardData }) {
           reach the card's top edge; the block below gives the padding back. */}
       <Card rows>
         {/* Root-level route, so the iOS edge swipe pops back to this screen and not to the Cash Flow tab's own index. */}
-        <ListRow icon={ChartNoAxesColumn} title={tr.dashboard.openAnalysis} chevron onPress={() => router.push("/analytics")} />
+        <ListRow
+          icon={ChartNoAxesColumn}
+          title={hasFlow ? tr.dashboard.monthNet(`${net > 0 ? "+" : ""}${formatMinorCompact(net)}`) : tr.dashboard.openAnalysis}
+          subtitle={hasFlow ? tr.dashboard.monthFlow(formatMinorCompact(incomeMinor), formatMinorCompact(outflowMinor)) : undefined}
+          chevron
+          onPress={() => router.push("/analytics")}
+        />
         {/* Flush, because the row above carries its own padding and the hover fill must reach the rule. */}
         <Divider flush />
         <View style={{ paddingTop: spacing.sm, paddingBottom: density.list.cardPadding }}>
@@ -708,13 +699,6 @@ function MonthInsightCard({ data }: { data: DashboardData }) {
     </>
   );
 }
-
-const TIMELINE_TYPE_LABELS = {
-  recurring_income: () => tr.dashboard.expectedIncome,
-  subscription: () => tr.subs.title,
-  scheduled_transaction: () => tr.dashboard.scheduledTx,
-  card_statement: () => tr.dashboard.cardStatement,
-};
 
 function UpcomingPanel({ data, actions, fill }: { data: DashboardData; actions: ReturnType<typeof useExpectedActions>; fill: boolean }) {
   const router = useRouter();
@@ -775,26 +759,28 @@ function UpcomingPanel({ data, actions, fill }: { data: DashboardData; actions: 
       <View style={fill ? { flexGrow: 1 } : undefined}>
         {late.map((e) => {
           const name = data.nameOf(e);
+          const kind = paymentKind({ ...e, sourceType: e.kind === "recurring_income" ? e.kind : "subscription" }, data.subscriptionById);
           return (
             <ListRow
               key={e.id}
-              icon={e.direction === "in" ? ArrowDownLeft : ArrowUpRight}
+              icon={kind.icon}
               title={name}
-              {...rowProps(e, `${tr.dashboard.late} · ${dateLabel(e.dueDate)}`, payButton(e.id, name, e.direction, actions.needsAmountEntry(e), () => actions.open(e)))}
+              {...rowProps(e, tr.common.joined(kind.label, tr.dashboard.late, dayLabel(e.dueDate)), payButton(e.id, name, e.direction, actions.needsAmountEntry(e), () => actions.open(e)))}
             />
           );
         })}
         {coming.map((u) => {
           const expectedItem = u.kind === "expected" ? expected.find((item) => item.id === u.expectedId) : undefined;
           const name = u.name ?? u.categoryName ?? tr.common.paymentFallback;
+          const kind = paymentKind(u, data.subscriptionById);
           return (
             <ListRow
               key={u.key}
-              icon={u.direction === "in" ? ArrowDownLeft : CalendarClock}
+              icon={kind.icon}
               title={name}
               {...rowProps(
                 u,
-                `${TIMELINE_TYPE_LABELS[u.sourceType]()} · ${tr.dashboard.inDays(daysBetweenISO(today, u.date))}${u.paidMinor ? ` · ${tr.dashboard.cardStatementPaid(formatMinorCompact(u.paidMinor))}` : ""}`,
+                tr.common.joined(kind.label, tr.dashboard.inDays(daysBetweenISO(today, u.date)), u.paidMinor ? tr.dashboard.cardStatementPaid(formatMinorCompact(u.paidMinor)) : undefined),
                 u.expectedId
                   ? payButton(u.expectedId, name, u.direction, Boolean(u.amountIsEstimated), () => {
                       if (expectedItem) actions.open(expectedItem);

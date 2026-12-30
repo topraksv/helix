@@ -185,7 +185,7 @@ test("the transfer classification appears once, in the row being edited", async 
 test("Analysis returns to Summary even after a detour through Budgets @cross-browser", async ({ page }) => {
   await onboard(page);
   // Opened from another tab, so it is the ROOT route: what sits under it is Summary itself.
-  await page.getByRole("button", { name: "Ayrıntılı Analizi Aç" }).click();
+  await page.getByRole("button", { name: /Ayrıntılı analiz/i }).click();
   await expect(page.getByRole("heading", { name: "Analiz", exact: true })).toBeVisible();
   await expect(page).toHaveURL(/\/helix\/analytics$/);
 

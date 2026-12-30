@@ -39,32 +39,25 @@ export function pickRate(rates: FxRate[], currency: string, date: ISODate): Rate
   return { rate: best, isStale: best.rateDate < date };
 }
 
-/** Why a converter rate is not the live one, for the receipt shown under the result. */
-export type ConverterBadge =
-  | { kind: "market"; receivedAt: number }
-  | { kind: "fx"; rateDate: string }
-  | null;
+/** When a converter rate is from: the instant a quote came, or the day a published rate is for. */
+export type ConverterSource = { kind: "market"; receivedAt: number } | { kind: "fx"; rateDate: string };
 
 /**
  * The rate the read-only converter uses, mirroring the Summary card: a live
- * quote converts silently; the card's last-known quote converts with its
- * receipt time shown; the dated FX cache is only used when it is strictly
- * newer than that quote. Ledger-writing conversions elsewhere keep the strict
- * 60 s live contract.
+ * quote, else the card's last-known one; the dated FX cache is only used when
+ * it is strictly newer than that quote. Each says when it is from, and whether
+ * a newer one is due (`fresh`). Ledger-writing conversions elsewhere keep the
+ * strict 60 s live contract.
  */
 export function converterRate(
   market: { rateTry: number; receivedAt: number; live: boolean } | null,
   cached: RateLookup | null,
-): { rateTry: number; badge: ConverterBadge } | null {
-  if (market?.live) return { rateTry: market.rateTry, badge: null };
-  if (market && (cached == null || todayISO(new Date(market.receivedAt)) >= cached.rate.rateDate)) {
-    return { rateTry: market.rateTry, badge: { kind: "market", receivedAt: market.receivedAt } };
+): { rateTry: number; from: ConverterSource; fresh: boolean } | null {
+  if (market && (market.live || cached == null || todayISO(new Date(market.receivedAt)) >= cached.rate.rateDate)) {
+    return { rateTry: market.rateTry, from: { kind: "market", receivedAt: market.receivedAt }, fresh: market.live };
   }
   if (cached == null) return null;
-  return {
-    rateTry: cached.rate.rateTry,
-    badge: cached.isStale ? { kind: "fx", rateDate: cached.rate.rateDate } : null,
-  };
+  return { rateTry: cached.rate.rateTry, from: { kind: "fx", rateDate: cached.rate.rateDate }, fresh: !cached.isStale };
 }
 
 /** `amountMinor` of one currency in another, cross-rated through TRY; null when the result leaves the safe minor-unit range. */

@@ -24,6 +24,7 @@ import { tr } from "../i18n/tr";
 import { INPUT_LIMITS } from "../domain/input";
 import { radioGroupKeys } from "../kit/ui/keys";
 import { Body, Button, Card, CardList, CardListSkeleton, ChoiceTile, DataGateScreen, DataStateNotice, EmptyState, FieldLabel, ListRow, MoneyField, MonthStepper, PanelHeader, Screen, TextField } from "../ui/components";
+import { FormActions } from "../kit/ui/form-actions";
 import { withCurrency } from "../ui/installment-text";
 import { scheduleSync } from "../sync/engine";
 import { spacing, type } from "../ui/theme";
@@ -179,44 +180,46 @@ function RefundForm({
   };
 
   return (
-    <Card>
-      <PanelHeader icon={Undo2} title={summary.title} description={planLine(summary, sourceName)} />
-      {onChangePlan ? (
-        <View style={{ marginBottom: spacing.md }}>
-          <Button label={tr.installments.refundChangePlan} variant="secondary" onPress={onChangePlan} disabled={busy} />
+    <>
+      <Card>
+        <PanelHeader icon={Undo2} title={summary.title} description={planLine(summary, sourceName)} />
+        {onChangePlan ? (
+          <View style={{ marginBottom: spacing.md }}>
+            <Button label={tr.installments.refundChangePlan} variant="secondary" onPress={onChangePlan} disabled={busy} />
+          </View>
+        ) : null}
+        <MoneyField
+          label={withCurrency(tr.installments.refundAmount, summary.plan.currency)}
+          value={amountRaw}
+          error={attempted && !(amountMinor != null && amountMinor > 0) ? tr.required.amount : null}
+          onChangeMinor={(raw, minor) => {
+            setAmountRaw(raw);
+            setAmountMinor(minor);
+          }}
+        />
+        <Body muted style={{ ...type.small, marginBottom: spacing.md }}>{tr.installments.refundAmountNote}</Body>
+        <FieldLabel>{tr.installments.refundSpreadLabel}</FieldLabel>
+        <View
+          role="radiogroup"
+          {...radioGroupKeys()}
+          accessibilityLabel={tr.installments.refundSpreadLabel}
+          style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: spacing.md }}
+        >
+          {spreads.map(({ id, label, hint, disabled }) => (
+            <ChoiceTile key={id} label={label} description={hint(share)} selected={spread === id} disabled={disabled} onPress={() => setSpreadChoice(id)} minHeight={76} />
+          ))}
         </View>
-      ) : null}
-      <MoneyField
-        label={withCurrency(tr.installments.refundAmount, summary.plan.currency)}
-        value={amountRaw}
-        error={attempted && !(amountMinor != null && amountMinor > 0) ? tr.required.amount : null}
-        onChangeMinor={(raw, minor) => {
-          setAmountRaw(raw);
-          setAmountMinor(minor);
-        }}
-      />
-      <Body muted style={{ ...type.small, marginBottom: spacing.md }}>{tr.installments.refundAmountNote}</Body>
-      <FieldLabel>{tr.installments.refundSpreadLabel}</FieldLabel>
-      <View
-        role="radiogroup"
-        {...radioGroupKeys()}
-        accessibilityLabel={tr.installments.refundSpreadLabel}
-        style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: spacing.md }}
-      >
-        {spreads.map(({ id, label, hint, disabled }) => (
-          <ChoiceTile key={id} label={label} description={hint(share)} selected={spread === id} disabled={disabled} onPress={() => setSpreadChoice(id)} minHeight={76} />
-        ))}
-      </View>
-      {spread === "once" ? (
-        <>
-          <FieldLabel>{tr.installments.refundMonth}</FieldLabel>
-          <MonthStepper value={month} onChange={setMonth} />
-        </>
-      ) : null}
-      <TextField label={tr.installments.refundNote} value={note} onChangeText={setNote} maxLength={INPUT_LIMITS.text} style={{ marginBottom: spacing.md }} />
-      {preview ? <Body muted style={{ ...type.small, marginBottom: spacing.md }}>{preview}</Body> : null}
-      <Button icon={Undo2} label={tr.installments.refundSave} onPress={() => void save()} loading={busy} />
-    </Card>
+        {spread === "once" ? (
+          <>
+            <FieldLabel>{tr.installments.refundMonth}</FieldLabel>
+            <MonthStepper value={month} onChange={setMonth} />
+          </>
+        ) : null}
+        <TextField label={tr.installments.refundNote} value={note} onChangeText={setNote} maxLength={INPUT_LIMITS.text} style={{ marginBottom: spacing.md }} />
+        {preview ? <Body muted style={{ ...type.small, marginBottom: spacing.md }}>{preview}</Body> : null}
+      </Card>
+      <FormActions label={tr.installments.refundSave} onSave={() => void save()} loading={busy} back="/(tabs)/cash-flow/installments" />
+    </>
   );
 }
 

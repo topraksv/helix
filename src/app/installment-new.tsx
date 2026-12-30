@@ -19,7 +19,8 @@ import Trash from "lucide-react-native/icons/trash";
 import Undo2 from "lucide-react-native/icons/undo-2";
 import { categoryIconComponent } from "../ui/category-icon";
 import { PaymentSourceLogo } from "../ui/logo";
-import { Badge, Body, Button, Card, CardList, ChoiceTile, DataGateScreen, DataStateNotice, FadeIn, FieldLabel, FieldNote, IconButton, ListRow, MetricStrip, MoneyField, MonthStepper, PanelHeader, Screen, SegmentBar, Select, TextField, useScrollToForm } from "../ui/components";
+import { Body, Button, Card, CardActions, CardList, ChoiceTile, DataGateScreen, DataStateNotice, FadeIn, FieldLabel, FieldNote, IconButton, ListRow, MetricStrip, MoneyField, MonthStepper, PanelHeader, Screen, SegmentBar, Select, StatusPill, TextField, useScrollToForm } from "../ui/components";
+import { FormActions } from "../kit/ui/form-actions";
 import { INPUT_LIMITS } from "../domain/input";
 import { DateField } from "../kit/ui/date-field";
 import { radioGroupKeys } from "../kit/ui/keys";
@@ -134,7 +135,7 @@ function PlanState({ planId }: { planId: string }) {
         icon={CalendarRange}
         title={tr.installments.planStateTitle}
         description={tr.installments.planStateHint}
-        right={<Badge tone={finished ? "success" : "muted"} text={tr.installments.progress(progress.paid, progress.total)} />}
+        right={<StatusPill tone={finished ? "ok" : "muted"} label={tr.installments.progress(progress.paid, progress.total)} />}
       />
       <SegmentBar ratio={progress.paid / Math.max(progress.total, 1)} segments={progress.total} height={8} />
       <MetricStrip
@@ -410,7 +411,7 @@ function RestructureLoanCard({
           )}
         </Body>
       ) : null}
-      <Button label={tr.installments.restructureAction} variant="secondary" onPress={restructure} loading={busy} />
+      <CardActions variant="secondary" label={tr.installments.restructureAction} onSave={restructure} loading={busy} />
     </Card>
   );
 }
@@ -773,8 +774,7 @@ function PlanScheduleCard({ form }: { form: PlanFormModel }) {
         onChange={set("categoryId")}
         onCreate={categoryCreateAction({ userId: form.userId, kind: "expense", isTransfer: false, categories: form.categories, onCreated: set("categoryId") })}
       />
-      {form.closed ? <Body muted style={{ ...type.small, marginBottom: spacing.sm }}>{tr.installments.closedEditLocked}</Body> : null}
-      <Button label={tr.common.save} onPress={() => void form.save()} loading={form.busy} />
+      {form.closed ? <Body muted style={type.small}>{tr.installments.closedEditLocked}</Body> : null}
     </Card>
   );
 }
@@ -790,6 +790,8 @@ function PlanForm({ existing }: { existing?: ExistingPlan }) {
       <DataStateNotice status={form.data.status} retry={form.data.retry} />
       {existing ? <PlanState planId={existing.id} /> : null}
       <WorkspaceSplit testID="installment-form-workspace" primary={<PlanDetailsCard form={form} />} secondary={<PlanScheduleCard form={form} />} />
+      {/* Before what is done to a saved plan: each of those saves itself. */}
+      <FormActions onSave={() => void form.save()} loading={form.busy} back="/(tabs)/cash-flow/installments" />
       {existing?.kind === "loan" ? <LoanActions plan={existing} persons={form.persons} rateTry={form.rateTry} /> : null}
       {existing ? (
         <>
