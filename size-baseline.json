@@ -1,8 +1,8 @@
 {
   "src": 2474745,
   "srcLines": 64130,
-  "tests": 2211773,
-  "testsLines": 50781,
+  "tests": 2211884,
+  "testsLines": 50783,
   "raised": [
     {
       "on": "2026-12-05",
@@ -507,6 +507,14 @@
       "tests": 2211773,
       "testsLines": 50781,
       "reason": "A sheet leaves whole even under a finger, and the launch hears the drawing end"
+    },
+    {
+      "on": "2026-12-30",
+      "src": 2474745,
+      "srcLines": 64130,
+      "tests": 2211884,
+      "testsLines": 50783,
+      "reason": "The sign-in's test holds a tie and a date that is no date"
     }
   ]
 }
